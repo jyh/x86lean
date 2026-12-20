@@ -175,9 +175,9 @@ acc,imm · rh"
   [ { mnemonic := "mov",  shapes := "r,r · r,imm · r,m · m,r"
     , note := "r,r all of b/w/l/q · r,imm and r,m at l/q · m,r at b/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A MOV" }
-  , { mnemonic := "add",  shapes := "r,r — b/q · r,imm (q) · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "add",  shapes := "r,r · r,imm · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q · rh", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A ADD" }
-  , { mnemonic := "sub",  shapes := "r,r — b/q · r,imm · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "sub",  shapes := "r,r · r,imm · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q · rh", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A SUB" }
   , { mnemonic := "and",  shapes := logicShapes, tier := .frame, decode := .xed,
       undefined := ["AF"], sdm := "Vol. 2A AND" }
@@ -267,7 +267,7 @@ acc,imm · rh"
   -- read-modify-writes, and CF is untouched at either destination.
   , { mnemonic := "inc",  shapes := "r · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A INC" }
-  , { mnemonic := "dec",  shapes := "r · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "dec",  shapes := "r · m(rmw)", note := "all of b/w/l/q · rh", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A DEC" }
   -- ⛔ THESE FOUR ROWS CLAIMED SHAPES NO VECTOR HAS, and P1 batch 4's gate is
   -- what found them.  `neg`/`not` said `r/m` with only register vectors;
@@ -275,14 +275,14 @@ acc,imm · rh"
   -- Each is now narrowed to what is actually executed, and the missing halves
   -- are named as the roster families that will earn them (10 and 11) — the same
   -- correction `and`/`or`/`xor` took in batch 3 and earned back in batch 4.
-  , { mnemonic := "neg",  shapes := "r — b/q · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "neg",  shapes := "r · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A NEG" }
   -- ⭐ S1 (desk `PE`): the REGISTER form is vectored at `l` as well as `q` now.  `not_r_d`
   -- (`notl %eax`) is the CRC-32 routine's own form, and until S1 the only `.d` `not` in the
   -- table was at MEMORY (`not_m_l`) — so this row read `r — q` correctly and the register
   -- form's 32-bit case had no differential evidence at all.  The letters are AT&T suffixes,
   -- measured against `neg`'s own `r — b/q` (which is exactly `negb %al` + `negq %rax`).
-  , { mnemonic := "not",  shapes := "r — l/q · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
+  , { mnemonic := "not",  shapes := "r — w/l/q · m(rmw)", note := "all of b/w/l/q", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A NOT" }
   , { mnemonic := "push", shapes := "r · m", note := "q/w · imm (q)", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A PUSH" }
@@ -336,7 +336,7 @@ acc,imm · rh"
   -- four undefined flags leaving ZF to carry the whole test.
   , { mnemonic := "movzx", shapes := "r,r · r,m · rh,r", note := "b→w/l/q, w→l/q (5 spellings)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A MOVZX" }
-  , { mnemonic := "movsx", shapes := "r,r · r,m", note := "b→w/l/q, w→l/q, l→q (6 spellings, movslq = MOVSXD)",
+  , { mnemonic := "movsx", shapes := "r,r · r,m · rh,r", note := "b→w/l/q, w→l/q, l→q (6 spellings, movslq = MOVSXD)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A MOVSX/MOVSXD" }
   -- The two trios differ in WHERE the sign lands, and each row says which
   -- register it writes, because that is the only thing that distinguishes them.
@@ -547,11 +547,11 @@ acc,imm · rh"
   , { mnemonic := "mul", shapes := "r", note := "b/w/l/q · m — b/q · dest RDX:RAX (AH:AL at b)",
       tier := .frame, decode := .xed,
       undefined := ["SF", "ZF", "AF", "PF"], sdm := "Vol. 2A MUL" }
-  , { mnemonic := "imul", shapes := "r · m", note := "1-operand, dest RDX:RAX (AH:AL at b) · r,r · r,r,imm — w/l/q · r,m · r,m,imm — q", tier := .frame, decode := .xed,
+  , { mnemonic := "imul", shapes := "r · m", note := "1-operand, dest RDX:RAX (AH:AL at b) · m — b/q · r,r · r,m · r,r,imm · r,m,imm — w/l/q", tier := .frame, decode := .xed,
       undefined := ["SF", "ZF", "AF", "PF"], sdm := "Vol. 2A IMUL" }
-  , { mnemonic := "div", shapes := "r", note := "b/w/l/q · m — b/q · #DE on a zero divisor or a quotient too wide", tier := .frame, decode := .xed,
+  , { mnemonic := "div", shapes := "r", note := "b/w/l/q · m — b/w/l/q · #DE on a zero divisor or a quotient too wide", tier := .frame, decode := .xed,
       undefined := ["CF", "PF", "AF", "ZF", "SF", "OF"], sdm := "Vol. 2A DIV" }
-  , { mnemonic := "idiv", shapes := "r", note := "b/w/l/q · m — b/q · #DE on a zero divisor or a quotient out of signed range", tier := .frame, decode := .xed,
+  , { mnemonic := "idiv", shapes := "r", note := "b/w/l/q · m — b/l/q · #DE on a zero divisor or a quotient out of signed range", tier := .frame, decode := .xed,
       undefined := ["CF", "PF", "AF", "ZF", "SF", "OF"], sdm := "Vol. 2A IDIV" }
   -- P1 BATCH 18 (roster families 10, 14, 24 and 40): the compare-exchange pair
   -- and the double-precision shifts.  ⭐ THE TWO HALVES SIT AT OPPOSITE ENDS OF
@@ -1950,9 +1950,9 @@ def siliconTable : List Row :=
   -- ⭐ D424: vpermq and the immediate blends, refereed by silicon (hwprobe `vexsilv`, `mk_vexsilv_rows.py`).
   , { mnemonic := "vpermq", shapes := "y,y,i · y,m,i", note := "VEX.256 only: quadword i of dst := quadword imm8[2i+1:2i] of the whole 256-bit src, ACROSS lanes · register and m256 forms, unaligned allowed · x86isa refuses it (D424)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPERMQ" }
-  , { mnemonic := "vpblendd", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: dword i := imm8[i] ? src2 : src1, the high lane reading imm8[7:4] · register form only · x86isa refuses it (D424)",
+  , { mnemonic := "vpblendd", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: dword i := imm8[i] ? src2 : src1, the high lane reading imm8[7:4] · register and memory second source, unaligned allowed · x86isa refuses it (D424, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDD" }
-  , { mnemonic := "vpblendw", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register form only · x86isa refuses it (D424)",
+  , { mnemonic := "vpblendw", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): word i := imm8[i mod 8] ? src2 : src1 · register and memory second source, unaligned allowed · x86isa refuses it (D424, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDW" }
   -- ⭐ D425: the AVX2 broadcasts, refereed by silicon (hwprobe `vexsilw`, `mk_vexsilw_rows.py`).
   , { mnemonic := "vpbroadcastb", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every byte := the source's low byte, from an xmm register or the byte at the address · x86isa refuses it (D425)",
@@ -2043,11 +2043,11 @@ def siliconTable : List Row :=
   , { mnemonic := "vlddqu", shapes := "x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (32 bytes), memory only: an unaligned load · x86isa refuses it (D428)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LDDQU" }
   -- ⭐ D429: the variable blends, refereed by silicon (hwprobe `vexsilaa`, `mk_vexsilaa_rows.py`).
-  , { mnemonic := "vpblendvb", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): byte i := the mask register's byte i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+  , { mnemonic := "vpblendvb", shapes := "x,x,x,x · x,x,m,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): byte i := the mask register's byte i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register and memory second source, unaligned allowed · x86isa refuses it (D429, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDVB" }
-  , { mnemonic := "vblendvps", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword i := the mask register's dword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+  , { mnemonic := "vblendvps", shapes := "x,x,x,x · x,x,m,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): dword i := the mask register's dword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register and memory second source, unaligned allowed · x86isa refuses it (D429, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDVPS" }
-  , { mnemonic := "vblendvpd", shapes := "x,x,x,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): quadword i := the mask register's quadword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register form only · x86isa refuses it (D429)",
+  , { mnemonic := "vblendvpd", shapes := "x,x,x,x · x,x,m,x", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (per 128-bit lane): quadword i := the mask register's quadword i has its top bit set ? src2 : src1 (mask named by imm8[7:4]) · register and memory second source, unaligned allowed · x86isa refuses it (D429, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDVPD" }
   -- ⭐ D430 part A: existing functions at new shapes, refereed by silicon (hwprobe `vexsilab`, `mk_vexsilab_rows.py`).
   , { mnemonic := "vbroadcastss", shapes := "x,x · x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256: every dword := the source's low dword, from an xmm register or the 4 bytes at the address, unaligned allowed · x86isa refuses it (D430)",
@@ -2056,7 +2056,7 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBROADCAST" }
   , { mnemonic := "pblendw", shapes := "x,x,i", note := "legacy SSE4.1: word i := imm8[i] ? src : dst; YMM bits 255:128 PRESERVED · register form only · x86isa refuses it (D430)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PBLENDW" }
-  , { mnemonic := "vblendps", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the high lane reads imm8[7:4]): dword i := imm8[i] ? src2 : src1 · register form only · x86isa refuses it (D430)",
+  , { mnemonic := "vblendps", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the high lane reads imm8[7:4]): dword i := imm8[i] ? src2 : src1 · register and memory second source, unaligned allowed · x86isa refuses it (D430, D609)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B BLENDPS" }
   -- ⭐ D431 part B, refereed by silicon (hwprobe `vexsilac`, `mk_vexsilac_rows.py`).
   , { mnemonic := "vpermd", shapes := "x,x,x · x,x,m", note := "VEX.256 only: dword i := src's dword (idx dword i & 7) over all 256 bits, idx = VEX.vvvv · register and m256 forms, unaligned allowed · x86isa refuses it (D431)",
@@ -2639,31 +2639,35 @@ def siliconTable : List Row :=
   -- ⭐ Z1-2 (D483): the four EVEX integer moves at every EVEX length and registers 0-31, unmasked, refereed by silicon
   -- alone (set AT, mk_evexmov_rows.py); x86isa refuses every EVEX encoding (D483 P1). The note's `EVEX.128/256/512` is the
   -- census's credit token (D483 §2.6: credited in `AVX-512 (register file)` only).
-  , { mnemonic := "vmovdqa32", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); a memory operand must be 16/32/64-byte aligned at EVEX.128/256/512, else #GP(0); the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+  , { mnemonic := "vmovdqa32", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); a memory operand must be 16/32/64-byte aligned at EVEX.128/256/512, else #GP(0); the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D483 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQA,VMOVDQA32/64" }
-  , { mnemonic := "vmovdqa64", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); a memory operand must be 16/32/64-byte aligned at EVEX.128/256/512, else #GP(0); the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+  , { mnemonic := "vmovdqa64", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); a memory operand must be 16/32/64-byte aligned at EVEX.128/256/512, else #GP(0); the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D483 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQA,VMOVDQA32/64" }
-  , { mnemonic := "vmovdqu32", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+  , { mnemonic := "vmovdqu32", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D483 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQU,VMOVDQU8/16/32/64" }
-  , { mnemonic := "vmovdqu64", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D483 P1)",
+  , { mnemonic := "vmovdqu64", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-2, D483): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D483 P1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQU,VMOVDQU8/16/32/64" }
+  , { mnemonic := "vmovdqu8", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-5b, D578): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D578 P2)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQU,VMOVDQU8/16/32/64" }
+  , { mnemonic := "vmovdqu16", shapes := "x,x · x,m · m,x · y,y · y,m · m,y · z,z · z,m · m,z", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-5b, D578): DEST[VL-1:0] := SRC, DEST[511:VL] := 0 (a store writes VL/8 bytes and no register); no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D578 P2)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVDQU,VMOVDQU8/16/32/64" }
   -- ⭐ Z1-3 (D484): the rest of class B, refereed by silicon alone (set AU, mk_evexb_rows.py; set AT's probe); the same
   -- census token as D483's rows.
-  , { mnemonic := "vpxord", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 XOR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vpxord", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 XOR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PXOR" }
-  , { mnemonic := "vpxorq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 XOR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vpxorq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 XOR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PXOR" }
-  , { mnemonic := "vpord", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 OR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vpord", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 OR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B POR" }
-  , { mnemonic := "vporq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 OR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vporq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 OR SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B POR" }
-  , { mnemonic := "vpandd", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vpandd", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PAND" }
-  , { mnemonic := "vpandq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vpandq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := SRC1 AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PAND" }
-  , { mnemonic := "vpandnd", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := (NOT SRC1) AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vpandnd", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := (NOT SRC1) AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PANDN" }
-  , { mnemonic := "vpandnq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := (NOT SRC1) AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size matters only under a mask, not modelled · x86isa refuses every EVEX encoding (D484 P1)",
+  , { mnemonic := "vpandnq", shapes := "x,x,x · y,y,y · z,z,z · x,x,m · y,y,m · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): DEST[VL-1:0] := (NOT SRC1) AND SRC2 bitwise, DEST[511:VL] := 0; no alignment rule; the element size is read only under a mask (D571) · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PANDN" }
   , { mnemonic := "vinserti32x4", shapes := "y,y,x,i · y,y,m,i · z,z,x,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z1-3, D484): SRC1 with lane imm8[0] (EVEX.256) or imm8[1:0] (EVEX.512) := the 128-bit source, DEST[511:VL] := 0; EVEX.128 is #UD; no alignment rule · x86isa refuses every EVEX encoding (D484 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B VINSERTI128/VINSERTI32x4" }
@@ -2870,8 +2874,32 @@ def siliconTable : List Row :=
   -- ⭐ Z3-C10a (D542): class C's family C10a, the round-to-scale at scale 0, at registers 0-31, unmasked, register and
   -- memory sources, refereed by silicon alone (set BP, mk_evexrnd_rows.py, set BC's FP frame, set AT's four features);
   -- x86isa refuses every EVEX encoding (D542 P1). The note's `EVEX.128/256/512` is the census's credit token (D483 §2.6).
-  , { mnemonic := "vrndscalepd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked, scale 0 (Z3-C10a, D542): each quadword of the source (r/m) rounded to an integral value by VROUNDPD's lane (roundLane: the direction imm8[1:0], or MXCSR.RC under imm8[2]; PE suppressed under imm8[3]; an SNaN quieted with IE), MXCSR's flags the OR over every lane; a nonzero scale imm8[7:4] halts, not modelled (C10a.rndscale_scale_halts); DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D542 P1)",
+  , { mnemonic := "vrndscalepd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z3-C10a, D542; D596): each quadword of the source (r/m) rounded to a multiple of 2^-M, M the scale imm8[7:4], at scale 0 by VROUNDPD's lane (roundLane), else by rndscaleLane (the direction imm8[1:0], or MXCSR.RC under imm8[2]; PE suppressed under imm8[3]; an SNaN quieted with IE), MXCSR's flags the OR over every lane; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D542 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPD" }
+  -- ⭐ Z2-8 (D584): the exponent extracts (set CD), refereed by silicon on an Intel and two AMD parts (D584 §5).
+  , { mnemonic := "vgetexpps", shapes := "x,x · x,m · y,y · y,m · z,z · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-8, D584): each doubleword of the source (r/m) gives floor(log2 |x|) as a value of its own width (getexpLane: ±0 to -∞, ±∞ to +∞, a denormal by its exponent after normalising, with DE; a QNaN unchanged and an SNaN quieted with IE, the sign kept), exact, so MXCSR.RC is not read; MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETEXPPS" }
+  , { mnemonic := "vgetexppd", shapes := "x,x · x,m · y,y · y,m · z,z · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-8, D584): each quadword of the source (r/m) gives floor(log2 |x|) as a value of its own width (getexpLane: ±0 to -∞, ±∞ to +∞, a denormal by its exponent after normalising, with DE; a QNaN unchanged and an SNaN quieted with IE, the sign kept), exact, so MXCSR.RC is not read; MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETEXPPD" }
+  -- ⭐ Z2-10 (D586): the mantissas (set CF), refereed by silicon on two Intel and two AMD models (D586 §5).
+  , { mnemonic := "vgetmantps", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each doubleword of the source (r/m) gives its mantissa in the interval imm8[1:0] names ([1,2), [1/2,2), [1/2,1), [3/4,3/2)), signed as the source, or + under imm8[2] (getmantLane: ±0 and ±∞ to ±1.0, a denormal normalised, with DE; a NaN quieted with its sign, IE for an SNaN; a negative nonzero source under imm8[3] the QNaN indefinite, with IE), exact, so MXCSR.RC is not read; MXCSR's flags the OR over every element; imm8[7:4] is reserved and not carried; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPS" }
+  , { mnemonic := "vgetmantpd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each quadword of the source (r/m) gives its mantissa in the interval imm8[1:0] names ([1,2), [1/2,2), [1/2,1), [3/4,3/2)), signed as the source, or + under imm8[2] (getmantLane: ±0 and ±∞ to ±1.0, a denormal normalised, with DE; a NaN quieted with its sign, IE for an SNaN; a negative nonzero source under imm8[3] the QNaN indefinite, with IE), exact, so MXCSR.RC is not read; MXCSR's flags the OR over every element; imm8[7:4] is reserved and not carried; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPD" }
+  , { mnemonic := "vrndscaleps", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): each doubleword of the source (r/m) rounded to a multiple of 2^-M, M the scale imm8[7:4] (rndscaleLane: the direction imm8[1:0], or MXCSR.RC under imm8[2]; PE suppressed under imm8[3]; an SNaN quieted with IE; no DE); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPS" }
+  , { mnemonic := "vreducepd", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): each quadword of the source (r/m) less its VRNDSCALE value at the same imm8, rounded once in the same direction (reduceLane: ±∞ to +0, an exact zero +0 or -0 rounding down; PE where the SUBTRACTION is inexact, suppressed under imm8[3]; IE for an SNaN; no DE); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPD" }
+  , { mnemonic := "vreduceps", shapes := "x,x,i · x,m,i · y,y,i · y,m,i · z,z,i · z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): each doubleword of the source (r/m) less its VRNDSCALE value at the same imm8, rounded once in the same direction (reduceLane: ±∞ to +0, an exact zero +0 or -0 rounding down; PE where the SUBTRACTION is inexact, suppressed under imm8[3]; IE for an SNaN; no DE); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPS" }
+  , { mnemonic := "vrangepd", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): of the two sources' quadwords the one imm8[1:0] names (minimum, maximum, or either by magnitude) under the sign imm8[3:2] names (rangeLane: SRC1's, the chosen one's, clear, set; a QNaN gives the other operand, an SNaN is quieted with IE; DE), exact, so MXCSR.RC is not read; imm8[7:4] is reserved and not carried; MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPD" }
+  , { mnemonic := "vrangeps", shapes := "x,x,x,i · x,x,m,i · y,y,y,i · y,y,m,i · z,z,z,i · z,z,m,i", note := "EVEX.128/256/512 at registers 0-31, unmasked (D596): of the two sources' doublewords the one imm8[1:0] names (minimum, maximum, or either by magnitude) under the sign imm8[3:2] names (rangeLane: SRC1's, the chosen one's, clear, set; a QNaN gives the other operand, an SNaN is quieted with IE; DE), exact, so MXCSR.RC is not read; imm8[7:4] is reserved and not carried; MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPS" }
+  , { mnemonic := "vscalefpd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (D597): each quadword of SRC1 times 2 to the FLOOR of SRC2's, rounded once by MXCSR.RC (scalefLane: a QNaN in SRC1 gives +∞ or +0 against an infinite SRC2; ∞ against -∞ and 0 against +∞ are invalid; UE judged at an unbounded exponent; DE for a denormal SRC1 alone); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCALEFPD" }
+  , { mnemonic := "vscalefps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (D597): each doubleword of SRC1 times 2 to the FLOOR of SRC2's, rounded once by MXCSR.RC (scalefLane: a QNaN in SRC1 gives +∞ or +0 against an infinite SRC2; ∞ against -∞ and 0 against +∞ are invalid; UE judged at an unbounded exponent; DE for a denormal SRC1 alone); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCALEFPS" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`
@@ -3183,7 +3211,7 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PS" }
   , { mnemonic := "vsubps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-10, D494): each 128-bit lane is the VEX.256 row's own function (`vparithAll`) under MXCSR.RC, MXCSR's sticky flags the OR over every lane of the length, DEST[511:VL] := 0; no alignment rule; embedded rounding `{er}` at EVEX.512 on the register form, refereed (Z4-R, D557: `evexRndTable`) · x86isa refuses every EVEX encoding (D494 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SUBPS" }
-  , { mnemonic := "vcvtps2pd", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, (Z1-10, D494; NOT lane reuse): `cvtpkEvex`, unit i from the source's quadword i, so a len/2-bit source (the register's low half or len/16 bytes at m), the flags the OR over every unit, DEST[511:VL] := 0; no alignment rule; no embedded rounding (Z4) · x86isa refuses every EVEX encoding (D494 P1)",
+  , { mnemonic := "vcvtps2pd", shapes := "x,x · x,m · y,x · y,m · z,y · z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, (Z1-10, D494; NOT lane reuse): `cvtpkEvex`, unit i from the source's quadword i, so a len/2-bit source (the register's low half or len/16 bytes at m), the flags the OR over every unit, DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (Z2-8, D584: `evexSaeTable`) · x86isa refuses every EVEX encoding (D494 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2PD" }
   , { mnemonic := "vfmsub213pd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (Z1-10, D494): each 128-bit lane is the VEX.256 row's own function (`fmaAll`, one rounding under MXCSR.RC; dst is operand 1), MXCSR's sticky flags the OR over every lane of the length, DEST[511:VL] := 0; no alignment rule; embedded rounding `{er}` at EVEX.512 on the register form, refereed (Z4-R, D557: `evexRndTable`) · x86isa refuses every EVEX encoding (D494 P1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFMSUB213PD" }
@@ -3263,6 +3291,30 @@ def evexLaneTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFNMSUB231PS" }
   ]
 
+/-- ⭐ Z2-10 (D586): VMIN AND VMAX AT EVEX. Four mnemonics the model implements at VEX.256 (`siliconTable` rows, D437), each now also at
+EVEX.128, .256 and .512, registers 0-31, unmasked, by two `EvexOp` arms over the VEX rows' lane (`minmaxVec`), refereed by silicon (set CF,
+`hwprobe/mk_evexmm_rows.py`; x86isa refuses every EVEX encoding, D481 §1). The same attribute and the same credit as `evexLaneTable`'s
+(`evex:<m>` on the EVEX line, the one `EVEX lane:` line), in a table of its own because D494's theorem states that table's last rows.
+`Tests/AnchorsEvexMm.lean` ties it to its kinds. In the corpus's demand order (D586). ⭐ D595: and VPMAXUD, the one doubleword integer minimum or
+maximum set AV did not read, by `EvexOp.bin .maxud` (set CM, `hwprobe/mk_evexmd_rows.py`); `Tests/AnchorsEvexMd.lean` ties it. ⭐ D597: and VDIVPS/PD, by
+`EvexOp.parith .div`, A8's arm with its guard gone (set CO, `hwprobe/mk_evexsd_rows.py`; `Tests/AnchorsEvexSd.lean`). -/
+def evexMinMaxTable : List Row :=
+  [ { mnemonic := "vminpd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each element by the VEX row's lane (SRC1 where strictly less, else SRC2, so SRC2 on a NaN or two zeros; IE on any NaN, DE), MXCSR's sticky flags the OR over every element, DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPD" }
+  , { mnemonic := "vminps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each element by the VEX row's lane (SRC1 where strictly less, else SRC2, so SRC2 on a NaN or two zeros; IE on any NaN, DE), MXCSR's sticky flags the OR over every element, DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPS" }
+  , { mnemonic := "vmaxpd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each element by the VEX row's lane (SRC1 where strictly greater, else SRC2, so SRC2 on a NaN or two zeros; IE on any NaN, DE), MXCSR's sticky flags the OR over every element, DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPD" }
+  , { mnemonic := "vmaxps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (Z2-10, D586): each element by the VEX row's lane (SRC1 where strictly greater, else SRC2, so SRC2 on a NaN or two zeros; IE on any NaN, DE), MXCSR's sticky flags the OR over every element, DEST[511:VL] := 0; no alignment rule; `{sae}` at EVEX.512 on the register form, refereed (`evexSaeTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPS" }
+  , { mnemonic := "vpmaxud", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, plain and under a write mask, by lane reuse (D595): each 128-bit lane is the VEX.256 row's own function (`vbinApply .maxud`), each doubleword the larger of two UNSIGNED ones, DEST[511:VL] := 0; no flag, no alignment rule; `{1toN}` on the memory source, refereed (`evexBcstTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUD/PMAXUQ" }
+  , { mnemonic := "vdivps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (D597): each 128-bit lane is the VEX.256 row's own function (`vparithAll .div`, one rounding under MXCSR.RC; a finite nonzero value over zero is ±∞ with ZE and without DE), MXCSR's sticky flags the OR over every lane of the length, DEST[511:VL] := 0; no alignment rule; `{er}` at EVEX.512 on the register form, refereed (`evexRndTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A DIVPS" }
+  , { mnemonic := "vdivpd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked, by lane reuse (D597): each 128-bit lane is the VEX.256 row's own function (`vparithAll .div`, one rounding under MXCSR.RC; a finite nonzero value over zero is ±∞ with ZE and without DE), MXCSR's sticky flags the OR over every lane of the length, DEST[511:VL] := 0; no alignment rule; `{er}` at EVEX.512 on the register form, refereed (`evexRndTable`) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A DIVPD" }
+  ]
+
 /-- ⭐ Z3-C4 (D522): the EVEX.128 table. Fifteen mnemonics the model implements at VEX.128 only (`siliconTable` rows with no
 VEX.256 row), each now also at EVEX.128, registers 0-31, unmasked, by seven `EvexOp` arms that are their VEX twins' meaning
 (`movg`, `movgld`, `movgst`, `loadq`, `storeq`, `extr`, `insr`; at registers 0-15 each IS its twin, `X86.C4.*_lo`, by
@@ -3306,17 +3358,18 @@ def evex128Table : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PINSRB/PINSRD/PINSRQ" }
   ]
 
-/-- ⭐ Z4-B (D556 §6, B4): the BROADCAST table. Nineteen mnemonics the model computes at EVEX unbroadcast (each an EVEX
-`siliconTable` row or an `evexLaneTable` row) that it also computes with EVEX.b set on the memory source, the `{1toN}`
+/-- ⭐ Z4-B (D556 §6, B4): the BROADCAST table. Twenty mnemonics the model computes at EVEX unbroadcast (each an EVEX
+`siliconTable` row, an `evexLaneTable` row or `evexMinMaxTable`'s vpmaxud) that it also computes with EVEX.b set on the memory source, the `{1toN}`
 spelling: `Op.evexb`, stepped by `stepEvexBcst`, which replicates the element at the address over a memory VIEW and runs
 the unbroadcast form's own arm unchanged. Refereed by silicon on both vendors (set BR, `hwprobe/mk_evexbcst_rows.py`,
 400 rows, 0 disagreements on an Intel Xeon 6975P-C and an AMD EPYC 9V45); x86isa refuses every EVEX encoding (D481 §1).
 An ATTRIBUTE, read as `evex128Table` is and carved out of nothing. The demand census reads it into `evex_bcst` and credits
 a member's `AVX-512 (broadcast, unmasked)` instances exactly as it credits the member's register-file instances (the same
 key, on the EVEX line), refusing a member that has no EVEX credit unbroadcast; `docs/COVERAGE.md` publishes it as one
-`EVEX bcst:` line. Exactly set BR's IN set, in its demand order: `mk_evexbcst_rows.py --selftest` refuses a table that
-differs from it, and `Tests/AnchorsEvexBcst.lean` ties each row to a `.evexb` form with a broadcast width. vpmaxud (2 in
-demand) is OUT: `VBinKind.evexLane` excludes `.maxud`, so no EVEX form of it is credited. `shapes` are the `{1toN}`
+`EVEX bcst:` line. The first nineteen are exactly set BR's IN set, in its demand order: `mk_evexbcst_rows.py --selftest`
+refuses a table that differs from it, and `Tests/AnchorsEvexBcst.lean` ties each row to a `.evexb` form with a broadcast
+width. The last, vpmaxud (2 in demand), came with its first EVEX credit (D595): set CM reads it, and
+`Tests/AnchorsEvexMd.lean` ties it. `shapes` are the `{1toN}`
 forms' own; `sdm` is each unbroadcast row's. -/
 def evexBcstTable : List Row :=
   [ { mnemonic := "vpdpwssd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
@@ -3357,9 +3410,11 @@ def evexBcstTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PUNPCKLQDQ" }
   , { mnemonic := "vpdpbusd", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, unmasked (Z4-B, D556): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPDPBUSD" }
+  , { mnemonic := "vpmaxud", shapes := "x,x,m · y,y,m · z,z,m", note := "EVEX.b `{1toN}` on the memory source at EVEX.128/256/512, registers 0-31, plain and under a write mask (D595, set CM): the element at the address (a dword) replicated to the source's length, then the unbroadcast form's own arm (`stepEvexBcst`, a memory view); no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMAXUD/PMAXUQ" }
   ]
 
-/-- ⭐ Z4-R (D557 §7): the EMBEDDED-ROUNDING table. Twenty mnemonics the model computes at EVEX unbroadcast (each an
+/-- ⭐ Z4-R (D557 §7): the EMBEDDED-ROUNDING table. Twenty-four mnemonics, set BS's twenty and then set CO's four (D597), the model computes at EVEX unbroadcast (each an
 `evexLaneTable` row of family A8) that it also computes with EVEX.b set on the register form, the `{er}` spelling:
 `Op.evexr`, stepped by `stepEvexRnd`, which runs the unbroadcast form's own arm on an MXCSR VIEW (the instruction's
 rounding control, every exception masked) and restores MXCSR, so no flag is written (SAE). Refereed by silicon (set BS,
@@ -3410,12 +3465,60 @@ def evexRndTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTDQ2PS" }
   , { mnemonic := "vcvtpd2ps", shapes := "y,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, unmasked (Z4-R, D557): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
+  , { mnemonic := "vscalefpd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D597, set CO): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCALEFPD" }
+  , { mnemonic := "vscalefps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D597, set CO): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCALEFPS" }
+  , { mnemonic := "vdivps", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D597, set CO): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A DIVPS" }
+  , { mnemonic := "vdivpd", shapes := "z,z,z", note := "EVEX.b `{er}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D597, set CO): the instruction's rounding control in place of MXCSR.RC and every exception suppressed, then the unbroadcast form's own arm (`stepEvexRnd`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A DIVPD" }
+  ]
+
+/-- ⭐ Z2-8 (D584): the `{sae}` table. Fifteen mnemonics the model computes at EVEX (four EVEX `siliconTable` rows, an
+`evexLaneTable` row of family A8, since Z2-10, D586, `evexMinMaxTable`'s four, and since D596 set CN's six, the last) that it also computes with EVEX.b set on the register form, the `{sae}` spelling: `Op.evexs`,
+stepped by `stepEvexSae`, which runs the plain form's own arm on an MXCSR VIEW (every exception masked, RC kept) and restores
+MXCSR, so no flag is written. Refereed by silicon (sets CD, CF and CN, `hwprobe/mk_evexsae_rows.py`, `mk_evexmm_rows.py` and `mk_evexrs_rows.py`, MXCSR read after); x86isa refuses every
+EVEX encoding (D481 §1). An ATTRIBUTE, read as `evexRndTable` is: the demand census credits a member's
+`AVX-512 (suppress all exceptions, unmasked)` instances exactly as its register-file instances. NOT here, though `saeOk` holds of
+them: VCVTTPS2DQ and VCVTTPD2DQ, refereed by set CD with no use in the corpus. -/
+def evexSaeTable : List Row :=
+  [ { mnemonic := "vgetexpps", shapes := "z,z", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-8, D584): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETEXPPS" }
+  , { mnemonic := "vgetexppd", shapes := "z,z", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-8, D584): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETEXPPD" }
+  , { mnemonic := "vcvtps2pd", shapes := "z,y", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-8, D584): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2PD" }
+  , { mnemonic := "vminpd", shapes := "z,z,z", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-10, D586): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPD" }
+  , { mnemonic := "vminps", shapes := "z,z,z", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-10, D586): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MINPS" }
+  , { mnemonic := "vmaxpd", shapes := "z,z,z", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-10, D586): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPD" }
+  , { mnemonic := "vmaxps", shapes := "z,z,z", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-10, D586): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MAXPS" }
+  , { mnemonic := "vgetmantpd", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-10, D586): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPD" }
+  , { mnemonic := "vgetmantps", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, unmasked (Z2-10, D586): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGETMANTPS" }
+  , { mnemonic := "vreducepd", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPD" }
+  , { mnemonic := "vreduceps", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VREDUCEPS" }
+  , { mnemonic := "vrndscalepd", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPD" }
+  , { mnemonic := "vrndscaleps", shapes := "z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRNDSCALEPS" }
+  , { mnemonic := "vrangepd", shapes := "z,z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPD" }
+  , { mnemonic := "vrangeps", shapes := "z,z,z,i", note := "EVEX.b `{sae}` on the register form at EVEX.512, registers 0-31, plain and under a write mask (D596, set CN): every exception suppressed and MXCSR.RC kept, then the plain form's own arm (`stepEvexSae`, an MXCSR view); MXCSR unchanged · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VRANGEPS" }
   ]
 
 /-- ⭐ Z2-1 (D567 §7), Z2-2 (D569 §9): the OPMASK table. Its first four rows are the moves, `kmovd`, `kmovw`, `kmovq` and
 `kmovb` between k registers, GPRs and memory (set BU, `hwprobe/mk_kmask_rows.py`, 60 rows derived twice). The other thirty
 are the logic and flags in demand: `kand`, `kandn`, `kor`, `kxnor`, `kadd`, `knot`, `kshiftl`, `kshiftr`, `kunpck`,
-`kortest` and `ktest` at the widths compiled code uses (set BV, `hwprobe/mk_klogic_rows.py`, 189 rows derived twice over
+`kortest` and `ktest` at the widths compiled code uses (set BV, `hwprobe/mk_klogic_rows.py`, 237 rows derived twice over
 all 47 widths the SDM defines). Every row is `Op.kop`, stepped by `stepKOp` (state access in `X86/Kop.lean`), and refereed
 by silicon alone, on an Intel and an AMD part; x86isa implements none of its K entries (D566 §2). NOT an attribute of
 another credit, as `evexBcstTable` and `evexRndTable` are: an opmask instruction has no register-file form, so the demand
@@ -3493,6 +3596,422 @@ def kmovTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KADDW/KADDB/KADDQ/KADDD" }
   , { mnemonic := "kord", shapes := "k,k,k", note := "the opmask logic and flags (Z2-2, D569): dst := src1 OR src2 on the low n bits, dst[63:n] := 0 · VEX 0F 45 · refereed by silicon alone (set BV) · x86isa implements no K entry (D566 §2)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A KORW/KORB/KORQ/KORD" }
+  ]
+
+/-- ⭐ Z2-4a (D573 §9): the RESULTS INTO A MASK table: the 80 mnemonics of the SDM's tables for VPCMP[U]{B,W,D,Q} with an
+imm8 predicate (eight predicates, signed and unsigned, four widths), the named VPCMPGT{B,W,D,Q} (VPCMPEQ* is spelled as
+the imm-0 predicate is), VPTESTM*/VPTESTNM* and VPMOV{B,W,D,Q}2M, each with its own set BX row (`hwprobe/mk_kcmp_rows.py`,
+refereed by silicon alone; x86isa refuses every EVEX encoding, D481 §1). Every row is `Op.kcmp`, stepped by `stepKCmp`.
+NOT an attribute of another credit: a compare into a mask has no register-file form, so the demand census credits a
+row's `AVX-512 (result into a mask)` instances under `evex:<m>` on its EVEX line (the named compares' VEX twins hold the
+bare names on the VEX line, D573 §2.4); `docs/COVERAGE.md` publishes it as one `Opmask result:` line. In the SDM grid
+order (for each width the predicates signed then unsigned; the named gt; the tests; the sign extractions).
+`Tests/AnchorsKcmp.lean` proves the rows are the mnemonics the model's own `.kcmp` forms carry, and
+`mk_kcmp_rows.py --selftest` that they are set BX's. `shapes` are Intel order, destination first. -/
+def kcmpTable : List Row :=
+  [ { mnemonic := "vpcmpeqb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpltb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpleb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpfalseb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpneqb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpnltb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpnleb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmptrueb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpequb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpltub", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpleub", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpfalseub", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpnequb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpnltub", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpnleub", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmptrueub", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPB/VPCMPUB" }
+  , { mnemonic := "vpcmpeqw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpltw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmplew", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpfalsew", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpneqw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpnltw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpnlew", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmptruew", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpequw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpltuw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpleuw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpfalseuw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpnequw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpnltuw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpnleuw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmptrueuw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 3F/3E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPW/VPCMPUW" }
+  , { mnemonic := "vpcmpeqd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpltd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpled", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpfalsed", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpneqd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpnltd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpnled", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmptrued", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpequd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpltud", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpleud", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpfalseud", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpnequd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpnltud", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpnleud", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmptrueud", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W0, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPD/VPCMPUD" }
+  , { mnemonic := "vpcmpeqq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpltq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpleq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpfalseq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpneqq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpnltq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpnleq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmptrueq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, signed on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpequq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `eq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpltuq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `lt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpleuq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `le`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpfalseuq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `false`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpnequq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `neq`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpnltuq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nlt`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpnleuq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `nle`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmptrueuq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := the imm8 predicate `true`, unsigned on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F3A 1F/1E W1, imm8 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCMPQ/VPCMPUQ" }
+  , { mnemonic := "vpcmpgtb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := signed `>` on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F 64, the named compare (no imm8) · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTB/PCMPGTW/PCMPGTD" }
+  , { mnemonic := "vpcmpgtw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := signed `>` on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F 65, the named compare (no imm8) · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTB/PCMPGTW/PCMPGTD" }
+  , { mnemonic := "vpcmpgtd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := signed `>` on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F 66, the named compare (no imm8) · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTB/PCMPGTW/PCMPGTD" }
+  , { mnemonic := "vpcmpgtq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := signed `>` on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 37, the named compare (no imm8) · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCMPGTQ" }
+  , { mnemonic := "vptestmb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 ≠ 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 66 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTMB/VPTESTMW/VPTESTMD/VPTESTMQ" }
+  , { mnemonic := "vptestmw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 ≠ 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 66 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTMB/VPTESTMW/VPTESTMD/VPTESTMQ" }
+  , { mnemonic := "vptestmd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 ≠ 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 66 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTMB/VPTESTMW/VPTESTMD/VPTESTMQ" }
+  , { mnemonic := "vptestmq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 ≠ 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 66 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTMB/VPTESTMW/VPTESTMD/VPTESTMQ" }
+  , { mnemonic := "vptestnmb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 = 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 F3 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTNMB/VPTESTNMW/VPTESTNMD/VPTESTNMQ" }
+  , { mnemonic := "vptestnmw", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 = 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 F3 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTNMB/VPTESTNMW/VPTESTNMD/VPTESTNMQ" }
+  , { mnemonic := "vptestnmd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 = 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 F3 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTNMB/VPTESTNMW/VPTESTNMD/VPTESTNMQ" }
+  , { mnemonic := "vptestnmq", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the result into a mask (Z2-4a, D573): bit j of the k destination := SRC1 AND SRC2 = 0 on element j of the sources, AND bit j of the write mask (all ones without one), for j < len/w; 0 at and above · EVEX 0F38 26/27 F3 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPTESTNMB/VPTESTNMW/VPTESTNMD/VPTESTNMQ" }
+  , { mnemonic := "vpmovb2m", shapes := "k,x · k,y · k,z", note := "the sign bits into a mask (Z2-4a, D573): bit j of the k destination := the top bit of element j, for j < len/w; 0 at and above; no write mask (#UD with one) · EVEX F3 0F38 29/39 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVB2M/VPMOVW2M/VPMOVD2M/VPMOVQ2M" }
+  , { mnemonic := "vpmovw2m", shapes := "k,x · k,y · k,z", note := "the sign bits into a mask (Z2-4a, D573): bit j of the k destination := the top bit of element j, for j < len/w; 0 at and above; no write mask (#UD with one) · EVEX F3 0F38 29/39 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVB2M/VPMOVW2M/VPMOVD2M/VPMOVQ2M" }
+  , { mnemonic := "vpmovd2m", shapes := "k,x · k,y · k,z", note := "the sign bits into a mask (Z2-4a, D573): bit j of the k destination := the top bit of element j, for j < len/w; 0 at and above; no write mask (#UD with one) · EVEX F3 0F38 29/39 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVB2M/VPMOVW2M/VPMOVD2M/VPMOVQ2M" }
+  , { mnemonic := "vpmovq2m", shapes := "k,x · k,y · k,z", note := "the sign bits into a mask (Z2-4a, D573): bit j of the k destination := the top bit of element j, for j < len/w; 0 at and above; no write mask (#UD with one) · EVEX F3 0F38 29/39 · refereed by silicon alone (set BX) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVB2M/VPMOVW2M/VPMOVD2M/VPMOVQ2M" }
+  ]
+
+/-- ⭐ Z2-9 (D585): the FP COMPARES INTO A MASK: VCMPPD and VCMPPS at each of the 32 predicates, spelled as `cmpWord` spells them, each
+with its own set CE rows at EVEX.512 from registers (`hwprobe/mk_evexkf_rows.py`, refereed by silicon alone; x86isa refuses every EVEX
+encoding, D481 §1). Set CE reads the ten predicates the corpus uses at EVEX.128 and .256, from memory and with `{sae}` too; the other 22
+share the one arm, whose geometry does not read the predicate. Every row is `Op.kcmp`, stepped by `stepKCmp`. The same credit as
+`kcmpTable`'s: an unmasked instance, `{sae}` included, of `AVX-512 (result into a mask)` under `evex:<m>`, published on the one
+`Opmask result:` line. A write-masked instance is never credited: the model halts on it. GENERATED with its pins. -/
+def kfcmpTable : List Row :=
+-- ⟦D585 KFCMP TABLE BEGIN — GENERATED by hwprobe/mk_evexkf_anchors.py --table; regenerate, never edit⟧
+  [ { mnemonic := "vcmpeqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 0 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpltpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 1 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmplepd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 2 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpunordpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 3 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 4 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnltpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 5 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnlepd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 6 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpordpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 7 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeq_uqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 8 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpngepd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 9 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpngtpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 10 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpfalsepd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 11 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneq_oqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 12 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpgepd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 13 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpgtpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 14 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmptruepd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 15 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeq_ospd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 16 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmplt_oqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 17 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmple_oqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 18 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpunord_spd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 19 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneq_uspd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 20 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnlt_uqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 21 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnle_uqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 22 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpord_spd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 23 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeq_uspd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 24 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpnge_uqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 25 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpngt_uqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 26 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpfalse_ospd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 27 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpneq_ospd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 28 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpge_oqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 29 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpgt_oqpd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 30 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmptrue_uspd", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 31 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPD" }
+  , { mnemonic := "vcmpeqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 0 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpltps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 1 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpleps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 2 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpunordps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 3 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 4 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnltps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 5 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnleps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 6 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpordps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 7 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpeq_uqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 8 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpngeps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 9 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpngtps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 10 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpfalseps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 11 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneq_oqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 12 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpgeps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 13 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpgtps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 14 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmptrueps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 15 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpeq_osps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 16 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmplt_oqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 17 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmple_oqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 18 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpunord_sps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 19 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneq_usps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 20 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnlt_uqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 21 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnle_uqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 22 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpord_sps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 23 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpeq_usps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 24 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpnge_uqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 25 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpngt_uqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 26 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpfalse_osps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 27 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpneq_osps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 28 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpge_oqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 29 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmpgt_oqps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 30 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+  , { mnemonic := "vcmptrue_usps", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the FP compare into a mask (Z2-9, D585): predicate 31 by the VEX row's lane, MXCSR's flags the OR over every element; `{sae}` at EVEX.512; a write mask halts · set CE",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPPS" }
+-- ⟦D585 KFCMP TABLE END⟧
+  ]
+
+/-- ⭐ Z2-11 (D588): THE LAST TWO RESULTS INTO A MASK: VPSHUFBITQMB and VFPCLASSPD/PS, each at every EVEX length, from registers and memory,
+plain and write-masked, VFPCLASS at all its classes (`hwprobe/mk_evexkc_rows.py`, set CG, refereed by silicon alone; x86isa refuses every
+EVEX encoding, D481 §1). Every row is `Op.kcmp`, stepped by `stepKCmp`. The same credit as `kcmpTable`'s, on the same `Opmask result:` line; a
+write-masked instance is credited too, because neither form raises a flag. VFPCLASS's broadcast is not modelled. GENERATED with its pins. -/
+def kbitTable : List Row :=
+-- ⟦D588 KBIT TABLE BEGIN — GENERATED by hwprobe/mk_evexkc_anchors.py --table; regenerate, never edit⟧
+  [ { mnemonic := "vpshufbitqmb", shapes := "k,x,x · k,x,m · k,y,y · k,y,m · k,z,z · k,z,m", note := "the bit shuffle into a mask (Z2-11, D588): bit 8i + j of the k destination := the bit of src1's quadword i named by the low six bits of byte j of src2's quadword i, ANDed with the write mask; 0 at and above len/8 · AVX512_BITALG · EVEX 66 0F38 8F · refereed by silicon alone (set CG)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSHUFBITQMB" }
+  , { mnemonic := "vfpclasspd", shapes := "k,x,i · k,m,i · k,y,i · k,z,i", note := "the FP classes into a mask (Z2-11, D588): bit j of the k destination := the OR of element j's classes that imm8 names, ANDed with the write mask; 0 at and above len/w; MXCSR.DAZ read, no flag written · EVEX 66 0F3A 66 · refereed by silicon alone (set CG)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFPCLASSPD" }
+  , { mnemonic := "vfpclassps", shapes := "k,x,i · k,m,i · k,y,i · k,z,i", note := "the FP classes into a mask (Z2-11, D588): bit j of the k destination := the OR of element j's classes that imm8 names, ANDed with the write mask; 0 at and above len/w; MXCSR.DAZ read, no flag written · EVEX 66 0F3A 66 · refereed by silicon alone (set CG)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VFPCLASSPS" }
+-- ⟦D588 KBIT TABLE END⟧
+  ]
+
+/-- ⭐ Z2-5a (D574 §8): the SELECT table: the six blends selected by a mask (VPBLENDM{B,W,D,Q}, VBLENDMP{S,D}) and the six
+masks into a vector (VPMOVM2{B,W,D,Q}, VPBROADCASTMW2D, VPBROADCASTMB2Q), each with its own set BY rows
+(`hwprobe/mk_ksel_rows.py`, refereed by silicon alone; x86isa refuses every EVEX encoding, D481 §1). Every row is
+`Op.ksel`, stepped by `stepKSel`. NOT an attribute of another credit: none of the twelve has a credited form elsewhere, so
+the demand census credits a blend's `AVX-512 (masked, register destination)` instances and an F7 form's `AVX-512 (mask
+into a vector)` instances under `evex:<m>` on its EVEX line; `docs/COVERAGE.md` publishes it as one `Opmask select:` line.
+A blend's unmasked form (k0) falls in the register-file bucket, where it is not credited (the corpus holds none: an
+under-claim, declared in D574 §2.4). `Tests/AnchorsKsel.lean` proves the rows are the mnemonics the model's own `.ksel`
+forms carry, and `mk_ksel_rows.py`'s rows that they are set BY's. `shapes` are Intel order, destination first.
+⭐ Z2-13 (D593): and the four compressions with a register destination (set CK, `hwprobe/mk_evexcp_rows.py`), credited in the blends' bucket; an unmasked
+one is a copy, outside it and not credited (the corpus holds none). ⭐ Z2-13 (D592): a doubleword or quadword BLEND is also computed with a broadcast
+(`Op.kbcst`, set CJ) and credited there under the same key. -/
+def kselTable : List Row :=
+  [ { mnemonic := "vpblendmb", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 66 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMB/VPBLENDMW" }
+  , { mnemonic := "vpblendmw", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 66 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMB/VPBLENDMW" }
+  , { mnemonic := "vpblendmd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 64 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMD/VPBLENDMQ" }
+  , { mnemonic := "vpblendmq", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 64 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBLENDMD/VPBLENDMQ" }
+  , { mnemonic := "vblendmps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · bit for bit, no exception (VPBLENDMD's function) · EVEX 66 0F38 65 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDMPD/VBLENDMPS" }
+  , { mnemonic := "vblendmpd", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "a blend selected by a mask (Z2-5a, D574): element j := SRC2[j] where bit j of the write mask is set (every element without one), else SRC1[j], or 0 under {z}; bits 511:len := 0 · bit for bit, no exception (VPBLENDMQ's function) · EVEX 66 0F38 65 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VBLENDMPD/VBLENDMPS" }
+  , { mnemonic := "vpmovm2b", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 28 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpmovm2w", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 28 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpmovm2d", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 38 W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpmovm2q", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): element j := all ones where bit j of the source k is set, else 0, for j < len/w; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 38 W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPMOVM2B/VPMOVM2W/VPMOVM2D/VPMOVM2Q" }
+  , { mnemonic := "vpbroadcastmw2d", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): every doubleword := ZeroExtend(k[15:0]) of the source; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 3A W0 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCASTM" }
+  , { mnemonic := "vpbroadcastmb2q", shapes := "x,k · y,k · z,k", note := "a mask into a vector (Z2-5a, D574): every quadword := ZeroExtend(k[7:0]) of the source; bits 511:len := 0; no write mask (#UD with one) · EVEX F3 0F38 2A W1 · refereed by silicon alone (set BY) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCASTM" }
+  , { mnemonic := "vpcompressd", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 32-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8B W0 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCOMPRESSD" }
+  , { mnemonic := "vpcompressq", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 64-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8B W1 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPCOMPRESSQ" }
+  , { mnemonic := "vcompressps", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 32-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8A W0 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VCOMPRESSPS" }
+  , { mnemonic := "vcompresspd", shapes := "x,x · y,y · z,z", note := "a compression (Z2-13, D593): the source's 64-bit elements whose write-mask bit is set (every element without one), packed to the bottom in order; above them the destination's own, or 0 under {z}; bits 511:len := 0 · EVEX 66 0F38 8A W1 · refereed by silicon alone (set CK) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A VCOMPRESSPD" }
+  ]
+
+/-- ⭐ Z2-7 (D581 §6): the GATHER AND SCATTER table: the eight EVEX gathers and the eight scatters, each with its own set CC rows
+(`hwprobe/mk_evexvs_rows.py`, refereed by silicon alone; x86isa refuses every EVEX encoding, D481 §1). Every row is
+`Op.evexk` over `EvexOp.gather` or `EvexOp.scatter`, stepped by `stepEvexGather` and `stepEvexScatter`. NOT an attribute of
+another credit: neither has an unmasked form. Five gathers share a name with a VEX row of `siliconTable`, which keeps the
+bare name; the demand census credits these under `evex:<m>` in one masked bucket each. `docs/COVERAGE.md` publishes it as one
+`Gathers and scatters:` line, and `Tests/AnchorsEvexScatter.lean` proves the rows are the model's own spellings. `shapes` are
+Intel order, destination first. -/
+def vsibTable : List Row :=
+  [ { mnemonic := "vpgatherdd", shapes := "x,vm32x · y,vm32y · z,vm32z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 90 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERDD/VPGATHERDQ" }
+  , { mnemonic := "vpgatherdq", shapes := "x,vm32x · y,vm32x · z,vm32y", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 90 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERDD/VPGATHERDQ" }
+  , { mnemonic := "vpgatherqd", shapes := "x,vm64x · x,vm64y · y,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 91 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERQD/VPGATHERQQ" }
+  , { mnemonic := "vpgatherqq", shapes := "x,vm64x · y,vm64y · z,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · EVEX 66 0F38 91 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPGATHERQD/VPGATHERQQ" }
+  , { mnemonic := "vgatherdps", shapes := "x,vm32x · y,vm32y · z,vm32z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 92 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERDPS/VGATHERDPD" }
+  , { mnemonic := "vgatherdpd", shapes := "x,vm32x · y,vm32x · z,vm32y", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 92 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERDPS/VGATHERDPD" }
+  , { mnemonic := "vgatherqps", shapes := "x,vm64x · x,vm64y · y,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 93 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERQPS/VGATHERQPD" }
+  , { mnemonic := "vgatherqpd", shapes := "x,vm64x · y,vm64y · z,vm64z", note := "a gather under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, the others kept, every bit above the elements 0, the whole opmask 0 at the end; #UD without an opmask, with {z}, or onto its own index · bit for bit, no exception · EVEX 66 0F38 93 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VGATHERQPS/VGATHERQPD" }
+  , { mnemonic := "vpscatterdd", shapes := "vm32x,x · vm32y,y · vm32z,z", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A0 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vpscatterdq", shapes := "vm32x,x · vm32x,y · vm32y,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A0 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vpscatterqd", shapes := "vm64x,x · vm64y,x · vm64z,y", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A1 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vpscatterqq", shapes := "vm64x,x · vm64y,y · vm64z,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · EVEX 66 0F38 A1 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPSCATTERDD/VPSCATTERDQ/VPSCATTERQD/VPSCATTERQQ" }
+  , { mnemonic := "vscatterdps", shapes := "vm32x,x · vm32y,y · vm32z,z", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A2 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
+  , { mnemonic := "vscatterdpd", shapes := "vm32x,x · vm32x,y · vm32y,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(dword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A2 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
+  , { mnemonic := "vscatterqps", shapes := "vm64x,x · vm64y,x · vm64z,y", note := "a scatter under an opmask (Z2-7, D581): the selected dword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A3 W0 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
+  , { mnemonic := "vscatterqpd", shapes := "vm64x,x · vm64y,y · vm64z,z", note := "a scatter under an opmask (Z2-7, D581): the selected qword elements at base + sext(qword index) × scale + disp, written from the lowest up, the whole opmask 0 at the end; #UD without an opmask or with {z} · bit for bit, no exception · EVEX 66 0F38 A3 W1 · refereed by silicon alone (set CC) · x86isa refuses every EVEX encoding (D481 §1)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCATTERDPS/VSCATTERDPD/VSCATTERQPS/VSCATTERQPD" }
   ]
 
 /-- Render the table as GitHub-flavoured Markdown.  `Main` writes it to

@@ -810,3 +810,60 @@ Tests.AnchorsKlogic 2202 @on katmai
 Tests.AnchorsKlogic 3555 @on runner-pool
 Tests.AnchorsKmov 1850 @on runner-pool
 X86.Kop 50 @on runner-pool
+# Z2's remainder (D571 to D612): the 5 NEW unit(s)' katmai ceiling(s), from kz13a group A (ec9e60cca, katmai,
+# `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
+# max(round(the larger pass x 3), 50).
+Tests.AnchorsKcmp 55800 @on katmai
+Tests.AnchorsKmask 20190 @on katmai
+Tests.AnchorsKsel 25680 @on katmai
+Tests.AnchorsKstore 259500 @on katmai
+X86.Vsib 50 @on katmai
+# Z2's remainder (D571 to D612): the 5 NEW unit(s)' katmai ceiling(s), from kz13a group B (ec9e60cca, katmai,
+# `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
+# max(round(the larger pass x 3), 50).
+Tests.AnchorsEvexGather 13080 @on katmai
+Tests.AnchorsEvexKf 186900 @on katmai
+Tests.AnchorsEvexMovB 86400 @on katmai
+Tests.AnchorsEvexSae 53100 @on katmai
+Tests.AnchorsEvexScatter 24090 @on katmai
+# Z2's remainder (D571 to D612): the 5 NEW unit(s)' katmai ceiling(s), from kz13a group C (ec9e60cca, katmai,
+# `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
+# max(round(the larger pass x 3), 50).
+Tests.AnchorsEvexFk 246900 @on katmai
+Tests.AnchorsEvexKc 158100 @on katmai
+Tests.AnchorsEvexKm 411000 @on katmai
+Tests.AnchorsEvexMm 211200 @on katmai
+Tests.AnchorsEvexSd 228900 @on katmai
+# Z2's remainder (D571 to D612): the 4 NEW unit(s)' katmai ceiling(s), from kz13a group D (ec9e60cca, katmai,
+# `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
+# max(round(the larger pass x 3), 50).
+Tests.AnchorsEvexKb 717000 @on katmai
+Tests.AnchorsEvexMd 155700 @on katmai
+Tests.AnchorsEvexRs 504000 @on katmai
+Tests.AnchorsVexSilBM 12780 @on katmai
+# Z2's remainder (D571 to D612): the 1 NEW unit(s)' katmai ceiling(s), from kz13b (4ceec2f48, katmai,
+# `kernel_cost.py --emit-json --only-files`, 2 passes), copied by script, not retyped; each is
+# max(round(the larger pass x 3), 50).
+Tests.AnchorsEvexKd 196800 @on katmai
+# Z2's remainder (D571 to D612, D613's one PR), runner: the 20 NEW units' runner-pool ceilings, the lines kernel_delta's sharded
+# verdict PRINTED on refusing them (run 50422689757 (eda86f84 against c3cea76a)), copied by script, not retyped; each is max(head ms x 3, 50).
+Tests.AnchorsEvexFk 420000 @on runner-pool
+Tests.AnchorsEvexGather 19485 @on runner-pool
+Tests.AnchorsEvexKb 940500 @on runner-pool
+Tests.AnchorsEvexKc 288300 @on runner-pool
+Tests.AnchorsEvexKd 297150 @on runner-pool
+Tests.AnchorsEvexKf 342000 @on runner-pool
+Tests.AnchorsEvexKm 730500 @on runner-pool
+Tests.AnchorsEvexMd 281550 @on runner-pool
+Tests.AnchorsEvexMm 319500 @on runner-pool
+Tests.AnchorsEvexMovB 145200 @on runner-pool
+Tests.AnchorsEvexRs 936000 @on runner-pool
+Tests.AnchorsEvexSae 96150 @on runner-pool
+Tests.AnchorsEvexScatter 43200 @on runner-pool
+Tests.AnchorsEvexSd 418500 @on runner-pool
+Tests.AnchorsKcmp 80700 @on runner-pool
+Tests.AnchorsKmask 26265 @on runner-pool
+Tests.AnchorsKsel 36450 @on runner-pool
+Tests.AnchorsKstore 421500 @on runner-pool
+Tests.AnchorsVexSilBM 19500 @on runner-pool
+X86.Vsib 50 @on runner-pool

@@ -100,13 +100,37 @@ The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a pres
 conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
 flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
 
+## Memory is TOTAL: no access here page-faults (written down at Z2-3b, D579)
+
+`Mem` (`X86/Memory.lean`) answers a read and takes a write at every one of the 2^64 addresses. No form in this model
+raises a page fault, and nothing in it says which addresses a program may touch. Every entry that added a memory form
+relied on this, and this file did not say so until D579 cited it here and found it missing.
+
+⇒ **The trust boundary, stated plainly:** a reader may rely on this model for what an access reads and writes when every
+byte it needs is mapped with the rights it needs. A reader may NOT rely on it to decide whether an access faults.
+
+Under an opmask, the bytes an access needs are its SELECTED elements' for the masked moves: on silicon an element the mask
+leaves out may lie on a page with no access, and the move completes as the model says. Set CA reads it for
+`vmovdqu8/16/32/64`, stores and loads, at three lengths (24 rows that run, beside 24 that select one element there and
+take the page fault). It is not read for any other masked form with a memory source, and the SDM's exception types marked
+NF suppress no fault.
+
+A gather or a scatter is many accesses, and on silicon any selected element may fault after lower ones have completed. The
+processor then delivers the fault with those elements' work done and their opmask bits cleared, and the restarted
+instruction does the rest. The model has one step and no state in between. Set CC reads the two facts that step rests on,
+on an Intel and an AMD part: the fault delivered is the lowest selected element's among those that fault (16 rows), and
+an instruction whose page is mapped by the handler and which is then restarted ends in the state of one uninterrupted
+step (16 rows). ⛔ A reader may NOT take from this model what a fault handler, another thread or a device sees between the
+two.
+
 ## MAXVL = 512: the ZMM upper bits are state (Z1-0, D481), class B's fifteen EVEX forms (Z1-2, Z1-3; D483, D484), and class A's families A1 to A8 (Z1-4 to Z1-10; D485, D487, D488, D489, D490, D492, D493, D494), and class C's families C4, C3, C1, C2, C5, C6, C7, C8, C11a, C11b, C11c, C9, C10a and C10b (Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9, Z3-C10a, Z3-C10b; D522, D525, D526, D527, D529, D531, D532, D534, D536, D537, D538, D540, D542, D543)
 
 `Xmms.zhi` holds bits 511:256 of ZMM0-15 and `Xmms.zext` all of ZMM16-31. A VEX.128 or VEX.256 write zeroes its
 register's bits 511:128 or 511:256, and a legacy SSE write keeps them, the rule of an AVX-512 machine (SDM Vol. 1
 §14.1.2 at MAXVL = 512). Until Z1-0 the model's VEX claims were true for MAXVL = 256, an AVX2 machine (D341).
 **Declared, not modelled:** every EVEX form but class B's fifteen (D483: `vmovdqa32/64` and `vmovdqu32/64`, set AT;
-D484: the eight logic spellings, `vinserti32x4`, `vextracti32x4`, `vbroadcasti32x4`, set AU) and family A1's 56 (D485:
+D484: the eight logic spellings, `vinserti32x4`, `vextracti32x4`, `vbroadcasti32x4`, set AU), its two byte and word moves
+(D578: `vmovdqu8` and `vmovdqu16`, set BZ) and family A1's 56 (D485:
 the `vbinApply` kinds, each an EVEX spelling of a VEX.256 row computed per 128-bit lane, set AV) and family A2's 13
 shifts (D487: `vshiftApply`, `vshiftvApply`, `vshiftdqApply` per 128-bit lane, an xmm or m128 count being ONE count,
 bits 63:0, for every lane; VPSRAQ is class C and halts; set AW) and family A3's 3 moves (D488: D483's arms at
@@ -119,7 +143,7 @@ the variable VPERMD, VPERMPS, VPERMQ and VPERMPD are one fold, `vpermvAux`, over
 no EVEX.128 form; set BA) and family A7's 12 widening moves (D493, NOT lane reuse: all 12 VPMOVSX/VPMOVZX kinds at
 every length on one fold, `vpmovxAux512`, the source's elements in order; set BB) and family A8's 49 FP kinds (D494:
 VADDP/VSUBP/VMULP S/D, the 36 packed FMA3 kinds and the 7 packed conversions, MXCSR.RC read and the sticky flags the OR
-over every lane; lane reuse but the widening and narrowing conversions, one fold `cvtpkEvex`; VDIVPS/VDIVPD not taken;
+over every lane; lane reuse but the widening and narrowing conversions, one fold `cvtpkEvex`; VDIVPS/VDIVPD came later, with D597;
 an unmasked exception and MXCSR.DAZ/FTZ refuse, as at VEX; set BC; `docs/COVERAGE.md`'s `EVEX lane:` line names all
 156) and class C's family C4 (D522: 15 VEX.128-only mnemonics at EVEX.128 by seven `EvexOp` arms, each its VEX.128
 twin's meaning with bits 511:128 zeroed, and at registers 0-15 its twin by `rfl`, `X86.C4.*_lo`; set BD, whose probe
@@ -156,19 +180,36 @@ vector, `X86.C11c.conflictVec_distinct` that distinct dwords give 0; `vplzcntd` 
 that 2^n gives 31 − n; set BN under AVX512CD, D538's EBX guard, every row derived twice) and class C's family C9
 (D540: `valignq` by the SDM's 2VL-bit shift over the WHOLE concatenation, `X86.C9.qwordAt_alignqVec` every quadword
 for every k ≤ 8 and every shift; set BO under set AT's four features, every row derived twice) and class C's family
-C10a (D542: `vrndscalepd` at scale 0 by VROUNDPD's lane on every quadword, a nonzero scale halting,
-`X86.C10a.rndscale_scale_halts`; set BP in set BC's FP frame, every row derived twice) and class C's family
+C10a (D542: `vrndscalepd` at scale 0 by VROUNDPD's lane on every quadword; set BP in set BC's FP frame, every row derived twice;
+every other scale came later, with D596) and class C's family
 C10b (D543: `vrcp14pd/ps` and `vrsqrt14pd/ps` on the T-bound tier at the SDM's strict 2^-14, binary64 and binary32,
 `X86.Bound14`'s four `…Canon_within` theorems, a denormal above the very-small row and VRCP14's underflow region halting,
 `X86.C10b.bound14_halts`; register sources only; set BQ refereed by a RANGE in set BC's frame, its regions derived
-twice),
+twice) and Z2-8's exponent extracts (D584: `vgetexpps` and `vgetexppd`, floor(log2 |x|) exact, a NaN's sign kept; set CD in
+set BC's FP frame, every element derived twice) and Z2-10's minima, maxima and mantissas (D586: `vminps/pd` and `vmaxps/pd` by the VEX
+rows' lane, `vgetmantps/pd` exact at every imm8[3:0]; set CF in the same frame, 640 rows on two Intel and two AMD models) and the last arithmetic (D595: `vpmaxud`, set CM, 198 rows; D596: `vrndscaleps/pd` at every
+scale, `vreduceps/pd` and `vrangeps/pd`, set CN, 856 rows; D597: `vscalefps/pd` and `vdivps/pd`, set CO, 368 rows; every row derived twice and read on Intel and AMD
+parts. Processors refuted two sealed rules on the way, when VREDUCE raises PE and whether VSCALEF raises DE, and the sets were corrected to the processors' answer),
 each at the EVEX lengths the SDM defines for it and registers 0-31, unmasked, refereed by silicon
-alone; every masked spelling, `{sae}` alone, embedded rounding (`{er}`) on any mnemonic but the 20 of Z4-R (D557:
-`Op.evexr`, the unbroadcast register arm at EVEX.512 run under the instruction's rounding control on an MXCSR view with
-every exception masked, the input's MXCSR then restored, so no flag is written; set BS, 480 rows, held on an Intel and an
-AMD part), an unmasked broadcast (`{1toN}`) on any mnemonic but the 19 of
-Z4-B (D556: `Op.evexb`, the element at the address replicated over a memory view and the unbroadcast arm run
-unchanged; set BR, 400 rows, held on an Intel and an AMD part), and every form that reads or writes the opmask registers but the moves, logic and flags (k0-7 is state since Z2-0, D566: `Cpu.kmask`; since Z2-1, D567, `kmovb`/`kmovw`/`kmovd`/`kmovq` between k registers, GPRs and memory, `stepKOp`, refereed by silicon alone, set BU, 60 rows; since Z2-2, D569, `kand`/`kandn`/`kor`/`kxor`/`kxnor`/`kadd`, `knot`, `kshiftl`/`kshiftr`, `kunpck`, `kortest` and `ktest` at every width the SDM defines, refereed by silicon alone, set BV, 189 rows on an Intel Xeon 6975P-C and an AMD EPYC 9V45; every masked form is wave Z2's). ⛔ *This read "but the four moves … every other k form is wave Z2's" until Z2-2.* ⛔ *This read "and the opmask register (k0-7 is wave Z2's)" until Z2-0.* ⛔ *This read "no EVEX-encoded form …
+alone; every masked spelling but Z2-3b's (D579, below), Z2-12's (D589: `Op.evexkm`, embedded rounding, `{sae}` or a broadcast under a write mask, the
+modifier's own step and then Z2-3a's select, no flag written whatever the mask selects and a broadcast that would write one HALTING,
+`X86.Z31.evexkm_flagged_bcst_halts`; set CH, 580 rows on two Intel and two AMD models), Z2-13's (D594: `vaddps/pd`, `vsubps/pd` and `vmulps/pd` under a write mask with no modifier, the sources' masked-off elements zeroed first, which raises nothing for these three and would for a division, `X86.Z33.zeros_are_silent`; set CL, 432 rows on two Intel and two AMD models) and Z2-3a's (D571: `Op.evexk`, the unmasked arm's result selected per element against the destination's old value, merge, or zero, `{z}`, at the element-width table's mask width; a register destination and an arm that enters no `withSimd` only; set BW, its 52 layer rows pinned by `decide` and its 362 width rows, one pair per credited mnemonic, held on an Intel and an AMD part), `{sae}` alone on any mnemonic but six, D585's compares, D586's six and D596's five (`vrndscaleps`, `vreduceps/pd`, `vrangeps/pd`) (D584: `Op.evexs`, the register arm at EVEX.512 run on an MXCSR view with every exception masked and RC kept, then MXCSR restored; set CD, 150 rows, held on an Intel and two AMD parts; `vrndscalepd`'s `{sae}` is not among them: set CN reads it), and every form that reads or writes the opmask registers but the moves, logic and flags, the results into a mask, the selects, the gathers and the scatters (k0-7 is state since Z2-0, D566: `Cpu.kmask`; since Z2-1, D567, `kmovb`/`kmovw`/`kmovd`/`kmovq` between k registers, GPRs and memory, `stepKOp`, refereed by silicon alone, set BU, 60 rows; since Z2-2, D569, `kand`/`kandn`/`kor`/`kxor`/`kxnor`/`kadd`, `knot`, `kshiftl`/`kshiftr`, `kunpck`, `kortest` and `ktest` at every width the SDM defines, refereed by silicon alone, set BV, 237 rows on three Intel and two AMD models (D590); since Z2-4a, D573, the results into a mask, `vpcmp[u]` with an imm8 predicate, the named `vpcmpeq`/`vpcmpgt`, `vptestm`/`vptestnm` and `vpmov*2m`, a k destination written below len/w and zeroed above, under a write mask or none, `stepKCmp`, refereed by silicon alone, set BX, 119 rows on an Intel Xeon 6975P-C and an AMD EPYC 9V74 and 9V45, a broadcast compare excepted; since Z2-9, D585, the
+floating-point compares `vcmpps`/`vcmppd` at all 32 predicates, the VEX rows' lane on every element, MXCSR's flags the OR over the
+length, plain and with `{sae}` (no flag written, no #XM), a write mask HALTING (`X86.Z29.fcmp_masked_halts`), set CE, 444 rows on
+three Intel and two AMD models; since Z2-11, D588, the bit shuffle `vpshufbitqmb` and the FP classes `vfpclassps`/`vfpclasspd`, plain and under a write mask,
+VFPCLASS reading MXCSR.DAZ where every arithmetic form halts on it, set CG, 368 rows on two Intel and one AMD model; since Z2-13, D592, an integer compare or test of doublewords or quadwords and such a blend with an embedded broadcast (`Op.kbcst`, the form's own step on a memory view holding the one element replicated, as `Op.evexb`'s; a floating-point compare with one HALTS, `X86.Z32.kbcst_fcmp_halts`), set CJ, 465 rows, and, D593, the compressions `vpcompressd/q` and `vcompressps/pd` to a register, set CK, 152 rows, both on two Intel and two AMD models; since Z2-5a, D574, the selects, the blends `vpblendm{b,w,d,q}`/`vblendmp{s,d}` (element j from the second source where the write mask's bit j is set, every element without one, else from the first source or zero under `{z}`) and the masks into a vector `vpmovm2*`/`vpbroadcastm*`, `stepKSel`, refereed by silicon alone, set BY, 56 rows on an Intel Xeon 6975P-C and an AMD EPYC 9V45 and 9V74, a broadcast blend excepted; since Z2-3b, D579, the masked stores of the eight EVEX moves that take an opmask, element i of memory written where bit i is set and left as it was where it is clear, `stepEvexMask`'s `.store` branch, and the alignment rule of every masked move, `EvexOp.maskAlign`: an aligned kind at a misaligned address is #GP exactly when its mask selects an element; refereed by silicon alone, set CA; since Z2-7, D581, the eight EVEX gathers and the eight scatters, which exist only under an opmask: each selected element at an address of its own, a gather's unselected elements kept and its destination zeroed above them, a scatter's elements written from the lowest up, the whole opmask register zero at the end, `stepEvexGather` and `stepEvexScatter`, refereed by silicon alone, set CC, 416 rows on an Intel Xeon 6975P-C and an AMD EPYC 9V45 and 9V74; every other masked form but Z2-3a's is wave Z2's).
+**Stepped on more forms than a processor has read: embedded rounding and broadcast.** `Op.evexr` (D557: the unbroadcast register arm at
+EVEX.512 run under the instruction's rounding control on an MXCSR view with every exception masked, the input's MXCSR then restored,
+so no flag is written) steps `{er}` on every form `EvexOp.erOk` admits, 49 mnemonics. Processors have read 24: the 20 of Z4-R
+(set BS, 480 rows, on an Intel and an AMD part) and D597's four (`vscalefps/pd`, `vdivps/pd`, set CO). The other 25, 24 FMA3
+spellings and `vcvtps2dq`, have no referee, and `X86/Coverage.lean` says so in each of their rows. `Op.evexb` (D556: the element at
+the address replicated over a memory view and the unbroadcast arm run unchanged) steps `{1toN}` on every memory form that has a
+broadcast width in `EvexOp.elem`. Credit and the unmasked sets BR (400 rows, on an Intel and an AMD part) and CM cover the 20
+mnemonics of `evexBcstTable`; on every other, `vaddps` and `vporq` among them, no processor has read the answer. `Op.evexkm`
+steps some of these under a write mask too.
+⛔ *Until the review of #285 (D630), the list above named `{er}` "on any mnemonic but the 20 of Z4-R and D597's four" and `{1toN}`
+"on any mnemonic but the 19 of Z4-B and D595's `vpmaxud`" as declared and not modelled. Both compute on more forms than that.*
+⛔ *This read "but the moves, logic and flags and the results into a mask" until Z2-5a.* ⛔ *This read "but the moves, logic and flags" and "every masked form but Z2-3a's" until Z2-4a.* ⛔ *This read "every masked spelling, `{sae}` alone" and "every masked form is wave Z2's" until Z2-3a.* ⛔ *This read "but the four moves … every other k form is wave Z2's" until Z2-2.* ⛔ *This read "and the opmask register (k0-7 is wave Z2's)" until Z2-0.* ⛔ *This read "no EVEX-encoded form …
 and no form that reads or writes ZMM16-31" until Z1-2.* The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the
 record; `vzeroall` and `vzeroupper` keeping them is a theorem (`z1_vzeroall_keeps_zext`, `z1_vzeroupper_keeps_zext`).
 
@@ -193,7 +234,14 @@ processors confirmed (two for B0–B2's rows, three for B3's). That is still not
 ⚠️ *Added 2026-12-08 (paper's read, NOTE 2): the paragraph above stops at D274.* From D330 on, whole waves of
 forms that x86isa refuses to execute or stalls on are refereed by processors ALONE: rows derived from the SDM's
 rules, run by `hwprobe/` on hosted x86-64 runners, with the model pinned to the same rows by `decide` in the
-`Tests/Anchors*.lean` units. For those forms a processor, not x86isa, is the only referee, and still for rules
+`Tests/Anchors*.lean` units, but for four EVEX sets that no unit pins: BW-W, CP and CS (forms under a write mask, D571
+and D608) and CB (the EVEX forms at registers 0-15, D580); and but for 48 rows of set CA, which fault at a guard page or stop short of one (D579),
+and 48 of set CC, its order, resume and EVEX.b rows (D581): memory here is total, a step is whole, and set CC's EVEX.b rows were pinned before
+`Op.evexkm` (D589) could spell them; it halts them. Sets BR and BS are pinned on a declared half of their rows (BR at two of four offsets,
+200 of 400; BS at registers 17-19, 240 of 480), and set BQ's 69 rows with a halting lane are not pinned. What the kernel holds of the masked ones is two theorems
+about the model, that a masked step is a select of the unmasked step (`d612_masked_is_a_select` and
+`d612_masked_mod_is_a_select`), and the pins of the unmasked forms; of CB's, the pins of the same step at registers the
+other sets name. That the processor's masked step is that select too is what those sets read on silicon. For those forms a processor, not x86isa, is the only referee, and still for rules
 rather than for `step`. README's "Refereed by a processor, not differentially" counts them, from `docs/COVERAGE.md`.
 
 ## Kernel cost

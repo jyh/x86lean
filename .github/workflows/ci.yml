@@ -430,6 +430,22 @@ jobs:
         run: |
           python3 scripts/check_evex_elem.py --selftest
           python3 scripts/check_evex_elem.py
+          # D571 §9 (set BW, part BW-W): the committed population (every census-credited 3a mnemonic, with the mask width
+          # the model's table gives it) is re-derived from the BUILT model by check_evex_elem's emitter; a table that
+          # differs is refused.
+          python3 hwprobe/mk_evexkw_rows.py --check-population
+          # D579 (set CA): and the store kinds that take an opmask, with their widths, re-derived the same way.
+          python3 hwprobe/mk_evexkst_rows.py --check-population
+          # D581 (set CC): and the gathers and scatters: the set's names, the model's two constructors and the census's table.
+          python3 hwprobe/mk_evexvs_rows.py --check-population
+
+      # Z2-3a (D571): the masking layer's two tables (`EvexOp.dstZ?`, `EvexOp.mxcsr` in `X86/EvexElem.lean`) read against
+      # `stepEvex`: each destination row against its arm's write, every `withSimd` call against `mxcsr`. Reads sources
+      # only (comments and strings stripped), so it needs no built library.
+      - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+        run: |
+          python3 scripts/check_evex_mask.py --selftest
+          python3 scripts/check_evex_mask.py
 
       # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
       # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
@@ -823,6 +839,10 @@ jobs:
           python3 hwprobe/mk_vexsilaa_rows.py --selftest
           python3 hwprobe/mk_vexsilaa_anchors.py --selftest
           python3 hwprobe/mk_vexsilaa_anchors.py --check
+          # D609: the six VEX blends with a memory second source (set CR, vexsilbm), derived twice, 11 wrong rules; its pins
+          python3 hwprobe/mk_vexsilbm_rows.py --selftest
+          python3 hwprobe/mk_vexsilbm_anchors.py --selftest
+          python3 hwprobe/mk_vexsilbm_anchors.py --check
           # D430: part A (set AB, vexsilab), its own unit.
           python3 hwprobe/mk_vexsilab_rows.py --selftest
           python3 hwprobe/mk_vexsilab_anchors.py --selftest
@@ -983,12 +1003,90 @@ jobs:
           python3 hwprobe/mk_evexer_rows.py --selftest
           python3 hwprobe/mk_evexer_anchors.py --selftest
           python3 hwprobe/mk_evexer_anchors.py --check
+          # D584 (set CD): the rows derived twice, 15 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexsae_rows.py --selftest
+          python3 hwprobe/mk_evexsae_anchors.py --selftest
+          python3 hwprobe/mk_evexsae_anchors.py --check
+          # D585 (set CE): VCMPPS/PD into a mask, derived twice, 14 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexkf_rows.py --selftest
+          python3 hwprobe/mk_evexkf_anchors.py --selftest
+          python3 hwprobe/mk_evexkf_anchors.py --check
+          # D586 (set CF): VMIN, VMAX and VGETMANT, derived twice, 24 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexmm_rows.py --selftest
+          python3 hwprobe/mk_evexmm_anchors.py --selftest
+          python3 hwprobe/mk_evexmm_anchors.py --check
+          # D588 (set CG): VPSHUFBITQMB and VFPCLASS into a mask, derived twice, 23 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexkc_rows.py --selftest
+          python3 hwprobe/mk_evexkc_anchors.py --selftest
+          python3 hwprobe/mk_evexkc_anchors.py --check
+          # D589 (set CH): {er}, {sae} and {1toN} under a write mask, the select derived twice, 13 wrong models, ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexkm_rows.py --selftest
+          python3 hwprobe/mk_evexkm_anchors.py --selftest
+          python3 hwprobe/mk_evexkm_anchors.py --check
+          # D592 (set CJ): a broadcast in a compare into a mask and in a blend, derived twice, 15 wrong models; D593 (set CK): the compressions, 11; their pins
+          python3 hwprobe/mk_evexkb_rows.py --selftest
+          python3 hwprobe/mk_evexcp_rows.py --selftest
+          python3 hwprobe/mk_evexkb_anchors.py --selftest
+          python3 hwprobe/mk_evexkb_anchors.py --check
+          python3 hwprobe/mk_evexkd_anchors.py --selftest
+          python3 hwprobe/mk_evexkd_anchors.py --check
+          # D594 (set CL): the packed add, subtract and multiply under a write mask, the flags of the selected elements, derived twice, 12 wrong models; its pins
+          python3 hwprobe/mk_evexfk_rows.py --selftest
+          python3 hwprobe/mk_evexfk_anchors.py --selftest
+          python3 hwprobe/mk_evexfk_anchors.py --check
+          # D595 (set CM): VPMAXUD at EVEX, plain, masked and from a broadcast, derived twice, 21 wrong models; its pins
+          python3 hwprobe/mk_evexmd_rows.py --selftest
+          python3 hwprobe/mk_evexmd_anchors.py --selftest
+          python3 hwprobe/mk_evexmd_anchors.py --check
+          # D596 (set CN): VRNDSCALE at every scale, VREDUCE and VRANGE, plain, {sae} and masked {sae}, derived twice, 38 wrong models
+          python3 hwprobe/mk_evexrs_rows.py --selftest
+          python3 hwprobe/mk_evexrs_anchors.py --selftest
+          python3 hwprobe/mk_evexrs_anchors.py --check
+          # D597 (set CO): VSCALEF and VDIV, plain, {er} and masked {er}, derived twice, 28 wrong models
+          python3 hwprobe/mk_evexsd_rows.py --selftest
+          python3 hwprobe/mk_evexsd_anchors.py --selftest
+          python3 hwprobe/mk_evexsd_anchors.py --check
+          # D608 (sets CP and CQ): the 119 corpus forms under or into a mask that no probe of their mnemonic had run: 62 by set BW-W's method, 57 derived twice, 16 wrong models
+          python3 hwprobe/mk_evexkv_rows.py --selftest
+          python3 hwprobe/mk_evexkd_rows.py --selftest
+          # D608 §6 (set CS): the seven rows of sets BX and BY whose write mask selected every element
+          python3 hwprobe/mk_evexkr_rows.py --selftest
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check
           # D569: set BV (Z2-2), the opmask logic and flags, 47 mnemonics in set BU's frame, derived twice; its asm and its pins.
           python3 hwprobe/mk_klogic_rows.py --selftest
           python3 hwprobe/mk_klogic_rows.py --check
+          # D571: set BW (Z2-3a step 1b, part BW-L), the masking layer in set AT's frame with k0-k7; its selftest also
+          # refuses a committed evexk_ops.S that differs from its --asm.
+          python3 hwprobe/mk_evexk_rows.py --selftest
+          python3 hwprobe/mk_evexk_rows.py --check
+          python3 hwprobe/mk_evexkw_rows.py --selftest
+          # D573: set BX (Z2-4a step 1b), integer results into a mask in set BW's frame; its selftest also refuses a
+          # committed kcmp_ops.S that differs from its --asm, and --check gates Tests/AnchorsKcmp.lean's pins.
+          python3 hwprobe/mk_kcmp_rows.py --selftest
+          python3 hwprobe/mk_kcmp_rows.py --check
+          # D574: set BY (Z2-5a step 1b), a blend selected by a mask and a mask into a vector in set BW's frame; its selftest
+          # also refuses a committed ksel_ops.S that differs from its --asm, and --check gates Tests/AnchorsKsel.lean's pins.
+          python3 hwprobe/mk_ksel_rows.py --selftest
+          python3 hwprobe/mk_ksel_rows.py --check
+          # D578: set BZ (Z2-5b), the byte and word moves in set AT's frame (its generators import set AT's, as set AX's do);
+          # --check gates Tests/AnchorsEvexMovB.lean's pins.
+          python3 hwprobe/mk_evexmovb_rows.py --selftest
+          python3 hwprobe/mk_evexmovb_anchors.py --selftest
+          python3 hwprobe/mk_evexmovb_anchors.py --check
+          # D579: set CA (Z2-3b), the masked stores in set BW's frame with a fault handler and a guard page; its selftest also
+          # refuses a committed evexkst_ops.S that differs from its --asm, and --check gates Tests/AnchorsKstore.lean's pins.
+          python3 hwprobe/mk_evexkst_rows.py --selftest
+          python3 hwprobe/mk_evexkst_rows.py --check
+          # D581: set CC (Z2-7), the gathers and scatters in set BW's frame with a fault the handler repairs; its selftest also
+          # refuses a committed evexvs_ops.S that differs from its --asm, and --check gates the pins of Tests/AnchorsEvexGather.lean
+          # and Tests/AnchorsEvexScatter.lean.
+          python3 hwprobe/mk_evexvs_rows.py --selftest
+          python3 hwprobe/mk_evexvs_rows.py --check
+          # D580: set CB, the EVEX forms at registers 0-15 as renamings of forms refereed at 16-31; its selftest re-derives its
+          # population from the census and the committed .S files, and refuses a committed evexlo_ops.S that differs.
+          python3 hwprobe/mk_evexlo_rows.py --selftest
           # D441: set AN, D440's class (5) (tail).
           python3 hwprobe/mk_tail_rows.py --selftest
           python3 hwprobe/mk_tail_anchors.py --selftest
@@ -1322,6 +1420,7 @@ jobs:
   # hold 5 + 10 + 5 and check 11's 350 a job is unchanged. The n = 6 plan was set on a fast draw: three runs of ONE
   # Lean tree timed shards out at 300 min (48225357160, master cc572225, concluded FAILURE; 48243128404; 48341826896).
   # From n = 8 the heaviest shard is ONE module (Tests.AnchorsEvexA), so a reshard alone cannot hold a 1.5x draw.
+  # ⭐ D614: n = 16 for the rest of the Z2 stack, 1.6 times the kernel time of the tree before it; the plan and its price are in the plan file.
   # ⭐ D545 (row 250): n = 12 for Wave Z3 PR 2's tree, whose head pass is 4,988 s (2,888 at D523); its floors are
   # Tests.Coverage (433 s, read twice) and Tests.AnchorsEvexDown (431 s), one module each (D545 §3).
   # ⭐ D550 (row 252): that plan's first run refused shard 2 (its one module is new, so the base tree has none of it) and
@@ -1332,7 +1431,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     permissions:
       contents: read
     concurrency:
@@ -1351,7 +1450,7 @@ jobs:
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/12 --out kd-shard-${{ matrix.shard }}.json
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/16 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()
@@ -1610,9 +1709,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REFUSAL_FLAG: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') && '--refusal-by-record' || '' }}
+        # ⚖️ D632: the per-batch verdict prints first and unchanged; then a line in scripts/delta_accept.txt at this
+        # base may accept a red unit at the window (k / 1.185 x its allowance). The step's exit is delta_accept's,
+        # which is the per-batch rc unless every red unit is accepted.
         run: |
           mkdir -p kd-shards
+          set +e
           python3 scripts/kernel_delta.py --sharded-verdict kd-shards $REFUSAL_FLAG
+          rc=$?
+          set -e
+          python3 scripts/delta_accept.py --arm ms --sharded-verdict kd-shards --job-rc "$rc"
 
   # ⭐⭐ THE ARM THE HELM ASKED FOR BY NAME — *"a planted constructor that doubles
   # the delta must fail"* — in its own job because it needs FOUR builds and eight
@@ -1813,6 +1919,16 @@ jobs:
           pattern: ku-shard-*
           path: ku-shards
           merge-multiple: true
+      # ⚖️ D632: the verdict below applies scripts/delta_accept.txt in-process (a k-decision step's per-batch reds
+      # accepted unit by unit at the window; the cap is D475's k / 1.185, never a number in the file). The tool's own
+      # arms run first, then the shipped file is read whole. They sit in this job and not in kernel-delta's, whose
+      # step timeouts already sum to its 350 (check_ci_shards' rule 11).
+      - name: Per-unit window acceptance, driven red
+        timeout-minutes: 10
+        run: python3 scripts/delta_accept.py --selftest
+      - name: The acceptance file parses
+        timeout-minutes: 5
+        run: python3 scripts/delta_accept.py --check
       # ⛔⛔ THE READINGS HAVE TWO CHANNELS, AND EACH IS OWNED BY THE TOOL (D245).
       # (1) For a HARVESTER: the `READINGS-JSON` line in this job's LOG. The REST endpoint
       #     `actions/jobs/<id>/logs` serves it as soon as THIS JOB ends, while the run goes on
@@ -1928,19 +2044,18 @@ jobs:
         timeout-minutes: 10
         with:
           fetch-depth: 0
-      # D505: this is the one lean-action step that BUILDS (build: true), and Z1's tree built to 127 of 145 modules in
-      # its 30 minutes (run 47944944026; master builds in 17-19). 60 here and 280 below kept the job at 350 (D477).
-      # D544 (row 248): the Z3 stack's tree outgrew 60 -- run 48497909420 (paris/z3-c11b) timed out at module 151 of
-      # 155 -- while ten completed runs measured this step at 25-47 min and the selftest step at 63-116. So 120 here and
-      # 220 below: still 350 with the checkout, the selftest step's cap 1.9x its largest reading.
+      # D614: this step no longer builds. It built the whole tree (79 min on run 50382077250, against a cap of 120) and the
+      # selftest's control then elaborated every module again; the tree after that run has 1.6 times its kernel time, so neither
+      # this cap nor the next one, 220, would have held it. The gate now compiles only what the files it reads import
+      # (`kernel_cost.read_targets`), inside the step below, which takes the minutes this one had: 10 + 10 + 330 = 350 (D477).
       - uses: leanprover/lean-action@v1
-        timeout-minutes: 120
+        timeout-minutes: 10
         with:
           auto-config: false
-          build: true
+          build: false
           test: false
       - name: Kernel-cost gate selftest, every arm driven, control against a 100x probe (PORT-2)
-        timeout-minutes: 220
+        timeout-minutes: 330
         run: python3 scripts/kernel_cost.py --selftest
 
   # ⭐⭐⭐ S1 (desk `PE`, council 2026-09-21 — "fire v1 as priced"): THE MODEL LIBRARY

@@ -17,4 +17,38 @@
 # p75 1.311; summed ratio 1.276). Derived by script (paris-z45-r250-downest.py, on the seat's shelf), not typed.
 # Delete this line when a plan is derived from a run that read the module on Azure.
 # D550 (2026-12-12): still the only reading: run 48758446075's shard 2, which was to read it on Azure, refused (D550 §1).
-Tests.AnchorsEvexDown 430.7
+# D614 (2026-12-18): the line for Tests.AnchorsEvexDown is DELETED: run 50382077250 read it. The lines below are the rest of the Z2 stack's 20 NEW modules, and the
+# eleven of that run's shard 7, which had not ended when the plan was derived. Each is the pinned machine's kernel seconds x 2.296, the median
+# over 37 anchor modules of 5 s or more of (runner wall at draw 1.0 / pinned kernel seconds; quartiles 2.261 and 2.430); a module shard 7 reads
+# is weighed on both sides. 0.4 s is the floor above. Derived by script, not typed. Delete a line when a plan is derived from a run that read it.
+Tests.AnchorsEvexKb 547.6
+Tests.Coverage 498.2
+Tests.AnchorsEvexRs 382.3
+Tests.AnchorsEvexBcst 326.0
+Tests.AnchorsEvexKm 314.5
+Tests.AnchorsKstore 198.4
+Tests.AnchorsEvexFk 188.7
+Tests.AnchorsEvexSd 174.9
+Tests.AnchorsEvexMm 161.5
+Tests.AnchorsEvexKd 150.6
+Tests.AnchorsEvexMovA 149.0
+Tests.AnchorsEvexKf 142.9
+Tests.AnchorsEvexKc 120.4
+Tests.AnchorsEvexMd 119.0
+Tests.AnchorsEvexBound 73.1
+Tests.AnchorsEvexMovB 65.9
+Tests.AnchorsKcmp 42.6
+Tests.AnchorsEvexSae 40.5
+Tests.AnchorsTail 20.9
+Tests.AnchorsKsel 19.6
+Tests.AnchorsVexSilS 18.7
+Tests.AnchorsEvexScatter 18.3
+Tests.AnchorsKmask 15.4
+Tests.AnchorsVexSilP 10.8
+Tests.AnchorsEvexGather 10.0
+Tests.AnchorsVexSilBM 9.7
+Tests.AnchorsVexSilX 3.9
+Tests.AnchorsMmxSilD 1.9
+X86.SoftFloat 0.4
+X86.Vsib 0.4
+X86.Flags 0.4

@@ -292,7 +292,9 @@ def new_modules(base_worktree, modules):
 def ku_of(worktree, modules, build=None, secs=None):
     """{module: ku} for one tree. ⛔ Exact, so ONE reading a side is the reading —
     there are no repeats here because there is nothing for repeats to average.
-    `build` (D506): the build targets for a scoped reading; None builds the whole tree, as before.
+    `build` (D506): the build targets for a scoped reading; None builds the whole tree, as before. Under a scoped build an
+    import-only root (`X86`, `Tests`) is 0 from its source (D614): it declares nothing, and reading it needs the whole tree
+    compiled. It read 10 on every tree, the wrapper's own constant, so its Δ is 0 either way; a root that gains a declaration is read.
     `secs` (D548): a dict that receives each read module's wall seconds, the weights the next shard plan derives from
     (the first read of a tree carries its whole-tree build)."""
     out = {}
@@ -306,6 +308,10 @@ def ku_of(worktree, modules, build=None, secs=None):
         if not os.path.exists(os.path.join(worktree, m.replace(".", os.sep) + ".lean")):
             out[m] = 0
             print(f"  ku {m:20} {0:>9}   (no such module in this tree)")
+            continue
+        if build is not None and kc.import_only_file(os.path.join(worktree, m.replace(".", os.sep) + ".lean")):
+            out[m] = 0
+            print(f"  ku {m:20} {0:>9}   (import-only: from its source, not read, D614)")
             continue
         reading, why = dc.measure(worktree, m) if build is None else dc.measure(worktree, m, build=build)
         if reading is None:
@@ -368,6 +374,15 @@ def gate_population(base_rev, head_rev):
     if not mods:
         refuse(f"⛔ no module file in {base_rev} or {head_rev}: a Δku gate over nothing would pass everything.")
     return mods
+
+
+def shard_build(worktree, modules):
+    """What a shard compiles before it reads `modules` in `worktree` (D614): the modules they import, the ones this tree has.
+    Until then every ku shard built both trees whole (a shard of run 50382077250 spent 205 minutes, against a step of 330, and the
+    tree after it has 1.6 times the kernel time). D550 made the same change to kernel-delta's shards; here the shard's own modules
+    are not built either, because the reading elaborates each one and refuses by name on an error."""
+    files = [m.replace(".", "/") + ".lean" for m in modules]
+    return kc.read_targets([f for f in files if os.path.exists(os.path.join(worktree, f))], root=worktree)
 
 
 def subject_problem(modules, subject):
@@ -663,8 +678,8 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
     this measurement's base instead of measuring that tree again (`reused_base` says when it may).
     `subject` (D506): module names to build, profile and read, instead of the tree; the record says `subject`, and
     `verdict` judges such a record only with per-run ceilings. `main` never passes it.
-    `shard` (D548): `i/N`, read only the modules the plan puts in shard i (both trees, the whole-tree build kept), and
-    A′'s ms half only in shard MS_SHARD; the record carries `shard` and no verdict is taken on it alone."""
+    `shard` (D548): `i/N`, read only the modules the plan puts in shard i, on both trees, building what they import and not the
+    tree (`shard_build`, D614), and A′'s ms half only in shard MS_SHARD; the record carries `shard` and no verdict is taken on it alone."""
     if os.environ.get("X86LEAN_KU_REFUSE_MEASURE"):
         # D548: the selftest's REFUSING STUB for the one side-effecting path (worktrees, builds, the fleet lock), set
         # for every arm that runs `main` in a child, so a mutant that loses the SKIP refuses here instead of measuring.
@@ -731,14 +746,14 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
         if base_from is None:
             new = new_modules(base_wt, modules)
             print("base tree:", flush=True)
-            base_ku = ku_of(base_wt, modules, build=subject, secs=base_secs)
+            base_ku = ku_of(base_wt, modules, build=shard_build(base_wt, modules) if shard else subject, secs=base_secs)
         else:
             problem, side = reused_base(base_from, kd.git("rev-parse", base_rev), modules, kd.socket.gethostname())
             if problem:
                 refuse(f"⛔ ARM 2's base cannot be reused: {problem}.")
             new, base_ku = side["new"], side["ku"]
         print("head tree:", flush=True)
-        head_ku = ku_of(head_wt, modules, build=subject, secs=head_secs)
+        head_ku = ku_of(head_wt, modules, build=shard_build(head_wt, modules) if shard else subject, secs=head_secs)
         return {"base_rev": kd.git("rev-parse", base_rev),
                 "head_rev": kd.git("rev-parse", head_rev),
                 "subject": sorted(subject) if subject else None, "ms_units": units,
@@ -758,8 +773,13 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
 # ────────────────────────────────────────────────────────────────────────────
 # THE VERDICT
 # ────────────────────────────────────────────────────────────────────────────
-def verdict(data, arm, quiet=False, ceilings=None):
+def verdict(data, arm, quiet=False, ceilings=None, scale=None):
     """(rc, findings). `arm` is "a" (Δku only) or "a-prime" (Δku + the ceilings).
+
+    `scale`, when given, multiplies the named modules' per-batch allowances. Its one caller is
+    `delta_accept.apply_ku` (D632), which passes k / 1.185 for the units a line at this base accepts;
+    scaling the allowance after `effective` scales the floor with it, exactly as `kernel_drift.scale_budgets`.
+    The gate path never passes it.
 
     `ceilings`, when given, REPLACES the registry's ms ceilings for this call. It
     exists for exactly one caller, the measured red-first arm, whose ceilings are
@@ -816,7 +836,7 @@ def verdict(data, arm, quiet=False, ceilings=None):
             print(f"⛔ {m} has neither a registered budget nor a @default in "
                   f"{kd.BUDGET_FILE}.")
             sys.exit(2)
-        allow = kd.effective(budget, base, floor)
+        allow = kd.effective(budget, base, floor) * (scale or {}).get(m, 1.0)
         over = d > allow
         rows.append((m, base, head, d, allow, over))
         if over:
@@ -1422,6 +1442,58 @@ def selftest():
               "modules = gate_population(base_rev, head_rev)" in src_m
               and "files = ms_unit_files(wt, units)" in src_m)
 
+        # ── D614: a shard compiles what its modules import, and not the tree. Each arm's mutant is named in D614 §5.
+        here = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            _n, _ex = kc.read_shard_plan(KU_SHARD_FILE)
+            tree = [kc.mod_name(f) for f in kc.modules()]
+            parts = [[m for m in tree if kc.shard_of(m, _n, _ex) == i] for i in range(1, _n + 1)]
+            tg = [shard_build(ROOT, p) for p in parts]
+        finally:
+            os.chdir(here)
+        check("D614: no ku shard builds the import-only root `Tests`, which is the whole tree",
+              all("Tests" not in t for t in tg) and any("Tests" in p for p in parts))
+        check("D614: every ku shard builds fewer modules than the tree holds, and each target is a module some file of the shard imports",
+              all(0 < len(t) < len(tree) / 2 for t in tg))
+        fxd = os.path.join(tmp, "d614")
+        os.makedirs(os.path.join(fxd, "X86"))
+        for nm, body in (("X86/A.lean", "def a := 1\n"), ("X86/B.lean", "import X86.A\nimport Lean\n/- not one:\nimport X86.D\n-/\ndef b := a\n"),
+                         ("X86/C.lean", "import X86.B\ndef c := b\n"), ("X86/D.lean", "def d := 4\n"), ("X86.lean", "import X86.A\nimport X86.B\nimport X86.C\n")):
+            with open(os.path.join(fxd, nm), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        check("D614: the targets are the repository's modules that the shard's files import: not the files, a library, a comment, or a root's imports",
+              shard_build(fxd, ["X86.B", "X86.C", "X86", "X86.New"]) == ["X86.A", "X86.B"])
+        seen, real = [], dc.measure
+        dc.measure = lambda wt, m, build=None: (seen.append((m, build)), ({"ku": {"x": 7}, "orphans": {"orphan_kernel_unfoldings": 0}}, None))[1]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                got = ku_of(fxd, ["X86", "X86.A", "X86.C"], build=["X86.B"])
+                whole = ku_of(fxd, ["X86"])
+        finally:
+            dc.measure = real
+        check("D614: under a scoped build an import-only root is 0 from its source and says so; every other module is read with that build",
+              got == {"X86": 0, "X86.A": 7, "X86.C": 7} and seen[:2] == [("X86.A", ["X86.B"]), ("X86.C", ["X86.B"])]
+              and "import-only: from its source" in said.getvalue())
+        check("D614 CONTROL: with no scoped build the root is read, as before", whole == {"X86": 7} and seen[2:] == [("X86", None)])
+        ran, lr_real = [], dc.lean_route.run
+        class _R:
+            returncode, stdout, stderr = 1, "", "stub"
+        dc.lean_route.run = lambda what, args, **kw: (ran.append((what, list(args))), _R())[1]
+        try:
+            for b in ((), ("X86.A",)):
+                try:
+                    dc.measure(fxd, "X86.A", build=b)
+                except SystemExit:
+                    pass
+        finally:
+            dc.lean_route.run = lr_real
+        check("D614: an empty build runs no `lake build` (which with no target is the whole tree); a named one runs, and its failure refuses before the read",
+              [w for w, _ in ran] == ["lean", "build"] and ran[1] == ("build", ["X86.A"]))
+        check("D614: both sides of a shard's measurement take their own tree's build",
+              "build=shard_build(base_wt, modules) if shard else subject" in src_m
+              and "build=shard_build(head_wt, modules) if shard else subject" in src_m)
+
         # ── D548 (row 255): the null-pair SKIP, the shards and their merge. Driven red BACKWARDS (the code landed in
         # the same commit): each mutant named in D548 §5 was applied to this file and the arms it names went red.
         import lean_route as _lr
@@ -1828,10 +1900,14 @@ def main():
         return 0
     data = merged_from(merge_dir, brev, hrev) if merge_dir else measure(base, head, keep=kd.arg("--keep"))
     rc, findings = verdict(data, arm)
+    # D632: the per-batch verdict above is printed and kept whole; a line in scripts/delta_accept.txt at this
+    # base may then accept a red unit at the window (k / 1.185 x its allowance). `final` is the job's rc.
+    import delta_accept
+    final, accept_lines = delta_accept.apply_ku(data, arm, rc, findings, brev, hrev)
     out = kd.arg("--json")
     if out:
         with open(out, "w", encoding="utf-8") as fh:
-            json.dump({**data, "arm": arm, "rc": rc, "findings": findings}, fh, indent=1)
+            json.dump({**data, "arm": arm, "rc": rc, "findings": findings, "final_rc": final}, fh, indent=1)
     md = kd.arg("--summary")
     if md:
         # Written only once a verdict exists: a refusal (rc 2) exits inside `verdict`, and
@@ -1839,7 +1915,11 @@ def main():
         with open(md, "w", encoding="utf-8") as fh:
             fh.write(summary_md(readings(data, judged_ceilings(data, read_registry()[1])),
                                 arm, rc, findings))
-    return report(rc, findings, arm)
+            fh.write("\n```\n" + "\n".join(accept_lines) + "\n```\n")
+    report(rc, findings, arm)
+    for s in accept_lines:
+        print(s)
+    return final
 
 
 if __name__ == "__main__":

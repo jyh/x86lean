@@ -120,10 +120,13 @@ def VBinKind.evexElem : VBinKind → EvexElem
   | .xor | .and | .or | .andn | .signb | .signw | .signd | .haddw | .haddd | .haddsw => .noForm
 
 /-- ⭐ Z4-0 (D555): `vmovdqa32 zmm1{k1}{z}, zmm2/m512` and its kin, masked at the suffix; a move never broadcasts.
+Z2-5b (D578): `vmovdqu8` and `vmovdqu16` at 8 and 16, where the two kinds differ from `vmovdqu32` (they do nowhere else).
 `vmovntdq m512, zmm1` takes no `{k}`. -/
 def EvexMovKind.evexElem : EvexMovKind → EvexElem
   | .dqa32 | .dqu32 | .aps | .ups => .nb 32
   | .dqa64 | .dqu64 => .nb 64
+  | .dqu8 => .nb 8
+  | .dqu16 => .nb 16
   | .ntdq => .plain
 
 /-- ⭐ Z4-0 (D555): `vpxord zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst`; the `q` spellings at 64. -/
@@ -249,8 +252,20 @@ def EvexOp.elem : EvexOp → EvexElem
   | .palignq .. | .palignqm .. => .fv 64
   -- `vrndscalepd zmm1{k1}{z}, zmm2/m512/m64bcst{sae}, imm8`.
   | .prndscale .. | .prndscalem .. => .fv 64
+  -- `vrndscaleps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}, imm8`.
+  | .prndscaleps .. | .prndscalepsm .. => .fv 32
+  -- `vreduceps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}, imm8`, `vrangeps zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst{sae}, imm8` (m64bcst for `pd`).
+  | .preduce dbl .. | .preducem dbl .. | .prange dbl .. | .prangem dbl .. => .fv (if dbl then 64 else 32)
+  -- `vscalefps zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst{er}` (m64bcst for `pd`).
+  | .pscalef dbl .. | .pscalefm dbl .. => .fv (if dbl then 64 else 32)
+  -- `vgetexpps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}` (m64bcst for `pd`).
+  | .pgetexp dbl .. | .pgetexpm dbl .. => .fv (if dbl then 64 else 32)
+  -- `vminps zmm1{k1}{z}, zmm2, zmm3/m512/m32bcst{sae}`, `vgetmantps zmm1{k1}{z}, zmm2/m512/m32bcst{sae}, imm8` (m64bcst for `pd`).
+  | .pminmax _ dbl .. | .pminmaxm _ dbl .. | .pgetmant dbl .. | .pgetmantm dbl .. => .fv (if dbl then 64 else 32)
   -- `vrcp14ps`/`vrsqrt14pd zmm1{k1}{z}, zmm2/m512/m32bcst` (m64bcst for `pd`).
   | .pbound14 _ dbl .. => .fv (if dbl then 64 else 32)
+  -- `vpgatherdq zmm1{k1}, vm32y`, `vpscatterdd vm32z{k1}, zmm1`: bit j selects data element j; no broadcast, no `{z}`.
+  | .gather _ _ dataQ .. | .scatter _ _ dataQ .. => .nb (if dataQ then 64 else 32)
 
 namespace EvexElem
 
@@ -330,8 +345,15 @@ def samples : List EvexOp :=
   (EvexRot.all.flatMap fun k => bools.flatMap fun left => [EvexOp.prot k left L z z i, .protm k left L z e i]) ++
   [EvexOp.mullq L z z z, .mullqm L z z e, .mshift L z z z, .mshiftm L z z e, .gfaff L z z z i, .gfaffm L z z e i,
    .pconflict L z z, .pconflictm L z e, .plzcnt L z z, .plzcntm L z e, .palignq L z z z i, .palignqm L z z e i,
-   .prndscale L z z i, .prndscalem L z e i] ++
-  (bools.flatMap fun rsq => bools.map fun dbl => EvexOp.pbound14 rsq dbl L z z)
+   .prndscale L z z i, .prndscalem L z e i, .prndscaleps L z z i, .prndscalepsm L z e i] ++
+  (bools.flatMap fun dbl => [EvexOp.preduce dbl L z z i, .preducem dbl L z e i, .prange dbl L z z z 0, .prangem dbl L z z e 0,
+    .pscalef dbl L z z z, .pscalefm dbl L z z e]) ++
+  (bools.flatMap fun dbl => [EvexOp.pgetexp dbl L z z, .pgetexpm dbl L z e]) ++
+  (bools.flatMap fun mx => bools.flatMap fun dbl => [EvexOp.pminmax mx dbl L z z z, .pminmaxm mx dbl L z z e]) ++
+  (bools.flatMap fun dbl => [EvexOp.pgetmant dbl L z z 0, .pgetmantm dbl L z e 0]) ++
+  (bools.flatMap fun rsq => bools.map fun dbl => EvexOp.pbound14 rsq dbl L z z) ++
+  (bools.flatMap fun fp => bools.flatMap fun iq => bools.flatMap fun dq =>
+    [EvexOp.gather fp iq dq L z { base := .rax, index := z }, .scatter fp iq dq L { base := .rax, index := z } z])
 
 /-- One emitted row: `mnemonic TAB mask TAB bcast TAB repr`, `-` for `none`, and `noForm` in both width columns for a
 kind with no EVEX form. -/
@@ -344,5 +366,92 @@ def row (op : EvexOp) : String :=
   s!"{op.mnemonic}\t{m}\t{b}\t{(repr op).pretty 100000}"
 
 end EvexElem
+
+/-- ⭐⭐ Z2-3a (D571): THE DESTINATION REGISTER AND THE LENGTH IT IS WRITTEN AT, read off each arm's write in `stepEvex`
+(`setZmmEvex <len> dst` or `setZmmEvex128 dst`). The masking layer selects over exactly this register at exactly this
+length, so the length is the WRITE's, not the arm's `len`: the extracts write 128 or 256 bits, the 256-bit inserts and
+broadcast write 512. `none`: the form writes memory or a GPR, or its destination's length is not an EVEX length (the
+narrowing moves write len/2, len/4 or len/8 bits). A masked `.store` is `stepEvexMask`'s own branch (Z2-3b, D579), and so are
+`.gather` and `.scatter` (Z2-7, D581), whose `stepEvex` arm writes nothing because it halts. NO
+catch-all: a new arm with no row is refused by Lean's exhaustiveness, and `scripts/check_evex_mask.py` reads each row
+against the arm's write in `stepEvex`. -/
+def EvexOp.dstZ? : EvexOp → Option (EvexLen × ZReg)
+  | .mov _ len dst _ | .load _ len dst _ => some (len, dst)
+  | .store .. => none
+  | .logic _ len dst _ _ | .logicm _ len dst _ _ => some (len, dst)
+  | .ins32x4 len dst _ _ _ | .ins32x4m len dst _ _ _ => some (len, dst)
+  | .ext32x4 _ dst _ _ => some (.l128, dst)
+  | .ext32x4m .. => none
+  | .bcast32x4 len dst _ => some (len, dst)
+  | .bin _ len dst _ _ | .binm _ len dst _ _ => some (len, dst)
+  | .shifti _ _ len dst _ _ | .shiftim _ _ len dst _ _ => some (len, dst)
+  | .shiftx _ _ len dst _ _ | .shiftxm _ _ len dst _ _ => some (len, dst)
+  | .shiftv _ len dst _ _ => some (len, dst)
+  | .shiftdq _ len dst _ _ | .shiftdqm _ len dst _ _ => some (len, dst)
+  | .bcast _ _ len dst _ | .bcastm _ _ len dst _ | .bcastg _ len dst _ => some (len, dst)
+  | .lane1 _ len dst _ | .lane1m _ len dst _ => some (len, dst)
+  | .lane2 _ len dst _ _ _ | .lane2m _ len dst _ _ _ => some (len, dst)
+  | .permi _ len dst _ _ | .permim _ len dst _ _ => some (len, dst)
+  | .permv _ len dst _ _ | .permvm _ len dst _ _ => some (len, dst)
+  | .pmovx _ _ len dst _ | .pmovxm _ _ len dst _ => some (len, dst)
+  | .parith _ _ len dst _ _ | .parithm _ _ len dst _ _ => some (len, dst)
+  | .fma _ _ _ len dst _ _ | .fmam _ _ _ len dst _ _ => some (len, dst)
+  | .cvtpk _ len dst _ | .cvtpkm _ len dst _ => some (len, dst)
+  | .movg .. | .movgst .. | .storeq .. | .extr .. => none
+  | .movgld _ dst _ | .loadq _ _ dst _ _ | .insr _ dst _ _ _ => some (.l128, dst)
+  | .ins128 _ len dst _ _ _ | .ins128m _ len dst _ _ _ => some (len, dst)
+  | .ext128 _ _ dst _ _ => some (.l128, dst)
+  | .ext128m .. => none
+  | .bcast128 _ len dst _ => some (len, dst)
+  | .ins256 _ dst _ _ _ | .ins256m _ dst _ _ _ | .bcast256 _ dst _ => some (.l512, dst)
+  | .ext256 _ dst _ _ => some (.l256, dst)
+  | .ext256m .. => none
+  | .shuf128 _ len dst _ _ _ | .shuf128m _ len dst _ _ _ => some (len, dst)
+  | .dp _ len dst _ _ | .dpm _ len dst _ _ => some (len, dst)
+  | .permbw _ len dst _ _ | .permbwm _ len dst _ _ => some (len, dst)
+  | .perm2 _ _ len dst _ _ | .perm2m _ _ len dst _ _ => some (len, dst)
+  | .ternlog _ len dst _ _ _ | .ternlogm _ len dst _ _ _ => some (len, dst)
+  | .shd _ _ len dst _ _ _ | .shdm _ _ len dst _ _ _ => some (len, dst)
+  | .pmovdn .. | .pmovdnm .. => none
+  | .shiftvw _ len dst _ _ => some (len, dst)
+  | .prot _ _ len dst _ _ | .protm _ _ len dst _ _ => some (len, dst)
+  | .mullq len dst _ _ | .mullqm len dst _ _ => some (len, dst)
+  | .mshift len dst _ _ | .mshiftm len dst _ _ => some (len, dst)
+  | .gfaff len dst _ _ _ | .gfaffm len dst _ _ _ => some (len, dst)
+  | .pconflict len dst _ | .pconflictm len dst _ => some (len, dst)
+  | .plzcnt len dst _ | .plzcntm len dst _ => some (len, dst)
+  | .palignq len dst _ _ _ | .palignqm len dst _ _ _ => some (len, dst)
+  | .prndscale len dst _ _ | .prndscalem len dst _ _ => some (len, dst)
+  | .prndscaleps len dst _ _ | .prndscalepsm len dst _ _ => some (len, dst)
+  | .preduce _ len dst _ _ | .preducem _ len dst _ _ => some (len, dst)
+  | .prange _ len dst _ _ _ | .prangem _ len dst _ _ _ => some (len, dst)
+  | .pscalef _ len dst _ _ | .pscalefm _ len dst _ _ => some (len, dst)
+  | .pgetexp _ len dst _ | .pgetexpm _ len dst _ => some (len, dst)
+  | .pminmax _ _ len dst _ _ | .pminmaxm _ _ len dst _ _ => some (len, dst)
+  | .pgetmant _ len dst _ _ | .pgetmantm _ len dst _ _ => some (len, dst)
+  | .pbound14 _ _ len dst _ => some (len, dst)
+  | .gather .. | .scatter .. => none
+
+/-- ⭐⭐ Z2-3a (D571): the arms that enter `withSimd` (MXCSR: an exception can be raised or a sticky flag set). A select
+after the step cannot mask such a form: a masked-off element must raise nothing and set no flag, and `withSimd` has
+judged every element before the select runs. So `stepEvexMask` refuses them, named (Z2-3c), but for add, subtract and multiply (Z2-13, D594: their
+sources' masked-off elements are zeroed before the lanes run). NO catch-all;
+`scripts/check_evex_mask.py` reads every `withSimd` call in `stepEvex` as lying inside an arm marked here. -/
+def EvexOp.mxcsr : EvexOp → Bool
+  | .parith .. | .parithm .. | .fma .. | .fmam .. | .cvtpk .. | .cvtpkm .. => true
+  | .prndscale .. | .prndscalem .. | .pbound14 .. | .pgetexp .. | .pgetexpm .. => true
+  | .pminmax .. | .pminmaxm .. | .pgetmant .. | .pgetmantm .. => true
+  | .prndscaleps .. | .prndscalepsm .. | .preduce .. | .preducem .. | .prange .. | .prangem .. | .pscalef .. | .pscalefm .. => true
+  | .mov .. | .load .. | .store .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .ext32x4m .. => false
+  | .bcast32x4 .. | .bin .. | .binm .. | .shifti .. | .shiftim .. | .shiftx .. | .shiftxm .. | .shiftv .. => false
+  | .shiftdq .. | .shiftdqm .. | .bcast .. | .bcastm .. | .bcastg .. | .lane1 .. | .lane1m .. | .lane2 .. => false
+  | .lane2m .. | .permi .. | .permim .. | .permv .. | .permvm .. | .pmovx .. | .pmovxm .. => false
+  | .movg .. | .movgld .. | .movgst .. | .loadq .. | .storeq .. | .extr .. | .insr .. => false
+  | .ins128 .. | .ins128m .. | .ext128 .. | .ext128m .. | .bcast128 .. | .ins256 .. | .ins256m .. | .ext256 .. => false
+  | .ext256m .. | .bcast256 .. | .shuf128 .. | .shuf128m .. | .dp .. | .dpm .. | .permbw .. | .permbwm .. => false
+  | .perm2 .. | .perm2m .. | .ternlog .. | .ternlogm .. | .shd .. | .shdm .. | .pmovdn .. | .pmovdnm .. => false
+  | .shiftvw .. | .prot .. | .protm .. | .mullq .. | .mullqm .. | .mshift .. | .mshiftm .. | .gfaff .. => false
+  | .gfaffm .. | .pconflict .. | .pconflictm .. | .plzcnt .. | .plzcntm .. | .palignq .. | .palignqm .. => false
+  | .gather .. | .scatter .. => false
 
 end X86

@@ -615,11 +615,27 @@ theorem alignqVec_full_witness :
     qwordAt (alignqVec 4 (4 - 1) 7 9) 1 = if 1 = 0 then qwordAt 9 (4 - 1) else qwordAt 7 (1 - 1) :=
   C9.alignqVec_full 4 (by decide) (by decide) 7 9 1 (by decide)
 
-theorem rndscale_scale_halts_witness : (stepEvex (.prndscale .l256 z1 z2 0x10) s 0).stopped = true :=
-  C10a.rndscale_scale_halts .l256 z1 z2 0x10 s 0 (by decide)
+theorem evexs_refused_halts_witness : (stepEvexSae (.pgetexp true .l256 z1 z2) s 0).stopped = true :=
+  Z28.evexs_refused_halts (.pgetexp true .l256 z1 z2) s 0 (by decide)
 
-theorem rndscalem_scale_halts_witness : (stepEvex (.prndscalem .l256 z1 {} 0x10) s 0).stopped = true :=
-  C10a.rndscalem_scale_halts .l256 z1 {} 0x10 s 0 (by decide)
+theorem fcmp_masked_halts_witness : (stepKCmp .k1 (.fcmp true 0x15 true .l512 .k2 z1 z2) s 0).stopped = true :=
+  Z29.fcmp_masked_halts .k1 true 0x15 true .l512 .k2 z1 z2 s 0 (by decide)
+
+theorem fcmpm_masked_halts_witness : (stepKCmp .k1 (.fcmpm true 0x15 .l512 .k2 z1 {}) s 0).stopped = true :=
+  Z29.fcmpm_masked_halts .k1 true 0x15 .l512 .k2 z1 {} s 0 (by decide)
+
+theorem fcmp_sae_short_halts_witness : (stepKCmp .k0 (.fcmp true 0x15 true .l256 .k2 z1 z2) s 0).stopped = true :=
+  Z29.fcmp_sae_short_halts true 0x15 .l256 .k2 z1 z2 s 0 (by decide)
+
+theorem mod_mxcsr_witness : (stepEvexMod (.er 1) (.parith .add true .l512 z1 z2 z1) s 0).mxcsr = s.mxcsr :=
+  Z31.mod_mxcsr (.er 1) (.parith .add true .l512 z1 z2 z1) s 0 (by decide)
+
+theorem evexkm_mxcsr_witness : (stepEvexMaskMod .k1 false .sae (.pgetexp true .l512 z1 z2) s 0).mxcsr = s.mxcsr :=
+  Z31.evexkm_mxcsr .k1 false .sae (.pgetexp true .l512 z1 z2) s 0 (by decide)
+
+theorem evexkm_flagged_bcst_halts_witness :
+    (stepEvexMaskMod .k1 true .bcst (.parithm .mul false .l512 z1 z2 {}) s 0).stopped = true :=
+  Z31.evexkm_flagged_bcst_halts .k1 true (.parithm .mul false .l512 z1 z2 {}) s 0 (by decide)
 
 /-- The default state with the denormal `0x00400000` in lane 0 of register 2. -/
 private abbrev sDen : Cpu := s.setZmmEvex .l512 z2 0x00400000

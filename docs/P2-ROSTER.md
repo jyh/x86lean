@@ -155,6 +155,10 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 | 24 | `kmovb` | 96 | 0.03% | — |
 | 25 | `kmovw` | 93 | 0.03% | — |
 
+### Outside the join — 321 instructions
+
+No operand shape of K's closes these, whatever the mnemonic: the address is 32 bits wide, 321 (`32-bit address size (67)`); a system register is an operand, 0 (`system register operand`). They are rows of the wave below. The gap's parts: joined 288,424 + demand without supply 17,909 + the additions 0 + outside the join 321 = 306,654.
+
 ### Supply without demand — 295 mnemonics
 
 K has semantics for these and the corpus never executes one. Cheap to model; worth nothing to model first.
@@ -261,19 +265,24 @@ class shares it. Within a batch the order is by demand.
 | 3 | VEX-128 (v… xmm) | 60,525 | 19.74% | 85.3% |
 | 4 | AVX-512 (register file) | 35,819 | 11.68% | 97.0% |
 | 5 | MMX (mm) | 4,177 | 1.36% | 98.3% |
-| 6 | AVX-512 (opmask, broadcast or rounding) | 1,830 | 0.60% | 98.9% |
-| 7 | AVX (state) | 1,241 | 0.40% | 99.3% |
-| 8 | AVX-512 (broadcast, unmasked) | 664 | 0.22% | 99.6% |
-| 9 | AVX-512 (opmask register instruction) | 483 | 0.16% | 99.7% |
-| 10 | BMI2 | 400 | 0.13% | 99.8% |
-| 11 | 32-bit address size (67) | 321 | 0.10% | 99.9% |
-| 12 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 100.0% |
-| 13 | x87 (st) | 23 | 0.01% | 100.0% |
-| 14 | CPUID | 15 | 0.00% | 100.0% |
-| 15 | XSAVE | 11 | 0.00% | 100.0% |
-| 16 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 17 | TSC | 3 | 0.00% | 100.0% |
-| 18 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
+| 6 | AVX-512 (masked, register destination) | 1,330 | 0.43% | 98.8% |
+| 7 | AVX (state) | 1,241 | 0.40% | 99.2% |
+| 8 | AVX-512 (broadcast, unmasked) | 664 | 0.22% | 99.4% |
+| 9 | AVX-512 (opmask register instruction) | 483 | 0.16% | 99.5% |
+| 10 | BMI2 | 400 | 0.13% | 99.7% |
+| 11 | AVX-512 (result into a mask) | 390 | 0.13% | 99.8% |
+| 12 | 32-bit address size (67) | 321 | 0.10% | 99.9% |
+| 13 | AVX-512 (EVEX, no new state) | 109 | 0.04% | 99.9% |
+| 14 | AVX-512 (masked, memory destination) | 75 | 0.02% | 100.0% |
+| 15 | x87 (st) | 23 | 0.01% | 100.0% |
+| 16 | AVX-512 (mask into a vector) | 18 | 0.01% | 100.0% |
+| 17 | CPUID | 15 | 0.00% | 100.0% |
+| 18 | XSAVE | 11 | 0.00% | 100.0% |
+| 19 | AVX-512 (broadcast, masked) | 10 | 0.00% | 100.0% |
+| 20 | SSE2 (fence) | 8 | 0.00% | 100.0% |
+| 21 | AVX-512 (broadcast, result into a mask) | 7 | 0.00% | 100.0% |
+| 22 | TSC | 3 | 0.00% | 100.0% |
+| 23 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are

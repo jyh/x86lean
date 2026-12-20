@@ -42,13 +42,7 @@ theorem d494_arms_spell_as_vex (op : VArithOp) (k : FmaKind) (o : FmaOrd) (c : C
     (Op.evex (.cvtpkm c len d ea)).mnemonic = (Op.vex (.vexcvtpk256 c x y)).mnemonic :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- D494 §2.1: `div` is NOT taken at EVEX (vdivps/vdivpd have no class-A demand, and their VEX memory twin refuses it):
-both arithmetic arms halt `.unimplemented`, from the unchanged state, at every length, register and address. -/
-theorem d494_div_halts (dbl : Bool) (len : EvexLen) (d a b : ZReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
-    stepEvex (.parith .div dbl len d a b) s nr = s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") ∧
-    stepEvex (.parithm .div dbl len d a ea) s nr =
-      s.halt (.unimplemented "vdivps/vdivpd: no EVEX form modelled (D494 §2.1)") :=
-  ⟨rfl, rfl⟩
+/-! D494 §2.1 stated here that both EVEX arms of `div` halt. D597 takes both (set CO; D560 took the register one on its own branch), so that theorem is withdrawn. -/
 
 /-- D494 §2.2: `evexLaneTable`'s rows 108-156 (the census's credit for family A8) are the 49 kinds as `Op.evex` spells
 them, in the corpus's demand order (D494 §1), the 24 with no demand after them by name, with no row after them. -/
@@ -128,7 +122,7 @@ theorem d494_every_cvt_kind_has_its_row (c : CvtKind) :
       (Op.evex (.cvtpkm c .l512 (.lo .x0) { base := some .rbx })).mnemonic) = true := by
   cases c <;> decide
 
-/-- D494 §2.2: no row of 108-156 is VDIVPS or VDIVPD (the kind not taken). -/
+/-- D494 §2.2: no row of 108-156 is VDIVPS or VDIVPD: their rows are `evexMinMaxTable`'s last two (D597). -/
 theorem d494_div_has_no_row :
     (evexLaneTable.drop 107).all (fun r => r.mnemonic != "vdivps" && r.mnemonic != "vdivpd") = true := by
   decide

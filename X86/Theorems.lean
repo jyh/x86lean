@@ -3275,23 +3275,87 @@ theorem alignqVec_full (k : Nat) (hk0 : 0 < k) (hk : k ≤ 8) (hi lo : BitVec 51
 
 end C9
 
-/-! ⭐ Z3-C10a (D542) P4 — A NONZERO SCALE HALTS. VRNDSCALEPD's arms model scale 0 only (imm8[7:4] = 0, all six demanded
-rows); any other imm8 stops the model rather than return a value, for every state, both arms. -/
+/-! Z3-C10a (D542) stated here that a nonzero scale of VRNDSCALEPD halts. D596 models every scale, so that pair of theorems is withdrawn; the lemma every later halt uses stays. -/
 namespace C10a
 
 theorem stopped_halt (s : Cpu) (e : MsErr) : (s.halt e).stopped = true := by
   unfold Cpu.halt Cpu.stopped
   cases h : s.ms <;> simp [h]
 
-theorem rndscale_scale_halts (len : EvexLen) (dst src : ZReg) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64)
-    (h : imm.toNat / 16 ≠ 0) : (stepEvex (.prndscale len dst src imm) s nr).stopped = true := by
-  simp only [stepEvex, if_neg h]
-  exact stopped_halt _ _
+/-- The tie's two parities agree at scale 0 (binary64): where the kept part is one quantum the exponent field there is the bias, 1023, which is odd. -/
+theorem tie64 (v e : Nat) (he : e = v / 2 ^ 52 % 2048) (h0 : ¬ e < 1023) (h1 : ¬ e ≥ 1023 + 52) :
+    ((52 - (e - 1023) == 52) || ((v % 2 ^ 63 - v % 2 ^ 63 % 2 ^ (52 - (e - 1023))) / 2 ^ (52 - (e - 1023)) % 2 == 1))
+      = ((v % 2 ^ 63 - v % 2 ^ 63 % 2 ^ (52 - (e - 1023))) / 2 ^ (52 - (e - 1023)) % 2 == 1) := by
+  by_cases h : e = 1023
+  · have hk : 52 - (e - 1023) = 52 := by omega
+    rw [hk]
+    have : (v % 2 ^ 63 - v % 2 ^ 63 % 2 ^ 52) / 2 ^ 52 % 2 = 1 := by omega
+    rw [this]; rfl
+  · have hk : (52 - (e - 1023) == 52) = false := by
+      simp only [beq_eq_false_iff_ne, ne_eq]; omega
+    rw [hk, Bool.false_or]
 
-theorem rndscalem_scale_halts (len : EvexLen) (dst : ZReg) (ea : Ea) (imm : BitVec 8) (s : Cpu) (nr : BitVec 64)
-    (h : imm.toNat / 16 ≠ 0) : (stepEvex (.prndscalem len dst ea imm) s nr).stopped = true := by
-  simp only [stepEvex, if_neg h]
-  exact stopped_halt _ _
+/-- `tie64` at binary32, whose bias is 127. -/
+theorem tie32 (v e : Nat) (he : e = v / 2 ^ 23 % 256) (h0 : ¬ e < 127) (h1 : ¬ e ≥ 127 + 23) :
+    ((23 - (e - 127) == 23) || ((v % 2 ^ 31 - v % 2 ^ 31 % 2 ^ (23 - (e - 127))) / 2 ^ (23 - (e - 127)) % 2 == 1))
+      = ((v % 2 ^ 31 - v % 2 ^ 31 % 2 ^ (23 - (e - 127))) / 2 ^ (23 - (e - 127)) % 2 == 1) := by
+  by_cases h : e = 127
+  · have hk : 23 - (e - 127) = 23 := by omega
+    rw [hk]
+    have : (v % 2 ^ 31 - v % 2 ^ 31 % 2 ^ 23) / 2 ^ 23 % 2 = 1 := by omega
+    rw [this]; rfl
+  · have hk : (23 - (e - 127) == 23) = false := by
+      simp only [beq_eq_false_iff_ne, ne_eq]; omega
+    rw [hk, Bool.false_or]
+
+/-- The sign bit of a binary64 pattern, tested with and without the reduction modulo 2. -/
+theorem neg64 (v : Nat) (h : v < 2 ^ 64) : (v / 2 ^ 63 == 1) = (v / 2 ^ 63 % 2 == 1) := by
+  have : v / 2 ^ 63 % 2 = v / 2 ^ 63 := by omega
+  rw [this]
+
+/-- `neg64` at binary32. -/
+theorem neg32 (v : Nat) (h : v < 2 ^ 32) : (v / 2 ^ 31 == 1) = (v / 2 ^ 31 % 2 == 1) := by
+  have : v / 2 ^ 31 % 2 = v / 2 ^ 31 := by omega
+  rw [this]
+
+theorem rndscaleLane_zero64 (mode : Nat) (x : BitVec 64) : rndscaleLane true 0 mode x = roundLane true mode x := by
+  unfold rndscaleLane roundLane
+  simp only [if_true, Nat.sub_zero, Nat.reduceSub, Nat.reduceAdd]
+  rw [neg64 _ (Nat.mod_lt _ (by decide))]
+  split
+  · rfl
+  · split
+    · rfl
+    · rename_i h1
+      split
+      · rfl
+      · rename_i h2
+        have h3 : ¬ (x.toNat % 2 ^ 64) / 2 ^ 52 % 2048 ≥ 1023 + 52 := by
+          intro h; exact h1 (by simp [h])
+        rw [tie64 _ _ rfl h2 h3]
+
+theorem rndscaleLane_zero32 (mode : Nat) (x : BitVec 64) : rndscaleLane false 0 mode x = roundLane false mode x := by
+  unfold rndscaleLane roundLane
+  simp only [Bool.false_eq_true, if_false, Nat.sub_zero, Nat.reduceSub, Nat.reduceAdd]
+  rw [neg32 _ (Nat.mod_lt _ (by decide))]
+  split
+  · rfl
+  · split
+    · rfl
+    · rename_i h1
+      split
+      · rfl
+      · rename_i h2
+        have h3 : ¬ (x.toNat % 2 ^ 32) / 2 ^ 23 % 256 ≥ 127 + 23 := by
+          intro h; exact h1 (by simp [h])
+        rw [tie32 _ _ rfl h2 h3]
+
+/-- ⭐ D601 (row 307): VRNDSCALEPD's and VRNDSCALEPS's rule at scale 0 IS ROUNDPD's and ROUNDPS's (`roundLane`), at every mode and every bit pattern of both formats, the flags with the value. The two texts differ at
+one place, a tie whose kept part is one quantum, where `roundLane` reads the parity off the exponent field: the field there is the bias, which is odd in both formats. -/
+theorem rndscaleLane_zero (dbl : Bool) (mode : Nat) (x : BitVec 64) : rndscaleLane dbl 0 mode x = roundLane dbl mode x := by
+  cases dbl
+  · exact rndscaleLane_zero32 mode x
+  · exact rndscaleLane_zero64 mode x
 
 end C10a
 
@@ -3307,5 +3371,287 @@ theorem bound14_halts (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg) (s : Cpu
   exact C10a.stopped_halt _ _
 
 end C10b
+
+/-! ⭐ Z2-8 (D584) — `{sae}` WRITES NO MXCSR, for EVERY form and EVERY state: not a sticky flag where the plain form would raise
+one, not RC, not a mask; and a form that takes no `{sae}` stops (#UD). -/
+namespace Z28
+
+theorem step_evexs_mxcsr (e : EvexOp) (n : Nat) (s : Cpu) : (step ⟨.evexs e, n⟩ s).mxcsr = s.mxcsr := by
+  have hh : ∀ (t : Cpu) (m : MsErr), (t.halt m).mxcsr = t.mxcsr := fun t m => by
+    unfold Cpu.halt; cases t.ms <;> rfl
+  unfold step
+  split
+  · rfl
+  · split
+    · exact hh _ _
+    · show (stepEvexSae e s _).mxcsr = s.mxcsr
+      unfold stepEvexSae
+      split
+      · rfl
+      · exact hh _ _
+
+theorem evexs_refused_halts (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : e.saeOk = false) :
+    (stepEvexSae e s nr).stopped = true := by
+  simp only [stepEvexSae, h]
+  exact C10a.stopped_halt _ _
+
+end Z28
+
+/-! ⭐ Z2-9 (D585) — THE FP COMPARES INTO A MASK. A write mask stops the model, for both arms, every predicate, every length and
+every state; `{sae}` writes no MXCSR; and `{sae}` at a length below EVEX.512, which names no encoding, stops. -/
+namespace Z29
+
+theorem fcmp_masked_halts (wm : KReg) (dbl : Bool) (p : BitVec 5) (sae : Bool) (len : EvexLen) (dst : KReg) (a b : ZReg)
+    (s : Cpu) (nr : BitVec 64) (h : wm ≠ .k0) : (stepKCmp wm (.fcmp dbl p sae len dst a b) s nr).stopped = true := by
+  simp only [stepKCmp, if_neg h]
+  exact C10a.stopped_halt _ _
+
+theorem fcmpm_masked_halts (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a : ZReg) (ea : Ea)
+    (s : Cpu) (nr : BitVec 64) (h : wm ≠ .k0) : (stepKCmp wm (.fcmpm dbl p len dst a ea) s nr).stopped = true := by
+  simp only [stepKCmp, if_neg h]
+  exact C10a.stopped_halt _ _
+
+theorem fcmp_sae_short_halts (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu) (nr : BitVec 64)
+    (h : len ≠ .l512) : (stepKCmp .k0 (.fcmp dbl p true len dst a b) s nr).stopped = true := by
+  cases len
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · exact absurd rfl h
+
+theorem fcmp_sae_mxcsr (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu)
+    (nr : BitVec 64) : (stepKCmp wm (.fcmp dbl p true len dst a b) s nr).mxcsr = s.mxcsr := by
+  have hh : ∀ (t : Cpu) (m : MsErr), (t.halt m).mxcsr = t.mxcsr := fun t m => by
+    unfold Cpu.halt; cases t.ms <;> rfl
+  simp only [stepKCmp, ↓reduceIte]
+  split
+  · split
+    · exact hh _ _
+    · unfold Cpu.withSimd
+      split
+      · exact hh _ _
+      · split
+        · exact hh _ _
+        · show s.mxcsr ||| 0 = s.mxcsr
+          simp
+  · exact hh _ _
+
+end Z29
+
+/-! ⭐ Z2-11 (D588) — THE FP CLASSES AND THE BIT SHUFFLE INTO A MASK. VFPCLASS's immediate is an OR of classes, for every element and both
+DAZ settings; neither form ever writes MXCSR; and a write mask is an AND with the unmasked result. -/
+namespace Z30
+
+/-- The classes an immediate names are ORed: classifying by `i ||| j` is classifying by `i` or by `j`. -/
+theorem fpclass_or (dbl daz : Bool) (i j : BitVec 8) (x : Nat) :
+    fpClassHolds dbl daz (i ||| j) x = (fpClassHolds dbl daz i x || fpClassHolds dbl daz j x) := by
+  simp only [fpClassHolds, BitVec.getLsbD_or, Bool.and_or_distrib_right]
+  ac_rfl
+
+/-- No class named, no element taken. -/
+theorem fpclass_none (dbl daz : Bool) (x : Nat) : fpClassHolds dbl daz 0 x = false := by
+  simp [fpClassHolds]
+
+theorem fpclass_mxcsr (wm : KReg) (dbl : Bool) (imm : BitVec 8) (len : EvexLen) (dst : KReg) (a : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.fpclass dbl imm len dst a) s nr).mxcsr = s.mxcsr := rfl
+
+theorem pshufbitqmb_mxcsr (wm : KReg) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.pshufbitqmb len dst a b) s nr).mxcsr = s.mxcsr := rfl
+
+/-- Bit `i` of a single bit shifted to `j`. -/
+private theorem one_shift_bit (i j : Nat) (h : i < 64) : (1#64 <<< j).getLsbD i = decide (i = j) := by
+  rw [BitVec.getLsbD_shiftLeft]
+  rcases Nat.lt_trichotomy i j with h1 | h1 | h1
+  · have h2 : i ≠ j := by omega
+    simp [h1, h2]
+  · subst h1
+    simp [h]
+  · have h2 : ¬ i < j := by omega
+    have h3 : i - j ≠ 0 := by omega
+    have h4 : i ≠ j := by omega
+    simp [h2, h3, h4]
+
+/-- One step of `kcmpBits`' fold: ANDing the mask in before the bit is set or after it is the same. -/
+private theorem step_and (m acc : BitVec 64) (b : Bool) (j : Nat) :
+    (if (b && m.getLsbD j) = true then (acc &&& m) ||| (1#64 <<< j) else acc &&& m) =
+      (if (b && (BitVec.allOnes 64).getLsbD j) = true then acc ||| (1#64 <<< j) else acc) &&& m := by
+  cases b with
+  | false => simp
+  | true =>
+      by_cases hj : j < 64
+      · have ha : (BitVec.allOnes 64).getLsbD j = true := by rw [BitVec.getLsbD_allOnes]; exact decide_eq_true hj
+        rw [ha]
+        apply BitVec.eq_of_getLsbD_eq
+        intro i hi
+        by_cases hij : i = j
+        · subst hij
+          cases hm : m.getLsbD i <;> simp [hm, one_shift_bit i i hi]
+        · cases hm : m.getLsbD j <;> simp [one_shift_bit i j hi, hij]
+      · have hm : m.getLsbD j = false := BitVec.getLsbD_of_ge m j (by omega)
+        have ha : (BitVec.allOnes 64).getLsbD j = false := BitVec.getLsbD_of_ge _ j (by omega)
+        rw [hm, ha]
+        simp
+
+private theorem fold_and (m : BitVec 64) (f : Nat → Bool) (l : List Nat) (acc : BitVec 64) :
+    l.foldl (fun acc j => if f j && m.getLsbD j then acc ||| (1#64 <<< j) else acc) (acc &&& m) =
+      l.foldl (fun acc j => if f j && (BitVec.allOnes 64).getLsbD j then acc ||| (1#64 <<< j) else acc) acc &&& m := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons j l ih =>
+      simp only [List.foldl_cons]
+      rw [step_and m acc (f j) j]
+      exact ih _
+
+/-- ⭐ A WRITE MASK IS AN AND: every result built by `kcmpBits` (the integer compares, the tests, the bit shuffle, the FP classes) under
+the mask `m` is the unmasked result ANDed with `m`. -/
+theorem kcmpBits_mask (n : Nat) (m : BitVec 64) (f : Nat → Bool) :
+    kcmpBits n m f = kcmpBits n (BitVec.allOnes 64) f &&& m := by
+  have h := fold_and m f (List.range n) 0
+  simpa [kcmpBits] using h
+
+end Z30
+
+/-! ⭐ Z2-12 (D589) — A MODIFIER UNDER A WRITE MASK. Rounding and `{sae}` leave MXCSR alone whatever the mask selects, and whether or not the form
+halts; a broadcast form that raises flags stops; and so does k0 as the mask. -/
+namespace Z31
+
+private theorem halt_mxcsr (t : Cpu) (m : MsErr) : (t.halt m).mxcsr = t.mxcsr := by
+  unfold Cpu.halt; cases t.ms <;> rfl
+
+/-- A vector-register write leaves MXCSR alone, in both register banks. -/
+private theorem setZmmEvex_mxcsr (s : Cpu) (len : EvexLen) (r : ZReg) (v : BitVec 512) : (s.setZmmEvex len r v).mxcsr = s.mxcsr := by
+  cases r <;> cases len <;> rfl
+
+theorem mod_mxcsr (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : md.keepsFlags = false) :
+    (stepEvexMod md e s nr).mxcsr = s.mxcsr := by
+  cases md with
+  | bcst => exact absurd h (by decide)
+  | er rc =>
+      show (stepEvexRnd rc e s nr).mxcsr = s.mxcsr
+      unfold stepEvexRnd
+      split
+      · rfl
+      · exact halt_mxcsr _ _
+  | sae =>
+      show (stepEvexSae e s nr).mxcsr = s.mxcsr
+      unfold stepEvexSae
+      split
+      · rfl
+      · exact halt_mxcsr _ _
+
+theorem evexkm_mxcsr (k : KReg) (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : md.keepsFlags = false) :
+    (stepEvexMaskMod k z md e s nr).mxcsr = s.mxcsr := by
+  have hm := mod_mxcsr md e s nr h
+  unfold stepEvexMaskMod
+  split
+  · exact halt_mxcsr _ _
+  · exact halt_mxcsr _ _
+  · split
+    · exact halt_mxcsr _ _
+    · split
+      · exact halt_mxcsr _ _
+      · dsimp only
+        split
+        · exact hm
+        · rw [setZmmEvex_mxcsr]
+          exact hm
+
+theorem evexkm_flagged_bcst_halts (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) (h : e.mxcsr = true) :
+    (stepEvexMaskMod k z .bcst e s nr).stopped = true := by
+  unfold stepEvexMaskMod
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · rw [if_pos (by simp [EvexMod.keepsFlags, h])]
+    exact C10a.stopped_halt _ _
+
+theorem evexkm_k0_halts (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
+    (stepEvexMaskMod .k0 z md e s nr).stopped = true := by
+  unfold stepEvexMaskMod
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · next hk => exact absurd rfl hk
+
+end Z31
+
+/-! ⭐ Z2-13 (D592, D593) — A BROADCAST IN A RESULT INTO A MASK OR A SELECT, AND THE COMPRESSIONS. The broadcast step leaves memory as it was, though it
+steps over a memory view; a broadcast FP compare stops; a compression with nothing selected keeps its destination, or zeroes it; and no compression
+moves MXCSR. -/
+namespace Z32
+
+private theorem halt_mem (t : Cpu) (m : MsErr) : (t.halt m).mem = t.mem := by
+  unfold Cpu.halt; cases t.ms <;> rfl
+
+private theorem halt_mxcsr (t : Cpu) (m : MsErr) : (t.halt m).mxcsr = t.mxcsr := by
+  unfold Cpu.halt; cases t.ms <;> rfl
+
+theorem kbcst_mem (f : KBcst) (s : Cpu) (nr : BitVec 64) : (stepKBcst f s nr).mem = s.mem := by
+  unfold stepKBcst
+  cases f with
+  | cmp wm c =>
+      dsimp only
+      split
+      · rfl
+      · exact halt_mem _ _
+  | sel wm z c =>
+      dsimp only
+      split
+      · rfl
+      · exact halt_mem _ _
+
+theorem kbcst_fcmp_halts (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a : ZReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    (stepKBcst (.cmp wm (.fcmpm dbl p len dst a ea)) s nr).stopped = true :=
+  C10a.stopped_halt _ _
+
+private theorem fold_none (w : Nat) (src : BitVec 512) (l : List Nat) (acc : BitVec 512 × Nat) :
+    l.foldl (fun (acc : BitVec 512 × Nat) j =>
+      if (0#64).getLsbD j then (acc.1 ||| (BitVec.ofNat 512 (kcElem w j src) <<< (w * acc.2)), acc.2 + 1) else acc) acc = acc := by
+  induction l with
+  | nil => rfl
+  | cons j l ih => simpa using ih
+
+/-- A compression that selects nothing is its destination's old value, or zero under `{z}`. -/
+theorem compress_none (w n : Nat) (z : Bool) (old src : BitVec 512) :
+    compressBits w n 0#64 z old src = if z then 0 else old := by
+  have h := fold_none w src (List.range n) (0, 0)
+  unfold compressBits
+  rw [h]
+  cases z <;> simp
+
+theorem compress_mxcsr (wm : KReg) (z : Bool) (k : PackM) (len : EvexLen) (dst src : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKSel wm z (.compress k len dst src) s nr).mxcsr = s.mxcsr := by
+  simp only [stepKSel]
+  split
+  · exact halt_mxcsr _ _
+  · cases dst <;> cases len <;> rfl
+
+end Z32
+
+/-! ⭐ Z2-13 (D594) — VADD, VSUB AND VMUL UNDER A WRITE MASK. Why zeroing the masked-off elements of both sources is enough, and why it stops at
+these three; a masked division stops, and so does k0 as the mask. -/
+namespace Z33
+
+/-- ⭐ +0 op +0 raises nothing, for exactly the operations `silentOnZeros` names: both formats, the four rounding modes. A masked-off element of `stepEvexFpMask`
+computes this and no more. -/
+theorem zeros_are_silent : ∀ dbl : Bool, ∀ rc : Fin 4, ∀ op ∈ [VArithOp.add, .sub, .mul, .div],
+    ((varithCall op (if dbl then SoftFloat.binary64 else SoftFloat.binary32) rc.val 0 0).2 == 0) = op.silentOnZeros := by decide
+
+theorem masked_div_halts (k : KReg) (z dbl : Bool) (len : EvexLen) (dst a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepEvexMask k z (.parith .div dbl len dst a b) s nr).stopped = true := by
+  unfold stepEvexMask
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+
+theorem masked_fma_halts (k : KReg) (z : Bool) (f : FmaKind) (o : FmaOrd) (dbl : Bool) (len : EvexLen) (dst a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepEvexMask k z (.fma f o dbl len dst a b) s nr).stopped = true := by
+  unfold stepEvexMask
+  split
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+  · exact C10a.stopped_halt _ _
+
+end Z33
 
 end X86

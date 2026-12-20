@@ -444,12 +444,14 @@ def measure(worktree, module, build=("X86", "Tests", "X86Native")):
     """One heartbeat reading of one tree.  Deterministic, so one pass suffices.
 
     `build` (D506): the `lake build` targets made current first. The default is the whole tree; a caller reading a
-    few modules passes those modules, since a module's reading needs only what it imports."""
+    few modules passes those modules, since a module's reading needs only what it imports. ⛔ AN EMPTY `build` BUILDS NOTHING
+    (D614): a module that imports none of this repository's needs nothing first, and `lake build` with no target is the
+    default target, the whole tree."""
     src = os.path.join(worktree, module.replace(".", "/") + ".lean")
     if not os.path.exists(src):
         return None, f"{module} does not exist in this tree"
-    b = lean_route.run("build", list(build), cwd=worktree)
-    if b.returncode != 0:
+    b = lean_route.run("build", list(build), cwd=worktree) if build else None
+    if b is not None and b.returncode != 0:
         raise SystemExit(f"⛔ `lake build` failed in {worktree}, so every reading "
                          f"below would be about a tree that does not compile.\n"
                          f"{b.stdout[-2000:]}\n{b.stderr[-2000:]}")

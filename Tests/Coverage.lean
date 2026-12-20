@@ -388,6 +388,8 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D483: the four EVEX integer moves (set AT), one constructor and kind per row.
       (Op.evex (.mov .dqa32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqa64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
       (Op.evex (.mov .dqu32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
+      -- D578: the byte and word moves (set BZ), the same arm at two more kinds.
+      (Op.evex (.mov .dqu8 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu16 .l512 (.lo .x0) (.hi .x1))).mnemonic,
       -- D484: the rest of class B (set AU), in the table's order.
       (Op.evex (.logic .xord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .xorq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
       (Op.evex (.logic .ord .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic, (Op.evex (.logic .orq .l512 (.lo .x0) (.lo .x1) (.hi .x2))).mnemonic,
@@ -436,7 +438,17 @@ theorem silicon_rows_name_ast_mnemonics :
       -- D540: class C's family C9 (set BO), in the table's order.
       (Op.evex (.palignq .l512 (.lo .x0) (.lo .x1) (.hi .x2) 0)).mnemonic,
       -- D542: class C's family C10a (set BP), in the table's order.
-      (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic]
+      (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic,
+      -- D584: the exponent extracts (set CD), in the table's order.
+      (Op.evex (.pgetexp false .l512 (.lo .x0) (.lo .x1))).mnemonic, (Op.evex (.pgetexp true .l512 (.lo .x0) (.lo .x1))).mnemonic,
+      -- D586: the mantissas (set CF), in the table's order.
+      (Op.evex (.pgetmant false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.pgetmant true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
+      -- D596: the round to scale, the reduction and the range (set CN), in the table's order.
+      (Op.evex (.prndscaleps .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
+      (Op.evex (.preduce true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.preduce false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
+      (Op.evex (.prange true .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic, (Op.evex (.prange false .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic,
+      -- D597: scaling by a power of two (set CO), in the table's order.
+      (Op.evex (.pscalef true .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic, (Op.evex (.pscalef false .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -558,6 +570,47 @@ theorem d542_every_arm_is_a_row :
     let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
     (row (Op.evex (.prndscale .l512 (.lo .x0) (.lo .x1) 8)).mnemonic
       && row (Op.evex (.prndscalem .l512 (.lo .x0) {} 8)).mnemonic) = true := by decide
+
+/-- ⭐ Z2-8 (D584): every `pgetexp` arm, at both widths, spells a `siliconTable` row (`evex-reader` requires D584's 2 too). -/
+theorem d584_every_arm_is_a_row :
+    let row := fun (m : String) => siliconTable.any (·.mnemonic == m)
+    ([true, false].all fun dbl => row (Op.evex (.pgetexp dbl .l512 (.lo .x0) (.lo .x1))).mnemonic
+      && row (Op.evex (.pgetexpm dbl .l512 (.lo .x0) {})).mnemonic) = true := by decide
+
+/-- ⭐ D596: every `prndscaleps`, `preduce` and `prange` arm spells a `siliconTable` row, at both widths, and each register form at EVEX.512 an `evexSaeTable` row. -/
+theorem d596_every_arm_is_a_row :
+    let row := fun (t : List Row) (m : String) => t.any (·.mnemonic == m)
+    (row siliconTable (Op.evex (.prndscaleps .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row siliconTable (Op.evex (.prndscalepsm .l512 (.lo .x0) {} 0)).mnemonic
+      && row evexSaeTable (Op.evexs (.prndscaleps .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row evexSaeTable (Op.evexs (.prndscale .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && [true, false].all fun dbl => row siliconTable (Op.evex (.preduce dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+        && row siliconTable (Op.evex (.preducem dbl .l512 (.lo .x0) {} 0)).mnemonic
+        && row siliconTable (Op.evex (.prange dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic
+        && row siliconTable (Op.evex (.prangem dbl .l512 (.lo .x0) (.lo .x1) {} 0)).mnemonic
+        && row evexSaeTable (Op.evexs (.preduce dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+        && row evexSaeTable (Op.evexs (.prange dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic) = true := by decide
+
+/-- ⭐ D597: every `pscalef` arm spells a `siliconTable` row and both arms of `div` an `evexMinMaxTable` row, at both widths, and each register form at EVEX.512 an `evexRndTable` row. -/
+theorem d597_every_arm_is_a_row :
+    let row := fun (t : List Row) (m : String) => t.any (·.mnemonic == m)
+    ([true, false].all fun dbl => row siliconTable (Op.evex (.pscalef dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row siliconTable (Op.evex (.pscalefm dbl .l512 (.lo .x0) (.lo .x1) {})).mnemonic
+      && row evexMinMaxTable (Op.evex (.parith .div dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row evexMinMaxTable (Op.evex (.parithm .div dbl .l512 (.lo .x0) (.lo .x1) {})).mnemonic
+      && row evexRndTable (Op.evexr 0 (.pscalef dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+      && row evexRndTable (Op.evexr 0 (.parith .div dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic) = true := by decide
+
+/-- ⭐ Z2-10 (D586): every `pgetmant` arm spells a `siliconTable` row and every `pminmax` arm an `evexMinMaxTable` row, at both widths, and
+each of the six is an `evexSaeTable` row. -/
+theorem d586_every_arm_is_a_row :
+    let row := fun (t : List Row) (m : String) => t.any (·.mnemonic == m)
+    ([true, false].all fun dbl => row siliconTable (Op.evex (.pgetmant dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && row siliconTable (Op.evex (.pgetmantm dbl .l512 (.lo .x0) {} 0)).mnemonic
+      && row evexSaeTable (Op.evexs (.pgetmant dbl .l512 (.lo .x0) (.lo .x1) 0)).mnemonic
+      && [true, false].all fun mx => row evexMinMaxTable (Op.evex (.pminmax mx dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic
+        && row evexMinMaxTable (Op.evex (.pminmaxm mx dbl .l512 (.lo .x0) (.lo .x1) {})).mnemonic
+        && row evexSaeTable (Op.evexs (.pminmax mx dbl .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic) = true := by decide
 
 /-! ### ⭐⭐⭐ THE GATE THE ROSTER'S DOCSTRING CLAIMED AND DID NOT HAVE (2026-09-06)
 
@@ -766,7 +819,8 @@ def vectorCount : Nat := vectors.length
 -- jcc rel32 backward, and mov at -8(%rsp) and disp(%rbx). Runs, no new coverage ROW.
 -- ⭐ D478 adds 6: addps, addpd, sqrtps, cmpeqps, cmpeqpd and cvtpd2ps at the unaligned 0x8(%rbx), each refused on
 -- both sides and priced by a plant. Runs, no new coverage ROW.
-theorem vector_count_is_1545 : vectorCount = 1545 := by decide
+-- ⭐ D600 adds 100: one for each operand shape docs/FORM-COVERAGE.md counted with no vector (86), twelve LEAs for the address kinds, and two loads through FS with no displacement. Runs, no new coverage ROW.
+theorem vector_count_is_1645 : vectorCount = 1645 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -1192,7 +1246,7 @@ theorem muldiv_all_kinds_and_widths_have_a_register_vector :
           | _ => false)))) = true := by decide
 
 /-- ⭐⭐ AND THE MEMORY CLAIM IS BACKED AT EXACTLY THE WIDTHS IT NAMES — `b` and
-`q`, no more and no less.
+`q` for `mul` and `imul`, all four for `div` and `b`, `l` and `q` for `idiv` (D600), no more and no less.
 
 ⛔ THIS IS THE GATE THE `shapes` COLUMN NEEDED AND `mem_dest_claims_are_backed`
 CANNOT GIVE: a memory operand that is a SOURCE is invisible to every
@@ -1201,13 +1255,13 @@ it.  Writing `m — b/w/l/q` would have been an over-claim no gate could see,
 which is D47's shape in the column beside the one D47 was about.  Stated as an
 EQUALITY so it fails in both directions: adding a `.w` memory vector without
 widening the row breaks it too. -/
-theorem muldiv_memory_vectors_are_exactly_b_and_q :
+theorem muldiv_memory_vectors_are_exactly_the_rows :
     (MulDivKind.all.map (fun k =>
       [Size.b, .w, .d, .q].filter (fun sz =>
         vectors.any (fun v => match v.instr.op with
           | .muldiv k' sz' (.mem _) => k' == k && sz' == sz
           | _ => false))))
-      = [[.b, .q], [.b, .q], [.b, .q], [.b, .q]] := by decide
+      = [[.b, .q], [.b, .q], [.b, .w, .d, .q], [.b, .d, .q]] := by decide
 
 /-- `imul`'s two- and three-operand forms have a vector at each ENCODABLE width,
 and none at `.b` — the other direction of `imulr_declined_widths_are_exactly_
@@ -1636,10 +1690,28 @@ def isMemDestVector (v : Vec) : Bool :=
     -- Z4-R (D557), in the SAME COMMIT as the constructor: an `{er}` form is a REGISTER form (`EvexOp.erOk` holds only of
     -- A8's register arms), so it writes a vector register only.
     | .evexr _ _ => false
+    -- Z2-8 (D584), in the SAME COMMIT as the constructor: a `{sae}` form is a REGISTER form (`EvexOp.saeOk`), so it writes a
+    -- vector register only.
+    | .evexs _ => false
+    -- Z2-12 (D589): every modifier form writes a vector register (a broadcast's `Ea` is a SOURCE).
+    | .evexkm .. => false
+    -- Z2-13 (D592): a broadcast compare writes a k register and a broadcast blend a vector register (the `Ea` is a SOURCE).
+    | .kbcst _ => false
+    -- Z2-3a (D571), in the SAME COMMIT as the constructor: a masked form writes memory exactly when its form has no
+    -- vector-register destination (`EvexOp.dstZ?`) and has a memory operand: the stores, the memory extracts and the
+    -- narrowing stores. A load has a register destination; `movg` and the register narrowing moves have no memory
+    -- operand. (Of the memory ones `stepEvexMask` steps the moves' stores, Z2-3b, D579; the others halt, named.)
+    | .evexk _ _ e => e.dstZ?.isNone && e.memEa?.isSome
     -- Z2-1 (D567), in the SAME COMMIT as the constructor: a `kmov` store writes memory; every other opmask form writes a
     -- k register or a GPR.
     | .kop (.st ..) => true
     | .kop _ => false
+    -- Z2-4a (D573), in the SAME COMMIT as the constructor: a result into a mask writes a k register, never memory
+    -- (its `Ea` is a SOURCE).
+    | .kcmp _ _ => false
+    -- Z2-5a (D574), in the SAME COMMIT as the constructor: a select writes a vector register, never memory (its `Ea` is a
+    -- SOURCE).
+    | .ksel _ _ _ => false
     | .evex e => (match e with
       | .mov .. | .load .. | .logic .. | .logicm .. | .ins32x4 .. | .ins32x4m .. | .ext32x4 .. | .bcast32x4 .. | .bin .. | .binm .. | .bcast .. | .bcastm .. | .bcastg .. => false
       -- Z1-5 (D487): no shift writes memory; `shiftim`'s and `shiftdqm`'s `Ea` is a SOURCE, `shiftxm`'s the COUNT.
@@ -1698,8 +1770,20 @@ def isMemDestVector (v : Vec) : Bool :=
       -- Z3-C10a (D542), in the SAME COMMIT as the constructors: both arms write a vector register only (`prndscalem`'s
       -- `Ea` is a SOURCE).
       | .prndscale .. | .prndscalem .. => false
+      -- Z2-8 (D584), in the SAME COMMIT as the constructors: both arms write a vector register only (`pgetexpm`'s `Ea` is a
+      -- SOURCE).
+      | .pgetexp .. | .pgetexpm .. => false
+      -- Z2-10 (D586), in the SAME COMMIT as the constructors: all four arms write a vector register only (the `Ea`s are SOURCES).
+      | .pminmax .. | .pminmaxm .. | .pgetmant .. | .pgetmantm .. => false
+      -- D596, in the SAME COMMIT as the constructors: all six arms write a vector register only (the `Ea`s are SOURCES).
+      | .prndscaleps .. | .prndscalepsm .. | .preduce .. | .preducem .. | .prange .. | .prangem .. => false
+      -- D597: and both of VSCALEF's.
+      | .pscalef .. | .pscalefm .. => false
       -- Z3-C10b (D543), in the SAME COMMIT as the constructor: it writes a vector register only.
-      | .pbound14 .. => false)
+      | .pbound14 .. => false
+      -- Z2-7 (D581), in the SAME COMMIT as the constructors: a gather READS memory; a scatter is a STORE.
+      | .gather .. => false
+      | .scatter .. => true)
     -- V5 (D343): nested under `Op.vex`, matched one level down so a new `VexOp` constructor
     -- is still a compile error here.
     | .vex v => (match v with
@@ -1724,6 +1808,8 @@ def isMemDestVector (v : Vec) : Bool :=
       | .vexpmovx .. | .vexpmovx256 .. | .vexpmovxm .. | .vexpmovxm256 .. => false
       -- D429: the variable blends write a vector register and name no address.
       | .vexblendv .. | .vexblendv256 .. => false
+      -- ⭐ D609, in the SAME COMMIT as the constructors: the blends' memory forms READ memory and write a vector register.
+      | .vexblendm .. | .vexblendvm .. => false
       | .vexparith .. | .vexparith256 .. | .vexmovmskb .. | .vexmovmskb256 .. => false
       -- ⭐ D434, in the SAME COMMIT as the constructors: addsub writes a vector register; VEX COMIS writes only the flags,
       -- and its memory form READS its m32/m64.
@@ -2720,20 +2806,20 @@ cross-check that this replaced — and why — is in the note on that function. 
 def segVectors : List Vec := vectors.filter (fun v => !(segEas v.instr).isEmpty)
 
 /-- And there are some, so the sweep below is not vacuous. -/
-theorem some_vector_carries_a_segment : segVectors.length = 31 := by decide
+theorem some_vector_carries_a_segment : segVectors.length = 34 := by decide
 
 /-- ⭐ EVERY LINEAR ADDRESS THIS MODEL COMPUTES THROUGH A SEGMENT IS CANONICAL,
-over every pre-state.  This is what bounds the departure named in
-`X86/Semantics.lean`. -/
+over every pre-state the vector runs (`statesFor`, since D600 §5: two loads move FS's base).  This is what bounds the
+departure named in `X86/Semantics.lean`. -/
 theorem segmentedAddressesAreCanonical :
     (segVectors.all (fun v =>
-      (preStates 1 8).all (fun s =>
+      (statesFor v 1 8).all (fun s =>
         (segEas v.instr).all (fun e =>
           canonical (e.addr s (s.rip + BitVec.ofNat 64 v.instr.len)))))) = true := by decide
 
 /-- ⭐⭐ AND THE ADDRESSES LAND WHERE THE WINDOWS ARE — the claim D72 says the
 whole observability of this batch rests on.  Every segmented access resolves
-into a WATCHED window in every pre-state; a displacement chosen for realism
+into a WATCHED window in every pre-state the vector runs; a displacement chosen for realism
 alone would fail here rather than pass by reading zeros on both sides. -/
 theorem segmentedAddressesLandInAWatchedWindow :
     (segVectors.all (fun v =>
@@ -2742,7 +2828,7 @@ theorem segmentedAddressesLandInAWatchedWindow :
       -- sweep quietly not applying to it.
       | .lea _ _ _ => true
       | _ =>
-        (preStates 1 8).all (fun s =>
+        (statesFor v 1 8).all (fun s =>
           (segEas v.instr).all (fun e =>
             let a := e.addr s (s.rip + BitVec.ofNat 64 v.instr.len)
             -- ⚠️ EIGHT BYTES, not the operand's own width: 8 is the widest
@@ -2777,8 +2863,8 @@ def touchesStack : Op → Bool
 def stackVectors : List Vec := vectors.filter (fun v => touchesStack v.instr.op)
 
 /-- And there are some, so the sweep below is not vacuous (counted from the AST: push 7, pop 5,
-call 3, ret 1, leave 1). -/
-theorem some_vectors_touch_the_stack : stackVectors.length = 17 := by decide
+call 3, ret 2 (D600: one with a `rep` prefix), leave 1). -/
+theorem some_vectors_touch_the_stack : stackVectors.length = 18 := by decide
 
 /-- ⭐⭐ EVERY IMPLICIT STACK ADDRESS IS CANONICAL, over every pre-state, so the departure named
 in `X86/Semantics.lean` (`Ea.addr`'s note) stays unreachable through the stack as well. A state

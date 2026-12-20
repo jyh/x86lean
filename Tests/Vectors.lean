@@ -4814,6 +4814,209 @@ def vectors : List Vec :=
     , bytes := "4c8b7310", instr := ⟨.mov .q (R .r14) (.mem { base := some .rbx, disp := 0x10 }), 4⟩ }
   , { id := "xr_mov_bx8_r9", mnemonic := "mov", asm := "movq %r9, 8(%rbx)"
     , bytes := "4c894b08", instr := ⟨.mov .q (.mem { base := some .rbx, disp := 8 }) (R .r9), 4⟩ }
+  -- ⭐⭐ D600 (row 311): THE OPERAND SHAPES AND THE ADDRESS KINDS THE CORPUS USES AND NO VECTOR RAN (docs/FORM-COVERAGE.md). The first twelve are LEAs over the
+  -- swept RCX and RDX, one an address kind. A memory operand's address is 0x2000, the swept quadword, reached through RSP and RBX, the two registers fixed in EVERY pre-state (RSI and RDI move in two).
+  , { id := "fm_lea_bi1", mnemonic := "lea", asm := "leaq (%rcx,%rdx,1), %rax"
+    , bytes := "488d0411", instr := ⟨.lea .q .rax { base := some .rcx, index := some .rdx, scale := .s1 }, 4⟩ }
+  , { id := "fm_lea_bi1d", mnemonic := "lea", asm := "leaq 0x12345678(%rcx,%rdx,1), %rax"
+    , bytes := "488d841178563412", instr := ⟨.lea .q .rax { base := some .rcx, index := some .rdx, scale := .s1, disp := 0x12345678 }, 8⟩ }
+  , { id := "fm_lea_bi2", mnemonic := "lea", asm := "leaq (%rcx,%rdx,2), %rax"
+    , bytes := "488d0451", instr := ⟨.lea .q .rax { base := some .rcx, index := some .rdx, scale := .s2 }, 4⟩ }
+  , { id := "fm_lea_bi2d", mnemonic := "lea", asm := "leaq -0x11(%rdx,%rcx,2), %rax"
+    , bytes := "488d444aef", instr := ⟨.lea .q .rax { base := some .rdx, index := some .rcx, scale := .s2, disp := 0xffffffffffffffef }, 5⟩ }
+  , { id := "fm_lea_bi4", mnemonic := "lea", asm := "leaq (%rdx,%rcx,4), %rax"
+    , bytes := "488d048a", instr := ⟨.lea .q .rax { base := some .rdx, index := some .rcx, scale := .s4 }, 4⟩ }
+  , { id := "fm_lea_bi8", mnemonic := "lea", asm := "leaq (%rcx,%rdx,8), %rax"
+    , bytes := "488d04d1", instr := ⟨.lea .q .rax { base := some .rcx, index := some .rdx, scale := .s8 }, 4⟩ }
+  , { id := "fm_lea_bi8d", mnemonic := "lea", asm := "leaq 0x7f(%rdx,%rcx,8), %rax"
+    , bytes := "488d44ca7f", instr := ⟨.lea .q .rax { base := some .rdx, index := some .rcx, scale := .s8, disp := 0x7f }, 5⟩ }
+  , { id := "fm_lea_i4", mnemonic := "lea", asm := "leaq (,%rcx,4), %rax"
+    , bytes := "488d048d00000000", instr := ⟨.lea .q .rax { index := some .rcx, scale := .s4 }, 8⟩ }
+  , { id := "fm_lea_i8", mnemonic := "lea", asm := "leaq (,%rcx,8), %rax"
+    , bytes := "488d04cd00000000", instr := ⟨.lea .q .rax { index := some .rcx, scale := .s8 }, 8⟩ }
+  , { id := "fm_lea_i8d", mnemonic := "lea", asm := "leaq -0x12345678(,%rdx,8), %rax"
+    , bytes := "488d04d588a9cbed", instr := ⟨.lea .q .rax { index := some .rdx, scale := .s8, disp := 0xffffffffedcba988 }, 8⟩ }
+  , { id := "fm_lea_abs0", mnemonic := "lea", asm := "leaq 0x0, %rax"
+    , bytes := "488d042500000000", instr := ⟨.lea .q .rax { disp := 0 }, 8⟩ }
+  , { id := "fm_lea_abs", mnemonic := "lea", asm := "leaq 0x2010, %rax"
+    , bytes := "488d042510200000", instr := ⟨.lea .q .rax { disp := 0x2010 }, 8⟩ }
+  , { id := "fm_mov_mr_w", mnemonic := "mov", asm := "movw %ax, -0xa000(%rsp,%rbx,2)"
+    , bytes := "6689845c0060ffff", instr := ⟨.mov .w (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }) (R .rax), 8⟩ }
+  , { id := "fm_mov_rm_w", mnemonic := "mov", asm := "movw -0x8000(%rsp,%rbx,1), %ax"
+    , bytes := "668b841c0080ffff", instr := ⟨.mov .w (R .rax) (.mem { base := some .rsp, index := some .rbx, scale := .s1, disp := 0xffffffffffff8000 }), 8⟩ }
+  , { id := "fm_mov_rm_b", mnemonic := "mov", asm := "movb -0x8000(%rsp,%rbx,1), %al"
+    , bytes := "8a841c0080ffff", instr := ⟨.mov .b (R .rax) (.mem { base := some .rsp, index := some .rbx, scale := .s1, disp := 0xffffffffffff8000 }), 7⟩ }
+  , { id := "fm_mov_mh_b", mnemonic := "mov", asm := "movb %ah, (%rbx)"
+    , bytes := "8823", instr := ⟨.mov .b (.mem { base := some .rbx }) (H .rax), 2⟩ }
+  , { id := "fm_mov_hm_b", mnemonic := "mov", asm := "movb -0x16000(%rsp,%rbx,8), %ah"
+    , bytes := "8aa4dc00a0feff", instr := ⟨.mov .b (H .rax) (.mem { base := some .rsp, index := some .rbx, scale := .s8, disp := 0xfffffffffffea000 }), 7⟩ }
+  , { id := "fm_mov_hr_b", mnemonic := "mov", asm := "movb %cl, %ah"
+    , bytes := "88cc", instr := ⟨.mov .b (H .rax) (R .rcx), 2⟩ }
+  , { id := "fm_mov_rh_b", mnemonic := "mov", asm := "movb %ch, %al"
+    , bytes := "88e8", instr := ⟨.mov .b (R .rax) (H .rcx), 2⟩ }
+  , { id := "fm_mov_hh_b", mnemonic := "mov", asm := "movb %ch, %ah"
+    , bytes := "88ec", instr := ⟨.mov .b (H .rax) (H .rcx), 2⟩ }
+  , { id := "fm_mov_hi_b", mnemonic := "mov", asm := "movb $0x5a, %ah"
+    , bytes := "b45a", instr := ⟨.mov .b (H .rax) (.imm 0x5a), 2⟩ }
+  , { id := "fm_mov_ri_w", mnemonic := "mov", asm := "movw $0x1234, %ax"
+    , bytes := "66b83412", instr := ⟨.mov .w (R .rax) (.imm 0x1234), 4⟩ }
+  , { id := "fm_movabs_rm", mnemonic := "mov", asm := "movabsq 0x2000, %rax"
+    , bytes := "48a10020000000000000", instr := ⟨.mov .q (R .rax) (.mem { disp := 0x2000 }), 10⟩ }
+  , { id := "fm_movsx_rm_wl", mnemonic := "movsx", asm := "movswl -0xa000(%rsp,%rbx,2), %eax"
+    , bytes := "0fbf845c0060ffff", instr := ⟨.movx .sign .d .w .rax (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }), 8⟩ }
+  , { id := "fm_movsx_rm_bq", mnemonic := "movsx", asm := "movsbq -0x8000(%rsp,%rbx,1), %rax"
+    , bytes := "480fbe841c0080ffff", instr := ⟨.movx .sign .q .b .rax (.mem { base := some .rsp, index := some .rbx, scale := .s1, disp := 0xffffffffffff8000 }), 9⟩ }
+  , { id := "fm_movsx_rm_bw", mnemonic := "movsx", asm := "movsbw -0xe000(%rsp,%rbx,4), %ax"
+    , bytes := "660fbe849c0020ffff", instr := ⟨.movx .sign .w .b .rax (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_movsx_rh_bl", mnemonic := "movsx", asm := "movsbl %ch, %eax"
+    , bytes := "0fbec5", instr := ⟨.movx .sign .d .b .rax (H .rcx), 3⟩ }
+  , { id := "fm_movzx_rm_wq", mnemonic := "movzx", asm := "movzwq -0xe000(,%rbx,8), %rax"
+    , bytes := "480fb704dd0020ffff", instr := ⟨.movx .zero .q .w .rax (.mem { index := some .rbx, scale := .s8, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_shl_r_cl_l", mnemonic := "shl", asm := "shll %cl, %eax"
+    , bytes := "d3e0", instr := ⟨.shift .shl .d (R .rax) .cl, 2⟩ }
+  , { id := "fm_shl_r_one_l", mnemonic := "shl", asm := "shll %eax"
+    , bytes := "d1e0", instr := ⟨.shift .shl .d (R .rax) (.imm8 1), 2⟩ }
+  , { id := "fm_shl_m_cl_l", mnemonic := "shl", asm := "shll %cl, -0xe000(%rsp,%rbx,4)"
+    , bytes := "d3a49c0020ffff", instr := ⟨.shift .shl .d (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }) .cl, 7⟩ }
+  , { id := "fm_shl_m_one_l", mnemonic := "shl", asm := "shll -0xe000(%rsp,%rbx,4)"
+    , bytes := "d1a49c0020ffff", instr := ⟨.shift .shl .d (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }) (.imm8 1), 7⟩ }
+  , { id := "fm_shl_m_one_w", mnemonic := "shl", asm := "shlw -0xa000(%rsp,%rbx,2)"
+    , bytes := "66d1a45c0060ffff", instr := ⟨.shift .shl .w (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }) (.imm8 1), 8⟩ }
+  , { id := "fm_shl_h_one_b", mnemonic := "shl", asm := "shlb %ah"
+    , bytes := "d0e4", instr := ⟨.shift .shl .b (H .rax) (.imm8 1), 2⟩ }
+  , { id := "fm_shr_r_cl_l", mnemonic := "shr", asm := "shrl %cl, %eax"
+    , bytes := "d3e8", instr := ⟨.shift .shr .d (R .rax) .cl, 2⟩ }
+  , { id := "fm_shr_r_one_w", mnemonic := "shr", asm := "shrw %ax"
+    , bytes := "66d1e8", instr := ⟨.shift .shr .w (R .rax) (.imm8 1), 3⟩ }
+  , { id := "fm_shr_m_one_l", mnemonic := "shr", asm := "shrl -0xe000(%rsp,%rbx,4)"
+    , bytes := "d1ac9c0020ffff", instr := ⟨.shift .shr .d (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }) (.imm8 1), 7⟩ }
+  , { id := "fm_sar_r_one_l", mnemonic := "sar", asm := "sarl %eax"
+    , bytes := "d1f8", instr := ⟨.shift .sar .d (R .rax) (.imm8 1), 2⟩ }
+  , { id := "fm_sar_r_cl_l", mnemonic := "sar", asm := "sarl %cl, %eax"
+    , bytes := "d3f8", instr := ⟨.shift .sar .d (R .rax) .cl, 2⟩ }
+  , { id := "fm_sar_r_one_w", mnemonic := "sar", asm := "sarw %ax"
+    , bytes := "66d1f8", instr := ⟨.shift .sar .w (R .rax) (.imm8 1), 3⟩ }
+  , { id := "fm_sar_m_cl_l", mnemonic := "sar", asm := "sarl %cl, -0xe000(%rsp,%rbx,4)"
+    , bytes := "d3bc9c0020ffff", instr := ⟨.shift .sar .d (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }) .cl, 7⟩ }
+  , { id := "fm_sar_m_one_l", mnemonic := "sar", asm := "sarl -0xe000(%rsp,%rbx,4)"
+    , bytes := "d1bc9c0020ffff", instr := ⟨.shift .sar .d (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }) (.imm8 1), 7⟩ }
+  , { id := "fm_sar_m_one_w", mnemonic := "sar", asm := "sarw -0xa000(%rsp,%rbx,2)"
+    , bytes := "66d1bc5c0060ffff", instr := ⟨.shift .sar .w (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }) (.imm8 1), 8⟩ }
+  , { id := "fm_rol_m_i5_w", mnemonic := "rol", asm := "rolw $5, -0xa000(%rsp,%rbx,2)"
+    , bytes := "66c1845c0060ffff05", instr := ⟨.rot .rol .w (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }) (.imm8 5), 9⟩ }
+  , { id := "fm_rol_r_cl_l", mnemonic := "rol", asm := "roll %cl, %eax"
+    , bytes := "d3c0", instr := ⟨.rot .rol .d (R .rax) .cl, 2⟩ }
+  , { id := "fm_ror_r_one_l", mnemonic := "ror", asm := "rorl %eax"
+    , bytes := "d1c8", instr := ⟨.rot .ror .d (R .rax) (.imm8 1), 2⟩ }
+  , { id := "fm_ror_r_one_w", mnemonic := "ror", asm := "rorw %ax"
+    , bytes := "66d1c8", instr := ⟨.rot .ror .w (R .rax) (.imm8 1), 3⟩ }
+  , { id := "fm_test_ih", mnemonic := "test", asm := "testb $0x5a, %ah"
+    , bytes := "f6c45a", instr := ⟨.bin .test .b (H .rax) (.imm 0x5a), 3⟩ }
+  , { id := "fm_test_hh", mnemonic := "test", asm := "testb %ch, %ah"
+    , bytes := "84ec", instr := ⟨.bin .test .b (H .rax) (H .rcx), 2⟩ }
+  , { id := "fm_and_ih", mnemonic := "and", asm := "andb $0x5a, %ah"
+    , bytes := "80e45a", instr := ⟨.bin .and .b (H .rax) (.imm 0x5a), 3⟩ }
+  , { id := "fm_and_hh", mnemonic := "and", asm := "andb %ch, %ah"
+    , bytes := "20ec", instr := ⟨.bin .and .b (H .rax) (H .rcx), 2⟩ }
+  , { id := "fm_or_ih", mnemonic := "or", asm := "orb $0x5a, %ah"
+    , bytes := "80cc5a", instr := ⟨.bin .or .b (H .rax) (.imm 0x5a), 3⟩ }
+  , { id := "fm_xor_ih", mnemonic := "xor", asm := "xorb $0x5a, %ah"
+    , bytes := "80f45a", instr := ⟨.bin .xor .b (H .rax) (.imm 0x5a), 3⟩ }
+  , { id := "fm_xor_hh", mnemonic := "xor", asm := "xorb %ch, %ah"
+    , bytes := "30ec", instr := ⟨.bin .xor .b (H .rax) (H .rcx), 2⟩ }
+  , { id := "fm_cmp_ih", mnemonic := "cmp", asm := "cmpb $0x5a, %ah"
+    , bytes := "80fc5a", instr := ⟨.bin .cmp .b (H .rax) (.imm 0x5a), 3⟩ }
+  , { id := "fm_add_hr", mnemonic := "add", asm := "addb %ch, %al"
+    , bytes := "00e8", instr := ⟨.bin .add .b (R .rax) (H .rcx), 2⟩ }
+  , { id := "fm_add_hh", mnemonic := "add", asm := "addb %ch, %ah"
+    , bytes := "00ec", instr := ⟨.bin .add .b (H .rax) (H .rcx), 2⟩ }
+  , { id := "fm_add_hm", mnemonic := "add", asm := "addb %ah, (%rbx)"
+    , bytes := "0023", instr := ⟨.bin .add .b (.mem { base := some .rbx }) (H .rax), 2⟩ }
+  , { id := "fm_add_ww", mnemonic := "add", asm := "addw %cx, %ax"
+    , bytes := "6601c8", instr := ⟨.bin .add .w (R .rax) (R .rcx), 3⟩ }
+  , { id := "fm_sub_hr", mnemonic := "sub", asm := "subb %ch, %al"
+    , bytes := "28e8", instr := ⟨.bin .sub .b (R .rax) (H .rcx), 2⟩ }
+  , { id := "fm_sub_hh", mnemonic := "sub", asm := "subb %ch, %ah"
+    , bytes := "28ec", instr := ⟨.bin .sub .b (H .rax) (H .rcx), 2⟩ }
+  , { id := "fm_sub_ww", mnemonic := "sub", asm := "subw %cx, %ax"
+    , bytes := "6629c8", instr := ⟨.bin .sub .w (R .rax) (R .rcx), 3⟩ }
+  , { id := "fm_neg_w", mnemonic := "neg", asm := "negw %ax"
+    , bytes := "66f7d8", instr := ⟨.un .neg .w (R .rax), 3⟩ }
+  , { id := "fm_not_w", mnemonic := "not", asm := "notw %ax"
+    , bytes := "66f7d0", instr := ⟨.un .not .w (R .rax), 3⟩ }
+  , { id := "fm_dec_h", mnemonic := "dec", asm := "decb %ah"
+    , bytes := "fecc", instr := ⟨.un .dec .b (H .rax), 2⟩ }
+  , { id := "fm_xchg_rh_b", mnemonic := "xchg", asm := "xchgb %al, %ch"
+    , bytes := "86e8", instr := ⟨.xchg .b (H .rcx) (R .rax), 2⟩ }
+  , { id := "fm_imul2_rm_l", mnemonic := "imul", asm := "imull -0xe000(%rsp,%rbx,4), %eax"
+    , bytes := "0faf849c0020ffff", instr := ⟨.imulr .d .rax (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }) none, 8⟩ }
+  , { id := "fm_imul2_rm_w", mnemonic := "imul", asm := "imulw -0xa000(%rsp,%rbx,2), %ax"
+    , bytes := "660faf845c0060ffff", instr := ⟨.imulr .w .rax (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }) none, 9⟩ }
+  , { id := "fm_imul3_rm_w", mnemonic := "imul", asm := "imulw $0x1234, -0xa000(%rsp,%rbx,2), %ax"
+    , bytes := "6669845c0060ffff3412", instr := ⟨.imulr .w .rax (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }) (some 0x1234), 10⟩ }
+  , { id := "fm_idiv_m_l", mnemonic := "idiv", asm := "idivl -0xe000(%rsp,%rbx,4)"
+    , bytes := "f7bc9c0020ffff", instr := ⟨.muldiv .idiv .d (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }), 7⟩ }
+  , { id := "fm_div_m_l", mnemonic := "div", asm := "divl -0xe000(%rsp,%rbx,4)"
+    , bytes := "f7b49c0020ffff", instr := ⟨.muldiv .div .d (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }), 7⟩ }
+  , { id := "fm_div_m_w", mnemonic := "div", asm := "divw -0xa000(%rsp,%rbx,2)"
+    , bytes := "66f7b45c0060ffff", instr := ⟨.muldiv .div .w (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }), 8⟩ }
+  , { id := "fm_cmovg_rr_q", mnemonic := "cmovcc", asm := "cmovgq %rcx, %rax"
+    , bytes := "480f4fc1", instr := ⟨.cmov .g .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmovle_rr_q", mnemonic := "cmovcc", asm := "cmovleq %rcx, %rax"
+    , bytes := "480f4ec1", instr := ⟨.cmov .le .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmovs_rr_q", mnemonic := "cmovcc", asm := "cmovsq %rcx, %rax"
+    , bytes := "480f48c1", instr := ⟨.cmov .s .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmova_rr_q", mnemonic := "cmovcc", asm := "cmovaq %rcx, %rax"
+    , bytes := "480f47c1", instr := ⟨.cmov .a .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmovbe_rr_q", mnemonic := "cmovcc", asm := "cmovbeq %rcx, %rax"
+    , bytes := "480f46c1", instr := ⟨.cmov .be .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmovl_rr_q", mnemonic := "cmovcc", asm := "cmovlq %rcx, %rax"
+    , bytes := "480f4cc1", instr := ⟨.cmov .l .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmovge_rr_q", mnemonic := "cmovcc", asm := "cmovgeq %rcx, %rax"
+    , bytes := "480f4dc1", instr := ⟨.cmov .ge .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmovp_rr_q", mnemonic := "cmovcc", asm := "cmovpq %rcx, %rax"
+    , bytes := "480f4ac1", instr := ⟨.cmov .p .q .rax (R .rcx), 4⟩ }
+  , { id := "fm_cmovne_rm_q", mnemonic := "cmovcc", asm := "cmovneq %fs:-0xffd8(,%rbx,8), %rax"
+    , bytes := "64480f4504dd2800ffff", instr := ⟨.cmov .ne .q .rax (.mem { index := some .rbx, scale := .s8, disp := 0xffffffffffff0028, seg := some .fs }), 10⟩ }
+  , { id := "fm_cmove_rm_q", mnemonic := "cmovcc", asm := "cmoveq -0xe000(%rsp,%rbx,4), %rax"
+    , bytes := "480f44849c0020ffff", instr := ⟨.cmov .e .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_cmovae_rm_q", mnemonic := "cmovcc", asm := "cmovaeq -0xe000(,%rbx,8), %rax"
+    , bytes := "480f4304dd0020ffff", instr := ⟨.cmov .ae .q .rax (.mem { index := some .rbx, scale := .s8, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_cmovns_rm_q", mnemonic := "cmovcc", asm := "cmovnsq -0x8000(%rsp,%rbx,1), %rax"
+    , bytes := "480f49841c0080ffff", instr := ⟨.cmov .ns .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s1, disp := 0xffffffffffff8000 }), 9⟩ }
+  , { id := "fm_cmovb_rm_q", mnemonic := "cmovcc", asm := "cmovbq -0x16000(%rsp,%rbx,8), %rax"
+    , bytes := "480f4284dc00a0feff", instr := ⟨.cmov .b .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s8, disp := 0xfffffffffffea000 }), 9⟩ }
+  , { id := "fm_cmova_rm_q", mnemonic := "cmovcc", asm := "cmovaq -0xe000(%rsp,%rbx,4), %rax"
+    , bytes := "480f47849c0020ffff", instr := ⟨.cmov .a .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_cmovs_rm_q", mnemonic := "cmovcc", asm := "cmovsq -0xe000(,%rbx,8), %rax"
+    , bytes := "480f4804dd0020ffff", instr := ⟨.cmov .s .q .rax (.mem { index := some .rbx, scale := .s8, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_cmovg_rm_q", mnemonic := "cmovcc", asm := "cmovgq -0x8000(%rsp,%rbx,1), %rax"
+    , bytes := "480f4f841c0080ffff", instr := ⟨.cmov .g .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s1, disp := 0xffffffffffff8000 }), 9⟩ }
+  , { id := "fm_cmovbe_rm_q", mnemonic := "cmovcc", asm := "cmovbeq -0x16000(%rsp,%rbx,8), %rax"
+    , bytes := "480f4684dc00a0feff", instr := ⟨.cmov .be .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s8, disp := 0xfffffffffffea000 }), 9⟩ }
+  , { id := "fm_cmovl_rm_q", mnemonic := "cmovcc", asm := "cmovlq -0xe000(%rsp,%rbx,4), %rax"
+    , bytes := "480f4c849c0020ffff", instr := ⟨.cmov .l .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s4, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_cmovge_rm_q", mnemonic := "cmovcc", asm := "cmovgeq -0xe000(,%rbx,8), %rax"
+    , bytes := "480f4d04dd0020ffff", instr := ⟨.cmov .ge .q .rax (.mem { index := some .rbx, scale := .s8, disp := 0xffffffffffff2000 }), 9⟩ }
+  , { id := "fm_cmovp_rm_q", mnemonic := "cmovcc", asm := "cmovpq -0x8000(%rsp,%rbx,1), %rax"
+    , bytes := "480f4a841c0080ffff", instr := ⟨.cmov .p .q .rax (.mem { base := some .rsp, index := some .rbx, scale := .s1, disp := 0xffffffffffff8000 }), 9⟩ }
+  , { id := "fm_cmovns_rm_w", mnemonic := "cmovcc", asm := "cmovnsw -0xa000(%rsp,%rbx,2), %ax"
+    , bytes := "660f49845c0060ffff", instr := ⟨.cmov .ns .w .rax (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }), 9⟩ }
+  , { id := "fm_cmovs_rm_w", mnemonic := "cmovcc", asm := "cmovsw -0xa000(%rsp,%rbx,2), %ax"
+    , bytes := "660f48845c0060ffff", instr := ⟨.cmov .s .w .rax (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }), 9⟩ }
+  , { id := "fm_cmove_rm_w", mnemonic := "cmovcc", asm := "cmovew -0xa000(%rsp,%rbx,2), %ax"
+    , bytes := "660f44845c0060ffff", instr := ⟨.cmov .e .w .rax (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }), 9⟩ }
+  , { id := "fm_cmovne_rm_w", mnemonic := "cmovcc", asm := "cmovnew -0xa000(%rsp,%rbx,2), %ax"
+    , bytes := "660f45845c0060ffff", instr := ⟨.cmov .ne .w .rax (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }), 9⟩ }
+  , { id := "fm_divps_rr", mnemonic := "divps", asm := "divps %xmm1, %xmm0"
+    , bytes := "0f5ec1", instr := ⟨.vparith .div false .x0 .x1, 3⟩ }
+  , { id := "fm_rep_retq", mnemonic := "retq", asm := "rep retq"
+    , bytes := "f3c3", instr := ⟨.ret, 2⟩ }
+  -- ⭐ D600 §5 (row 314): FS with NO displacement, the two address kinds left. They run in their own states (`fsBareBase`, `statesFor`), FS's base moved so that both read 0x2010.
+  , { id := "fm_mov_fs_b", mnemonic := "mov", asm := "movq %fs:(%rbx), %rax"
+    , bytes := "64488b03", instr := ⟨.mov .q (R .rax) (.mem { base := some .rbx, seg := some .fs }), 4⟩ }
+  , { id := "fm_mov_fs_0", mnemonic := "mov", asm := "movq %fs:0x0, %rax"
+    , bytes := "64488b042500000000", instr := ⟨.mov .q (R .rax) (.mem { seg := some .fs }), 9⟩ }
   ]
 
 
@@ -6235,16 +6438,29 @@ def isCmpVec (v : Vec) : Bool :=
   | .vcmp .. | .vcmpm .. => true
   | _ => false
 
+/-- ⭐ D600 §5 (row 314): FS's base in the states of a load through FS with no displacement and no index, and `none` for
+every other vector. The shared base, 0x1fd8, puts `%fs:(%rbx)` at 0x3fd8 and `%fs:0x0` at 0x1fd8, both outside the watched
+windows, where both models read zeros. 0x10 and 0x2010 put both at 0x2010, the second swept operand; 0x2000 would not do, for
+GS's base is 0x1fe8 and the states keep a copy of 0x2000's value there. -/
+def fsBareBase (v : Vec) : Option (BitVec 64) :=
+  match v.instr.op with
+  | .mov _ _ (.mem e) =>
+      if e.seg == some .fs && e.disp == 0 && e.index.isNone then some (if e.base.isSome then 0x10 else 0x2010) else none
+  | _ => none
+
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
 `mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
 run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
-MAXPD's five run `minmaxStates`, at 88-97. Every other vector's case list is byte-identical to what it was. -/
+MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through FS with no displacement run `preStates` with FS's
+base moved (`fsBareBase`), and not the shared ones. Every other vector's case list is byte-identical to what it was. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
   else if isCmpVec v then ps ++ cmpStates ps.length
   else if isCvtps2pdVec v then ps ++ cvtps2pdStates ps.length
   else if isMinMaxPdVec v then ps ++ minmaxStates ps.length
-  else ps
+  else match fsBareBase v with
+    | some b => ps.map fun s => { s with fsBase := b }
+    | none => ps
 
 end X86.Tests

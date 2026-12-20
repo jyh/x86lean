@@ -17,7 +17,7 @@ file ever exists on disk, so an interrupted probe cannot leave one behind
 harness, or a red proves only that the harness is broken
 ([[feedback-a-probe-must-create-its-condition]]).
 """
-import io, json, os, re, sys, contextlib
+import io, json, os, re, subprocess, sys, contextlib
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS — see portable.strict_flags.
 # A script that declares no flags is the SHARPEST case: it ignores anything and
@@ -77,12 +77,20 @@ MUTATIONS = [
      'if kind == "segment" and False:\n        return "segment base %fs:/%gs: (P2 addition 1)"'),
     # ⭐ D599: the 32-bit address size, three ways it could be lost.
     ("a 32-bit address size is asked after the prefixes and the register files, so a locked or a vector one keeps their bucket (D599)",
-     '    if ADDR32_RE.search(ops.split("#", 1)[0]):      # ⭐ D599: before every other bucket, because the address is what no model form can say\n        return ADDR32\n    if kind == "lock":\n        return LOCK_BUCKET\n',
-     '    if kind == "lock":\n        return LOCK_BUCKET\n    if ADDR32_RE.search(ops.split("#", 1)[0]):\n        return ADDR32\n'),
+     '    if ADDR32_RE.search(text):      # ⭐ D599: before every other bucket, because the address is what no model form can say\n        return ADDR32\n    if SYSREG_RE.search(text):      # ⭐ D606: before every register file, for the operand is in none of them\n        return SYSREG\n    if kind == "lock":\n        return LOCK_BUCKET\n',
+     '    if SYSREG_RE.search(text):      # ⭐ D606: before every register file, for the operand is in none of them\n        return SYSREG\n    if kind == "lock":\n        return LOCK_BUCKET\n    if ADDR32_RE.search(text):\n        return ADDR32\n'),
     ("a 32-bit index with no base is not seen (D599)",
      'r"\\(\\s*(?:%s|(?:%%\\w+)?\\s*,\\s*%s)" % (_R32, _R32)', 'r"\\(\\s*(?:%s)" % _R32'),
     ("an annotation's parentheses are read as an address (D599)",
-     'if ADDR32_RE.search(ops.split("#", 1)[0]):', 'if ADDR32_RE.search(ops):'),
+     'if ADDR32_RE.search(text):', 'if ADDR32_RE.search(ops):'),
+    ("a branch's symbol is read as an address (D618)", r'#.*|<[^>]*>', r'#.*'),
+    # ⭐ D606: a system register as an operand, four ways it could be lost.
+    ("a system register is asked after the prefixes, so a locked or a segment one keeps their bucket (D606)",
+     '    if SYSREG_RE.search(text):      # ⭐ D606: before every register file, for the operand is in none of them\n        return SYSREG\n', ''),
+    ("a segment override is read as a system register (D606)", r'd[br]\d+)\b(?!:)")', r'd[br]\d+)\b")'),
+    ("a control register is not seen (D606)", r'[cdefgs]s|cr\d+|', r'[cdefgs]s|'),
+    ("a system register is ruled in scope, so it is credited by mnemonic (D606)",
+     '    SYSREG:                                   False,', '    SYSREG:                                   True,'),
     ("the 32-bit address size is ruled in scope, so it is credited by mnemonic (D599)",
      '    ADDR32:                                   False,', '    ADDR32:                                   True,'),
     ("the ISA bucket default is a silent \"other\"",
@@ -250,18 +258,18 @@ MUTATIONS = [
     ("an evexLaneTable row's own map rule at the register-file bucket is dropped (D485)",
      "    if model is not None and ext == AVX512_REG and m in evex_lane_of(model):\n        return m\n",
      ""),
-    ("the EVEX line's report set drops the `evex:<m>` names (D485)",  # ⭐ D567: re-anchored (the set gained kmov's rows)
-     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
-     "    evx_set = (silicon_evex_of(model)"),
+    ("the EVEX line's report set drops the `evex:<m>` names (D485; since D576 the derivation skips every `evex:` key)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and not r.startswith(EVEX_LANE))\n'),
     ("an evex128Table row is pooled into covered (D522)",
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), True, "silicon-evex"'),
     ("an evex128Table row is credited under its BARE name, onto its silicon credit's key (D522)",
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return evex_name(r), False, "silicon-evex"',
      '        if ext == AVX512_REG and r in evex128_of(model):\n            return r, False, "silicon-evex"'),
-    ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522)",  # ⭐ D567: re-anchored
-     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))",
-     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model))"),
+    ("the EVEX line's report set drops the evex128Table rows' `evex:<m>` names only (D522; since D576 in the derivation)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and roster_mnemonic(r) not in evex128_of(model))\n'),
     # ⭐ Z4-B (D556 §6): the broadcast bucket and its credit, six ways: the split dropped; the mask tested after the
     # broadcast (a masked broadcast credited); the credit pooled into covered; the credit taken under the bare name without
     # asking the register-file decision; the table's own map rule dropped; the load refusal that asks `_decide` emptied.
@@ -278,8 +286,87 @@ MUTATIONS = [
      "    if _AVX512_ER.search(ops):\n        return AVX512_RND\n",
      ""),
     ("an evexRndTable row is not credited in the rounding bucket (D557)",
-     "        if (ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)):\n",
-     "        if ext == AVX512_BCST and r in evex_bcst_of(model):\n"),
+     "(ext == AVX512_BCST and r in evex_bcst_of(model)) or (ext == AVX512_RND and r in evex_rnd_of(model)) \\\n",
+     "(ext == AVX512_BCST and r in evex_bcst_of(model)) \\\n"),
+    # ⭐ Z2-8 (D584): the `{sae}` bucket and its credit, three ways: the split dropped; the credit dropped from `_decide`; the
+    # refusal's halting-immediate clause emptied (a string compare would be credited for uses the model halts on).
+    ("an unmasked {sae} is not split out of the opmask/broadcast/rounding bucket (D584)",
+     '    if "sae}" in ops:\n        return AVX512_SAE\n',
+     '    if "sae}" in ops:\n        return AVX512_FEAT\n'),
+    ("an evexSaeTable row is not credited in the {sae} bucket (D584)",
+     "                or (ext == AVX512_SAE and r in evex_sae_of(model)):",
+     "                or False:"),
+    # ⭐ Z2-12 (D589): the masked modifiers, seven ways: the split dropped; each modifier read as another; the destination test dropped (a
+    # write-masked broadcast compare would be credited); the comment read as operands; the decision not routed to the unmasked bucket; and
+    # routed to the register file's (a form credited there and in no modifier table would gain its masked modifier).
+    ("the masked-modifier split is dropped (D589)",
+     "    _mod = avx512_masked_mod(ops)\n    if _mod is not None:\n        return _mod\n",
+     ""),
+    ("a masked {er} is read as a masked {sae} (D589)",
+     "    return (AVX512_RNDK if _AVX512_ER.search(body) else AVX512_SAEK if",
+     "    return (AVX512_SAEK if"),
+    ("a masked broadcast is left in FEAT (D589)",
+     'AVX512_SAEK if "sae}" in body else AVX512_BCSTK if "{1to" in body else None)',
+     'AVX512_SAEK if "sae}" in body else None)'),
+    ("a masked modifier into a MASK is taken for one into a vector (D589)",
+     "    if not _AVX512_KMASK.search(body) or _AVX512_VREG.fullmatch(re.sub(r\"\\{[^}]*\\}\", \"\", body.rsplit(\",\", 1)[-1]).strip()) is None:\n        return None\n    return (AVX512_RNDK",
+     "    if not _AVX512_KMASK.search(body):\n        return None\n    return (AVX512_RNDK"),
+    ("a masked modifier is not decided as its unmasked spelling (D589)",
+     "    if ext in AVX512_MODK:\n        return _decide(m, AVX512_MODK[ext], model)\n",
+     ""),
+    ("a masked modifier is decided as the register-file form (D589)",
+     "        return _decide(m, AVX512_MODK[ext], model)\n",
+     "        return _decide(m, AVX512_REG, model)\n"),
+    ("the stamp's probes carry no masked modifier (D589)",
+     '                     "{rn-sae}, %zmm1, %zmm2, %zmm3 {%k1}", "{sae}, %zmm1, %zmm2 {%k1}", "(%rbx){1to16}, %zmm2, %zmm3 {%k1}",\n',
+     ""),
+    # ⭐ Z2-13 (D592, D593): a broadcast into a mask, eight ways: the split dropped; its destination test and its comment clause dropped; the row not credited;
+    # credited at every width; a blend not credited with a broadcast; a byte blend credited with one; the stamp's probe gone; and the compressions unfiled.
+    ("the broadcast-into-a-mask split is dropped (D592)",
+     "    if avx512_kresult_bcst(ops, mn):\n        return AVX512_KRESB\n",
+     ""),
+    ("the broadcast-into-a-mask bucket takes any destination (D592)",
+     '    return (not mn.startswith("k") and "{1to" in body\n            and _AVX512_KDST.fullmatch(',
+     '    return (not mn.startswith("k") and "{1to" in body\n            or _AVX512_KDST.fullmatch('),
+    ("the broadcast-into-a-mask bucket reads objdump's comment as operands (D592)",
+     '    body = ops.split("#", 1)[0]\n    return (not mn.startswith("k")',
+     '    body = ops\n    return (not mn.startswith("k")'),
+    ("a kcmpTable row is not credited with a broadcast (D592)",
+     "        if (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(r))) and r in kcmp_of(model):\n",
+     "        if ext == AVX512_KRES and r in kcmp_of(model):\n"),
+    ("a kcmpTable row of any width is credited with a broadcast (D592)",
+     "        if (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(r))) and r in kcmp_of(model):\n",
+     "        if ext in (AVX512_KRES, AVX512_KRESB) and r in kcmp_of(model):\n"),
+    ("a blend is not credited with a broadcast (D592)",
+     " and (ext == ksel_bucket(m) or (ext == AVX512_BCST and takes_bcst(m))):\n",
+     " and ext == ksel_bucket(m):\n"),
+    ("a blend of any width is credited with a broadcast (D592)",
+     " and (ext == ksel_bucket(m) or (ext == AVX512_BCST and takes_bcst(m))):\n",
+     " and (ext == ksel_bucket(m) or ext == AVX512_BCST):\n"),
+    ("a class test is taken for a compare with a broadcast (D592)",
+     '    return re.fullmatch(r"vpcmp\\w+[dq]|',
+     '    return re.fullmatch(r"vfpclassp[sd]|vpcmp\\w+[dq]|'),
+    ("the stamp's probes carry no broadcast into a mask (D592)",
+     ',\n                     # ⭐ Z2-13 (D592): a broadcast into a mask, for the broadcast result bucket\'s predicate\n                     "(%rbx){1to16}, %zmm1, %k1",\n',
+     ",\n"),
+    ("the masked FP arithmetic's population is not read (D594)",
+     '    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_FPMASK_POP, "D594", path) | pop_literal(EVEX_MAXMASK_POP, "D595", path)\n',
+     '    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_MAXMASK_POP, "D595", path)\n'),
+    ("the masked integer population is not read (D594)",
+     '    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_FPMASK_POP, "D594", path) | pop_literal(EVEX_MAXMASK_POP, "D595", path)\n',
+     '    return pop_literal(EVEX_FPMASK_POP, "D594", path) | pop_literal(EVEX_MAXMASK_POP, "D595", path)\n'),
+    ("the later integer's masked population is not read (D595)",
+     '    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_FPMASK_POP, "D594", path) | pop_literal(EVEX_MAXMASK_POP, "D595", path)\n',
+     '    return pop_literal(EVEX_MASK_POP, "D571", path) | pop_literal(EVEX_FPMASK_POP, "D594", path)\n'),
+    ("a compression has no bucket (D593)",
+     '    return AVX512_MASK if "blendm" in m or "compress" in m else',
+     '    return AVX512_MASK if "blendm" in m else'),
+    ("model load does not read evexMinMaxTable (D586)",
+     '    for name, d in (("evexLaneTable", "D485"), ("evexMinMaxTable", "D586")):\n',
+     '    for name, d in (("evexLaneTable", "D485"),):\n'),
+    ("a row that halts at some immediate is accepted in evexSaeTable (D584)",
+     "    halting = sorted(set(sae) & set(HALT_GUARDS))\n",
+     "    halting = []\n"),
     # ⭐ Z2-1 (D567 §7): the opmask bucket and the kmov credit, six ways: the split dropped; the table's map rule dropped (NOT
     # dead code here: no kmov is in `names_of`); the credit dropped from `_decide`; the credit pooled into covered; the EVEX
     # line not counting it; and `kmov_refusal`'s clash clause emptied.
@@ -295,12 +382,297 @@ MUTATIONS = [
     ("a kmovTable row's credit is pooled into covered (D567)",
      '        if ext == AVX512_KREG and r in kmov_of(model):\n            return r, False, "silicon-evex"\n',
      '        if ext == AVX512_KREG and r in kmov_of(model):\n            return r, True, "silicon-evex"\n'),
-    ("the EVEX line does not count the kmovTable rows (D567)",
-     "               | kmov_of(model))\n",
-     ")\n"),
+    # ⭐ Row 282 (D576): the EVEX line's keys are derived (`evex_line_keys`), so the three "does not count" mutants that dropped a
+    # term from the listed keys now drop the term's bucket from the derivation, and a fourth puts the D574 list back.
+    ("the EVEX line does not count the kmovTable rows (D567; since D576 the derivation skips the opmask bucket)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and ext != AVX512_KREG)\n'),
     ("kmov_refusal never sees a row the model credits elsewhere (D567)",
      "    clash = sorted(kmov & elsewhere)\n",
      "    clash = []\n"),
+    # ⭐ Z2-3a (D571 §10): the masked bucket and its credit, eleven ways: the split dropped; its four predicate clauses each
+    # weakened (a masked broadcast, a masked rounding or `{sae}`, the comment read as operands, no destination test); the
+    # bucket's map rule dropped (NOT dead code: its lane members are not in `names_of`); the credit dropped from `_decide`;
+    # pooled into covered; taken under the bare name without asking the register-file decision; and `evex_mask_refusal`'s
+    # two clauses emptied.
+    ("a masked register-destination form is not split out of the opmask/broadcast/rounding bucket (D571)",
+     "    if avx512_masked_reg(ops):\n        return AVX512_MASK\n",
+     ""),
+    ("the masked bucket keeps a masked broadcast (D571)",
+     ' or "{1to" in body or "sae}" in body:\n',
+     ' or "sae}" in body:\n'),
+    ("the masked bucket keeps a masked rounding or {sae} (D571)",
+     ' or "{1to" in body or "sae}" in body:\n',
+     ' or "{1to" in body:\n'),
+    ("the masked bucket reads objdump's comment as operands (D571)",
+     '    body = ops.split("#", 1)[0]\n    if not _AVX512_KMASK.search(body) or "{1to" in body',
+     '    body = ops\n    if not _AVX512_KMASK.search(body) or "{1to" in body'),
+    ("the masked-modifier split reads objdump's comment as operands (D589)",
+     '    body = ops.split("#", 1)[0]\n    if not _AVX512_KMASK.search(body) or _AVX512_VREG',
+     '    body = ops\n    if not _AVX512_KMASK.search(body) or _AVX512_VREG'),
+    ("the masked bucket takes a masked store (no destination test) (D571)",
+     '    return body is not None and _AVX512_VREG.fullmatch(\n'
+     '        re.sub(r"\\{[^}]*\\}", "", body.rsplit(",", 1)[-1]).strip()) is not None\n',
+     "    return body is not None\n"),
+    ("a set BW-W row does not map to itself in the masked bucket (D571)",
+     "    if model is not None and ext == AVX512_MASK and m in evex_mask_of(model):\n        return m\n",
+     ""),
+    ("a set BW-W row is not credited in the masked bucket (D571)",
+     "        if (ext == AVX512_MASK and r in evex_mask_of(model)) or (ext == AVX512_MSTORE",  # D579: one test, two buckets
+     "        if (ext == AVX512_MSTORE"),
+    ("a set BW-W row's masked credit is pooled into covered (D571)",
+     "                return _rm, False, _km\n",
+     "                return _rm, True, _km\n"),
+    ("a set BW-W row's masked credit is taken under its bare name, never asking the register-file decision (D571)",
+     "            _rm, _cm, _km = _decide(m, AVX512_REG, model)\n",
+     '            _rm, _cm, _km = r, False, "silicon-evex"\n'),
+    # ⭐ Z2-3b (D579 §6): the masked-store bucket and its credit, six ways: the split dropped; its destination test dropped (its
+    # other clauses are `avx512_masked_body`'s, which D571's mutants above weaken for both buckets); the map rule dropped
+    # (its lane members are not in `names_of`); the credit dropped; model load no longer asking the refusal of this
+    # population; and the stamp's probe for the bucket removed.
+    ("a masked store is not split out of the opmask/broadcast/rounding bucket (D579)",
+     "    if avx512_masked_mem(ops):\n        return AVX512_MSTORE\n",
+     ""),
+    ("the masked-store bucket takes any masked form (no destination test) (D579)",
+     '    return body is not None and re.sub(r"\\{[^}]*\\}", "", body).rstrip().endswith(")")\n',
+     "    return body is not None\n"),
+    ("a set CA row does not map to itself in the masked-store bucket (D579)",
+     "    if model is not None and ext == AVX512_MSTORE and m in evex_mstore_of(model):\n        return m\n",
+     ""),
+    ("a set CA row is not credited in the masked-store bucket (D579)",
+     " or (ext == AVX512_MSTORE and r in evex_mstore_of(model)) \\\n",
+     " \\\n"),
+    # ⭐ Row 288 (D580 §3): the credit at registers 0-15, five ways: the credit dropped; the map rule dropped (its lane members
+    # are not in `names_of`); the reader's bucket test dropped, so a high or a masked function counts; the register-file
+    # filter dropped, so a T-bound row is a member; and the population not read at model load.
+    ("a form at registers 0-15 is not credited (D580)",
+     "                or (ext == AVX512_NONEW and r in evex_low_of(model)):\n",
+     "                or False:\n"),
+    ("a mnemonic credited at registers 0-15 does not map to itself there (D580)",
+     "    if model is not None and ext == AVX512_NONEW and m in evex_low_of(model):\n        return m\n",
+     ""),
+    ("the low-register reader takes any EVEX function (D580)",
+     "            if m and avx512_bucket(m.group(2), m.group(1)) == AVX512_NONEW:\n",
+     "            if m:\n"),
+    ("the low-register credit keeps a row that is not on the EVEX line (D580)",
+     '    return frozenset(m for m in functions if _decide(m, AVX512_REG, model)[2] == "silicon-evex")\n',
+     "    return frozenset(functions)\n"),
+    ("model load does not read the low-register population (D580)",
+     "    built.evex_low = evex_low_credit(built, evex_low_functions())\n",
+     ""),
+    ("model load does not ask the refusal of set CA's population (D579)",
+     "    _why = evex_mask_refusal(evex_mstore_of(built), built)\n",
+     "    _why = None\n"),
+    ("no stamp probe reaches the masked-store bucket (D579)",
+     ',\n                     # ⭐ Z2-3b (D579 §6): a write-masked memory destination, for the masked-store bucket\'s predicate\n'
+     '                     "%zmm1, (%rbx) {%k1}",\n',
+     ",\n"),
+    ("evex_mask_refusal accepts a k mnemonic (D571)",
+     '    notv = sorted(m for m in mask if m.startswith("k"))\n',
+     "    notv = []\n"),
+    ("evex_mask_refusal accepts a row with no unmasked EVEX credit (D571)",
+     '    off = {m: c for m, c in off.items() if c != "silicon-evex"}\n',
+     "    off = {}\n"),
+    # ⭐ Z2-4a (D573 §10): the result bucket and its credit, fifteen ways: the split dropped; its three predicate clauses each
+    # weakened (a broadcast kept, a `{sae}` kept until D585, the comment read as operands) and its destination test dropped; the
+    # bucket's map rule dropped (NOT dead code: most rows are in no other table); the credit dropped, pooled into covered,
+    # taken under the bare name; the EVEX line not counting it; `kcmp_refusal`'s three clauses emptied; and the stamp's two
+    # new inputs (the table in the domain, the k-destination probe) removed, which only the stamp can see.
+    ("a result into a mask is not split out of the opmask/broadcast/rounding bucket (D573)",
+     "    if avx512_kresult(ops, mn):\n        return AVX512_KRES\n",
+     ""),
+    ("the result bucket keeps a broadcast compare (D573)",
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if mn.startswith("vcmp") and _AVX512_KMASK.search(body):\n        return False\n'),
+    # ⭐ Z2-9 (D585): the predicate's `{sae}` clause went (a `{sae}` compare is credited) and an FP compare's write mask came (the
+    # model halts on one): the clause back, the new one gone, the new one read for every mnemonic, and the table unread.
+    ("a {sae} compare is dropped from the result bucket again (D585; its D573 mutant was the reverse)",
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if "{1to" in body or "sae}" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n'),
+    ("the result bucket keeps a write-masked FP compare, which the model halts on (D585)",
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if "{1to" in body:\n        return False\n'),
+    ("a write mask drops every compare, not only an FP one, from the result bucket (D585)",
+     '    if "{1to" in body or (mn.startswith("vcmp") and _AVX512_KMASK.search(body)):\n        return False\n',
+     '    if "{1to" in body or _AVX512_KMASK.search(body):\n        return False\n'),
+    ("model load does not read kfcmpTable (D585)",
+     '    return (evex_attr_mnemonics("kcmpTable", "D573") | evex_attr_mnemonics("kfcmpTable", "D585")\n',
+     '    return (evex_attr_mnemonics("kcmpTable", "D573")\n'),
+    ("model load does not read kbitTable (D588)",
+     '            | evex_attr_mnemonics("kbitTable", "D588"))\n',
+     '            )\n'),
+    ("the result bucket reads objdump's comment as operands (D573)",
+     '    body = ops.split("#", 1)[0]\n    if "{1to" in body or (mn.startswith("vcmp")',
+     '    body = ops\n    if "{1to" in body or (mn.startswith("vcmp")'),
+    ("the result bucket takes any destination (no k test) (D573)",
+     '    return _AVX512_KDST.fullmatch(re.sub(r"\\{[^}]*\\}", "", body.rsplit(",", 1)[-1]).strip()) is not None\n',
+     "    return True\n"),
+    ("a kcmpTable row does not map to itself in the result bucket (D573)",
+     "    if model is not None and (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(m))) and m in kcmp_of(model):\n        return m\n",
+     ""),
+    ("a kcmpTable row is not credited in the result bucket (D573)",
+     '        if (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(r))) and r in kcmp_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
+     ""),
+    ("a kcmpTable row's credit is pooled into covered (D573)",
+     '        if (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(r))) and r in kcmp_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
+     '        if (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(r))) and r in kcmp_of(model):\n            return evex_name(r), True, "silicon-evex"\n'),
+    ("a kcmpTable row is credited under its bare name (D573)",
+     '        if (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(r))) and r in kcmp_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
+     '        if (ext == AVX512_KRES or (ext == AVX512_KRESB and takes_bcst(r))) and r in kcmp_of(model):\n            return r, False, "silicon-evex"\n'),
+    ("the EVEX line does not count the kcmpTable rows (D573; since D576 the derivation skips the result bucket)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and ext != AVX512_KRES)\n'),
+    ("kcmp_refusal never compares the table with its COVERAGE.md line (D573)",
+     "    if md != kcmp:\n",
+     "    if False:\n"),
+    ("kcmp_refusal accepts a k mnemonic (D573)",
+     '    isk = sorted(m for m in kcmp if m.startswith("k"))\n',
+     "    isk = []\n"),
+    ("kcmp_refusal accepts a row another EVEX credit keys (D573)",
+     "    clash = sorted(kcmp & evex_keyed_elsewhere(model, \"kcmp\"))\n",  # D577: the listed tables became a derivation
+     "    clash = []\n"),
+    # ⭐ Row 280 (D575): D573's and D574's per-table domain lines became one introspected loop (`credit_sets`), so their two
+    # mutants are one here (it drops the loop: the kcmp, ksel and D575 arms each red) and one that skips a single set.
+    ("the rules stamp's domain drops the Model's credit sets (D575; was D573's kcmpTable line and D574's kselTable line)",
+     "    for v in credit_sets(model).values():\n        d |= v\n",
+     ""),
+    ("credit_sets skips one Model set, the kmovTable rows, so a kmov rule moves no stamp again (D575)",
+     "            if isinstance(v, frozenset)} if hasattr(model, \"__dict__\") else {}",
+     "            if isinstance(v, frozenset) and k != \"kmov\"} if hasattr(model, \"__dict__\") else {}"),
+    ("the rules stamp's bucket probe drops the k destination (D573)",
+     '"%zmm1, %zmm2, %k1", "%zmm1, %zmm2, %zmm3 {%k1}",',
+     '"%zmm1, %zmm2, %zmm3 {%k1}",'),  # D574: the tuple gained a probe after these two
+    # ⭐ Z2-5a (D574 §8): the mask-into-a-vector bucket and the select credit, every way it can fail: the split dropped; its three
+    # predicate clauses each weakened (a broadcast kept, a `{sae}` kept), the comment read as operands,
+    # its source test and its destination test each dropped; the map rule dropped; the credit dropped, read in only one of
+    # its two buckets (each way), pooled into covered, taken under the bare name; the EVEX line not counting it;
+    # `ksel_refusal`'s three clauses emptied; and the stamp's two new inputs removed, which only the stamp can see.
+    ("a mask into a vector is not split out of the opmask/broadcast/rounding bucket (D574)",
+     "    if avx512_ksource(ops, mn):\n        return AVX512_KSRC\n",
+     ""),
+    ("the mask-into-a-vector bucket keeps a broadcast (D574)",
+     '    if "{1to" in body or "sae}" in body:\n        return False\n    return (_AVX512_KDST',
+     '    if "sae}" in body:\n        return False\n    return (_AVX512_KDST'),
+    ("the mask-into-a-vector bucket keeps a {sae} (D574)",
+     '    if "{1to" in body or "sae}" in body:\n        return False\n    return (_AVX512_KDST',
+     '    if "{1to" in body:\n        return False\n    return (_AVX512_KDST'),
+    ("the mask-into-a-vector bucket reads objdump's comment as operands (D574)",
+     '    body = ops.split("#", 1)[0]\n    if "{1to" in body or "sae}" in body:\n        return False\n    return (_AVX512_KDST',
+     '    body = ops\n    if "{1to" in body or "sae}" in body:\n        return False\n    return (_AVX512_KDST'),
+    ("the mask-into-a-vector bucket takes any source (no k test) (D574)",
+     '    return (_AVX512_KDST.fullmatch(body.split(",", 1)[0].strip()) is not None\n            and ',
+     '    return (True\n            and '),
+    ("the mask-into-a-vector bucket takes any destination (no vector test) (D574)",
+     '            and _AVX512_VREG.fullmatch(re.sub(r"\\{[^}]*\\}", "", body.rsplit(",", 1)[-1]).strip()) is not None)\n',
+     '            and True)\n'),
+    ("a kselTable row does not map to itself in its bucket (D574)",
+     "    if model is not None and m in ksel_of(model) and (ext == ksel_bucket(m) or (ext == AVX512_BCST and takes_bcst(m))):\n        return m\n",
+     ""),
+    ("a kselTable row is not credited (D574)",
+     '        if r in ksel_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
+     ""),
+    ("a kselTable row maps in either of its two buckets (an F7 form under a write mask credited) (D574)",
+     '    if model is not None and m in ksel_of(model) and (ext == ksel_bucket(m) or (ext == AVX512_BCST and takes_bcst(m))):\n        return m\n',
+     '    if model is not None and m in ksel_of(model) and (ext in (AVX512_MASK, AVX512_KSRC) or (ext == AVX512_BCST and takes_bcst(m))):\n        return m\n'),
+    ("the select credit's buckets swapped (D574)",
+     '    return AVX512_MASK if "blendm" in m or "compress" in m else AVX512_KSRC if m.startswith(("vpmovm2", "vpbroadcastm")) else None\n',
+     '    return AVX512_KSRC if "blendm" in m or "compress" in m else AVX512_MASK if m.startswith(("vpmovm2", "vpbroadcastm")) else None\n'),
+    ("a kselTable row's credit is pooled into covered (D574)",
+     '        if r in ksel_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
+     '        if r in ksel_of(model):\n            return evex_name(r), True, "silicon-evex"\n'),
+    ("a kselTable row is credited under its bare name (D574)",
+     '        if r in ksel_of(model):\n            return evex_name(r), False, "silicon-evex"\n',
+     '        if r in ksel_of(model):\n            return r, False, "silicon-evex"\n'),
+    ("the EVEX line does not count the kselTable rows (D574; since D576 the derivation skips the mask-into-a-vector bucket)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls == "silicon-evex" and ext != AVX512_KSRC)\n'),
+    # ⭐ Rows 283 and 284 (D577): the refusals' clash sets listed again (kcmp's and kmov's: a planted later table is then not
+    # refused); the derivation keeping the table's own keys (the shipped table refuses itself, so the census refuses at
+    # load); and an arm that prints a failure and names nothing, which PASSED until the arms were counted where they print.
+    ("kcmp_refusal's clash set is a list of tables again (D577)",
+     "    clash = sorted(kcmp & evex_keyed_elsewhere(model, \"kcmp\"))\n",
+     "    clash = sorted(kcmp & (silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model)))\n"),
+    ("kmov_refusal's clash set is a list of tables again (D577)",
+     "    elsewhere = frozenset(names_of(model)).union(*(v for k, v in credit_sets(model).items() if k != \"kmov\"))\n",
+     "    elsewhere = (frozenset(names_of(model)) | silicon_of(model) | vex_of(model) | bound_of(model)\n"
+     "                 | silicon_evex_of(model) | evex_lane_of(model) | evex128_of(model))\n"),
+    ("evex_keyed_elsewhere keeps the table's own keys (D577)",
+     "        setattr(m, attr, frozenset())\n",
+     "        pass\n"),
+    ("an arm prints a failure and names nothing (D577)",
+     '    bad += [] if ok else ["stamp-ksrc-probe"]\n',
+     '    bad += [] if ok else ["stamp-ksrc-probe"]\n    print("  ⛔ a planted failure that names nothing")\n'),
+    ("the EVEX line's keys are a list of tables again, D574's (D576)",
+     "    evx_set = evex_line_keys(model)\n",
+     "    evx_set = (silicon_evex_of(model) | frozenset(evex_name(m) for m in evex_lane_of(model) | evex128_of(model))\n"
+     "               | kmov_of(model) | frozenset(evex_name(m) for m in kcmp_of(model) | ksel_of(model)))\n"),
+    ("the EVEX line's keys take every credited class, the T-bound rows' `bound` too (D576)",
+     '                     if cls == "silicon-evex")\n',
+     '                     if cls != "outscope")\n'),
+    # ⭐ Z2-7 (D581 §6): the gather and scatter credit, every way it can fail: the map rule dropped; the credit dropped, read in
+    # any bucket, pooled into covered, taken under the bare name; the two buckets swapped; model load not reading the
+    # table; and `vsib_refusal`'s three clauses emptied.
+    ("a vsibTable row does not map to itself in its bucket (D581)",
+     "    if model is not None and m in vsib_of(model) and ext == vsib_bucket(m):\n        return m\n",
+     ""),
+    ("a vsibTable row is not credited (D581)",
+     '        if r in vsib_of(model) and ext == vsib_bucket(r):\n            return evex_name(r), False, "silicon-evex"\n',
+     ""),
+    ("a vsibTable row is credited in any AVX-512 bucket its name maps in (D581)",
+     "        if r in vsib_of(model) and ext == vsib_bucket(r):\n",
+     "        if r in vsib_of(model):\n"),
+    ("a vsibTable row's credit is pooled into covered (D581)",
+     '        if r in vsib_of(model) and ext == vsib_bucket(r):\n            return evex_name(r), False, "silicon-evex"\n',
+     '        if r in vsib_of(model) and ext == vsib_bucket(r):\n            return evex_name(r), True, "silicon-evex"\n'),
+    ("a vsibTable row is credited under its bare name (D581)",
+     '        if r in vsib_of(model) and ext == vsib_bucket(r):\n            return evex_name(r), False, "silicon-evex"\n',
+     '        if r in vsib_of(model) and ext == vsib_bucket(r):\n            return r, False, "silicon-evex"\n'),
+    ("the gather and scatter buckets swapped (D581)",
+     '{"gather": AVX512_MASK, "scatter": AVX512_MSTORE}',
+     '{"gather": AVX512_MSTORE, "scatter": AVX512_MASK}'),
+    ("model load does not read vsibTable (D581)",
+     "evex_mstore=evex_mstore_mnemonics(), vsib=vsb, evex_sae=esa)",        # re-anchored at D584
+     "evex_mstore=evex_mstore_mnemonics(), evex_sae=esa)"),
+    ("model load does not read evexSaeTable (D584)",
+     "evex_mstore=evex_mstore_mnemonics(), vsib=vsb, evex_sae=esa)",
+     "evex_mstore=evex_mstore_mnemonics(), vsib=vsb)"),
+    ("vsib_refusal never compares the table with its COVERAGE.md line (D581)",
+     "    if md != vsib:\n",
+     "    if False:\n"),
+    ("vsib_refusal accepts a row that is neither a gather nor a scatter (D581)",
+     "    other = sorted(m for m in vsib if vsib_bucket(m) is None)\n",
+     "    other = []\n"),
+    ("vsib_refusal accepts a row another EVEX credit keys (D581)",
+     '    clash = sorted(vsib & evex_keyed_elsewhere(model, "vsib"))\n',
+     "    clash = []\n"),
+    # ⭐ Row 292 (D582): the residue section, five ways: each identity dropped, each class misread, `--check` not comparing.
+    ("the residue's classes are not held to the bucket tables (D582)",
+     "    if sum(by.values()) != want:\n",
+     "    if False:\n"),
+    ("the residue is not held to the published EVEX lines (D582)",
+     '    elif by["silicon-evex"] != line:\n',
+     "    elif False:\n"),
+    ("the residue lists a T-bound instance as uncredited (D582)",
+     '                    if k not in ("silicon-evex", "bound"):\n',
+     '                    if k not in ("silicon-evex",):\n'),
+    ("the residue reads an out-of-scope instance as credited (D582)",
+     '                    if k not in ("silicon-evex", "bound"):\n',
+     '                    if k not in ("silicon-evex", "bound", "outscope"):\n'),
+    ("the residue section is never compared with its JSON (D582)",
+     "    if got == want:\n        return None\n    a, b = got",
+     "    if True:\n        return None\n    a, b = got"),
+    ("ksel_refusal never compares the table with its COVERAGE.md line (D574)",
+     "    if md != ksel:\n",
+     "    if False:\n"),
+    ("ksel_refusal accepts a k mnemonic or a row of neither family (D574)",
+     '    isk = sorted(m for m in ksel if m.startswith("k") or ksel_bucket(m) is None)\n',
+     "    isk = []\n"),
+    ("ksel_refusal accepts a row another EVEX credit keys (D574)",
+     "    clash = sorted(ksel & evex_keyed_elsewhere(model, \"ksel\"))\n",  # D577: the listed tables became a derivation
+     "    clash = []\n"),
+    ("the rules stamp's bucket probe drops the k source (D574)",
+     '                     "%k1, %zmm1",\n',
+     ''),
     # ⭐ Row 268 (D558 §3): the halting-immediate guard, three ways: no immediate is read as halting; the census line's
     # tally is dropped; a credited halting key is not reported. (The tripwire's own mutant is in the selftest's driver.)
     ("no guarded immediate is read as halting, so a credited instance at one passes (row 268)",
@@ -337,9 +709,9 @@ MUTATIONS = [
     ("the silicon class at ymm is pooled into covered (D345)",
      '        if ext == YMM and r in silicon256_of(model):\n            return r, False, "silicon-vex"',
      '        if ext == YMM and r in silicon256_of(model):\n            return r, True, "silicon-vex"'),
-    ("the stamp's rule domain drops the VEX table (D344)",
-     "    d = set(names_of(model)) | set(vex_of(model)) | set(EXACT)",
-     "    d = set(names_of(model)) | set(EXACT)"),
+    ("the stamp's rule domain drops the VEX table (D344; since D575 it arrives through credit_sets, which skips it here)",
+     "            if isinstance(v, frozenset)} if hasattr(model, \"__dict__\") else {}",
+     "            if isinstance(v, frozenset) and k != \"vex\"} if hasattr(model, \"__dict__\") else {}"),
     ("the l/q-suffixed BMI/ADX/MOVNTI spellings stop mapping (their demand reads as unmapped)",
      '            "adcx","adox","mulx","andn","bextr","blsmsk","blsr","bzhi","pdep",\n'
      '            "pext","rorx","movnti"}',
@@ -438,7 +810,50 @@ def run(src):
     return code, buf.getvalue()
 
 
+def in_slices(n):
+    """⭐ D607: the same mutants, `n` slices side by side, each in its own copy of the tree (the selftest writes a stamp into docs/ and puts it back).
+    Every slice runs the control and the classifier's check itself. The lines come back in the list's order, and a mutant no slice answered for is a FAIL."""
+    import preflight_pool
+    import scratch
+    tmp, root = scratch.mkdtemp("x86lean-censusred-"), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    procs = []
+    for k in range(n):
+        preflight_pool.copy_tree(root, os.path.join(tmp, str(k)), skip=(".lake", "run", "vendor", ".git"))
+        procs.append(subprocess.Popen([sys.executable, os.path.join(tmp, str(k), "scripts", "census_redprobe.py"), "--slice", f"{k + 1}/{n}"],
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=os.path.join(tmp, str(k))))
+    got, heads, bad = {}, [], 0
+    for k, q in enumerate(procs):
+        out, _ = q.communicate()
+        for ln in out.split("\n"):
+            m = re.match(r"@(\d+) (.*)", ln)
+            if m:
+                got[int(m.group(1))] = m.group(2)
+            elif k == 0 and ("CONTROL" in ln or "CLASSIFIER" in ln):
+                heads.append(ln)
+        if q.returncode not in (0, 1) or not re.search(r"(?m)^census red probe: (PASS|FAIL)", out):
+            print(f"  ⛔ slice {k + 1}/{n} ended without a verdict, exit {q.returncode}:\n" + out[-800:])
+            bad += 1
+        elif "⛔ CONTROL" in out or "⛔ CLASSIFIER" in out:
+            print(f"  ⛔ slice {k + 1}/{n}: its harness is not green:\n" + out[-800:])
+            bad += 1
+    print("\n".join(heads + [got[i] for i in sorted(got)]))
+    lost = sorted(set(range(len(MUTATIONS))) - set(got))
+    for i in lost:
+        print(f"  ⛔ NO SLICE ANSWERED: {MUTATIONS[i][0]}")
+    red = sum("⛔" in x.split(" -> ")[0] or "BLIND" in x or "NOT CREDITED" in x for x in got.values())
+    if bad or lost or red:
+        print(f"census red probe: FAIL ({red} of {len(MUTATIONS)} mutations were not caught, {len(lost)} not read, {bad} slice(s) broken)")
+        return 1
+    print(f"census red probe: PASS (control + {len(MUTATIONS)} mutations, every one of them caught; {n} slices)")
+    return 0
+
+
 def main():
+    arg = sys.argv[sys.argv.index("--slice") + 1] if "--slice" in sys.argv[1:-1] else None
+    if arg is None:
+        return in_slices(max(1, min(6, (os.cpu_count() or 1))))
+    k, n = map(int, arg.split("/"))
+    mine = [i for i in range(len(MUTATIONS)) if i % n == k - 1]
     src = open(TARGET, encoding="utf-8").read()
     bad = []
     wrong, missing = classifier_selfcheck(src)
@@ -456,9 +871,10 @@ def main():
         print("census red probe: FAIL — the harness cannot report green, so no "
               "red below means anything.")
         return 1
-    for label, needle, repl in MUTATIONS:
+    for i in mine:
+        label, needle, repl = MUTATIONS[i]
         if src.count(needle) != 1:
-            print(f"  ⛔ ANCHOR MISSING ({src.count(needle)} hits): {label}")
+            print(f"@{i}   ⛔ ANCHOR MISSING ({src.count(needle)} hits): {label}")
             bad.append(label)
             continue
         code, out = run(src.replace(needle, repl))
@@ -469,7 +885,7 @@ def main():
                 "stamp-only": f"FAILS ONLY ON THE STALENESS STAMP ({', '.join(tags)}) — THE ARM IS BLIND",
                 "blind": "still PASSES — THE ARM IS BLIND",
                 "unreadable": f"FAILS, but its FAIL line cannot be read ({len(tags)} names) — NOT CREDITED"}[verdict]
-        print(("  ✔ " if red else "  ⛔ ") + f"{label} -> selftest {said}")
+        print(f"@{i} " + ("  ✔ " if red else "  ⛔ ") + f"{label} -> selftest {said}", flush=True)
         if not red:
             bad.append(label)
     if bad:

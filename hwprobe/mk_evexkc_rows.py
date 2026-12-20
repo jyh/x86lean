@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""hwprobe/mk_evexkc_rows.py — D588 set CG (row 296): VPSHUFBITQMB and VFPCLASSPS/PD into a mask, plain and under a write mask, refereed
+by SILICON alone (x86isa refuses every EVEX encoding, D481 §1). The frame and the probe are set CE's (`mk_evexkf_rows.frame`,
+`evexkf_probe.c` built with -DKF_ECX7): k0-k7 and MXCSR in and out, a seeded memory operand, a fault handler.
+
+THE DEMAND (D588): 25 uses, all zmm, all from a register, none under a write mask: VPSHUFBITQMB 21 (dav1d), VFPCLASSPD 2 and VFPCLASSPS 2
+(glibc), all `$0x5e`.
+
+THE FUNCTIONS. VPSHUFBITQMB at every length from registers (four bank pairs) and memory (both SRC1 banks), each plain and write-masked.
+VFPCLASS: each class alone, none, all, 0x5e and its complement 0xa1 at EVEX.512; 0x5e and 0xa1 at .128 and .256 and from memory; and five
+write-masked shapes a width. One function of each family has its write mask as its destination. Four rows a function: MXCSR is a, plain
+masks; b, EVERY EXCEPTION UNMASKED; c, the six sticky flags preset; d, DAZ (and FTZ on every other function) over denormals of both signs.
+VFPCLASS's elements walk 24 designed values: every class, both signs, the least and the greatest of each.
+⛔ VPSHUFBITQMB needs AVX512_BITALG (CPUID 07H.0:ECX[12]), which the probe's guard does not read: each row names the ECX bits it needs, and
+the probe SKIPS and counts a row without them.
+
+EVERY BIT IS DERIVED TWICE: VPSHUFBITQMB by shifts on integers (`qb_shift`) and by strings of bits (`qb_string`); VFPCLASS by the SDM
+Operation's field tests (`fc_fields`) and by comparing the sign-stripped pattern with the class boundaries (`fc_bounds`); `build` refuses a
+difference. ⚠️ The independence limit: one author read one SDM page for both.
+NOT READ: VFPCLASS's broadcast (not modelled), the scalar VFPCLASSSS/SD.
+
+Usage: mk_evexkc_rows.py [--plant | --plant-op | --asm | --bytes | --summary | --refuse-wrong | --selftest]"""
+import os
+import random
+import sys
+from collections import namedtuple
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, HERE)
+import portable as P  # noqa: E402
+import mk_evexkf_rows as CE  # noqa: E402  set CE: the frame, the offsets, the bank pairs
+
+MID, OFF, REGS, REF, LEN, BANKS, lanes, q = CE.MID, CE.OFF, CE.REGS, CE.REF, CE.LEN, CE.BANKS, CE.lanes, CE.q
+BITALG = 1 << 12
+IE, DE, DAZ, FTZ, MASKED, STICKY = 1, 2, 0x40, 0x8000, 0x1f80, 0x003f
+DEMAND = {"vpshufbitqmb": 21, "vfpclasspd": 2, "vfpclassps": 2}
+IMMS = [1 << k for k in range(8)] + [0x00, 0xff, 0x5e, 0xa1]
+PLANT_ROW = "kc_pd_z_r_5e_a"
+
+# kind "qb" (VPSHUFBITQMB, w = 8) or "fc" (VFPCLASS, w = 64 or 32); sh r or m (RBX + 64); kd the destination; wm the write mask, 0 for none;
+# a SRC1 (qb only, else None); b SRC2 or the one source (None from memory)
+Op = namedtuple("Op", "fn kind w ln sh imm kd wm a b asm")
+
+
+def ops():
+    want = []
+    for ln in (128, 256, 512):
+        for masked in (0, 1):
+            want += [("qb", 8, ln, "r", 0, masked, bank) for bank in BANKS]
+            want += [("qb", 8, ln, "m", 0, masked, bank) for bank in BANKS[:2]]
+    want.append(("qb", 8, 512, "r", 0, 2, BANKS[0]))
+    for w in (64, 32):
+        want += [("fc", w, 512, "r", i, 0, None) for i in IMMS]
+        want += [("fc", w, ln, "r", i, 0, None) for ln in (128, 256) for i in (0x5e, 0xa1)]
+        want += [("fc", w, ln, "m", i, 0, None) for ln in (128, 256, 512) for i in (0x5e, 0xa1)]
+        want += [("fc", w, 512, "r", i, 1, None) for i in (0x5e, 0xa1)]
+        want += [("fc", w, ln, "r", 0x5e, 1, None) for ln in (128, 256)] + [("fc", w, 512, "m", 0xa1, 1, None)]
+    want.append(("fc", 64, 512, "r", 0x5e, 2, None))
+    out = []
+    for i, (kind, w, ln, sh, imm, masked, bank) in enumerate(want):
+        c, r = LEN[ln]
+        kd = i % 8
+        wm = 0 if not masked else 1 + (i + i // 8) % 7          # 1-7, apart from the destination unless the function asks for it
+        if masked == 1 and wm == kd:
+            wm = 1 + wm % 7
+        if masked == 2:
+            wm = kd = 3
+        a, b = bank or (None, BANKS[(i // 8 + i) % 4][1])
+        src = "%d(%%rbx)" % OFF if sh == "m" else "%%%s%d" % (r, b)
+        dst = "%%k%d%s" % (kd, " {%%k%d}" % wm if wm else "")
+        tag = "_" + sh + ("" if not masked else "k" if masked == 1 else "kk")
+        if kind == "qb":
+            fn = "kc_qb_%s%s_%d%s" % (c, tag, a, "" if sh == "m" else "_%d" % b)
+            text = "vpshufbitqmb %s, %%%s%d, %s" % (src, r, a, dst)
+        else:
+            t = "pd" if w == 64 else "ps"
+            fn = "kc_%s_%s%s_%02x" % (t, c, tag, imm)
+            text = "vfpclass%s%s $0x%02x, %s, %s" % (t, c if sh == "m" else "", imm, src, dst)
+        out.append(Op(fn, kind, w, ln, sh, imm, kd, wm, a, None if sh == "m" else b, text))
+    return out
+
+
+OPS = ops()
+try:
+    from evexkc_bytes import BYTES  # noqa: E402  GENERATED by `--bytes` (clang); the selftest re-assembles every form
+except ImportError:
+    BYTES = {}
+
+# ── THE RULES, EACH TWICE ────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def qb_shift(x, y, n, defect=None):
+    """The SDM's Operation on integers: bit 8i + j is bit (byte j of y's quadword i, AND 0x3F) of x's quadword i."""
+    if defect == "swapped":
+        x, y = y, x
+    out = 0
+    for k in range(n):
+        i, j = divmod(k, 8)
+        c = y >> (64 * i + 8 * (7 - j if defect == "bytes-reversed" else j)) & 0xff
+        at = 64 * (0 if defect == "qword-0" else i)
+        if defect == "index-7":
+            bit = x >> (at + (c & 0x7f)) & 1
+        elif defect == "index-8":
+            bit = (x >> at & (1 << 64) - 1) >> c & 1
+        else:
+            bit = x >> (at + (63 - (c & 63) if defect == "from-top" else c & 63)) & 1
+        out |= bit << k
+    return out
+
+
+def qb_string(x, y, n):
+    """The same by strings: each quadword of x written as 64 characters, least significant first, indexed by a byte modulo 64."""
+    size = n // 8 * 8
+    xs, ys = x.to_bytes(size, "little"), y.to_bytes(size, "little")
+    bits = ""
+    for i in range(n // 8):
+        word = "".join(format(v, "08b")[::-1] for v in xs[8 * i:8 * i + 8])
+        bits += "".join(word[v % 64] for v in ys[8 * i:8 * i + 8])
+    return int(bits[::-1], 2)
+
+
+def fields(w):
+    return (52, 11) if w == 64 else (23, 8)
+
+
+def fc_fields(w, v, daz, defect=None):
+    """The classes of one element as the imm8 bits it answers to, by the SDM Operation's tests on the sign, exponent and mantissa."""
+    mb, eb = fields(w)
+    neg, ex, man = v >> (w - 1) & 1, v >> mb & ((1 << eb) - 1), v & ((1 << mb) - 1)
+    ones, zeros, quiet = ex == (1 << eb) - 1, ex == 0, man >> (mb - 1) & 1
+    flush = zeros and daz and defect != "daz-ignored"
+    mz = man == 0 or flush
+    zero = zeros and mz
+    finneg = neg and not ones and not zero
+    if defect == "daz-neg" and neg and zeros and man:
+        finneg = True
+    if defect == "neg-denormal" and zeros:
+        finneg = False
+    if defect == "neg-zero" and neg and zero:
+        finneg = True
+    if defect == "neg-inf" and neg and ones and mz:
+        finneg = True
+    nan = ones and not mz
+    got = [nan and quiet, zero and not neg, zero and neg, ones and mz and not neg, ones and mz and neg, zeros and not mz, finneg,
+           nan and not quiet]
+    for name, i, j in (("nans", 0, 7), ("zeros", 1, 2), ("infinities", 3, 4)):
+        if defect == name:
+            got[i], got[j] = got[j], got[i]
+    return sum(1 << k for k, g in enumerate(got) if g)
+
+
+def fc_bounds(w, v, daz):
+    """The same by order alone: the sign-stripped pattern against the least normal, infinity and the least QNaN."""
+    mb, _eb = fields(w)
+    top = 1 << (w - 1)
+    neg, mag = v >= top, v % top
+    normal, inf = 1 << mb, top - (1 << mb)
+    if mag < normal and daz:
+        mag = 0
+    if mag == 0:
+        return 4 if neg else 2
+    if mag < normal:
+        return 0x60 if neg else 0x20
+    if mag < inf:
+        return 0x40 if neg else 0
+    if mag == inf:
+        return 0x10 if neg else 8
+    return 0x80 if mag < inf + normal // 2 else 1
+
+
+def step(op, regs, mem, kseed, mx, defect=None, second=False):
+    """THE TEXTBOOK of a row: (the eight k registers, MXCSR') or "FAULT"."""
+    n = op.ln // op.w
+    y = int.from_bytes(mem if op.sh == "m" else regs[CE._bank(op.b, defect == "alias-src2")][:op.ln // 8], "little")
+    fl = 0
+    if op.kind == "qb":
+        x = int.from_bytes(regs[CE._bank(op.a, defect == "alias-src1")][:op.ln // 8], "little")
+        bits = qb_string(x, y, n) if second else qb_shift(x, y, n, defect)
+    else:
+        daz, bits = bool(mx & DAZ), 0
+        for j, v in enumerate(lanes(y, op.w, n)):
+            c = fc_bounds(op.w, v, daz) if second else fc_fields(op.w, v, daz, defect)
+            hit = (c & op.imm == op.imm) if defect == "and" else c & op.imm
+            bits |= (1 if hit else 0) << j
+            fl |= (IE if defect == "flag-snan" and c & 0x80 else 0) | (DE if defect == "flag-denormal" and c & 0x20 else 0)
+    full = (1 << n) - 1
+    m = kseed[op.wm] if op.wm and defect != "mask-ignored" else full
+    if defect == "mask-late" and op.wm == op.kd:
+        m = full
+    res = bits & m & full
+    if defect == "mask-merged" and op.wm:
+        res |= kseed[op.kd] & full & ~m
+    if defect == "keep-high":
+        res |= kseed[op.kd] & ~full
+    if fl & ~(mx >> 7) & STICKY:
+        return "FAULT"
+    out = list(kseed)
+    out[op.kd] = res
+    return out, mx | fl
+
+
+WRONG = [("swapped", "VPSHUFBITQMB: the operands swapped"), ("index-7", "VPSHUFBITQMB: the index read at 7 bits"),
+         ("index-8", "VPSHUFBITQMB: the index read at 8 bits"), ("qword-0", "VPSHUFBITQMB: the bit taken from quadword 0"),
+         ("bytes-reversed", "VPSHUFBITQMB: a quadword's control bytes reversed"), ("from-top", "VPSHUFBITQMB: the index from the top bit"),
+         ("nans", "VFPCLASS: QNaN and SNaN exchanged"), ("zeros", "VFPCLASS: +0 and -0 exchanged"),
+         ("infinities", "VFPCLASS: the infinities exchanged"), ("neg-denormal", "VFPCLASS: a negative denormal not negative finite"),
+         ("neg-zero", "VFPCLASS: -0 negative finite"), ("neg-inf", "VFPCLASS: -inf negative finite"),
+         ("daz-ignored", "VFPCLASS: MXCSR.DAZ ignored"), ("daz-neg", "VFPCLASS: a flushed negative denormal still negative finite"),
+         ("and", "VFPCLASS: the classes ANDed"), ("flag-snan", "VFPCLASS: IE for an SNaN"), ("flag-denormal", "VFPCLASS: DE for a denormal"),
+         ("mask-ignored", "the write mask ignored"), ("mask-merged", "a masked-off bit kept, not zeroed"),
+         ("mask-late", "the write mask read after the write"), ("keep-high", "the mask's bits at and above KL kept"),
+         ("alias-src1", "SRC1 in 16-31 read from 0-15 (EVEX.V')"), ("alias-src2", "the r/m source in 16-31 read from 0-15 (EVEX.X)")]
+
+
+def designed(w):
+    """24 values: the least and the greatest of each class but the single-valued ones, 1.0 and a middle denormal, each in both signs."""
+    mb, eb = fields(w)
+    inf, quiet = ((1 << eb) - 1) << mb, 1 << (mb - 1)
+    mags = [0, 1, (1 << mb) - 1, quiet | 5, inf, 1 << mb, inf | 1, inf | (quiet - 1), inf | quiet, inf | ((1 << mb) - 1), inf - 1,
+            ((1 << (eb - 1)) - 1) << mb]
+    return [m | s << (w - 1) for m in mags for s in (0, 1)]
+
+
+ROWS = []       # (name, op, seeds, kseed, f, mx, mem, want=(k', mx'))
+
+
+def build():
+    ROWS.clear()
+    for i, op in enumerate(OPS):
+        n = op.ln // op.w
+        for t, tag in enumerate("abcd"):
+            rnd = random.Random("row_%s_%s" % (op.fn, tag))
+            seeds = {r: bytearray(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
+            if op.kind == "qb":
+                src = rnd.getrandbits(op.ln)
+            else:
+                vs = designed(op.w)
+                # rows a-c walk the list whole at EVEX.512; row d starts at the zeros and denormals, the first eight
+                at = t * n + (0 if op.ln == 512 else i * n) if tag != "d" else (0 if op.ln == 512 else i * n % 8)
+                src = sum(vs[(at + j) % (24 if tag != "d" or n > 8 else 8)] << (op.w * j) for j in range(n))
+            mem = src.to_bytes(op.ln // 8, "little") if op.sh == "m" else b""
+            if op.sh != "m":
+                seeds[op.b][:op.ln // 8] = src.to_bytes(op.ln // 8, "little")
+            seeds = {r: bytes(v) for r, v in seeds.items()}
+            kseed = [rnd.getrandbits(64) for _ in range(8)]
+            kseed[op.kd] = (1 << 64) - 1
+            if op.wm:                                           # a write mask with a set and a clear bit below KL
+                full, m = (1 << n) - 1, rnd.getrandbits(64)
+                while m & full in (0, full):
+                    m = rnd.getrandbits(64)
+                kseed[op.wm] = m
+            rc = ((i + t) % 4) << 13
+            mx = rc | {"a": MASKED, "b": 0, "c": MASKED | STICKY, "d": MASKED | DAZ | (FTZ if i % 2 else 0)}[tag]
+            want = step(op, seeds, mem, kseed, mx)
+            if want != step(op, seeds, mem, kseed, mx, second=True):
+                raise SystemExit("⛔ the two derivations disagree on %s_%s" % (op.fn, tag))
+            ROWS.append(("%s_%s" % (op.fn, tag), op, seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, mx, mem, want))
+
+
+def disagreements(defect):
+    return [r[0] for r in ROWS if step(r[1], r[2], r[6], r[3], r[5], defect) != r[7]]
+
+
+def asm():
+    out = ["/* hwprobe/evexkc_ops.S — D588 set CG: VPSHUFBITQMB and VFPCLASSPS/PD into a mask, plain and write-masked, in set CE's frame",
+           "   (evexkf_probe.c, built with -DKF_ECX7). GENERATED by `mk_evexkc_rows.py --asm`; its selftest refuses a committed copy that",
+           "   differs, and the probe refuses the run unless each function's bytes are the declared ones. */", "", CE.frame()]
+    for op in OPS:
+        bs = BYTES.get(op.fn, "")
+        out += ["FN(%s)" % op.fn, "        PRE", "AT(%s_at)" % op.fn,
+                "        %-44s/* %s */" % (op.asm, " ".join(bs[i:i + 2] for i in range(0, len(bs), 2))), "        POST", ""]
+    return "\n".join(out)
+
+
+def header(plant=False, plant_op=False):
+    out = ["/* GENERATED by hwprobe/mk_evexkc_rows.py%s. Do not edit. */" % "".join(
+        f for f, on in ((" --plant", plant), (" --plant-op", plant_op)) if on),
+        "#ifndef KF_ECX7", '#error "set CG rows name the CPUID bits they need: build evexkf_probe.c with -DKF_ECX7"', "#endif"]
+    for op in OPS:
+        out += ["void %s(struct kfio *, unsigned char *);" % op.fn, "extern const unsigned char %s_at[];" % op.fn]
+    ks = lambda v: ", ".join("0x%016xULL" % x for x in v)  # noqa: E731
+    out.append("static const struct kfrow KFROWS[] = {")
+    for name, op, seeds, kseed, f, mx, mem, want in ROWS:
+        kw = list(want[0])
+        if plant and name == PLANT_ROW:
+            kw[op.kd] ^= 1
+        out.append('  {"%s", %s, 0x%03x, %d, 0x%04x, 0x%04x, {%s}, {%s}, {%s}, %d, %d, {%s}, 0x%08xu},' % (
+            name, op.fn, f, op.kd, mx, want[1], q(b"".join(seeds[r] for r in REGS)), ks(kseed), ks(kw), MID + OFF, len(mem),
+            q(mem + bytes(64 - len(mem))), BITALG if op.kind == "qb" else 0))
+    out += ["};", "static const struct kzop KZOPS[] = {"]
+    for i, op in enumerate(OPS):
+        bb = bytearray.fromhex(BYTES[op.fn])
+        if plant_op and i == 0:
+            bb[-1] ^= 1
+        out.append('  {"%s", %s_at, %d, {%s}},' % (op.fn, op.fn, len(bb), ", ".join("0x%02x" % x for x in bb)))
+    return "\n".join(out + ["};"]) + "\n"
+
+
+def bytes_module():
+    import oracle_availability as OA
+    got = OA.encode_forms([op.asm for op in OPS])
+    bad = [op.fn for op in OPS if not all(c in "0123456789abcdef" for c in got[op.asm])]
+    if bad:
+        raise SystemExit("⛔ clang refused or misread: %s" % bad[:4])
+    return ('"""hwprobe/evexkc_bytes.py — GENERATED by `mk_evexkc_rows.py --bytes` (clang, one unit per form). Do not edit."""\n'
+            "BYTES = {\n" + "".join('    "%s": "%s",\n' % (op.fn, got[op.asm]) for op in OPS) + "}\n")
+
+
+def encoded(op, b):
+    """Is `b` the EVEX encoding of `op`'s form: map, pp, W, opcode, L'L, aaa, no z, no EVEX.b, vvvv unused (VFPCLASS), the immediate?"""
+    evex = b[0] == 0x62 and b[2] & 3 == 1 and b[3] & 7 == op.wm and not b[3] & 0x90 and (b[3] >> 5) & 3 == {128: 0, 256: 1, 512: 2}[op.ln]
+    if op.kind == "qb":
+        return evex and b[1] & 7 == 2 and not b[2] >> 7 and b[4] == 0x8f
+    return (evex and b[1] & 7 == 3 and b[2] >> 7 == (op.w == 64) and b[4] == 0x66 and b[-1] == op.imm and (b[2] >> 3) & 15 == 15
+            and bool(b[3] & 8))
+
+
+def selftest():
+    import oracle_availability as OA
+    ok = True
+
+    def say(good, what):
+        nonlocal ok
+        print(("  ✔ " if good else "  ⛔ ") + what)
+        ok = ok and bool(good)
+    build()
+    qb, fc = [o for o in OPS if o.kind == "qb"], [o for o in OPS if o.kind == "fc"]
+    say(len({r[0] for r in ROWS}) == len(ROWS) == 4 * len(OPS), "four rows a function, every name its own: %d rows, %d functions (%d and %d); "
+        "every bit derived twice, equal" % (len(ROWS), len(OPS), len(qb), len(fc)))
+    say(sum(DEMAND.values()) == 25, "the demand is D588's 25")
+    say(all(r[7] != "FAULT" and r[7][1] == r[5] for r in ROWS), "no row writes MXCSR or faults")
+    un = [r for r in ROWS if r[0].endswith("_b")]
+    say(len(un) == len(OPS) and all(r[5] & MASKED == 0 for r in un), "every function runs once with every exception unmasked (%d)" % len(un))
+
+    def met(pick):
+        out = {}
+        for r in ROWS:
+            o = r[1]
+            if o.kind == "fc" and pick(r):
+                v = int.from_bytes(r[6] if o.sh == "m" else r[2][o.b][:o.ln // 8], "little")
+                out.setdefault(o.fn, set()).update(lanes(v, o.w, o.ln // o.w))
+        return out
+    z = {o.fn: o for o in fc if o.ln == 512}
+    say(all(met(lambda r: not r[5] & DAZ)[fn] >= set(designed(o.w)) for fn, o in z.items()),
+        "every VFPCLASS function at EVEX.512 meets all 24 designed values without DAZ (%d functions)" % len(z))
+    say(all(met(lambda r: r[5] & DAZ)[fn] >= set(designed(o.w)[:8]) for fn, o in z.items()),
+        "and, under DAZ, both zeros and the six denormals")
+    for w in (64, 32):
+        say(len(set(designed(w))) == 24 and {fc_fields(w, v, False) for v in designed(w)} == {1, 2, 4, 8, 0x10, 0x20, 0x60, 0x40, 0x80, 0}
+            and all(fc_fields(w, v, d) == fc_bounds(w, v, d) for v in designed(w) for d in (False, True)),
+            "width %d: the 24 values meet every class, a negative denormal in two, a positive normal in none" % w)
+        say({o.imm for o in fc if o.w == w and o.ln == 512 and o.sh == "r" and not o.wm} == set(IMMS), "width %d: the twelve immediates at .512" % w)
+        say({(o.ln, o.sh) for o in fc if o.w == w} == {(ln, s) for ln in LEN for s in "rm"}, "width %d: every length, register and memory" % w)
+    say({(o.ln, o.sh, bool(o.wm)) for o in qb} == {(ln, s, m) for ln in LEN for s in "rm" for m in (False, True)}
+        and all({(o.a >= 16, o.b >= 16) for o in qb if o.ln == ln and o.sh == "r"} == {(x, y) for x in (False, True) for y in (False, True)}
+                for ln in LEN), "VPSHUFBITQMB: every length, register and memory, plain and masked, each source in 0-15 and in 16-31, alone and together")
+    for name, fam in (("VPSHUFBITQMB", qb), ("VFPCLASS", fc)):
+        say({o.kd for o in fam} == set(range(8)) and len({o.wm for o in fam if o.wm}) >= 5 and any(o.wm and o.wm == o.kd for o in fam),
+            "%s: every k register is a destination, %d a write mask, one function both" % (name, len({o.wm for o in fam if o.wm})))
+    kinds = {}
+    for name, what in WRONG:
+        d = disagreements(name)
+        kinds[name] = {r[1].kind for r in ROWS if r[0] in set(d)}
+        say(d, "%s (%s) disagrees on %d of %d rows, first %s" % (name, what, len(d), len(ROWS), d[0] if d else "-"))
+    say(all(kinds[k] == {"qb", "fc"} for k in ("mask-ignored", "mask-merged", "mask-late", "keep-high", "alias-src2")),
+        "each rule the two families share is red on BOTH")
+    say(PLANT_ROW in {r[0] for r in ROWS} and next(r for r in ROWS if r[0] == PLANT_ROW)[1].kind == "fc",
+        "the plant row exists and needs no BITALG, so no processor skips it")
+    got = OA.encode_forms([op.asm for op in OPS])
+    say(len(BYTES) == len(OPS) and all(got[op.asm] == BYTES.get(op.fn) for op in OPS), "the declared bytes equal clang's for all %d functions" % len(OPS))
+    say(BYTES and all(encoded(op, bytes.fromhex(BYTES.get(op.fn, "00" * 8))) for op in OPS), "every encoding is its form's: 0F38 8F W0 or 0F3A 66, W by "
+        "width, aaa the write mask, z and EVEX.b clear, L'L the length, VFPCLASS's vvvv 1111 and its imm8")
+    try:
+        committed = open(os.path.join(HERE, "evexkc_ops.S"), encoding="utf-8").read()
+    except OSError:
+        committed = ""
+    say(committed == asm() + "\n", "the committed evexkc_ops.S equals `--asm`")
+    yml = open(os.path.join(ROOT, ".github", "workflows", "hwprobe.yml"), encoding="utf-8").read()
+    say("DIFF %s " % PLANT_ROW in yml and "mk_evexkc_rows.py --refuse-wrong" in yml and "^REFUSED %s:" % OPS[0].fn in yml and "-DKF_ECX7" in yml,
+        "hwprobe.yml runs set CG: the plant named, the wrong models refused, the op plant named, the CPUID switch on")
+    print("✅ mk_evexkc_rows selftest" if ok else "⛔ mk_evexkc_rows selftest FAILED")
+    return 0 if ok else 1
+
+
+def main(argv):
+    P.strict_flags(__file__, argv)
+    if "--selftest" in argv:
+        return selftest()
+    if "--bytes" in argv:
+        sys.stdout.write(bytes_module())
+        return 0
+    if "--asm" in argv:
+        print(asm())
+        return 0
+    build()
+    if "--summary" in argv:
+        print("rows %d functions %d" % (len(ROWS), len(OPS)))
+        return 0
+    if "--refuse-wrong" in argv:
+        bad = 0
+        for name, what in WRONG:
+            d = disagreements(name)
+            print("%-14s %-62s refused on %3d of %d rows; first %s" % (name, what, len(d), len(ROWS), d[0] if d else "-"))
+            bad += not d
+        return 1 if bad else 0
+    sys.stdout.write(header("--plant" in argv, "--plant-op" in argv))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

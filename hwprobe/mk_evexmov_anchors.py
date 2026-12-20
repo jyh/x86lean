@@ -33,7 +33,8 @@ TY = ("BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × Bit
 ZREG = {1: ".lo .x1", 2: ".lo .x2", 3: ".lo .x3", 17: ".hi .x1", 18: ".hi .x2", 19: ".hi .x3"}
 LEN = {128: ".l128", 256: ".l256", 512: ".l512"}
 KIND = {"dqa32": ".dqa32", "dqa64": ".dqa64", "dqu32": ".dqu32", "dqu64": ".dqu64",
-        "aps": ".aps", "ups": ".ups", "ntdq": ".ntdq"}   # Z1-6 (D488): set AX's kinds, through `mk_evexmova_anchors.py`
+        "aps": ".aps", "ups": ".ups", "ntdq": ".ntdq",    # Z1-6 (D488): set AX's kinds, through `mk_evexmova_anchors.py`
+        "dqu8": ".dqu8", "dqu16": ".dqu16"}              # Z2-5b (D578): set BZ's, through `mk_evexmovb_anchors.py`
 
 
 def instr(op, bytes_=None):

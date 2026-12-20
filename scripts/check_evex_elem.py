@@ -12,11 +12,15 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
   A3 ARMS          every `EvexOp` constructor, and every constructor of every inductive type an `EvexOp` argument
                    reaches (derived from `X86/Syntax.lean` and `X86/Basic.lean`, never a hand list), occurs in an
                    emitted sample.  The types no row reads are EXCLUDED and printed.
-  A4 POPULATION    every mnemonic the census credits at AVX-512 (`demand_census`: the EVEX `siliconTable` rows,
-                   `evexLaneTable`, `evex128Table`, the EVEX `boundTable` rows, `evexBcstTable`, `evexRndTable`) has a
-                   `form` row.  EXCLUDED and printed: `kmovTable` (D567 §7, D569 §9), credited on the census's EVEX line
-                   but VEX-encoded opmask forms, the moves and the logic, shifts, unpacks and flag tests (`KOp`, never an
-                   `EvexOp`), which have no element width to have a row for.
+  A4 POPULATION    every mnemonic the census credits at AVX-512 has a `form` row.  The population is DERIVED (D575): what
+                   `demand_census.evex_credits` reads from `_decide`, the census's one decision, over every AVX-512 bucket,
+                   so a credit added to the census is in it by construction.  EXCLUDED and printed, by the `Model` set
+                   holding them (`A4_EXCLUDED`): `kmov` (D567 §7), `kcmp` (D573 §9) and `ksel` (D574 §8), credited on the
+                   census's EVEX line but never an `EvexOp`: the VEX-encoded opmask moves (`KOp`) have no element width to
+                   have a row for, a result into a mask (`KCmp`) carries its width in its own constructor, refereed per
+                   mnemonic by set BX, and so does a select (`KSel`: `BlendM.ew` or its own `ew`), by set BY.  An exclusion
+                   that excludes nothing is RED (stale).  Until D575 the population was six tables listed here, so
+                   `kselTable` (D574 step 2) was in neither half and A4 read green without seeing its rows.
   A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
                    `docs/x86isa-evex.tsv`), per mnemonic, as SETS (one mnemonic can have a broadcast form and a
                    form without: `vpsrld zmm, zmm/m512/m32bcst, imm8` beside `vpsrld zmm, zmm, xmm/m128`).
@@ -37,6 +41,9 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    is a form; per form, the widths of the `dword`/`qword ptr [rax]{1toN}` spellings it accepts, and
                    whether `{k1}` is accepted.  The one origin that reaches every mnemonic.  RED: any set unequal, a
                    `noForm` mnemonic LLVM assembles, a `form` mnemonic it assembles no EVEX memory form of.
+                   ⭐ D581: a gather or scatter (every emitted `EvexOp.gather`/`.scatter`, never a list) has a vector-index
+                   memory operand and exists only under an opmask, so its templates carry both; and LLVM must REFUSE
+                   the same text with no mask and with `{z}`, the two #UDs `stepEvex` and `stepEvexMask` halt on.
   A8 LOADS         on the MODEL: no row with a broadcast width writes memory (`stepEvexBcst` drops the memory view it
                    steps on); control: every `store` sample reads as a write, or the probe saw nothing and REFUSES.
   A9 SET BR        set BR's committed `{1toN}` widths (`hwprobe/evexbcst_widths.py`, D556) equal the table's.
@@ -276,26 +283,39 @@ def arms_check(rows, types):
 
 
 # ── A4 ─────────────────────────────────────────────────────────────────────────────────────────────────
-def credited():
-    import demand_census as dc
-    return {
-        "siliconTable (EVEX)": dc.silicon_evex_mnemonics(),
-        "evexLaneTable": dc.evex_lane_mnemonics(),
-        "evex128Table": dc.evex128_mnemonics(),
-        "boundTable (EVEX)": dc.bound_evex_mnemonics(),
-        "evexBcstTable": dc.evex_bcst_mnemonics(),  # D556 §6: the broadcast credit (its members are credited above too)
-        "evexRndTable": dc.evex_rnd_mnemonics(),  # D557 §7: the embedded-rounding credit (its members are lane rows too)
-    }
+# ⭐ Row 280 (D575): the census credits A4 does NOT ask for a `form` row, keyed by the `Model` set holding them (an attribute
+# name, `demand_census.credit_sets`), each with its reason; PRINTED beside A4's verdict so the population it checked is never
+# read as the whole credit. An entry that excludes no credited mnemonic is STALE and reds, as an erratum matching no entry
+# does (A5): an allowance cannot outlive the table it was written for.
+A4_EXCLUDED = {
+    "kmov": "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width",
+    "kcmp": "D573 §9, D585: results into a mask (`KCmp`, never an `EvexOp`): the element width is its constructor's own `ew` "
+            "(`dbl` for an FP compare or class test; the bit shuffle's is the byte), refereed per mnemonic by sets BX, CE and CG",
+    "ksel": "D574 §8: selects (`KSel`, never an `EvexOp`): the element width is `BlendM.ew` or the constructor's own `ew`, "
+            "refereed per mnemonic by set BY",
+}
 
 
-def credited_excluded():
-    """The census's AVX-512 credits A4 does NOT ask for a `form` row, each with its reason; PRINTED beside A4's verdict so
-    the population it checked is never read as the whole credit."""
+def a4_check(forms, model):
+    """A4 over a census `Model` and the table's `form` mnemonics -> (population {mnemonic: credits}, Counter of the
+    population's AVX-512 buckets, lost, excluded {key: [mnemonics]}, stale [keys]).
+
+    The population is every mnemonic `demand_census.evex_credits` credits in an AVX-512 bucket (asked of `_decide`, the
+    census's one decision), minus the members of the `Model` sets `A4_EXCLUDED` names. Until D575 it was six table readers
+    listed here, so a new credit was in neither half until a line was added: D574's `kselTable` read green unseen.
+    ⚠️ LIMIT: an exclusion is by set membership; that an excluded mnemonic has no `EvexOp` credit elsewhere is the census's
+    refusals' to say (`kmov_refusal`, `kcmp_refusal`, `ksel_refusal`), not this function's."""
     import demand_census as dc
-    return {
-        "kmovTable": (dc.kmov_mnemonics(), "D567 §7, D569 §9: the VEX-encoded opmask forms, the moves, the logic, the shifts, "
-                      "the unpacks and the flag tests (`KOp`, never an `EvexOp`): no element width"),
-    }
+    cred = dc.evex_credits(model)
+    if not cred:
+        raise Refused("A4 read no credited EVEX mnemonic — refusing, not reading zero")
+    sets = dc.credit_sets(model)
+    excluded = {k: sorted(m for m in cred if m in sets.get(k, ())) for k in A4_EXCLUDED}
+    stale = sorted(k for k, v in excluded.items() if not v)
+    gone = set().union(*map(set, excluded.values()))
+    pop = {m: v for m, v in cred.items() if m not in gone}
+    buckets = collections.Counter(e for v in pop.values() for e in {c[0] for c in v})
+    return pop, buckets, sorted(set(pop) - set(forms)), excluded, stale
 
 
 # ── A5 ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -432,6 +452,25 @@ def a7_probe(clang, mnemonics):
             for m in mnemonics}, len(cand) + len(var)
 
 
+def a7_vsib(clang, mnemonics):
+    """D581: `a7_probe` for the gathers and scatters. ({mnemonic: [(form, {bcast widths}, True)]}, reds, lines). A form is a text
+    that assembles under `{k1}`; the same text with no mask, or with `{z}`, must not."""
+    cand = [(m, (f"{m} {d}{{K}}, {{M}}" if "gather" in m else f"{m} {{M}}{{K}}, {d}"), f"[rax + {i}]")
+            for m in mnemonics for d in ("zmm16", "ymm16", "xmm16") for i in ("zmm17", "ymm17", "xmm17")]
+    ok = a7_assemble(clang, [t.format(K=" {k1}", M=M) for _, t, M in cand])
+    forms = [c for c, a in zip(cand, ok) if a]
+    var = [(m, t, M, w, t.format(K=k, M=M + b)) for m, t, M in forms for w, k, b in
+           [("bare", "", ""), ("z", " {k1} {z}", "")] +
+           [(w, " {k1}", f"{{1to{n}}}") for w in (32, 64) for n in ((16, 8, 4) if w == 32 else (8, 4, 2))]]
+    ok2 = a7_assemble(clang, [v[4] for v in var]) if var else []
+    out, reds = {m: [] for m in mnemonics}, []
+    for m, t, M in forms:
+        mine = [(v, a) for v, a in zip(var, ok2) if v[:3] == (m, t, M)]
+        out[m].append((t.format(K=" {k1}", M=M), {v[3] for v, a in mine if a and v[3] in (32, 64)}, True))
+        reds += [f"{m}: LLVM assembles `{v[4]}`, a spelling the model halts as #UD" for v, a in mine if a and v[3] in ("bare", "z")]
+    return out, reds, len(cand) + len(var)
+
+
 def a7_compare(table, masks, llvm):
     """table: {m: set of bcast (int|None) or 'noForm'}; masks: {m: set of bool}; llvm: a7_probe's map.  -> reds"""
     reds = []
@@ -560,19 +599,20 @@ def gate():
         print(f"   EXCLUDED {t}: {why}")
 
     forms = {r[0] for r in rows if r[1] != "noForm"}
-    cred = credited()
-    allc = set().union(*cred.values())
-    lost = sorted(allc - forms)
-    if not allc:
-        raise Refused("A4 read no credited EVEX mnemonic — refusing, not reading zero")
+    import demand_census as dc
+    pop, buckets, lost, a4x, stale = a4_check(forms, dc.model_mnemonics())
     if lost:
         red = True
         print(f"⛔ A4 POPULATION: {len(lost)} credited EVEX mnemonic(s) have no `form` row: {', '.join(lost)}")
     else:
-        print(f"✅ A4 POPULATION: all {len(allc)} credited EVEX mnemonics have a `form` row "
-              f"({' · '.join(f'{k} {len(v)}' for k, v in cred.items())})")
-    for k, (v, why) in credited_excluded().items():
-        print(f"   EXCLUDED from A4: {k} ({len(v)}: {' '.join(sorted(v))}) — {why}")
+        print(f"✅ A4 POPULATION: all {len(pop)} credited EVEX mnemonics have a `form` row (derived from the census's "
+              f"`_decide`, by AVX-512 bucket: {' · '.join(f'{k} {n}' for k, n in sorted(buckets.items()))})")
+    for k, v in a4x.items():
+        print(f"   EXCLUDED from A4: `Model.{k}` ({len(v)}: {' '.join(v)}) — {A4_EXCLUDED[k]}")
+    if stale:
+        red = True
+        print(f"⛔ A4 STALE EXCLUSION: {', '.join(stale)} exclude(s) no credited mnemonic (no such `Model` set, or none of "
+              "its rows is credited): an allowance outliving its table")
 
     wrote, bw, stores = a8_check(rows)
     if bw:
@@ -644,8 +684,15 @@ def gate():
     if not clang:
         raise Refused("A7: no `clang` on PATH (the build job has one: check_encodings.py assembles with it)")
     ver = subprocess.run([clang, "--version"], capture_output=True, text=True).stdout.split("\n")[0]
-    llvm, nlines = a7_probe(clang, sorted(full))
-    lreds = a7_compare(full, masks, llvm)
+    vs = sorted({r[0] for r in rows if re.match(r"X86\.EvexOp\.(gather|scatter)\b", r[3])} & set(full))
+    llvm, nlines = a7_probe(clang, sorted(set(full) - set(vs)))
+    vllvm, vreds, nv = a7_vsib(clang, vs)
+    llvm.update(vllvm)
+    nlines += nv
+    lreds = a7_compare(full, masks, llvm) + vreds
+    print(f"   A7 D581: {len(vs)} gathers and scatters probed with a vector index under `{{k1}}`: "
+          f"{sum(len(v) for v in vllvm.values())} forms, each refused with no mask and with {{z}}" if not vreds else
+          f"   A7 D581: {len(vreds)} spelling(s) LLVM should refuse")
     if lreds:
         red = True
         print(f"⛔ A7 LLVM: {len(lreds)} disagreement(s) with {ver}:")
@@ -714,6 +761,43 @@ def selftest():
         except Refused:
             arm(f"A8 plant: {name} is REFUSED", True)
 
+    # ⭐ Row 280 (D575): A4's population is what the census credits at AVX-512, derived (`demand_census.evex_credits`), so a
+    # credit table added to the census is in A4's population or in its exclusions by construction, never in neither.
+    # On the census's own model; `forms` is a plant here (the real one is A2's emission, which needs a build).
+    import demand_census as dc
+    M = dc.model_mnemonics()
+    every = set(dc.evex_credits(M))
+    pop, _bb, lost, exc, stale = a4_check(every, M)
+    gone = set().union(*map(set, exc.values()))
+    arm(f"A4 control: {len(pop)} in the population + {len(gone)} excluded partition the census's {len(every)} AVX-512 credits; "
+        "nothing lost, no stale exclusion", set(pop) | gone == every and not set(pop) & gone and not lost and not stale)
+    one = sorted(pop)[len(pop) // 2]
+    arm(f"A4 plant: a population member with no `form` row ({one}) reds", a4_check(every - {one}, M)[2] == [one])
+    k1 = exc["kmov"][0]
+    arm(f"A4 an excluded member with no `form` row ({k1}) is not lost", not a4_check(every - {k1}, M)[2])
+    # THE ROW'S RED: a NEW credit table, in the shape every one since D449 arrived (a `Model` set and a `_decide` clause
+    # crediting its rows in an AVX-512 bucket), with no line in this file. It must red A4, not read green beside it.
+    real = dc._decide
+
+    def planted(m, ext, model):
+        if m == "vfakeop" and ext == dc.AVX512_KRES and "vfakeop" in getattr(model, "kfake", ()):
+            return dc.evex_name(m), False, "silicon-evex"
+        return real(m, ext, model)
+    M.kfake = frozenset({"vfakeop"})
+    dc._decide = planted
+    try:
+        lost_p = a4_check(every, M)[2]
+    finally:
+        dc._decide = real
+        del M.kfake
+    arm(f"A4 plant: a new census credit table with no A4 line reds A4 (lost {lost_p})", lost_p == ["vfakeop"])
+    A4_EXCLUDED["knotaset"] = "a plant"
+    try:
+        st = a4_check(every, M)[4]
+    finally:
+        del A4_EXCLUDED["knotaset"]
+    arm(f"A4 plant: an exclusion naming no Model set is STALE ({st})", st == ["knotaset"])
+
     rw = [("vpaddd", "32", "32", "X86.EvexOp.binm", "0"), ("vpandq", "64", "64", "X86.EvexOp.logicm", "0"),
           ("vpaddb", "8", "-", "X86.EvexOp.binm", "0")]
     arm("A9 control: committed widths equal the table's", not a9_check(rw, {"vpaddd": 32, "vpandq": 64}))
@@ -777,6 +861,20 @@ def selftest():
             f"vcvtdq2pd {bset('vcvtdq2pd')}, vpsadbw {{k1}} {sorted({k for _, _, k in got['vpsadbw']})}, vpxor {bset('vpxor')}",
             bset("vpaddd") == {32} and bset("vpaddb") == {None} and bset("vpdpwssd") == {32}
             and bset("vcvtdq2pd") == {32} and {k for _, _, k in got["vpsadbw"]} == {False} and bset("vpxor") == "none")
+        # ⭐ D581: the vector-index probe on a gather, a scatter and a qword-index form; on an arithmetic mnemonic it finds no
+        # form; and the plain probe finds none for a gather (which is why the second probe exists).
+        gv, rv, _ = a7_vsib(clang, ["vpgatherdd", "vscatterdpd", "vpgatherqd", "vpaddd"])
+        arm(f"A7 live clang, D581: vpgatherdd {len(gv['vpgatherdd'])}, vscatterdpd {len(gv['vscatterdpd'])}, vpgatherqd "
+            f"{len(gv['vpgatherqd'])} forms, vpaddd {len(gv['vpaddd'])}; reds {len(rv)}",
+            [len(gv[m]) for m in ("vpgatherdd", "vscatterdpd", "vpgatherqd", "vpaddd")] == [3, 3, 3, 0] and not rv
+            and not any(b for m in gv for _f, b, _k in gv[m]))
+        arm("A7 live clang, D581: the plain probe finds no form of vpgatherdd", not a7_probe(clang, ["vpgatherdd"])[0]["vpgatherdd"])
+        real = globals()["a7_assemble"]
+        globals()["a7_assemble"] = lambda c, ls: [a or not re.search(r"\{k1\}", x) for x, a in zip(ls, real(c, ls))]
+        try:
+            arm("A7 plant, D581: an assembler that takes an unmasked gather reds", bool(a7_vsib(clang, ["vpgatherdd"])[1]))
+        finally:
+            globals()["a7_assemble"] = real
     else:
         arm("A7 live clang: NOT RUN (no clang on PATH)", False)
     print(f"selftest: {'GREEN' if not fails else 'RED'} ({len(ran)} arms, {len(fails)} failed)")
