@@ -5,8 +5,8 @@ Why it exists: the image of run 45587612290 was built, run and measured, and the
 before it: another case count for both tables, another declaration count, another job count. Every step of the workflow was green,
 because no step read the README.
 
-Four figures are read out of the README, each by a pattern that must match exactly once, and each must stand in the logs, where its own
-pattern must match and every match must agree:
+Four figures are read out of the README and out of the logs, each by a pattern of its own. A pattern must match at least once on each
+side, and every match on one side must give the same value:
   jobs          "Build completed successfully (N jobs)"
   declarations  the axiom gate's CLEAN line, "every one of the N declarations"
   suite         the whole suite's case count, `cases=N` on the comparer's own line
