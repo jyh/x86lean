@@ -25,9 +25,11 @@ and the else arm's `MB=$(git merge-base ...)` fails the step); the prose-lean jo
 
 usage: python3 scripts/push_range_test.py [workflow]   (rc 0 all pass, 1 a case failed, 2 the block could not be found)
 """
-import os, re, shutil, subprocess, sys, tempfile
+import argparse, os, re, shutil, subprocess, sys, tempfile
 
-WF = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "workflows", "scrub.yml")
+_ap = argparse.ArgumentParser(description="drive scrub.yml's \"Scan the pushed delta\" step on scratch repos")
+_ap.add_argument("workflow", nargs="?", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "workflows", "scrub.yml"))
+WF = _ap.parse_args().workflow   # an unknown flag refuses here, before any scratch repo is made
 STEP = "- name: Scan the pushed delta"
 PP, PD = "scripts/check_private_paths.py", "scripts/check_pr_descriptions.py"
 
@@ -56,7 +58,7 @@ def git(cwd, *a, env=None, inp=None):
 
 
 def commit(cwd, msg, fname, text):
-    with open(os.path.join(cwd, fname), "a") as f:
+    with open(os.path.join(cwd, fname), "a", encoding="utf-8") as f:
         f.write(text + "\n")
     git(cwd, "add", fname)
     git(cwd, "commit", "-q", "-m", msg)
@@ -69,13 +71,13 @@ def main():
         print(f"FAIL: found {len(bs)} '{STEP[8:]}' run block(s) in {WF}; want exactly one (the private-paths job)")
         return 2
     b = bs[0]
-    td = tempfile.mkdtemp(prefix="push-range-")
+    td = tempfile.mkdtemp(prefix="x86lean-push-range-")
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
                GIT_COMMITTER_EMAIL="t@example.invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_CEILING_DIRECTORIES=td)
     os.environ.update({k: v for k, v in env.items() if k.startswith("GIT_")})
     stub = os.path.join(td, "bin"); os.makedirs(stub)
-    with open(os.path.join(stub, "python3"), "w") as f:
+    with open(os.path.join(stub, "python3"), "w", encoding="utf-8") as f:
         f.write('#!/bin/bash\nprintf "%s\\n" "$*" >> "$PYLOG"\nexit 0\n')
     os.chmod(os.path.join(stub, "python3"), 0o755)
     try:
@@ -137,9 +139,11 @@ def main():
             log = os.path.join(td, "py.log")
             if os.path.exists(log): os.remove(log)
             e = dict(os.environ, BEFORE=before, PYLOG=log, PATH=stub + ":" + os.environ["PATH"], GITHUB_REF_NAME="feat")
+            # a child bash sources $BASH_ENV (on a workstation it can put a real python3 ahead of the stub); the runner has neither
+            e.pop("BASH_ENV", None); e.pop("ENV", None)
             e.pop("GITHUB_HEAD_REF", None)
             r = subprocess.run(["bash", "-e", "-c", b], cwd=w, env=e, capture_output=True, text=True)
-            calls = open(log).read().split("\n") if os.path.exists(log) else []
+            calls = open(log, encoding="utf-8").read().split("\n") if os.path.exists(log) else []
             pp = sorted(set(c[len(PP) + 1:] for c in calls if c.startswith(PP + " ")))
             pd = sorted(set(m for c in calls if c.startswith(PD + " ") for m in re.findall(r"--range (\S+)", c)))
             ref = any(c == f"{PD} --ref feat" for c in calls)
