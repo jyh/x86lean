@@ -6305,8 +6305,9 @@ jobs:
           path: hwprobe/evexlo*.out
 
       # D640 (row 309, O4): x87 X1 and X2 (moves, constants, exchanges and control words) plus Q1-Q9 probes.
-      # Every x86-64 processor has x87, CMOV, MMX and FXSR, so this step runs on every leg with no `if:`.
+      # Every x86-64 processor has x87, CMOV, MMX and FXSR; `if: ${{ !cancelled() }}` keeps it running even if an earlier set reds.
       - name: x87 X1 and X2 (D640), derived twice; the plants red exactly their rows; the referee
+        if: ${{ !cancelled() }}
         working-directory: hwprobe
         run: |
           python3 mk_x87_rows.py --selftest
