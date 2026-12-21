@@ -1049,6 +1049,12 @@ jobs:
           # D608 (sets CP and CQ): the 119 corpus forms under or into a mask that no probe of their mnemonic had run: 62 by set BW-W's method, 57 derived twice, 16 wrong models
           python3 hwprobe/mk_evexkv_rows.py --selftest
           python3 hwprobe/mk_evexkd_rows.py --selftest
+          # D615: D333's 852 bit-string rows on which x86isa's rule differs, pinned; five wrong rules, each red on every function
+          python3 hwprobe/mk_bitstr_anchors.py --selftest
+          python3 hwprobe/mk_bitstr_anchors.py --check
+          # D611 and D616: a sealed set at another draw of its random values, and three sets at other designed values
+          python3 hwprobe/redraw.py --selftest
+          python3 hwprobe/redesign.py --selftest
           # D608 §6 (set CS): the seven rows of sets BX and BY whose write mask selected every element
           python3 hwprobe/mk_evexkr_rows.py --selftest
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
@@ -1431,7 +1437,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     permissions:
       contents: read
     concurrency:
@@ -1450,7 +1456,7 @@ jobs:
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/16 --out kd-shard-${{ matrix.shard }}.json
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/8 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()
@@ -1867,7 +1873,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
     permissions:
       contents: read
     concurrency:
@@ -1886,7 +1892,7 @@ jobs:
           test: false
       - name: Δku readings, one shard of the modules (two trees; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/ku_delta.py --arm a-prime --shard ${{ matrix.shard }}/4 --out ku-shard-${{ matrix.shard }}.json
+        run: python3 scripts/ku_delta.py --arm a-prime --shard ${{ matrix.shard }}/2 --out ku-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()

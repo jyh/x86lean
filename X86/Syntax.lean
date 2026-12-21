@@ -2352,8 +2352,7 @@ def EvexPerm2.width : EvexPerm2 → Nat
 def EvexPerm2.all : List EvexPerm2 := [.b, .w, .d, .q, .ps, .pd]
 
 /-- ⭐ Z3-C5 (D529): VPTERNLOGD (`d`) and VPTERNLOGQ (`q`). WITHOUT A MASK THE ELEMENT WIDTH IS INVISIBLE: both compute the
-same bits (`ternlogAux`); the width matters only to a writemask and to `{1toN}`, both wave Z2's. The kind is read only by
-the mnemonic. -/
+same bits (`ternlogAux`); the width matters only to a writemask (`Op.evexk`) and to `{1toN}` (`Op.evexb`), which read it from the kind. -/
 inductive EvexTernKind where
   | d | q
   deriving DecidableEq, Repr, Inhabited, BEq
@@ -2439,7 +2438,7 @@ structure ZVEa where
   disp : Val := 0
   deriving DecidableEq, Repr, Inhabited, BEq
 
-/-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (the masked spellings are wave Z2's). Split
+/-- ⭐⭐⭐ Z1-2 (D483): the EVEX forms, unmasked, unbroadcast and unrounded (a mask or a modifier is an `Op` around one of these, wave Z2's). Split
 load from store for D91's reason. Refereed by silicon (set AT): x86isa refuses every EVEX encoding (D483 P1). -/
 inductive EvexOp where
   /-- `vmovdq{a,u}{32,64}` between registers: dst's bits len−1:0 := src's, and dst's bits 511:len ZEROED. -/
@@ -2522,7 +2521,7 @@ inductive EvexOp where
   /-- Z1-9 (D493): the same from the len·f/t/8 bytes at `ea` (2 to 32; no alignment rule; `pmovxReadEvex`). -/
   | pmovxm (sx : Bool) (k : PmovKind) (len : EvexLen) (dst : ZReg) (ea : Ea)
   /-- Z1-10 (D494): VADDP/VSUBP/VMULP S/D (`dbl`): each lane := `vparithAll op dbl rc` of src1's and src2's lanes, rounded
-  under MXCSR.RC, MXCSR's flags the OR over every lane of the length; bits 511:len zeroed. `div` halts (D494 §2.1).
+  under MXCSR.RC, MXCSR's flags the OR over every lane of the length; bits 511:len zeroed. `div` too, since D597.
   `src1` is EVEX.vvvv (with V′). -/
   | parith (op : VArithOp) (dbl : Bool) (len : EvexLen) (dst src1 src2 : ZReg)
   /-- Z1-10 (D494): the same with src2 the len/8 bytes at `ea` (no alignment rule). -/

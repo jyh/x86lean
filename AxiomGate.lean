@@ -2,7 +2,7 @@
 # AxiomGate — the CI axiom ALLOWLIST
 
 Plan v1 §3.6 and TRUSTBASE.md: every declaration outside the `X86Native` tier
-and the test tree may depend on EXACTLY these three axioms and no others —
+may depend on EXACTLY these three axioms and no others (the test tree too, since D625) —
 
     propext · Classical.choice · Quot.sound
 
@@ -63,6 +63,33 @@ def offenders (env : Environment) (scan : List Name) :
       out := out.push (n, bad)
   return (out, seen)
 
+/-- The constants declared in `scan`, in one walk of everything they reach: how many there are, and every axiom any of them depends on (D625).
+
+`offenders` answers for each constant apart and walks the model again for each, 402 s over the test modules. The question a CLEAN line answers is about
+all of them together, and one walk answers it: no constant of `scan` depends on an axiom that is not in this list. Who depends on what is asked only when
+the list holds an axiom that is not allowed. -/
+def reached (env : Environment) (scan : List Name) : Nat × Array Name := Id.run do
+  let names := env.header.moduleNames
+  let mut todo : Array Name := #[]
+  for (n, _) in env.constants.toList do
+    if let some idx := env.getModuleIdxFor? n then
+      if let some m := names[idx.toNat]? then
+        if scan.contains m then todo := todo.push n
+  let seeds := todo.size
+  let mut seen : Std.HashSet Name := {}
+  let mut axs : Array Name := #[]
+  while h : todo.size > 0 do
+    let n := todo[todo.size - 1]
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some c := env.constants.find? n | continue
+    if c matches .axiomInfo _ then axs := axs.push n
+    todo := todo ++ c.type.getUsedConstants
+    if let some v := c.value? (allowOpaque := true) then todo := todo ++ v.getUsedConstants
+    if let .inductInfo i := c then todo := todo ++ i.ctors.toArray
+  return (seeds, axs)
+
 end AxiomGate
 
 def main (args : List String) : IO UInt32 := do
@@ -75,7 +102,14 @@ def main (args : List String) : IO UInt32 := do
   let env ← importModules (mods.map (fun m => { module := m })).toArray {}
   let ctx : Core.Context := { fileName := "<axiom-gate>", fileMap := default }
   let st : Core.State := { env }
-  let ((bad, seen), _) ← (AxiomGate.offenders env mods).toIO ctx st
+  let (seeds, axs) := AxiomGate.reached env mods
+  let ((bad, seen), _) ←
+    if axs.all AxiomGate.allowed.contains then pure ((#[], seeds), st)
+    else (AxiomGate.offenders env mods).toIO ctx st
+  if bad.isEmpty && !axs.all AxiomGate.allowed.contains then
+    IO.eprintln s!"axiom-gate: REFUSED — one walk reached {axs.toList.map toString} and no single declaration was found to depend on an axiom outside \
+the allowlist. The two readings disagree, so neither is a verdict."
+    return 2
   let scanned := mods.map toString
   if seen == 0 then
     IO.eprintln s!"axiom-gate: REFUSED — no declaration was read from {scanned}; a scan of \

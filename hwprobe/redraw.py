@@ -12,6 +12,7 @@ the selftest asks that a set's assembly be the same text at every draw.
 
 usage: redraw.py DRAW mk_<set>_rows.py [the generator's own arguments]      DRAW 0 is the shipped draw, byte for byte
        redraw.py --selftest
+The probe workflow at another draw: `gh workflow run hwprobe.yml --ref <branch> -f draw=N`, through draw_env.sh (D617).
 rc: the generator's own; 2 refused, with no row printed (no such generator, a DRAW that is not a number, a seed that is not fixed)"""
 import os
 import random
@@ -19,6 +20,7 @@ import re
 import runpy
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ME = os.path.abspath(__file__)
@@ -82,6 +84,29 @@ def selftest():
         a, b = out(gen, "--asm"), out(ME, "1", gen, "--asm")
         say(a == b and a[0] == 0 and len(a[1]) > 1000, "%s: the assembly at draw 1 is the committed set's" % gen)
         say(out(gen)[1] != out(ME, "1", gen)[1], "%s: and its rows move" % gen)
+    # D617: the same through draw_env.sh, as the workflow's steps reach it: a bash that reads BASH_ENV first
+    def sh(cmd, draw="1", named=True):
+        env = {k: v for k, v in os.environ.items() if k not in ("DRAW", "BASH_ENV")}
+        env.update({"DRAW": draw} if draw else {}, **({"BASH_ENV": os.path.join(HERE, "draw_env.sh")} if named else {}))
+        p = subprocess.run(["bash", "-e", "-c", cmd], cwd=HERE, capture_output=True, text=True, encoding="utf-8", env=env)
+        return p.returncode, p.stdout
+    g = "mk_evexkb_rows.py"
+    say(sh("python3 " + g) == out(ME, "1", g) != out(g), "draw_env.sh: a step's plain call is that draw's header")
+    say(sh("python3 %s --plant > x.$$; cat x.$$; rm x.$$" % g) == out(ME, "1", g, "--plant") != out(g, "--plant"), "draw_env.sh: so is a plant's, redirected to a file")
+    say(sh("cd .. && python3 hwprobe/" + g) == out(ME, "1", g), "draw_env.sh: and one made from the folder above")
+    say(sh("python3 %s --asm" % g) == out(g, "--asm") and sh("python3 %s --summary" % g) == out(g, "--summary"), "draw_env.sh: the assembly and the summary are the set's own")
+    with tempfile.TemporaryDirectory(prefix="x86lean-redraw-") as td:       # every flag, asked of a python3 that prints how it was called
+        with open(os.path.join(td, "python3"), "w", encoding="utf-8") as fh:
+            fh.write('#!/bin/bash\necho "${1##*/}"\n')
+        os.chmod(os.path.join(td, "python3"), 0o755)
+        kept = ["--selftest", "--plant --selftest", "--asm", "--bytes", "--anchors", "--population", "--check-population", "--summary"]
+        moved = ["", "--plant", "--plant-op", "--set-b", "--set-b --plant", "--reach", "--refuse-wrong"]
+        got = sh("PATH=%s:$PATH; " % td + "; ".join("python3 %s %s" % (g, a) for a in kept + moved))[1].split("\n")[:-1]
+        say(got == [g] * len(kept) + ["redraw.py"] * len(moved), "draw_env.sh: %d forms of a call are left as they are and %d go to the draw" % (len(kept), len(moved)))
+    say(sh('python3 -c "print(7)"') == (0, "7\n"), "draw_env.sh: another python3 call is not touched")
+    say(sh("python3 %s --nope; echo after" % g)[1] == "", "draw_env.sh: a generator that refuses stops the step, as it did")
+    say(sh("python3 " + g, draw=None)[0] != 0, "draw_env.sh: named without a DRAW, a call for rows is refused and no row is printed")
+    say(sh("python3 " + g, named=False) == out(g), "the same step where draw_env.sh is not named is the shipped header")
     for what, a in (("a generator that does not exist", ("1", "mk_nothing_rows.py")), ("a path outside the folder", ("1", "../scripts/portable.py")),
                     ("a draw that is not a number", ("x", "mk_cmp_rows.py")), ("a flag of its own that it does not know", ("--nope", "mk_cmp_rows.py")),
                     ("no argument", ())):

@@ -627,6 +627,12 @@ theorem fcmpm_masked_halts_witness : (stepKCmp .k1 (.fcmpm true 0x15 .l512 .k2 z
 theorem fcmp_sae_short_halts_witness : (stepKCmp .k0 (.fcmp true 0x15 true .l256 .k2 z1 z2) s 0).stopped = true :=
   Z29.fcmp_sae_short_halts true 0x15 .l256 .k2 z1 z2 s 0 (by decide)
 
+theorem pcmp_gt_unsigned_halts_witness : (stepKCmp .k1 (.pcmp .gt true .b .l512 .k2 z1 z2) s 0).stopped = true :=
+  Z29.pcmp_gt_unsigned_halts .k1 .b .l512 .k2 z1 z2 s 0
+
+theorem pcmpm_gt_unsigned_halts_witness : (stepKCmp .k0 (.pcmpm .gt true .q .l128 .k2 z1 {}) s 0).stopped = true :=
+  Z29.pcmpm_gt_unsigned_halts .k0 .q .l128 .k2 z1 {} s 0
+
 theorem mod_mxcsr_witness : (stepEvexMod (.er 1) (.parith .add true .l512 z1 z2 z1) s 0).mxcsr = s.mxcsr :=
   Z31.mod_mxcsr (.er 1) (.parith .add true .l512 z1 z2 z1) s 0 (by decide)
 

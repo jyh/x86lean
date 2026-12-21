@@ -71,7 +71,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 244 mnemonics in 1645 differentially tested forms, covering
+- **Instructions.** 244 mnemonics in 1676 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
   forms, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -110,7 +110,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 152909 generated cases
+- **Validation.** Every form is run against ACL2 x86isa on 155730 generated cases
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
@@ -142,7 +142,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   compares, `vgetexpp{s,d}`, `vminp{s,d}`, `vmaxp{s,d}` and `vgetmantp{s,d}` (Z2-10, D586; set CF), the conversions `vcvtps2pd`/`vcvttps2dq`/`vcvttpd2dq` (Z2-8, D584; set CD), and `vrndscalep{s,d}` at every scale, `vreducep{s,d}` and `vrangep{s,d}` (D596; set CN; the `EVEX sae:` line names those credited), embedded rounding (`{er}`, on the register form at EVEX.512) only for
   the 20 mnemonics of Z4-R (set BS, D557) and `vscalefp{s,d}` and `vdivp{s,d}` (set CO, D597; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
   source) only for the 19 mnemonics of Z4-B (set BR, D556) and `vpmaxud` (set CM, D595; the `EVEX bcst:` line names them; the model steps `{er}` and `{1toN}` on more forms than
-  these, which no processor has read, and `TRUSTBASE.md` names them), each of these three modifiers under a
+  these, which no processor has read, and `TRUSTBASE.md` gives the rule that admits them), each of these three modifiers under a
   write mask, merge or zero, for the same mnemonics and no other (Z2-12, D589; set CH), and no EVEX mnemonic but
   the seventeen of class B (the six moves, `vmovdqa32/64` and `vmovdqu8/16/32/64`, the eight logic spellings, `vinserti32x4`,
   `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
@@ -361,8 +361,8 @@ toolchain is pinned in `lean-toolchain`.
 
 | gate | what it asserts |
 |---|---|
-| `scripts/axiom_gate.sh` | every declaration in `X86` depends on no axiom beyond `propext`, `Classical.choice`, `Quot.sound` (an allowlist) |
-| `scripts/axiom_gate_selftest.sh` | the gate FIRES on a real `native_decide` — red-first, not a fixture |
+| `scripts/axiom_gate.sh` | every declaration in `X86`, and in every module under `Tests/` where the pins are, depends on no axiom beyond `propext`, `Classical.choice`, `Quot.sound` (an allowlist) |
+| `scripts/axiom_gate_selftest.sh` | the gate FIRES on a real `native_decide` — red-first, not a fixture — and on one that a module reaches only through another |
 | `scripts/check_tier_isolation.sh` | no module under `X86/` imports the native tier |
 | `scripts/check_encodings.py` | every `Instr.len` and byte string agrees with a real assembler |
 | `scripts/kernel_cost.py` | per-module kernel time, printed against its registered ceiling — a READING, retired as a merge gate 09/04 because the unchanged parent already exceeded two of them on this box |
@@ -398,7 +398,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 59 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 60 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding, is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
 recorded decision. The roster stands at
@@ -409,7 +409,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1645 vectors · 91 pre-states · 152909 cases · 0 unexplained · 0 oracle leaks
+1676 vectors · 91 pre-states · 155730 cases · 0 unexplained · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**

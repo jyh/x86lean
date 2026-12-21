@@ -1063,7 +1063,7 @@ theorem holdsBytes_write_needs_notRegion :
     subst hi0
     rfl
   have hbad := h Mem.empty 0 [0] 0 1 hb 0 (by simp)
-  simp [Mem.empty, Mem.read, Mem.write] at hbad
+  simp [Mem.empty, Mem.read, Mem.lookup, Mem.write] at hbad
 
 /-- ⭐ `a ∉ Mem.span .q rsp` is load-bearing: writing INSIDE the return slot's span changes the
 `readMem` that `SysVCall` pins. -/
@@ -1072,6 +1072,6 @@ theorem readSize_write_needs_notSpan :
         (m.write a v).readSize .q rsp = m.readSize .q rsp := by
   intro h
   have hbad := h Mem.empty 0 0 1
-  simp [Mem.readSize, Mem.readN, Mem.empty, Mem.read, Mem.write] at hbad
+  simp [Mem.readSize, Mem.readN, Mem.empty, Mem.read, Mem.lookup, Mem.write] at hbad
 
 end X86

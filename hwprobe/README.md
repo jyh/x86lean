@@ -298,3 +298,11 @@ Locally, on an x86-64 machine:
 corroboration and never the referee's verdict. Rosetta hides AVX and AVX2 from CPUID unless the environment carries
 `ROSETTA_ADVERTISE_AVX=1`; without it `vexsil_probe` (and `aes_probe`) refuse with exit 3. Run the binary as
 `/usr/bin/arch -x86_64 ./vexsil_probe` and check that `/usr/bin/arch -x86_64 /usr/bin/uname -m` prints `x86_64`.
+
+**A sealed set, read again on other rows (D611, D616, D617).** No set's shipped rows change; these are further rows for the same functions, the same rules and the same probes.
+
+| file | role |
+|---|---|
+| `redraw.py` | one generator at another draw of its random values; draw 0 is the shipped header byte for byte |
+| `draw_env.sh` | the whole workflow at a draw: `gh workflow run hwprobe.yml --ref <branch> -f draw=7`; read through `BASH_ENV`, and only then |
+| `redesign.py` | sets AF, AG and BW-L at designed values their own rows do not hold; its step runs on every leg |

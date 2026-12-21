@@ -29,10 +29,10 @@ holds at RBX. ⭐ THE HELPERS BELOW WRITE AND READ THE REGISTER FILE BY THEIR OW
 `setWidth`), never through `setZmmEvex`, `getZmm`, `readEvex` or `writeEvex`, so a lane-order defect in the model cannot
 cancel itself in the pin. A RUN row agrees when the step did not refuse, RIP moved by the instruction's length, the flags
 and RBX are unchanged, and either (register and load forms) the destination holds the row's 512 bits, the other five
-registers are unchanged and the memory window is unchanged, or (store forms) all six registers are unchanged, the len/8
+registers are unchanged and the memory is unchanged, or (store forms) all six registers are unchanged, the len/8
 bytes at RBX are the row's, the rest of the 64-byte window is unchanged, and the 16 bytes on either side of it are still
 zero. A FAULT row (a `dqa` access at an address that is not a multiple of len/8) agrees when the step HALTED with RIP,
-the six registers and the window unchanged. -/
+the six registers and the memory unchanged. -/
 
 /-- The six arithmetic flags of an RFLAGS image (CF PF AF ZF SF OF at bits 0 2 4 6 7 11); DF stays clear. -/
 def emFlags (f : BitVec 64) : Flags :=
@@ -83,17 +83,39 @@ def emPre (z1 z2 z3 z17 z18 z19 : BitVec 512) (f : BitVec 64) (off : Nat) (len :
     c.writeMem128 (a + BitVec.ofNat 64 (16 * k)) ((mi >>> (128 * k)).setWidth 128)) c
   c.setReg .q .rbx a
 
-/-- D483's agreement, as the module docstring states it. `dst` is `none` for a store. -/
+/-- D623: the memory after a step that stores nothing IS the memory before it. The two association lists are equal, so every read is
+(`memSame_reads`); a write anywhere is seen, not only in the 96 bytes about the buffer. -/
+def memSame (t s : Cpu) : Bool := t.mem.bytes == s.mem.bytes
+
+/-- `memSame` is enough for every read there is: any width, any address. -/
+theorem memSame_reads {t s : Cpu} (h : memSame t s = true) (sz : Size) (a : BitVec 64) : t.readMem sz a = s.readMem sz a := by
+  have hb : t.mem.bytes = s.mem.bytes := by simpa [memSame] using h
+  have hm : t.mem = s.mem := by
+    cases ht : t.mem; cases hs : s.mem; simp_all
+  simp [Cpu.readMem, hm]
+
+/-- So the 64-byte window, which this frame compared until D623, is equal too. -/
+theorem memSame_window {t s : Cpu} (h : memSame t s = true) (a : BitVec 64) : emMem t a = emMem s a := by
+  simp [emMem, Cpu.readMem128, memSame_reads h]
+
+/-- And it asks more: one byte written at 0x5000 leaves the window and its two guards as they were, and `memSame` refuses it. -/
+theorem memSame_sees_a_stray_write :
+    let s : Cpu := ({} : Cpu).writeMem128 (emBuf + 2048) 0x0123456789abcdef
+    let t : Cpu := s.writeMem .b 0x5000 1
+    (emMem t (emBuf + 2048) == emMem s (emBuf + 2048) && t.readMem128 (emBuf + 2032) == 0 && t.readMem128 (emBuf + 2112) == 0) = true
+      ∧ memSame t s = false := by decide
+
+/-- D483's agreement, as the module docstring states it; `memSame` for the window where nothing is stored (D623). `dst` is `none` for a store. -/
 def emAgrees (t s : Cpu) (n : Nat) (len : EvexLen) (dst : Option ZReg) (off : Nat) (w : BitVec 512)
     (flt : Bool) : Bool :=
   let a := emBuf + 2048 + BitVec.ofNat 64 off
   let same := fun (r : ZReg) => emZ t r == emZ s r
   if flt then
-    t.ms.isSome && t.rip == s.rip && emRegs.all same && emMem t a == emMem s a
+    t.ms.isSome && t.rip == s.rip && emRegs.all same && memSame t s
   else
     t.ms.isNone && t.rip == s.rip + BitVec.ofNat 64 n && t.flags == s.flags && t.getReg .q .rbx == a &&
     match dst with
-    | some d => emZ t d == w && emRegs.all (fun r => r == d || same r) && emMem t a == emMem s a
+    | some d => emZ t d == w && emRegs.all (fun r => r == d || same r) && memSame t s
     | none => emRegs.all same && (emMem t a &&& emMask len) == w
                 && (emMem t a &&& ~~~(emMask len)) == (emMem s a &&& ~~~(emMask len))
                 && t.readMem128 (a - 16) == 0 && t.readMem128 (a + 64) == 0
