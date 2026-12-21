@@ -1437,7 +1437,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     permissions:
       contents: read
     concurrency:
@@ -1456,7 +1456,7 @@ jobs:
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/8 --out kd-shard-${{ matrix.shard }}.json
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/10 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()
