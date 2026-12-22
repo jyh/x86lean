@@ -131,7 +131,7 @@ def selftest():
             elif label == "Validation: cases":
                 body = re.sub(r'(ACL2 x86isa on )(\d+)( generated cases)', r'\g<1>1\g<3>', body, count=1)
             elif label == "Validation: declared divergences":
-                body = re.sub(r'(per form; and\s+)(\d+)( cases where the two models differ)', r'\g<1>7\g<3>', body, count=1)
+                body = re.sub(r'(per form; and\s+)(\d+)( disagreements on a defined value)', r'\g<1>7\g<3>', body, count=1)
             elif label == "declared divergences":
                 body = re.sub(r'(0 unexplained · )(\d+)( declared oracle)', r'\g<1>7\g<3>', body, count=1)
             elif label == "SOURCE: the record's divergences":
@@ -358,11 +358,11 @@ if not vm:
 # ⭐ D634 §4 (paper's read, 12-21): THE DECLARED DIVERGENCES, WHICH README DID NOT MENTION. The record's first result line is the main table's, the same
 # line `rec_cases` is read from; the line for all the tables stands below it and has a larger figure.
 rec_div = re.search(r'cases=(\d+)[^\n]*? oracle-divergence=(\d+)', latest)
-vd = re.search(r'(\d+) cases where the two models differ on a defined value', " ".join(readme.split()))
+vd = re.search(r'(\d+) disagreements on a defined value, declared by vector', " ".join(readme.split()))
 sd = re.search(r' cases · 0 unexplained · (\d+) declared oracle divergences · ', readme)
 if not (rec_div and int(rec_div.group(1)) == rec_cases and vd and sd):
     die("⛔ could not find the declared oracle divergences: the record's `oracle-divergence=N` on its first result line, the README's Validation "
-        "bullet (`N cases where the two models differ on a defined value`), or its status block. A missing subject is not a pass.", 2)
+        "bullet (`N disagreements on a defined value, declared by vector`), or its status block. A missing subject is not a pass.", 2)
 rec_dv = int(rec_div.group(2))
 
 claims = {
