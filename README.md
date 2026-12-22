@@ -110,7 +110,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 156003 generated cases
+- **Validation.** Every form is run against ACL2 x86isa on 165123 generated cases
   with zero unexplained disagreements. A disagreement is one field of one case
   (a register, a flag, RIP, a memory window). Two classes are explained:
   disagreements inside SDM-undefined regions, recorded as such per form; and
@@ -348,7 +348,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 61 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 62 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding, is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
 recorded decision. The roster stands at
@@ -359,7 +359,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1679 vectors · 91 pre-states · 156003 cases · 0 unexplained · 2173 declared oracle divergences · 0 oracle leaks
+1679 vectors · 91 pre-states · 165123 cases · 0 unexplained · 2173 declared oracle divergences · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**
