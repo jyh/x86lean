@@ -49277,6 +49277,6 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 
 **`Tests/FlagsKept.lean`** says of each of the 21 constructors that the flags after the step are the flags before it, for every state and every operand; a stop is covered, because a halt leaves them alone. The rule is the manual's: "Flags Affected: None" for each of these instructions. It is a theorem and not a new probe, because the probes would have to be run again on two vendors to say the same thing at a few states.
 
-**The check:** one build with all 21 arms made to clear the flags, and the theorems that went red are counted against the 21.
+**The check:** one build with all 21 arms made to clear the flags. All 21 theorems are red on it.
 
 **Not covered:** what the processor does with the flags on these forms has not been read. No instruction of the four families is documented to touch them.
