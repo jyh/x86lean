@@ -49280,3 +49280,16 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 **The check:** one build with all 21 arms made to clear the flags. All 21 theorems are red on it.
 
 **Not covered:** what the processor does with the flags on these forms has not been read. No instruction of the four families is documented to touch them.
+
+## D657 — Row 394 (O4): does a processor trap on an exact tiny result? 28 rows, SEALED before any was run (12-22, paris z99)
+**What is open.** With MXCSR.UM clear the manual signals underflow on tininess alone (325462-093US Vol. 1 §4.9.1.5, §11.5.2.5), so an exact tiny result traps. The model gives UE only to an inexact one, and computes (D628). One processor has shown the trap, on one `vaddpd` (an AMD EPYC 9V74, D617). Before the model changes, the rule is read: on both vendors, for each kind of instruction that rounds, and at the edge where three readings of "tiny" differ.
+
+**Set CT** (`hwprobe/tiny_probe.c`, `hwprobe/mk_tiny_rows.py`), 28 rows, designed by paris-gemini and derived again here twice, by rational numbers and by bit fields. 22 rows want FMA3 and 6 want AVX-512.
+1. **Predicted: an exact tiny result traps in all eight kinds** (`subss`, `addsd`, `mulss`, `divss`, the FMA twice, `cvtsd2ss`, `vscalefss`), at the instruction, the destination unwritten. With the mask set the same eight compute, and neither UE nor PE is raised.
+2. **Predicted: tiny means after rounding, with an exponent that has no lower bound.** 2^-126 - 2^-150 traps, although it rounds to a normal number; 2^-126 - 2^-172 does not trap at nearest or upwards, and does downwards.
+3. **Predicted: silent** are an element that the mask turns off, `{rn-sae}`, and VREDUCEPS, whose page lists no underflow.
+4. **Seven wrong rules** are judged on the same reading, and each must disagree on exactly its rows: 9, 3, 2, 8, 1, 1 and 1. A NOP in the instruction's place must disagree on all but two.
+
+**What each would mean.** If 1 fails, D628's sentence in TRUSTBASE is wrong and the model stays. If the three rows of 2 trap that should not, the model's test for tininess has to be taken before rounding. MXCSR and the signal's code at a trap are printed and not compared: the model has no state there, because it stops.
+
+**Not covered:** other precisions than binary32 and binary64, DAZ or FTZ set, a subnormal input, a packed form in which one element traps and another does not.

@@ -2517,6 +2517,16 @@ jobs:
           test -z "$un"
           test "$(grep -c '^OK' t2.out)" = $want
 
+      # D657 (row 394), SET CT: a tiny result with MXCSR.UM clear, exact or not; 28 rows, six of them for AVX-512 (UNREAD without it). The probe judges
+      # the rule, seven wrong rules and a NOP on ONE reading, and its exit code holds all of them: 1 a row disagrees, 4 a control is not exact.
+      - name: Tiny results with underflow unmasked (set CT), the rule, seven wrong rules and a NOP
+        working-directory: hwprobe
+        run: |
+          python3 mk_tiny_rows.py --selftest
+          python3 mk_tiny_rows.py > tiny_rows.h
+          gcc -O1 -Wall -Wextra -Werror -o tiny_probe tiny_probe.c
+          ./tiny_probe
+
       # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
       # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
       # processor's brand and CPUID CET_SS. rc 0 means every row was read; no expectation is compared yet.
