@@ -587,24 +587,24 @@ def knownDivergences : List KnownDivergence :=
   [ -- ⛔⛔ D409 — x86isa's MMX PACKSSWB/PACKSSDW saturate UNSIGNED, against their own documented rule and against silicon on
   -- two vendors, which read the model's SIGNED rule. Declared at the derived diverging states (D331): all 88 of each vector
   -- diverged in the run (352 = 4 × 88), and `compare` fails if a listed state stops diverging.
-  { vec := "mmx_packsswb_rr", field := "mm0", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
+  { vec := "mmx_packsswb_rr", field := "mm0", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packsswb_rm", field := "mm2", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
+  , { vec := "mmx_packsswb_rm", field := "mm2", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packssdw_rr", field := "mm0", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
+  , { vec := "mmx_packssdw_rr", field := "mm0", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packssdw_rm", field := "mm2", states := List.range 91  -- D413: +3 appended states (88-90), measured diverging
+  , { vec := "mmx_packssdw_rm", field := "mm2", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
   , -- ⛔⛔ D405 — x86isa's MMX PMADDWD multiplies 8-bit halves (chunk size 16 where its own doc says 32), and silicon on
   -- two vendors reads the model's word-pair rule. Declared only at the derived diverging states (D331).
-  { vec := "mmx_pmaddwd_rr", field := "mm0", states := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 66, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]
+  { vec := "mmx_pmaddwd_rr", field := "mm0", states := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 66, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92]
     , source := "x86isa instructions/pmadd.lisp:173: x86-pmaddwd-mmx calls (simd-muladd-spec (* 8 operand-size) 16 src1 src2), chunk 16, where simd-muladd-spec's own doc gives chunk 32 for the MMX form · processor: hwprobe pmaddwd_mm_probe (D405), AMD EPYC 7763 and Intel Core i7-8700B, run 44211387625: VERDICT model 6 of 6 on each"
     , note := "D405" }
-  , { vec := "mmx_pmaddwd_rm", field := "mm2", states := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54, 55, 56, 57, 58, 59, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90]
+  , { vec := "mmx_pmaddwd_rm", field := "mm2", states := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 54, 55, 56, 57, 58, 59, 64, 65, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92]
     , source := "x86isa instructions/pmadd.lisp:173: x86-pmaddwd-mmx calls (simd-muladd-spec (* 8 operand-size) 16 src1 src2), chunk 16, where simd-muladd-spec's own doc gives chunk 32 for the MMX form · processor: hwprobe pmaddwd_mm_probe (D405), AMD EPYC 7763 and Intel Core i7-8700B, run 44211387625: VERDICT model 6 of 6 on each"
     , note := "D405" }
   , -- ⛔⛔ D403 — x86isa's MMX STORES LEAVE THE x87 STATE, against its own documented rule and against
@@ -1833,6 +1833,38 @@ def wrongRdtscKeepsUpper (i : Instr) (s : Cpu) : Cpu :=
 def wrongCpuidKeepsRbx (i : Instr) (s : Cpu) : Cpu :=
   match i.op with
   | .env .cpuid => let t := step i s; { t with regs := t.regs.set .rbx (s.regs.get .rbx) }
+  | _ => step i s
+
+/-- D653: an IMUL whose overflow test is symmetric about 0, so a product of exactly -2^(w-1) counts as one that does not fit. The truncated
+product is -2^(w-1) with CF clear in that case alone. No state before D653 gave that product at any width. -/
+def wrongImulSymmetricOverflow (i : Instr) (s : Cpu) : Cpu :=
+  let fix (sz : Size) (r : GPR) : Cpu :=
+    let t := step i s
+    if !t.flags.cf && uval sz (t.regs.get r) == 2 ^ (sz.bits - 1) then { t with flags := { t.flags with cf := true, of := true } } else t
+  match i.op with
+  | .muldiv .imul sz _ => fix sz .rax
+  | .imulr sz dst _ _ => fix sz dst
+  | _ => step i s
+
+/-- D653: `movq %r64, %xmm` that leaves the low half. In the shared states XMM0's low half is RCX already. -/
+def wrongMovqLeavesLow (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .vmovg true .q x _ =>
+      let t := step i s
+      t.setXmm x ((t.getXmm x &&& ~~~0xFFFFFFFFFFFFFFFF#128) ||| (s.getXmm x &&& 0xFFFFFFFFFFFFFFFF#128))
+  | _ => step i s
+
+/-- D653: every step keeps 32 bits of RIP. RIP is 0x400000 in every state but the second uncoupled one. -/
+def wrongRipLow32 (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  t.setRip (t.rip &&& 0xFFFFFFFF#64)
+
+/-- D653: SHL and SHR of a byte whose count from CL keeps six bits, so 32 moves everything out where the processor moves nothing. At .d the shared
+states tell the two apart (`shll` by an all-ones CL); at .b every count of theirs with bit 5 set moves everything out either way. -/
+def wrongByteShiftSixBits (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .shift .shl .b (.reg r) .cl | .shift .shr .b (.reg r) .cl =>
+      if s.regs.rcx.toNat % 64 ≥ 32 then (step i s).setReg .b r 0 else step i s
   | _ => step i s
 
 /-- `v` with bits `a` and `b` exchanged. -/
@@ -5917,6 +5949,10 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("the flags image with SF and OF exchanged (D636)", wrongImage (swapBits 7 11), "mem@0000000000007fe0")
   , ("rdtsc keeps the upper halves of RAX and RDX (D637)", wrongRdtscKeepsUpper, "rax")
   , ("cpuid leaves RBX alone (D637)", wrongCpuidKeepsRbx, "rbx")
+  , ("imul's overflow test is symmetric about zero (D653)", wrongImulSymmetricOverflow, "cf")
+  , ("movq to an xmm register leaves its low half (D653)", wrongMovqLeavesLow, "xmm0")
+  , ("every step keeps 32 bits of RIP (D653)", wrongRipLow32, "rip")
+  , ("a byte shift's count from CL keeps six bits (D653)", wrongByteShiftSixBits, "rax")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
   -- P1 BATCH 13.  ⚠️ `wrongMovbeNoReversal`'s field is the DATA WINDOW and not
@@ -6471,7 +6507,7 @@ def main (args : List String) : IO UInt32 := do
       writeLines out (emitAll step n)
       IO.println s!"emitted {allVectors.length} vectors × {(preStates 1 n).length} pre-states \
 + {caseCount n - allVectors.length * (preStates 1 n).length} designed cases (`statesFor`: the MXCSR loads, the compares, \
-CVTPS2PD, MINPD/MAXPD, the forms that read a flag) = {caseCount n} cases → {out}"
+CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the counts from CL, and the two uncoupled) = {caseCount n} cases → {out}"
       return 0
   | ["emit-acl2", out] =>
       let n := 8
