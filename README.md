@@ -3,7 +3,7 @@
 A **user-level x86-64 ISA semantics in Lean 4** ([`X86/`](X86/)) — definitional,
 executable, kernel-checked, and differentially validated against ACL2 x86isa; what the
 differential cannot carry is refereed by real processors, on rows derived from the SDM (`hwprobe/`),
-and the kernel checks the model against most of those rows, not all (D615 in
+and the kernel checks the model against most of those rows, not all (D612 in
 [`docs/DECISIONS.md`](docs/DECISIONS.md) says which forms rest on a theorem instead); no
 co-simulation of `step` with hardware, one instruction at a time, has been
 run ([`TRUSTBASE.md`](TRUSTBASE.md)).
