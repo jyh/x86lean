@@ -121,7 +121,8 @@ structure Cpu where
   mmx : Mmxs := {}
   /-- ⭐ Z2-0 (D566): THE OPMASK REGISTERS k0-7 (`X86/Opmask.lean`).  A field of `Cpu`, not of `Xmms`: the opmask is
   its own XSAVE component, and `vzeroall` rebuilds `Xmms` whole while leaving the opmask alone.  Written by the `KOp`
-  forms, the compares into a mask and the gathers and scatters; read by those and by every form under a write mask.  No record channel watches it: x86isa implements no K entry (D566 §2), so silicon's pins are its
+  forms, the compares into a mask and the gathers and scatters; read by those, by every form under a write mask, and
+  by the mask-to-vector forms `vpmovm2*` and `vpbroadcastm*` (`KSel.pmovm2`, `KSel.pbcstm`).  No record channel watches it: x86isa implements no K entry (D566 §2), so silicon's pins are its
   referee, not the differential. -/
   kmask : KMasks := {}
   /-- ⭐ T1 of system mode (D636): the privilege level, IOPL, IF, NT and ID (`X86/Sys.lean`). Beside `flags` and not in it, so
