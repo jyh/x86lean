@@ -393,7 +393,8 @@ the loop group and the flag-control singles · NOP/UD2/RETQ/LEAVEQ, including th
 first form whose whole meaning is a FAULT.
 
 **Refused rather than approximated**, each with its reason recorded: `xchg` at
-memory (implicit LOCK, an atomicity claim a single-threaded model cannot make),
+memory (implicit LOCK, an atomicity claim a single-threaded model cannot make;
+modelled since D76, without that claim),
 `bswap` at 16 bits (the SDM leaves the whole result undefined, so the
 undefined-BIT oracle is the wrong instrument), and the bit-string `m,r` shape of
 BT/BTS/BTR/BTC (modelled since D331).
