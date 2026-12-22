@@ -517,6 +517,9 @@ done
 #   build-job reader below does not read, so it is run here by name (its `--check` is read from ci.yml with the others).
 if python3 scripts/delta_accept.py --selftest >/dev/null 2>&1; then printf "  ok   delta_accept --selftest\n"
 else printf "  ⛔ FAIL delta_accept --selftest\n"; rc=1; fi
+# D662: here and not in ci.yml, because the cure rewrites the branch, which is free only before it is read.
+if python3 scripts/delta_accept.py --check-window; then printf "  ok   delta_accept --check-window\n"
+else printf "  ⛔ FAIL delta_accept --check-window (a `.lean` commit without its decision number)\n"; rc=1; fi
 
 echo "── master's LAST CI VERDICT (the half my loop never asked) ───"
 if ! command -v gh >/dev/null 2>&1; then

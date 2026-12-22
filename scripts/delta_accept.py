@@ -47,6 +47,7 @@ one base. The per-batch verdict is printed first and unchanged.
 USAGE
   delta_accept.py --arm ms --sharded-verdict DIR --job-rc N   the kernel-delta job, after kernel_delta.py
   delta_accept.py --check                                       the file parses
+  delta_accept.py --check-window [--base REV] [--head REV]      a branch's `.lean` commits can be counted (D662)
   delta_accept.py --selftest
   (ku: `ku_delta.py` calls `apply_ku` in-process after its own verdict.)
 rc: the job's own rc unless every red unit is accepted, then 0; 2 when the file itself is malformed.
@@ -158,6 +159,23 @@ def window(brev, hrev, lines, repo=ROOT):
             probs.append(f"line {n_} ({unit}, {arm}) omits {', '.join(missing)}, which changed {unit_file(unit)} "
                          f"in this window")
     return k, k / kdr.FLAT_BIAS, probs
+
+
+def check_window(base, head, repo=ROOT):
+    """(rc, printed lines): can this branch's decisions be counted, if a unit of it ever needs a line here (D662)?
+
+    Red when a numbered and an unnumbered `.lean` commit stand in one branch: then k is underivable, no line applies, and
+    `kernel_drift.py --record` refuses a window row AFTER the hours of its K. A branch with no decision number at all is one
+    batch, and the per-batch rule judges it. Run by preflight.sh and NOT by CI: the cure rewrites the branch's history, which is
+    free before a pull request and costs its reader a second read afterwards."""
+    ids, n, bare = kdr.window_batches(base, head, repo=repo)
+    L = [f"{n} `.lean` commit(s) in {base[:9]}..{head[:9]}: {len(ids)} decision(s), {len(bare)} commit(s) without a number"]
+    if not (ids and bare):
+        return 0, L
+    for s in bare:
+        L.append(f"   ⛔ {s[:9]} {kd.git('log', '-1', '--format=%s', s, cwd=repo)[:110]}")
+    L.append("   Begin each of these subjects with its decision's number (`D662 (row 398): ...`), before anybody reads the branch.")
+    return 1, L
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -395,6 +413,14 @@ def selftest():
     _, _, probs = window(b0, h4, ln, repo=tmp)
     ok(any("UNDERIVABLE" in p for p in probs), "RED: an unlabelled `.lean` commit makes k underivable",
        plant="unlabelled commit accepted")
+    # ── the same question asked of a branch before its K (D662)
+    rc, out = check_window(b0, h4, repo=tmp)
+    ok(rc == 1 and any(h4[:9] in s and "an unlabelled fix" in s for s in out),
+       "RED: --check-window names the commit without a number, by sha and subject", plant="a mixed branch passes until its K")
+    ok(check_window(b0, h3, repo=tmp)[0] == 0, "CONTROL — --check-window is green on three decisions in four numbered commits")
+    ok(check_window(h3, h4, repo=tmp)[0] == 0,
+       "a branch with no number at all is one batch: --check-window does not ask it", plant="every unnumbered branch refused")
+    ok(check_window(h4, h4, repo=tmp)[0] == 0, "a branch with no `.lean` commit is green")
     _, _, probs = window(b0, h3, parse(f"ms {b1} D9701 X86.A -- why"), repo=tmp)
     ok(any("omits D9703" in p for p in probs), "RED: a line that omits a decision which changed its unit's file",
        plant="own-file decision omitted")
@@ -516,6 +542,15 @@ def main():
         for (n_, arm, base, ds, unit, why) in lines:
             print(f"   {n_:3d}  {arm}  {base}  {unit}  ({len(ds)} decision(s))")
         return 0
+    if "--check-window" in sys.argv:
+        head = kd.arg("--head", "HEAD")
+        # The forge's master first: `resolve_base` takes a LOCAL `master` when there is one, and a stale one (2 merges behind, the
+        # day this was written) puts commits that landed long ago into the branch's window.
+        has = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/master"], cwd=ROOT, capture_output=True).returncode == 0
+        base = kd.arg("--base") or (kd.git("merge-base", "origin/master", head) if has else kd.resolve_base(head))
+        rc, L = check_window(kd.git("rev-parse", base), kd.git("rev-parse", head))
+        print("\n".join(L))
+        return rc
     arm = kd.arg("--arm")
     if arm != "ms":
         print("⛔ --arm ms is this script's only command-line arm; ku is applied inside ku_delta.py")
