@@ -127,6 +127,13 @@ WRONG = [("every-flag", "the flags of every element"), ("no-flags", "no flag at 
          ("merge-as-zero", "merge read as {z}"), ("old-is-src1", "the kept element taken from the first source"), ("keep-upper", "bits 511:len kept")]
 
 
+def denormal(w, v):
+    """A nonzero result below the normal range. With underflow UNMASKED the processor raises it for an exact one too (Vol. 1 §4.9.1.5), where the masked rule of
+    the flags is silent: draw 10 selected such an element in two rows, and an AMD EPYC 9V74 trapped (D617). D628 is the model's side of it."""
+    e, f = (8, 23) if w == 32 else (11, 52)
+    return v >> f & (1 << e) - 1 == 0 and v & (1 << f) - 1 != 0
+
+
 def build():
     ROWS.clear()
     FLAGS.clear()
@@ -146,14 +153,15 @@ def build():
             buf[MID + off:MID + off + 64] = mem
             if tag == "u":
                 mx &= ~0x1f80
-            fl = [g & STICKY for _v, g in lanes_of(op, seeds, buf, off, mx)]
+            got = lanes_of(op, seeds, buf, off, mx)
+            fl = [g & STICKY for _v, g in got]
             m = rnd.getrandbits(64)
             while m & full in (0, full) or m >> n in (0, (1 << (64 - n)) - 1):
                 m = rnd.getrandbits(64)
             if tag == "c":
                 m ^= CJ.M64
             if tag == "u":
-                m = m >> n << n | sum(1 << i for i, g in enumerate(fl) if not g)
+                m = m >> n << n | sum(1 << i for i, (v, g) in enumerate(got) if not g & STICKY and not denormal(op.w, v))
             kseed[op.k] = m
             got = textbook(op, seeds, m, buf, off, mx)
             if got == "FAULT" or got != zeroed(op, seeds, m, buf, off, mx):

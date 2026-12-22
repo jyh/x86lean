@@ -1840,7 +1840,7 @@ product is -2^(w-1) with CF clear in that case alone. No state before D653 gave 
 def wrongImulSymmetricOverflow (i : Instr) (s : Cpu) : Cpu :=
   let fix (sz : Size) (r : GPR) : Cpu :=
     let t := step i s
-    if !t.flags.cf && uval sz (t.regs.get r) == 2 ^ (sz.bits - 1) then { t with flags := { t.flags with cf := true, of := true } } else t
+    if !t.flags.cf && Value.uval sz (t.regs.get r) == 2 ^ (sz.bits - 1) then { t with flags := { t.flags with cf := true, of := true } } else t
   match i.op with
   | .muldiv .imul sz _ => fix sz .rax
   | .imulr sz dst _ _ => fix sz dst

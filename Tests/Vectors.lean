@@ -6656,8 +6656,8 @@ def mkUncoupled (j fseed : Nat) (rax rcx rdx rsi rdi rbp r8 r9 m2000 m1fe8 m2010
   let step : BitVec 64 := 0x1010101010101010
   let mms (i : Nat) : BitVec 64 := mm + BitVec.ofNat 64 i * 0x1101110111011101
   { s with
-    regs := { s.regs with rdx := rdx, rsi := rsi, rdi := rdi, rbp := rbp, r8 := r8, r9 := r9, r10 := r9 + step, r11 := r9 + 2 * step
-              r12 := r9 + 3 * step, r13 := r9 + 4 * step, r14 := r9 + 5 * step, r15 := r9 + 6 * step }
+    regs := { s.regs with rdx := rdx, rsi := rsi, rdi := rdi, rbp := rbp, r8 := r8, r9 := r9, r10 := r9 + step, r11 := r9 + 2 * step,
+                            r12 := r9 + 3 * step, r13 := r9 + 4 * step, r14 := r9 + 5 * step, r15 := r9 + 6 * step }
     mem := ((s.mem.writeSize .q 0x2000 m2000).writeSize .q 0x1fe8 m1fe8).writeSize .q 0x2010 m2010
     rip := rip
     xmm := XmmReg.all.foldl (fun xs r =>
