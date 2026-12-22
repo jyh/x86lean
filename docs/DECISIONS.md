@@ -49175,3 +49175,37 @@ x86isa was asked with thirteen hand-made cases, every register the forms name lo
 - **P4 HELD:** six pins in `Tests/Nonvacuity.lean`, each with two opposite oracles.
 - **P6, the differential's two: HELD** (record 64 §3), on states that §7 had to add. **The pins' three: HELD.** Asked the pins' questions in the kernel, `step` answers true and the wrong model false: `rdrand` that leaves its destination alone when CF is 0, `xgetbv` at ECX = 1 answered as at 0, and `xgetbv` that tests the whole of RCX. The two that the seal left to silicon, OF after `rdrand` and RCX after `rdtscp`, wait for P2. The axiom gate is CLEAN over 14,750 and 10,655 declarations.
 - **P2 OWED:** `hwprobe/t2_probe.c`, twelve rows, and three steps in `hwprobe.yml`. **P5 OWED:** the K, with T1's.
+
+## D653 — Rows 383 and 387 (O4): the inputs that move together, and the edges that no state reaches; SEALED before any code (12-22, paris z97)
+The audit of what the tests do not see (paris-gemini, 12-22) found two kinds of blind spot that new states close. The designs are its own (briefs of 12-22, items 20, 23 to 26); where the states are placed is changed here, in §2.
+
+### 1. What the 91 shared states cannot show
+- **Inputs that move together.** RCX, the quadword at RBX and the low half of XMM0 are one value in all 91 states, and MM0 is its complement; RDX is the complement of RAX in 87. So a `movq %rcx, %xmm0` that wrote nothing below bit 64, or read memory in place of RCX, agrees in every case. R8 to R15 are 0 in 88 states and move together in the other three; RSI and RDI take three pairs of values.
+- **RIP is 0x400000 in every state.** A step that kept 32 bits of it passes the whole run.
+- **Edges of multiply and divide.** No state gives a one- or two-operand IMUL a product of exactly -2^(w-1), so an overflow test that is symmetric about 0 passes at every width; none gives IDIV its lowest or highest quotient, or the first one out of range on either side.
+- **Shift counts from CL.** Ten pairs of operation and width have no vector that counts by CL: all seven operations at .w, and ROR, RCL and RCR at .d. `docs/COVERAGE.md` names CL for every width. At .b no state has a count of 8, 9 or 32, where CF's rule, RCR's full turn and the five-bit mask are decided.
+
+### 2. The design
+1. **Two uncoupled states** (`decoupleStates`), in which RAX, RCX, RDX, the three swept quadwords, XMM0's halves, XMM1's, MM0 and R8 to R15 are pairwise different, at 32 bits and at 64, and none is another's complement. The first has SF without OF, the second OF without SF. The second stands at RIP 0x7FFF12345678.
+   - ⛔ **They come LAST in a vector's own list (`statesFor`), after every designed state, and not into `preStates`.** The draft put them into `preStates`. There `memory_operand_mirrors_rcx` would be false (it says that `[0x2000]` is RCX in every shared state, and other proofs rest on it), two anchor theorems would need a new case, every designed state would move by two, and the declared states of the MXCSR loads with them. Placed last, no existing case changes its name or a byte.
+   - Every vector runs them but the nine that run states in place of the shared ones (D636, D637).
+2. **Twenty multiply and divide states** for the 47 vectors of `.muldiv` and `.imulr`: at each width the lowest and highest quotient, the first one out of range on either side, the products -2^(w-1), 2^(w-1) - 1 and -2^(w-1) - 1 where a signed form can make them, `div .b` with a quotient of FFH, and `mul .d` with a product of 2^32.
+3. **Five count states** for the 48 vectors that count by CL and the ten new ones: 8 with CF clear, 9 with CF set, 32 with CF clear, 16 with CF clear, 17 with CF set.
+4. **Ten vectors:** `shlw`, `shrw`, `sarw`, `rolw`, `rorw`, `rclw`, `rcrw %cl, %ax`; `rorl`, `rcll`, `rcrl %cl, %eax`. Vectors and not pins: a pin is one more reading of the manual, and what is missing is a second source.
+5. **A check made when the vectors compile:** over the states that `movq %rcx, %xmm0` runs, every two of the named inputs differ in some state in their low 32 bits and are not complements there.
+6. **Four arms for the self-test,** each a wrong model that agreed with x86isa in every case until now: an IMUL whose overflow test is symmetric; `movq` to an XMM register that leaves the low half; RIP kept to 32 bits; a shift count that keeps six bits below the 64-bit width.
+
+### 3. What was asked before this seal
+x86isa answered 260 hand-made cases (13 vectors on the 20 multiply and divide states, 46 of them a #DE): 0 differ from the manual's rules as written in Python (z95, one process, no Lean). At the high RIP it ran the nine vectors asked. **Not asked:** the uncoupled states for the other vectors, the count states, the ten new vectors.
+
+### 4. Predictions, sealed
+- **P1, the cases: 198,590.** 192,364, plus 1,979 × 2 = 3,958 uncoupled, 47 × 20 = 940, 58 × 5 = 290, and the ten new vectors' own 910 + 128 = 1,038 (RCL and RCR read CF, so four of them run D651's 32 states too).
+- **P2, the old cases.** Both sides' records of the 192,364 are the same bytes as record 64's, x86isa's by the control D636 §8 names (the same driver and the same cut), because undefined flags are drawn from a seed that runs from case to case.
+- **P3, 0 unexplained,** and 12 more declared divergences: MMX PACKSSWB and PACKSSDW (D409) in both uncoupled states, 4 vectors × 2, and PMADDWD (D405), 2 × 2. None in the multiply, divide or count states. **WRONG IF** x86isa and the model differ in any other case: that is a finding, looked at before any entry is written.
+- **P4, the census and the form page do not move.** The roster's rows for a CL count name every width already.
+- **P5, the self-test:** the four arms are caught in the field each names, and each of the four, on record 64's states alone, is caught in 0 cases.
+- **P6, the K:** no model file changes. `Tests.Vectors` +0.3 to +1.0 % in ku and `Tests.Coverage` +0.3 to +1.2 % (ten rows in 1,978, and two theorems that read `statesFor` over 34 vectors).
+
+### 5. Limits that stay
+- RSP and the segment bases never pass 32 bits, because the compared windows are at fixed low addresses.
+- A flag that the manual leaves undefined is forgiven by the comparator, so OF at a count above 1 is held by `Tests/Nonvacuity.lean` and by row 386's gate, not by these states.
