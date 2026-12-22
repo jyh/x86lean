@@ -330,9 +330,15 @@ def kind_fn(files, fname, arity):
         # An arm may run over several lines (`| .a | .b`, then `| .c => true`), with comments between them: its text is
         # joined up to the line that has the `=>`. Text left over with no `=>` is an arm this gate did not read: REFUSED.
         arms, held = [], ""
-        for ln in t[m.end():].split("\n"):
+        body = t[m.end():].split("\n")
+        for n, ln in enumerate(body):
             if re.match(r"\s+--", ln):
                 continue
+            if not ln.strip():  # a blank line ends the definition only if no arm follows it (reader-gemini on 7e913242, LOW-4)
+                after = next((x for x in body[n:] if x.strip() and not re.match(r"\s+--", x)), "")
+                if re.match(r"\s+\|", after):
+                    continue
+                break
             if not re.match(r"\s+(\||=>)", ln):
                 break
             held += " " + re.sub(r"\s--.*$", "", ln).strip()
@@ -488,7 +494,9 @@ ANCHOR_SOURCES = (
 # ⭐ ROW 373 (D638): a statement that no row of set AS can reach, because its form's silicon is another set's. The TSV
 # declares it (`@other-set<TAB>theorem<TAB>module<TAB>shape`); this reads that set's own rows and requires a FAULT row of
 # that shape at each vector length, so the line is a pointer that is followed and not a name that is believed.
-OTHER_SETS = ("mk_evexmov_rows",)
+# The shape says which constructor its rows run and which alignment they ask, so a line cannot lend one form's rows to
+# another's theorem. NOT ASKED: whether each row's own move meets the theorem's side conditions (`k.aligned = true`).
+OTHER_SETS = {"mk_evexmov_rows": {"l": ("evex.load", "alignedEvex"), "s": ("evex.store", "alignedEvex")}}
 
 
 def other_set_rows(root, mod, shape):
@@ -592,6 +600,11 @@ def check(files, anc=None):
                 continue
             got = other_set_rows(ROOT, a[2], a[3])
             gone = [w for w in (128, 256, 512) if not got.get(w)]
+            thm = next(t for t in thms if t["name"] == a[1])
+            subj, pred = OTHER_SETS[a[2]].get(a[3], (None, None))
+            if subj and (thm["subject"] != subj or thm["pred"].split()[0] != pred):
+                findings.append(f"{TSV}:{i}: {a[1]} is about {thm['subject']} by {thm['pred'].split()[0]}, and the rows of shape {a[3]} "
+                                f"in {a[2]} run {subj} by {pred}: they are not its referee")
             if gone:
                 findings.append(f"{TSV}:{i}: {a[2]} has no FAULT row of shape {a[3]} at {', '.join(map(str, gone))} bits, so "
                                 f"no processor row asks {a[1]} there")
@@ -1100,12 +1113,25 @@ def selftest(root):
         ("an @other-set line for a theorem set AS reaches", TSV, evl,
          evl + "@other-set\tvabsm_unaligned_faults\tmk_evexmov_rows\tl\n", 1, "vabsm_unaligned_faults, and a row of set AS"),
         ("an @other-set shape with no FAULT row", TSV, evl, evl.replace("\tl\n", "\tr\n"), 1, "no FAULT row of shape r"),
+        # reader-gemini on 7e913242 (MED-3): the line was followed to the rows and never back to the theorem
+        ("the EVEX load's @other-set line sent to the store's rows", TSV, evl, evl.replace("\tl\n", "\ts\n"), 1,
+         "evexload_unaligned_faults is about evex.load"),
+        ("the EVEX store's @other-set line sent to the load's rows", TSV, evl.replace("evexload", "evexstore").replace("\tl\n", "\ts\n"),
+         evl.replace("evexload", "evexstore"), 1, "evexstore_unaligned_faults is about evex.store"),
+        ("…and its theorem made to ask another alignment", th, "(hl : ea.lock = false) (hk : k.aligned = true) (hso : k.storeOnly = false)\n    (hU : alignedEvex vl (",
+         "(hl : ea.lock = false) (hk : k.aligned = true) (hso : k.storeOnly = false)\n    (hU : aligned16 (", 1, "by aligned16"),
         ("an @other-set module the gate cannot read REFUSES", TSV, evl, evl.replace("mk_evexmov_rows", "mk_nope_rows"), 2,
          "mk_nope_rows"),
         ("a side condition that is false at a row (paddb's kind declared one with no legacy form)", TSV, "paddb\tvbinm .addb",
          "paddb\tvbinm .shufb", 1, "k.xmmTaken = false at .shufb"),
     ]
     results = [drive(*a) for a in arms]
+    for label, gap in (("a blank line", "\n"), ("a blank line and a comment", "\n  -- why\n"), ("nothing", "")):
+        got = kind_fn({"X86/T.lean": "def foo : K → Bool\n  | .a => true\n" + gap + "  | .b => false\n\ndef bar : K → Bool\n  | .c => true\n"}, "foo", 1)
+        ok = got == [((".a",), True), ((".b",), False)]
+        print(f"  {'ok ' if ok else '⛔ '} arm kind_fn with {label} between two arms keeps both, and stops at the next definition"
+              + ("" if ok else f": {got}"))
+        results.append(ok)
     # Two arms on functions, not files. ⛔ opcode_key at the PINSRW/PEXTRW opcodes (0F C4 / 0F C5), which a reader that
     # takes any C4/C5 before the ModRM as VEX mis-keys (D467); and an anchor generator that cannot be read REFUSES.
     for label, got, want in (("modrm_at: 66 0F 3A 0F (PALIGNR) puts the ModRM at +4",

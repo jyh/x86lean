@@ -55,7 +55,8 @@ LIMIT = ("LIMIT: a parse of each theorem's type in X86/*.lean (comments masked, 
          "`step i s` with `i` fixed by a hypothesis is not seen, and an implication's premise inside the type counts as a "
          "conclusion; a class means at least one form of the constructor, not every form")
 RANK = {"EQ": 5, "FIELD": 4, "HALT": 3, "STOP": 2, "ALIAS": 1}
-HALTS = re.compile(r"\s*=\s*\(*\s*[\w.{}]+(?:\s*:\s*Cpu\s*\))?\.halt\b")
+HALTS = re.compile(r"\s*=\s*\(?\s*\w+\.halt\b")                 # of a named state: nothing but the halt is new
+HALTS_CHANGED = re.compile(r"\s*=\s*\(?\s*\((?:[^()]|\([^()]*\))*\)\.halt\b")     # of an expression, which has changed something first
 STOPS = re.compile(r"\s*=\s*\{\s*\w+\s+with\s+(?:[^{}]*,\s*)?ms\s*:=\s*some\b")
 ALWAYS = ("hlt", "incssp", "ud1", "ud2", "int3")     # no case of these runs on: D635, D636 §3.4, D448
 APP = re.compile(r"step\s*⟨\s*\.([A-Za-z_][A-Za-z0-9_']*)((?:[^⟨⟩]|⟨[^⟨⟩]*⟩)*)⟩\s*(\w+)\s*(\)?)")
@@ -132,6 +133,9 @@ def classify(texts):
                     cls = "ALIAS"       # kent's MED on D504: `step ⟨.c …⟩ s = step ⟨.d …⟩ s` states no post-state
                 elif HALTS.match(rest) or STOPS.match(rest):
                     cls = "EQ" if c in ALWAYS else "HALT"
+                elif HALTS_CHANGED.match(rest) and c not in ALWAYS:
+                    # README's clause for HALT says that nothing else changes; one that has moved RIP first is not that, and it is not EQ
+                    raise ValueError(f"{name}: `.{c}` halts from a state already changed, and no class says so; state the halt of `s`, or add a class")
                 elif re.match(r"\s*=", rest):
                     cls = "EQ"
                 best[c] = max(best.get(c, 0), RANK.get(cls, 0))
@@ -173,7 +177,7 @@ def selftest():
         # D638 §5: a halt alone; a halt beside a part of the state (the part wins); a halt beside the whole state (the whole wins)
         'theorem t11 (h : Live s) : step ⟨.l, len⟩ s = s.halt (.byDesign "why") := by simp',
         "theorem t12 : (step ⟨.l, len⟩ s).stopped = true := by simp",
-        'theorem t13 (h : Live s) : step ⟨.m, len⟩ {} = ({} : Cpu).halt (.byDesign "why") := by simp',
+        'theorem t13 (h : Live s) : step ⟨.m, len⟩ s = s.halt (.byDesign "why") := by simp',
         "theorem t14 : (step ⟨.m, len⟩ s).flags = s.flags := by simp",
         'theorem t15 (h : Live s) : step ⟨.n, len⟩ s = s.halt (.byDesign "why") := by simp',
         "theorem t16 : step ⟨.n, len⟩ s = { s with rip := 0 } := by simp",
@@ -192,6 +196,26 @@ def selftest():
         good = got[c] == want[c]
         ok &= good
         print(f"  {'✔' if good else '✖'} .{c}: {got[c]} (want {want[c]})")
+    # reader-gemini on 7e913242 (MED-1): a constructor with two theorems shows only the stronger, and one of the pair could be read by nothing.
+    # So the halts are asked ONE theorem at a time.
+    why = '(.byDesign "why")'
+    alone = (("a halt of the state itself", f"step ⟨.m, len⟩ s = s.halt {why}", "m", "HALT"),
+             ("the same in parentheses", f"step ⟨.m, len⟩ s = (s.halt {why})", "m", "HALT"),
+             ("the halt written out", f"step ⟨.m, len⟩ s = {{ s with ms := some {why} }}", "m", "HALT"),
+             ("the same with another field first", f"step ⟨.m, len⟩ s = {{ s with rip := 0, ms := some {why} }}", "m", "HALT"),
+             ("a halt of a form that never runs", f"step ⟨.ud2, len⟩ s = s.halt {why}", "ud2", "EQ"),
+             ("…with RIP moved first, which is all that it does", f"step ⟨.int3, len⟩ s = (s.setRip 1).halt {why}", "int3", "EQ"),
+             ("a halt at ONE written-out state, which says nothing of the others", f"step ⟨.m, len⟩ {{}} = ({{}} : Cpu).halt {why}", "m", "NONE"),
+             ("a field of a halt", f"(step ⟨.m, len⟩ s).stopped = true", "m", "STOP"))
+    for what, stmt, c, cls in alone:
+        b, _, _ = classify([f"theorem t (h : Live s) : {stmt} := by simp"])
+        g = inv.get(b.get(c, 0), "NONE"); good = g == cls; ok &= good
+        print(f"  {'✔' if good else '✖'} alone, {what}: {g} (want {cls})")
+    try:
+        b, _, _ = classify([f"theorem t (h : Live s) : step ⟨.m, len⟩ s = (s.setRip (s.rip + 1)).halt {why} := by simp"])
+        print(f"  ✖ a halt from a state already changed was read as {inv.get(b.get('m', 0), 'NONE')}"); ok = False
+    except ValueError as e:
+        print(f"  ✔ a halt from a state already changed refuses: {str(e)[:90]}")
     try:
         op_constructors(syn.replace("  | b\n", "  | a\n"))
         print("  ✖ a duplicated constructor was accepted"); ok = False

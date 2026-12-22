@@ -73,7 +73,7 @@ def selftest():
     README and compared it to itself would pass every README-side mutation and
     still be checking nothing.
     """
-    files = ["README.md", "docs/COVERAGE.md", _records()[-1][2], "X86/Syntax.lean"]
+    files = ["README.md", "docs/COVERAGE.md", _records()[-1][2], "X86/Syntax.lean", "X86/Theorems.lean"]
     saved = {f: open(f, encoding="utf-8").read() for f in files}
     # (label, file, from, to) — one per claim, then one on a source
     muts = [
@@ -182,6 +182,18 @@ def selftest():
                 ok = False
             else:
                 print(f"  ✔ {label}: caught (rc {r.returncode})")
+        # reader-gemini on 7e913242 (LOW-2): the refusal of a theorem that says only WHETHER a step halts had no arm. The plant moves a
+        # count as well, so its exit code alone would prove nothing: the refusal's own words are asked for.
+        import step_theorem_census
+        bare = [c for c, k in step_theorem_census.census()["class"].items() if k == "NONE"][0]
+        f = "X86/Theorems.lean"
+        open(f, "w", encoding="utf-8").write(saved[f] + f"\ntheorem zz_stop (h : Live s) : (step ⟨.{bare}, len⟩ s).stopped = true := by simp\n")
+        r = subprocess.run([sys.executable, __file__], capture_output=True, text=True)
+        open(f, "w", encoding="utf-8").write(saved[f])
+        good = r.returncode == 1 and "only a theorem that says WHETHER the step halts" in r.stdout + r.stderr
+        ok &= good
+        print(f"  {'✔' if good else '✖'} SOURCE: a planted theorem that says only whether `.{bare}` halts: "
+              + (f"refused by its own rule (rc {r.returncode})" if good else f"NOT refused by its own rule (rc {r.returncode})"))
     finally:
         for f, body in saved.items():
             open(f, "w", encoding="utf-8").write(body)

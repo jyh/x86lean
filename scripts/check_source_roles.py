@@ -257,20 +257,40 @@ RUNNERS = {"run", "call", "check_call", "check_output", "Popen", "system"}
 
 
 def _commands_run(src):
-    """The text of each command that a script hands to a call that RUNS one (`RUNNERS`, by the call's last name): a string,
-    an f-string's fixed parts with `{}` where a value goes, or a list of words. ⛔ D639 §2: this read every line that is not
-    a comment, so the same words in a docstring or in a message counted as a run. NOT SEEN: a command that is built in a
-    variable first. It then reads as not run, which reds the row and does not pass it."""
+    """(program, the rest) of each command that a script hands to a call that RUNS one (`RUNNERS`, by the call's last name, of
+    `subprocess`, `os` or a plain name): a string, an f-string's fixed parts with `{}` where a value goes, or a list of words.
+    A string is a shell line, so each part between `;`, `&`, `|` and `(` is a command, and `VAR=value` before it is not its
+    program. ⛔ D639 §2: this read every line that is not a comment, so the same words in a docstring or in a message counted
+    as a run; then it took the name wherever it stood in the words (reader-gemini on 7e913242, MED-2). NOT SEEN: a command
+    that is built in a variable first. It then reads as not run, which reds the row and does not pass it."""
     def text(n):
         if isinstance(n, ast.Constant) and isinstance(n.value, str):
             return n.value
         if isinstance(n, ast.JoinedStr):
             return "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in n.values)
-        if isinstance(n, (ast.List, ast.Tuple)):
-            return " ".join(text(e) for e in n.elts)
         return "{}"
-    return [text(c.args[0]) for c in ast.walk(ast.parse(src)) if isinstance(c, ast.Call) and c.args
-            and (c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")) in RUNNERS]
+    out = []
+    for c in ast.walk(ast.parse(src)):
+        if not isinstance(c, ast.Call):
+            continue
+        f = c.func
+        if isinstance(f, ast.Attribute):
+            known = f.attr in RUNNERS and isinstance(f.value, ast.Name) and f.value.id in ("subprocess", "os")
+        else:
+            known = getattr(f, "id", "") in RUNNERS
+        arg = c.args[0] if c.args else next((k.value for k in c.keywords if k.arg == "args"), None)
+        if not known or arg is None:
+            continue
+        if isinstance(arg, (ast.List, ast.Tuple)):
+            words = [text(e) for e in arg.elts]
+            parts = [(words[0], " ".join(words[1:]))] if words else []
+        else:
+            parts = []
+            for piece in re.split(r"[;&|(\n]+", text(arg)):
+                piece = re.sub(r"^\s*(?:\w+=\S*\s+)*", "", piece)
+                parts.append((piece, ""))
+        out += parts
+    return out
 
 
 def claim_assembler_reruns(row):
@@ -278,7 +298,8 @@ def claim_assembler_reruns(row):
     script (D639).  Until D639 this place asked whether the coverage table PRINTS a trust label, which a label satisfies."""
     name = row["name"]
     src = _text("scripts/check_encodings.py")
-    if not any(re.search(r"(?:^|[\s;&|(])" + re.escape(name) + r" [^\n]*-(?:c|target)\b", c) for c in _commands_run(src)):
+    runs = re.compile(r"(?:\S*/)?" + re.escape(name) + r" .*?(?<!\S)-(?:c|target)\b")
+    if not any(runs.match(f"{prog} {rest}") for prog, rest in _commands_run(src)):
         return False, f"scripts/check_encodings.py runs no `{name} … -c/-target` command"
     if not re.search(r"^\s*(?:run:\s*)?python3 scripts/check_encodings\.py\s*$", _text(".github/workflows/ci.yml"), flags=re.M):
         return False, "ci.yml runs no `python3 scripts/check_encodings.py`"
@@ -468,6 +489,16 @@ def selftest():
               with_file(enc, 'subprocess.run(["clang", "-c", f"{a}"])\n', clang)[0])
         check("D639 §2: …and a list that names another program is not",
               not with_file(enc, 'subprocess.run(["llvm-mc", "-c", "clang"])\n', clang)[0])
+        # reader-gemini on 7e913242 (MED-2, NOTE-1): the name has to be the PROGRAM, not a word somewhere before the flag
+        for what, body in (("a list where it is an argument before the flag", 'subprocess.run(["llvm-mc", "clang", "-c"])\n'),
+                           ("a shell line where it is an argument", 'subprocess.run("echo clang -c x.s", shell=True)\n'),
+                           ("a call that logs and runs nothing", 'logger.run("clang -c x.s")\n')):
+            check(f"D639 §2: {what} is not a run of it", not with_file(enc, body, clang)[0])
+        for what, body in (("after `cd x &&` in a shell line", 'subprocess.run("cd x && clang -c a.s", shell=True)\n'),
+                           ("behind a variable for its own run", 'subprocess.run("LC_ALL=C clang -target x86_64 a.s", shell=True)\n'),
+                           ("named by its whole path", 'subprocess.run(["/usr/bin/clang", "-c", "a.s"])\n'),
+                           ("handed over as `args=`", 'subprocess.run(args=["clang", "-c", "a.s"])\n')):
+            check(f"D639 §2: the program {what} is a run of it", with_file(enc, body, clang)[0])
         no_step = "\n".join(l for l in real_text(ci).split("\n") if "scripts/check_encodings.py" not in l)
         got = with_file(ci, no_step, clang)
         check("D639 §2: a ci.yml that does not run check_encodings.py reds", not got[0] and "ci.yml runs no" in got[1])
