@@ -48849,4 +48849,4 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 
 **The first version of this correction did not build.** `Main.lean`'s sentence and `scripts/primitive_census.py`'s carried bare quotation marks inside a string. `docs/COVERAGE.md` had been edited by hand to the right text, so every gate that reads the page was green. The page is now compared with what the binary prints.
 
-**Owed.** The label `XED (trusted)` the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.
+**Owed.** The label `XED (trusted)`, the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.
