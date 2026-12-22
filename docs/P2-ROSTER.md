@@ -7,7 +7,7 @@ P1's roster counted forms. This one counts what runs them.
 The supply side is K's own tree: the **1,665 variants**
 `scripts/k_roster.py` drops as SIMD/FP, over **578 distinct
 mnemonics**. The demand side is the assembly column class of
-`docs/DEMAND-CENSUS.md` — **306,654 instructions the model does
+`docs/DEMAND-CENSUS.md` — **306,636 instructions the model does
 not cover**, across 6 codec columns, never pooled with compiler
 output or with the kernel.
 
@@ -74,7 +74,7 @@ not by this table's sort — but the row count is DERIVED now, and it is
 
 ## The vector roster, ranked by measured demand
 
-Cumulative share is over the whole uncovered gap (306,654 instructions), so a row's cumulative column answers: *if P2 stopped here, what fraction of the assembly class would the model execute?*
+Cumulative share is over the whole uncovered gap (306,636 instructions), so a row's cumulative column answers: *if P2 stopped here, what fraction of the assembly class would the model execute?*
 
 | rank | mnemonic | occurrences | share | cumulative | of it, MMX | oracle | K operand shapes |
 |---|---|---|---|---|---|---|---|
@@ -123,7 +123,7 @@ Cumulative share is over the whole uncovered gap (306,654 instructions), so a ro
 
 ## The two residues
 
-### ⛔ Demand without supply — 165 mnemonics, 17,909 instructions (5.8% of the gap)
+### ⛔ Demand without supply — 163 mnemonics, 17,891 instructions (5.8% of the gap)
 
 The corpus executes these and **K has no rule for them**, so they cannot be priced from the coverage target list at all. A roster that listed only the join would price P2 this much too low.
 
@@ -157,7 +157,7 @@ The corpus executes these and **K has no rule for them**, so they cannot be pric
 
 ### Outside the join — 321 instructions
 
-No operand shape of K's closes these, whatever the mnemonic: the address is 32 bits wide, 321 (`32-bit address size (67)`); a system register is an operand, 0 (`system register operand`). They are rows of the wave below. The gap's parts: joined 288,424 + demand without supply 17,909 + the additions 0 + outside the join 321 = 306,654.
+No operand shape of K's closes these, whatever the mnemonic: the address is 32 bits wide, 321 (`32-bit address size (67)`); a system register is an operand, 0 (`system register operand`). They are rows of the wave below. The gap's parts: joined 288,424 + demand without supply 17,891 + the additions 0 + outside the join 321 = 306,636.
 
 ### Supply without demand — 295 mnemonics
 
@@ -210,7 +210,7 @@ question the differential actually depends on is whether the demand has a verdic
 | the oracle REFUSES | 123 | 175,319 | 57.2% |
 | the oracle STALLS | 3 | 241 | 0.1% |
 | **probed so far** | 158 | **226,989** | **74.0%** |
-| not asked at its own bucket | | 79,344 | 25.9% |
+| not asked at its own bucket | | 79,326 | 25.9% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
 50,438 instructions, 16.4% of the gap** — that is
@@ -260,7 +260,7 @@ class shares it. Within a batch the order is by demand.
 
 | batch | bucket | occurrences | share of the gap | cumulative |
 |---|---|---|---|---|
-| 1 | AVX2/AVX (ymm) | 105,258 | 34.32% | 34.3% |
+| 1 | AVX2/AVX (ymm) | 105,258 | 34.33% | 34.3% |
 | 2 | SSE-legacy (xmm) | 95,765 | 31.23% | 65.6% |
 | 3 | VEX-128 (v… xmm) | 60,525 | 19.74% | 85.3% |
 | 4 | AVX-512 (register file) | 35,819 | 11.68% | 97.0% |
@@ -268,7 +268,7 @@ class shares it. Within a batch the order is by demand.
 | 6 | AVX-512 (masked, register destination) | 1,330 | 0.43% | 98.8% |
 | 7 | AVX (state) | 1,241 | 0.40% | 99.2% |
 | 8 | AVX-512 (broadcast, unmasked) | 664 | 0.22% | 99.4% |
-| 9 | AVX-512 (opmask register instruction) | 483 | 0.16% | 99.5% |
+| 9 | AVX-512 (opmask register instruction) | 483 | 0.16% | 99.6% |
 | 10 | BMI2 | 400 | 0.13% | 99.7% |
 | 11 | AVX-512 (result into a mask) | 390 | 0.13% | 99.8% |
 | 12 | 32-bit address size (67) | 321 | 0.10% | 99.9% |
@@ -276,13 +276,11 @@ class shares it. Within a batch the order is by demand.
 | 14 | AVX-512 (masked, memory destination) | 75 | 0.02% | 100.0% |
 | 15 | x87 (st) | 23 | 0.01% | 100.0% |
 | 16 | AVX-512 (mask into a vector) | 18 | 0.01% | 100.0% |
-| 17 | CPUID | 15 | 0.00% | 100.0% |
-| 18 | XSAVE | 11 | 0.00% | 100.0% |
-| 19 | AVX-512 (broadcast, masked) | 10 | 0.00% | 100.0% |
-| 20 | SSE2 (fence) | 8 | 0.00% | 100.0% |
-| 21 | AVX-512 (broadcast, result into a mask) | 7 | 0.00% | 100.0% |
-| 22 | TSC | 3 | 0.00% | 100.0% |
-| 23 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
+| 17 | XSAVE | 11 | 0.00% | 100.0% |
+| 18 | AVX-512 (broadcast, masked) | 10 | 0.00% | 100.0% |
+| 19 | SSE2 (fence) | 8 | 0.00% | 100.0% |
+| 20 | AVX-512 (broadcast, result into a mask) | 7 | 0.00% | 100.0% |
+| 21 | AVX-512 (embedded rounding, unmasked) | 2 | 0.00% | 100.0% |
 
 ⚠️ **This table stops at 100.0%, not at 100%, and the
 remainder is not missing.** The three additions are

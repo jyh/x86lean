@@ -3569,8 +3569,11 @@ def _selftest_arms(tally):
         ("retq", "retq"), ("nopw", "nop"), ("cltq", "cltq"),
         # ⛔ things this tool must REFUSE to claim
         ("vmovdqa", None), ("xorps", None), ("wrmsr", None), ("swapgs", None),
-        ("syscall", None), ("cpuid", None), ("iretq", None), ("lock", None),
+        ("syscall", None), ("iretq", None), ("lock", None),
         ("cmpxchg16b", None), ("endbr64", None),
+        # `cpuid` was refused here until D637 (T2) modelled it as a frame row, with the names it draws beside it; the
+        # arm kept the old answer and was red from that commit until the whole list was run.
+        ("cpuid", "cpuid"), ("rdseedl", "rdseed"), ("rdrandq", "rdrand"),
         # ⚠️ `pxor` USED TO BE ON THAT LIST and is not any more: with no model
         # passed it is still None (the rewrite tables do not name it), and the
         # model-aware arms below are where its answer now lives.  It sat here
