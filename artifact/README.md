@@ -1,7 +1,17 @@
 # x86lean — artifact for the CAV 2027 tool paper
 
-This artifact is the x86lean repository at `6a12679`, the commit the paper names, with commits above it that change
-only this file, the check that holds it to what the image prints, and the workflow that runs the check. It is packaged as a `linux/amd64` Docker image. The image contains the Lean toolchain the repository names, and the reference model the differential
+This artifact is the x86lean repository at `6a12679`, the commit the paper names, with commits above it that change text
+and checks only: in the Lean files, comments and one printed note; no test vector, and no expected result. What they change:
+
+- **What the repository says about decoding.** At `6a12679` several pages say that Intel XED produces the syntax trees. No output of XED
+  was ever used: the trees are written by hand, and their bytes are clang's. Corrected in `README.md`, `TRUSTBASE.md`, `PROVENANCE.md`,
+  `docs/`, the comments of three Lean files, the note that `Main.lean` prints under the coverage table, and the two scripts that repeat or check the sentence.
+- **Two more sentences of `README.md`**: which faults are modelled, and that processors referee the rows x86isa cannot carry.
+- **This file**, and a check on it: `artifact/check_expected.py`, which the workflow runs to hold the expected output below to what the image prints.
+
+`git diff 6a12679 HEAD`, inside the image, shows every changed line.
+
+It is packaged as a `linux/amd64` Docker image. The image contains the Lean toolchain the repository names, and the reference model the differential
 validation runs against, already built: ACL2 at commit `c8897a34`, with the `x86isa` books certified. Everything in it
 comes from public sources. Nothing in it needs a credential.
 

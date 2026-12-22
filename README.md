@@ -177,7 +177,8 @@ declaration in CI.
   instruction requires alignment, a branch or return to a non-canonical address,
   and a non-canonical address for the byte that a bit-string instruction touches.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
-  yet run. ACL2 x86isa is the only oracle so far.
+  yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
+  cannot carry are refereed against processors instead (`hwprobe/`).
 
 ### How to use it
 
