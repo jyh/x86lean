@@ -38,5 +38,15 @@ done
 
 # ⛔ desk MB: the BUILD goes through the fleet wrapper on a shared seat (bare lake on a CI runner, the
 # route printed on stderr either way); the axioms BINARY below is compiled code (peak 0.35 GB), not routed.
-python3 scripts/lean_route.py build X86 x86lean-axioms >/dev/null
-exec lake env .lake/build/bin/x86lean-axioms $MODS
+python3 scripts/lean_route.py build X86 Tests x86lean-axioms >/dev/null
+lake env .lake/build/bin/x86lean-axioms $MODS
+
+# ⭐ D625: AND THE TEST MODULES, one walk of 2 s. The policy lets a test executable use a native axiom, and no test module does: every pin that the README
+# calls kernel-checked is in one of these, so they are held to the same three. The population is the directory, not a list.
+TESTS=$(ls Tests/*.lean | sed 's#^Tests/#Tests.#; s#\.lean$##')
+nt=$(printf '%s\n' $TESTS | wc -l | tr -d ' ')
+if [ "$nt" -lt 50 ]; then
+  echo "axiom-gate: REFUSED — found only $nt test module(s) under Tests/; a short list would make this half vacuous." >&2
+  exit 2
+fi
+exec lake env .lake/build/bin/x86lean-axioms $TESTS
