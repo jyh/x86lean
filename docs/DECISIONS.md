@@ -48868,3 +48868,31 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **Intel Xeon 6973P-C (ubuntu-latest, Linux) and Intel Core i7-8700B (macos-15-intel, macOS), each:** `int3` SIGTRAP with RIP start + 1; `ud1_r`, `ud1_m_sib` and `ud1_m_page0` SIGILL with RIP at the start. The page-0 row is an operand address no process maps, so a UD1 that read its operand would have raised SIGSEGV. Neither part did. 4 of 4 rows agree on each leg, and the NOP plant reds 4 of 4 on each.
 - **Owed:** an AMD part. Both legs of this push drew Intel. The next hwprobe run that draws an AMD leg reads it, with no change.
 - The prediction's macOS half was a guess written as fact ("SIGTRAP with the saved RIP one byte on"). It is a reading now, on one part.
+
+## D638 — Row 373 (O4, O38): the alignment faults say WHY, SEALED before any Lean in the tree
+
+**The find** (the paper seat, 12-21). The paper says that "a theorem states the fault" for each unaligned form. The `*_unaligned_faults` theorems conclude `(step …).stopped = true`. A form that x86lean does not implement stops too, so the statement is weaker than the sentence.
+
+**The population, counted three ways** (names; statements with a false alignment hypothesis; every `stopped = true` conclusion in the tree, 101 of them, accounted for by declaration):
+- 20 general theorems, not sixteen: 16 in `X86/Theorems.lean` and four VEX ones in `Tests/CoverageVexMov.lean`.
+- 29 more in `Tests/AlignProbeTheorems.lean`, one for each FAULT row of silicon set AS, generated, with the same conclusion.
+- `step` has 22 alignment halts. The two that no theorem states are the aligned EVEX load and store; silicon set AT is their only witness.
+- The others are named "refuses", "halts", "declined" or "exits", or are steps inside a proof about a program. None says "faults" by its name. DIV's and IDIV's #DE already have the strong form (`step_div_refused_frame`).
+
+**The design.**
+1. Each general theorem concludes `step ⟨…⟩ s = s.halt (.byDesign "… (#GP(0))")`. That is the reason, and it is the whole state: nothing is written and RIP does not move, which is what the probe reads on silicon.
+2. Four gain a hypothesis, because without it the form stops at an earlier gate for ANOTHER reason: `k.storeOnly = false` (`vload`, `vexload`, `vexload256`) and `k.xmmTaken = true` (`vbinm`). Two theorems state those other reasons, each at one kind.
+3. Two new ones for the EVEX load and store, at each vector length.
+4. `check_align_probe_theorems.py` reads the statements as text, so it learns the new conclusion and REFUSES a reason that does not end in `(#GP(0))`. The 29 are generated again from it. The EVEX pair has no row in set AS: a line in the TSV names set AT for it, and the gate prints that line.
+
+**Known before the seal, and so not predicted.** The 22 statements were elaborated in a scratch file on b7a1aa98: 0 errors, propext and Quot.sound alone. Three wrong versions stayed red, each with the wrong reason in its goal (`unimplemented`; `vbinm` without its hypothesis; `vload` without its own).
+
+**Predictions, sealed.**
+- **P1.** The 29 generated theorems elaborate with their conclusions changed and their proofs not. The new side conditions close by the `rfl` that is there.
+- **P2.** No other module needs a change: nothing in the tree applies a general theorem but the generated file.
+- **P3, the price.** `X86.Theorems` moves by less than 1 % in ku, and downward: the proofs no longer unfold `halt`.
+- **P4.** No vector, no record and no differential case moves, because `step` does not change.
+- **P5, the gate's mutants,** each red for its own reason: a general theorem put back to `stopped = true`; a reason without `(#GP(0))`; the reason of another width; the EVEX line taken out of the TSV.
+- **WRONG IF** a row of set AS that faults on silicon needs a side condition that is false in the model: then the model stops there for another reason, and the paper's sentence is false for that row and not only weak.
+
+**Owed before it lands.** The vacuity baseline's rows. A non-author's read of each statement and of each prose record that pins one (20 records, 12 sentences). One K, shared with T1's and T2's.
