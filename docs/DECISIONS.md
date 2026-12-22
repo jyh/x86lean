@@ -48921,3 +48921,10 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **WRONG IF** x86isa disagrees with the model at one of the 32 points. Then the model, or x86isa, is wrong about a condition, and it is reported the same hour.
 
 **Owed before it lands.** The K, shared with T0's. The same question of every other form that reads a flag, and of every pair of state fields (paris-gemini's items 14 and 15): what they find goes into the same states, in this section.
+
+### 2. Widened before any run: every form that reads a flag, not the conditions alone (12-22, paris z94; the build was still in the queue)
+- **The find** (paris-gemini's item 14, the same solver over every flag that `step` reads). ADOX adds OF, and an ADOX that adds SF passes all 91 states: no pin and no theorem at a memory operand says otherwise. A comment in `Tests/Vectors.lean` said that the states put CF and OF in all four combinations. CF = 0 with OF = 1 occurs in none of them.
+- For the others no wrong single flag passes, and a wrong pair does: ADC, SBB, RCL, RCR, CMC and ADCX read as CF ∨ SF, LOOPE as ZF ∨ SF, a string form's DF as DF ∨ (SF ≠ OF).
+- **The change to the design.** `flagStates` go to every vector whose instruction reads a flag before it writes one: §1's 139, and ADCX and ADOX (8), ADC and SBB (16), RCL and RCR (29), LOOPE and LOOPNE (4), CMC (1), the string forms (20) and the repeated ones (28). 245 vectors. DF is the parity of CF, ZF and OF, and not clear, because the string forms read it.
+- **P1 is now** 7,840 new cases (245 × 32), 0 unexplained: 182,393 to 190,233, and the main table 156,003 to 163,843. **P2** stands. **P3** gains ADOX read as adding SF: 16 points × 4 vectors = 64. **P4** stands.
+- **Not in this record** (item 15). Other inputs move together in every state: the low half of XMM0 equals RCX and the quadword at RBX, so a load of either into XMM0 changes only what lies above it. RDX is the complement of RAX in 87 of 91. That is another table of states, row 383.
