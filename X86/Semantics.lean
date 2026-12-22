@@ -42,6 +42,7 @@ import X86.Bound
 import X86.Bound14
 import X86.EvexElem
 import X86.Kop
+import X86.X87Op
 
 namespace X86
 
@@ -3980,6 +3981,8 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   | .kbcst f => stepKBcst f s nr
   -- Z2-1 (D567), Z2-2 (D569): the opmask forms, through `stepKOp`.
   | .kop k => stepKOp k s nr
+  -- D642 (row 309, Stage 3a): the x87 forms, through `X87Op.stepX87`.
+  | .x87 k => X87Op.stepX87 k s nr (fun ea => ea.addr s nr)
   -- Z2-4a (D573): a result into a mask, through `stepKCmp`.
   | .kcmp wm c => stepKCmp wm c s nr
   -- Z2-5a (D574): a blend selected by a mask, or a mask into a vector, through `stepKSel`.

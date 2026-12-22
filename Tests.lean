@@ -134,3 +134,5 @@ import Tests.LogicMemRel
 import Tests.AlignProbeTheorems
 import Tests.AnchorsBitstr
 import Tests.AnchorsX87State
+import Tests.AnchorsX87X1
+import Tests.AnchorsX87X1Cmov

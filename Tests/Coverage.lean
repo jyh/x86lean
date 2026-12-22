@@ -1772,6 +1772,7 @@ def isMemDestVector (v : Vec) : Bool :=
     -- k register or a GPR.
     | .kop (.st ..) => true
     | .kop _ => false
+    | .x87 k => k.writesMem
     -- Z2-4a (D573), in the SAME COMMIT as the constructor: a result into a mask writes a k register, never memory
     -- (its `Ea` is a SOURCE).
     | .kcmp _ _ => false

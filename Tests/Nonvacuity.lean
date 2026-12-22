@@ -670,4 +670,31 @@ theorem rsqrt14Canon64_within_witness : rsqrt14Within64 0x3FF0000000000000 (rsqr
 
 end Z3Witness
 
+/-! ## D642 (row 309, Stage 3a): x87 X1 undefined condition codes C0, C2, C3 (Fork 1)
+
+SDM Vol. 1 Table 8-1 leaves C0 (bit 8), C2 (bit 10), and C3 (bit 14) undefined after X1 forms
+such as `fld st(0)`, while C1 (bit 9) and the pushed 80-bit register value are defined. -/
+
+/-- `fld st(0)`: C0 (bit 8 of `fswFull`) differs under `Oracle.zero` vs `oneOracle`. -/
+theorem x87_fld_c0_undefined :
+    let pre (o : Oracle) : Cpu :=
+      { mmx := { mm0 := 0x8000000000000000, fpTag := 0xFFFC, fpTop := 0 },
+        x87 := { hi0 := 0x3FFF, fcw := 0x037F, fsw := 0 },
+        oracle := o }
+    ((step ⟨.x87 (.fldSt 0), 2⟩ (pre Oracle.zero)).fswFull.getLsbD 8) ≠
+    ((step ⟨.x87 (.fldSt 0), 2⟩ (pre oneOracle)).fswFull.getLsbD 8) := by
+  decide
+
+/-- `fld st(0)`: C1 (bit 9), the pushed 80-bit value at R7, and TOP are oracle-independent. -/
+theorem x87_fld_defined_oracle_independent :
+    let pre (o : Oracle) : Cpu :=
+      { mmx := { mm0 := 0x8000000000000000, fpTag := 0xFFFC, fpTop := 0 },
+        x87 := { hi0 := 0x3FFF, fcw := 0x037F, fsw := 0x0200 },
+        oracle := o }
+    let a := step ⟨.x87 (.fldSt 0), 2⟩ (pre Oracle.zero)
+    let b := step ⟨.x87 (.fldSt 0), 2⟩ (pre oneOracle)
+    (a.fswFull.getLsbD 9, a.mmx.mm7, a.x87.hi7, a.mmx.fpTop) =
+    (b.fswFull.getLsbD 9, b.mmx.mm7, b.x87.hi7, b.mmx.fpTop) := by
+  decide
+
 end X86.Tests
