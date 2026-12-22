@@ -49221,6 +49221,11 @@ x86isa answered 260 hand-made cases (13 vectors on the 20 multiply and divide st
 - **The fourth arm is at byte width only.** §2.6 and P5 said "a shift count that keeps six bits below the 64-bit width". At .d the shared states tell that model apart already: an all-ones CL gives `shll` a count of 31 and not 63, so 80000000H and not 0. At .b every count of theirs with bit 5 set moves everything out either way. The arm is SHL and SHR of a byte.
 - **The check asks more than §2.5 sealed:** each of the two uncoupled states holds all nineteen named inputs apart, at 32 bits and at 64, and no shared state does.
 
+### 7. The first run: six cases differ, and the harness is what was wrong (12-22, paris z97)
+- 198,590 cases as sealed (P1); the 192,364 old ones are the same bytes on this side and in the case file that x86isa reads (P2). Of the 6,226 new, x86isa differed without a declared entry in six fields of three vectors, all at the state with the high RIP: `incw`, `andl` and `cmpxchgl` through GS and RIP.
+- **An earlier case's store.** x86isa's memory lasts from case to case, and a case sets only the bytes it lists. At that RIP the operand lies outside both windows, and `incl` and `decl` through the same address run just before. Each of five such vectors, run alone in a process of its own, agrees with the model in every field.
+- D331 met this with the bit-string forms, and its remedy is extended: a case lists the sixteen bytes that a RIP-relative operand names when they are outside the windows, with this side's own values. The ten vectors that have such an operand are affected in that one state each.
+
 ## D654 — Rows 377, 386, 388, 389 and 391 (O4): what a stop says, when a flag is undefined, the edition behind the manual's numbers, and comments that a later batch overtook (12-22, paris z97)
 All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 34, 35, 37, 38 and 40). They touch `step` or a comment in a `.lean` file, so they ride T1 and T2's measurement and share math's one read of the four sentences that rest on `step`.
 
