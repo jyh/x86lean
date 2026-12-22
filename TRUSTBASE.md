@@ -128,8 +128,9 @@ exception flags they raise into it (`Cpu.withSimd`), and the differential compar
 - **Every exception is masked.** An instruction that would raise an UNMASKED exception refuses
   (`byDesign`) instead of delivering `#XM`. x86isa halts there too, so the two agree on the refusal,
   and no pre-state unmasks one, so the refusal path is never compared. **One case is missed:** with
-  the underflow mask clear, a processor takes `#XM` on a tiny result even when it is exact, and this
-  model computes it (`d628_exact_tiny_unmasked_computes`, D628).
+  the underflow mask clear, a processor takes `#XM` on a tiny result even when it is exact (the manual,
+  and an AMD EPYC 9V74 on one `vaddpd`, D617), and this model computes it
+  (`d628_exact_tiny_unmasked_computes`, D628).
 - **DAZ and FTZ are clear.** A SIMD floating-point form refuses (`byDesign`) when either bit is set,
   because no flush rule is modelled (D432). Two families do not refuse. VFPCLASS reads DAZ and obeys it
   (D588). The approximate reciprocals RCPPS, RCPSS, RSQRTPS and RSQRTSS, with the packed forms' VEX twins, read
