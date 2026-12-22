@@ -48834,6 +48834,11 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **TRUSTBASE.md** named `knownDivergences` once, in a clause about K. It says now that such cases exist, how many, who decides one, and that an entry which stops diverging fails the run.
 - "None is counted in the 202 above" had been wrong since the count above became 244; it names the count and gives no number now.
 
+### 5. The review of #292 at 97b652cc: a refusal that no arm asked for (12-22, paris z94)
+- **The find** (reader-gemini, MED 1). `report()` refuses when the bucket table and the four labelled lines disagree. With that line put to `if False:` the self-test was still green, 810 arms: they called `ext_table`, never `report()`.
+- **The arms.** A fixture with one instance of each class, found through `_decide` and not typed, is reported (the control). Then each class is taken out of `LABELLED_CLASSES` in turn, and each of the five must stop with rc 3. The reader's mutant reds all five.
+- **LOW 1.** A bucket that is credited whole prints a dash in its last column. One arm reads that row.
+
 ## D639 — "Intel XED decodes" was false in seven public places; what is trusted is said as it is (O38; the paper seat's fresh reader)
 
 **The find.** README.md (twice), TRUSTBASE.md, the header of `docs/COVERAGE.md`, `X86/Coverage.lean`'s docstring, PROVENANCE.md and the paper said that the AST comes from Intel XED's structured output. **No output of XED was ever used here.** The AST beside each vector is written by hand; its bytes and length are clang's.
@@ -48850,4 +48855,9 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 
 **The first version of this correction did not build.** `Main.lean`'s sentence and `scripts/primitive_census.py`'s carried bare quotation marks inside a string. `docs/COVERAGE.md` had been edited by hand to the right text, so every gate that reads the page was green. The page is now compared with what the binary prints.
 
-**Owed.** The label `XED (trusted)`, the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.
+**Owed.** The label `XED (trusted)`, the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences: done in #292's `paper/x86lean-semantics.tex`; the arXiv text is on its own branch. The image for the artifact: built again (run 51000298238), not published yet.
+
+### 2. The review of #292 at 97b652cc: the claim asked for words, and three more copies (12-22, paris z94)
+- **The find** (reader-gemini, MED 2). `check_source_roles.py` holds clang's row to a command that `check_encodings.py` runs. It read every line that is not a comment, so the old XED row would have passed on a docstring. It reads the first argument of each call that runs a command now. Three arms were red on the old code: a docstring, a message, an assigned string.
+- **The other half had no arm:** that `ci.yml` runs the script. Three now: no such step, the step commented out, only its self-test. The reader's mutant reds all three.
+- **Copies.** `docs/TACAS-PRICING.md` still said "we are second of three" at decoding, two lines under "no decoder"; of the three only x86isa decodes. `scripts/form_sweep.py` and `hwprobe/mk_ksel_rows.py` gave XED an answer and a verdict that nobody runs. A fourth is in the docstring of `Op.ksel`'s step, `X86/Semantics.lean`: it joins the owed list above and rides the next K.

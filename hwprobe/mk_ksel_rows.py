@@ -26,7 +26,8 @@ THE BYTES have two origins: clang's assembly of each row's text (`--bytes` write
 the selftest, never typed); and, read off those bytes against the row, EVEX P2's `aaa`, `z` and `L'L`, the map (0F38),
 the prefix (66 for the blends, F3 for F7), the opcode and EVEX.W (the SDM's, by mnemonic). clang refuses a write mask on
 an F7 form, and drops a `{z}` that has no write mask (it emits z = 0), so neither is a row: the model halts both (#UD; the
-second by XED's decode trust, `XED_ERROR_BAD_EVEX_Z_NO_MASKING`), and that is declared, not refereed.
+second by reading: XED's source names the shape `XED_ERROR_BAD_EVEX_Z_NO_MASKING`; its decoder is not run), and that is
+declared, not refereed.
 
 THE FRAME is set BW's (`mk_evexk_rows.frame()`: set AT's six ZMM registers, the flags and the buffer, with k0-k7 seeded and
 read back), and so are the probe's structs (`mk_evexk_rows.structs()`): set BY's rows, like set BW's, write one vector
