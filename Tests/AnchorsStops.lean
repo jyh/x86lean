@@ -1,5 +1,5 @@
 /-
-# Tests.AnchorsStops — D655 (row 395): one witness for each stop of `step` that no other theorem holds
+# Tests.AnchorsStops — D655 (row 395): a theorem for each stop of `step` that no other holds
 
 `step` stops with a reason: `.illegalOperands` (no encoding, or one that is #UD in every state), `.unimplemented` (an
 instruction that this model does not have) or `.byDesign` (the instruction's meaning is to fault). A stop that nothing
@@ -8,10 +8,11 @@ and 33) found 59 of them: 57 can be reached, and the two others stand behind a c
 (`vexbin_every_kind_taken`, D638 §4). That census counted reasons. Several stand at more than one place, so the places
 that share a reason have their own rows: a red names the place.
 
-Each row is an instruction and the reason. The claim is of EVERY live state, and of the whole of it: the step leaves it
-as it was and halts it, so a stop that has already written a register or moved RIP is refused too. (A pin at one state
-would not do: in the default state a stop that first writes a zero looks like one that writes nothing.) One stop does
-move RIP first, and has a theorem of its own below; the unmasked exception depends on the operands, and is one state.
+Each row is an instruction and the reason. The claim is of EVERY live state (`{ s with ms := none }`), and of the whole
+of it: the step leaves it as it was and halts it, so a stop that has already written a register or moved RIP is refused
+too. (A pin at one state would not do: in the default state a stop that first writes a zero looks like one that writes
+nothing.) One stop does move RIP first, and has a theorem of its own below; the unmasked exception depends on the
+operands, and is one state.
 
 LANE. Personal lane, public sources only.
 -/
@@ -28,7 +29,7 @@ def StopAt (s : Cpu) : List (Instr × MsErr) → Prop
   | (i, e) :: r => step i s = s.halt e ∧ StopAt s r
 
 /-- 9 instructions that exist and that the model does not have. -/
-theorem d655_not_modelled (s : Cpu) (h : s.ms = none) : StopAt s
+theorem d655_not_modelled (s : Cpu) : StopAt { s with ms := none }
   [ (⟨.vex (.vexparithm .div false .x0 .x1 { base := some .rbx }), 5⟩,
       .unimplemented "vdivps/vdivpd m128: a VEX memory twin not taken (D361, D434)"),
     (⟨.vex (.vexparithm256 .div false .x0 .x1 { base := some .rbx }), 5⟩,
@@ -42,12 +43,11 @@ theorem d655_not_modelled (s : Cpu) (h : s.ms = none) : StopAt s
       .unimplemented "vextracti32x4: an opmask on a form with no vector-register destination is not modelled (D579)"),
     (⟨.pcmpstr .istri 0xFF .x0 .x1, 6⟩, .unimplemented "pcmpistri imm8 255: outside D438 F3 (A)'s demanded subset"),
     (⟨.evex (.shifti .sra .w64 .l512 (.lo .x0) (.lo .x1) 3), 7⟩, .unimplemented "VPSRAQ is class C (D487 §2.2), not modelled") ] := by
-  cases s; cases h
   simp only [StopAt]
   repeat' constructor
 
 /-- 26 operand combinations with no encoding, outside the EVEX forms. -/
-theorem d655_no_encoding (s : Cpu) (h : s.ms = none) : StopAt s
+theorem d655_no_encoding (s : Cpu) : StopAt { s with ms := none }
   [ (⟨.vex (.vgather256 false false false .x2 .x1 { base := .rbx, index := .x1, scale := .s4 }), 5⟩,
       .illegalOperands "a gather's destination, mask and index must be three distinct registers (#UD)"),
     (⟨.bextr .w .rax (.reg .rbx false) .rcx, 5⟩, .illegalOperands "bextr at an 8- or 16-bit operand size (no encoding)"),
@@ -77,12 +77,11 @@ theorem d655_no_encoding (s : Cpu) (h : s.ms = none) : StopAt s
     (⟨.xchg .q (.imm 0) (.reg .rax false), 4⟩, .illegalOperands "xchg: immediate operand"),
     (⟨.xchg .q (.mem { base := some .rbx }) (.mem { base := some .rbx }), 4⟩, .illegalOperands "xchg: two memory operands"),
     (⟨.vstore .lddqu { base := some .rbx } .x0, 4⟩, .illegalOperands "lddqu has no store form") ] := by
-  cases s; cases h
   simp only [StopAt]
   repeat' constructor
 
 /-- 19 EVEX operand combinations with no encoding, or #UD in every state. -/
-theorem d655_no_evex_encoding (s : Cpu) (h : s.ms = none) : StopAt s
+theorem d655_no_evex_encoding (s : Cpu) : StopAt { s with ms := none }
   [ (⟨.evex (.shifti .sll .w8 .l512 (.lo .x0) (.lo .x1) 1), 7⟩, .illegalOperands "there is no packed byte shift"),
     (⟨.evex (.bcast true .q .l128 (.lo .x0) (.lo .x1)), 6⟩, .illegalOperands "no such EVEX broadcast (D489 §2.2)"),
     (⟨.evex (.bcast32x4 .l128 (.lo .x0) { base := some .rbx }), 6⟩, .illegalOperands "vbroadcasti32x4 has no EVEX.128 form (#UD)"),
@@ -109,12 +108,11 @@ theorem d655_no_evex_encoding (s : Cpu) (h : s.ms = none) : StopAt s
       .illegalOperands "vpaddd: EVEX.b on a register form that takes no embedded rounding (#UD)"),
     (⟨.evexk .k1 false (.shiftdq false .l512 (.lo .x0) (.lo .x1) 1), 7⟩,
       .illegalOperands "vpsrldq: an opmask on a form that takes none (#UD)") ] := by
-  cases s; cases h
   simp only [StopAt]
   repeat' constructor
 
 /-- 23 more, outside the EVEX forms: the other places where a reason above is given (a memory or 256-bit twin, the other half of a condition). -/
-theorem d655_same_reason_elsewhere (s : Cpu) (h : s.ms = none) : StopAt s
+theorem d655_same_reason_elsewhere (s : Cpu) : StopAt { s with ms := none }
   [ (⟨.vmov .lddqu .x0 .x1, 4⟩, .illegalOperands "lddqu has no register form"),
     (⟨.vex (.vexmov .lddqu .x0 .x1), 5⟩, .illegalOperands "vlddqu has no register form"),
     (⟨.vex (.vexmov256 .ntdq .x0 .x1), 5⟩, .illegalOperands "vmovntdq has no register form"),
@@ -143,12 +141,11 @@ theorem d655_same_reason_elsewhere (s : Cpu) (h : s.ms = none) : StopAt s
     (⟨.vshifti .sll .w8 .x0 1, 5⟩, .illegalOperands "there is no packed byte shift, and no psraq outside AVX-512"),
     (⟨.vshiftx .sll .w8 .x0 .x1, 4⟩, .illegalOperands "there is no packed byte shift, and no psraq outside AVX-512"),
     (⟨.vshiftm .sll .w8 .x0 { base := some .rbx }, 4⟩, .illegalOperands "there is no packed byte shift, and no psraq outside AVX-512") ] := by
-  cases s; cases h
   simp only [StopAt]
   repeat' constructor
 
 /-- 15 more among the EVEX forms. -/
-theorem d655_same_reason_elsewhere_evex (s : Cpu) (h : s.ms = none) : StopAt s
+theorem d655_same_reason_elsewhere_evex (s : Cpu) : StopAt { s with ms := none }
   [ (⟨.evex (.ins32x4m .l128 (.lo .x0) (.lo .x1) { base := some .rbx } 0), 7⟩,
       .illegalOperands "vinserti32x4 has no EVEX.128 form (#UD)"),
     (⟨.evex (.ext32x4m .l128 { base := some .rbx } (.lo .x0) 0), 7⟩, .illegalOperands "vextracti32x4 has no EVEX.128 form (#UD)"),
@@ -172,7 +169,6 @@ theorem d655_same_reason_elsewhere_evex (s : Cpu) (h : s.ms = none) : StopAt s
       .illegalOperands "vpsrldq: an opmask on a form that takes none (#UD)"),
     (⟨.evexk .k0 false (.bin .addd .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩,
       .illegalOperands "vpaddd: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)") ] := by
-  cases s; cases h
   simp only [StopAt]
   repeat' constructor
 
@@ -187,8 +183,7 @@ theorem d655_unmasked_simd : StopAt underflows
 
 /-- The one stop of these that has moved RIP: a `mov` to an immediate is refused by the write, after the fetch. No
 instruction has this form, so no program can tell. -/
-theorem d655_mov_to_an_immediate (s : Cpu) (h : s.ms = none) : step ⟨.mov .q (.imm 0) (.reg .rbx false), 4⟩ s
-    = { s with rip := s.rip + 4 }.halt (.illegalOperands "immediate destination") := by
-  cases s; cases h; rfl
+theorem d655_mov_to_an_immediate (s : Cpu) : step ⟨.mov .q (.imm 0) (.reg .rbx false), 4⟩ { s with ms := none }
+    = { s with ms := none, rip := s.rip + 4 }.halt (.illegalOperands "immediate destination") := rfl
 
 end X86.Tests.Stops
