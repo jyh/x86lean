@@ -99,175 +99,204 @@ theorem twin_alignedVex_true_0x30 (s : Cpu) (nr : BitVec 64) (hR : probeRbx s) :
 
 /-- addps (FAULT): `vparithm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem addps_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vparithm .add false .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vparithm .add false .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vparithm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- addpd (FAULT): `vparithm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem addpd_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vparithm .add true .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vparithm .add true .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vparithm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- sqrtps (FAULT): `vsqrtpsm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem sqrtps_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vsqrtpsm .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vsqrtpsm .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vsqrtpsm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- cvtpd2ps (FAULT): `vcvtpd2psm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem cvtpd2ps_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vcvtpd2psm .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vcvtpd2psm .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vcvtpd2psm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- cmpps (FAULT): `vcmpm_packed_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem cmpps_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vcmpm false false 0x0 .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vcmpm false false 0x0 .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vcmpm_packed_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- cvtdq2ps (FAULT): `vcvtpkm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem cvtdq2ps_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vcvtpkm .dq2ps .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vcvtpkm .dq2ps .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vcvtpkm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- cvttpd2dq (FAULT): `vcvtpkm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem cvttpd2dq_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vcvtpkm .tpd2dq .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vcvtpkm .tpd2dq .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vcvtpkm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- shufps (FAULT): `vshufpm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem shufps_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vshufpm .ps .x0 { base := some .rbx, disp := 0x8 } 0x0, len⟩ s).stopped = true := by
+    step ⟨.vshufpm .ps .x0 { base := some .rbx, disp := 0x8 } 0x0, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vshufpm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- shufpd (FAULT): `vshufpm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem shufpd_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vshufpm .pd .x0 { base := some .rbx, disp := 0x8 } 0x0, len⟩ s).stopped = true := by
+    step ⟨.vshufpm .pd .x0 { base := some .rbx, disp := 0x8 } 0x0, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vshufpm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- pabsb (FAULT): `vabsm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem pabsb_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vabsm .b .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vabsm .b .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vabsm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- movntdqa (FAULT): `vloadnt_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem movntdqa_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vloadnt .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vloadnt .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "movntdqa at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vloadnt_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- movdqa_ld (FAULT): `vload_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem movdqa_ld_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vload .dqa .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vload .dqa .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vload_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- movaps_ld (FAULT): `vload_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem movaps_ld_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vload .aps .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vload .aps .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vload_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- movapd_ld (FAULT): `vload_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem movapd_ld_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vload .apd .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vload .apd .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vload_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- movdqa_st (FAULT): `vstore_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem movdqa_st_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vstore .dqa { base := some .rbx, disp := 0x8 } .x0, len⟩ s).stopped = true := by
+    step ⟨.vstore .dqa { base := some .rbx, disp := 0x8 } .x0, len⟩ s = s.halt (.byDesign
+      "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vstore_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- movaps_st (FAULT): `vstore_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem movaps_st_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vstore .aps { base := some .rbx, disp := 0x8 } .x0, len⟩ s).stopped = true := by
+    step ⟨.vstore .aps { base := some .rbx, disp := 0x8 } .x0, len⟩ s = s.halt (.byDesign
+      "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vstore_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- paddb (FAULT): `vbinm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem paddb_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vbinm .addb .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vbinm .addb .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.Batch15.vbinm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- pshufd (FAULT): `vshufm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem pshufd_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vshufm .d .x0 { base := some .rbx, disp := 0x8 } 0x1b, len⟩ s).stopped = true := by
+    step ⟨.vshufm .d .x0 { base := some .rbx, disp := 0x8 } 0x1b, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.Batch14.vshufm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- pshufb (FAULT): `vshufbm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem pshufb_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vshufbm .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vshufbm .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vshufbm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- palignr (FAULT): `valignrm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem palignr_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.valignrm .x0 { base := some .rbx, disp := 0x8 } 0x4, len⟩ s).stopped = true := by
+    step ⟨.valignrm .x0 { base := some .rbx, disp := 0x8 } 0x4, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.valignrm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- psllw (FAULT): `vshiftm_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem psllw_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vshiftm .sll .w16 .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vshiftm .sll .w16 .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.Batch14.vshiftm_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- sha256msg1 (MS: a FAULT on GenuineIntel, the model's rule): `vsham_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem sha256msg1_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vsham .msg1 .x0 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vsham .msg1 .x0 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vsham_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- sha256msg2 (MS: a FAULT on GenuineIntel, the model's rule): `vsham_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem sha256msg2_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vsham .msg2 .x1 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vsham .msg2 .x1 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vsham_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- sha256rnds2 (MS: a FAULT on GenuineIntel, the model's rule): `vsham_unaligned_faults` at RBX + 0x8 (`unal_aligned16_0x8`); its aligned twin is RBX + 0x10 (`twin_aligned16_0x10`). -/
 theorem sha256rnds2_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨.vsham .rnds2 .x1 { base := some .rbx, disp := 0x8 }, len⟩ s).stopped = true := by
+    step ⟨.vsham .rnds2 .x1 { base := some .rbx, disp := 0x8 }, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.vsham_unaligned_faults <;>
     first | exact h | exact unal_aligned16_0x8 s _ hR | rfl
 
 /-- vmovdqa_xl (FAULT): `vexload_unaligned_faults` at RBX + 0x8 (`unal_alignedVex_false_0x8`); its aligned twin is RBX + 0x10 (`twin_alignedVex_false_0x10`). -/
 theorem vmovdqa_xl_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨(.vex (.vexload .dqa .x0 { base := some .rbx, disp := 0x8 })), len⟩ s).stopped = true := by
+    step ⟨(.vex (.vexload .dqa .x0 { base := some .rbx, disp := 0x8 })), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.Tests.CoverageVexMov.vexload_unaligned_faults <;>
     first | exact h | exact unal_alignedVex_false_0x8 s _ hR | rfl
 
 /-- vmovaps_xs (FAULT): `vexstore_unaligned_faults` at RBX + 0x8 (`unal_alignedVex_false_0x8`); its aligned twin is RBX + 0x10 (`twin_alignedVex_false_0x10`). -/
 theorem vmovaps_xs_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨(.vex (.vexstore .aps { base := some .rbx, disp := 0x8 } .x0)), len⟩ s).stopped = true := by
+    step ⟨(.vex (.vexstore .aps { base := some .rbx, disp := 0x8 } .x0)), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))") := by
   apply X86.Tests.CoverageVexMov.vexstore_unaligned_faults <;>
     first | exact h | exact unal_alignedVex_false_0x8 s _ hR | rfl
 
 /-- vmovdqa_yl (FAULT): `vexload256_unaligned_faults` at RBX + 0x20 (`unal_alignedVex_true_0x20`); its aligned twin is RBX + 0x30 (`twin_alignedVex_true_0x30`). -/
 theorem vmovdqa_yl_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨(.vex (.vexload256 .dqa .x0 { base := some .rbx, disp := 0x20 })), len⟩ s).stopped = true := by
+    step ⟨(.vex (.vexload256 .dqa .x0 { base := some .rbx, disp := 0x20 })), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))") := by
   apply X86.Tests.CoverageVexMov.vexload256_unaligned_faults <;>
     first | exact h | exact unal_alignedVex_true_0x20 s _ hR | rfl
 
 /-- vmovaps_ys (FAULT): `vexstore256_unaligned_faults` at RBX + 0x20 (`unal_alignedVex_true_0x20`); its aligned twin is RBX + 0x30 (`twin_alignedVex_true_0x30`). -/
 theorem vmovaps_ys_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨(.vex (.vexstore256 .aps { base := some .rbx, disp := 0x20 } .x0)), len⟩ s).stopped = true := by
+    step ⟨(.vex (.vexstore256 .aps { base := some .rbx, disp := 0x20 } .x0)), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))") := by
   apply X86.Tests.CoverageVexMov.vexstore256_unaligned_faults <;>
     first | exact h | exact unal_alignedVex_true_0x20 s _ hR | rfl
 
 /-- vmovapd_yl (FAULT): `vexload256_unaligned_faults` at RBX + 0x8 (`unal_alignedVex_true_0x8`); its aligned twin is RBX + 0x10 (`twin_alignedVex_true_0x10`). -/
 theorem vmovapd_yl_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :
-    (step ⟨(.vex (.vexload256 .apd .x0 { base := some .rbx, disp := 0x8 })), len⟩ s).stopped = true := by
+    step ⟨(.vex (.vexload256 .apd .x0 { base := some .rbx, disp := 0x8 })), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))") := by
   apply X86.Tests.CoverageVexMov.vexload256_unaligned_faults <;>
     first | exact h | exact unal_alignedVex_true_0x8 s _ hR | rfl
 

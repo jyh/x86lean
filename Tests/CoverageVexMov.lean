@@ -58,32 +58,32 @@ theorem alignedVex_false : alignedVex false = aligned16 := by
 /-! ### 5. An aligned kind at a misaligned address faults, at its own width. -/
 
 theorem vexload_unaligned_faults (k : VMovKind) (d : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
-    (hl : ea.lock = false) (hk : k.aligned = true)
+    (hl : ea.lock = false) (hk : k.aligned = true) (hso : k.storeOnly = false)
     (hU : alignedVex false (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vex (.vexload k d ea), len⟩ s).stopped = true := by
-  -- ⭐ D421: a store-only kind (aligned) halts at the store-only gate first; the claim holds of it too.
-  revert hk
-  cases k <;> simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
+    step ⟨.vex (.vexload k d ea), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hk, hso, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
 
 theorem vexstore_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = true)
     (hU : alignedVex false (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vex (.vexstore k ea r), len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, hk, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
+    step ⟨.vex (.vexstore k ea r), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.128 move at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hk, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
 
 theorem vexload256_unaligned_faults (k : VMovKind) (d : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
-    (hl : ea.lock = false) (hk : k.aligned = true)
+    (hl : ea.lock = false) (hk : k.aligned = true) (hso : k.storeOnly = false)
     (hU : alignedVex true (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vex (.vexload256 k d ea), len⟩ s).stopped = true := by
-  -- ⭐ D421: a store-only kind (aligned) halts at the store-only gate first; the claim holds of it too.
-  revert hk
-  cases k <;> simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
+    step ⟨.vex (.vexload256 k d ea), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hk, hso, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
 
 theorem vexstore256_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (len : Nat) (s : Cpu) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = true)
     (hU : alignedVex true (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vex (.vexstore256 k ea r), len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, hk, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
+    step ⟨.vex (.vexstore256 k ea r), len⟩ s = s.halt (.byDesign
+      "an aligned VEX.256 move at an address that is not 32-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hk, Cpu.stopped, Op.lockIllegal, Op.anyLocked, VexOp.anyLocked, Op.lockable]
 
 /-! ### 6. An unaligned kind runs at any address. -/
 

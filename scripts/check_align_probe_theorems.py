@@ -2,7 +2,7 @@
 """Row 170 (D463): every FAULT row of set AS names a theorem that states its fault, and no RUN row is under one.
 
 THE CLAIM IT BACKS. The paper's probe paragraph says the 26 FAULT rows of `hwprobe/align_probe.c` are forms "whose
-fault a theorem states". Until this gate that rested on a mapping from rows to the twenty `*_unaligned_faults`
+fault a theorem states". Until this gate that rested on a mapping from rows to the `*_unaligned_faults`
 statements made BY NAME (kent's NOTE 2 on D462 unit 3). This gate makes the mapping, per row, from three sources:
 
   1. the row's AST CLASS (constructor + the arguments that select a kind), DECLARED in
@@ -35,6 +35,11 @@ the gate cannot judge, and says what it could not read).
 NOT CHECKED, and printed with every verdict: that the theorem's statement is right (the kernel proves it, this gate
 reads it); that the declared class is what a processor decodes, where no vector has the opcode bytes; `Live s`,
 assumed. The theorem match is this gate's reading of the statement's TEXT.
+
+⭐ ROW 373 (D638): A STATEMENT SAYS WHY. Each theorem read here concludes `step ⟨…, len⟩ s = s.halt (.byDesign "… (#GP(0))")`,
+the reason and the whole state; until D638 it concluded `stopped = true`, which a form the model does not implement
+satisfies too. The gate REFUSES any other conclusion, and a reason that does not end in `(#GP(0))`. A statement whose
+silicon is another set's has an `@other-set` line in the TSV, and that set's FAULT rows are read as data (OTHER_SETS).
 
 ⭐ ROW 171 (D479): THE KERNEL APPLIES THE SAME MATCHES. `--emit` prints `Tests/AlignProbeTheorems.lean`, generated from
 the functions the verdict uses: per FAULT row, a theorem applying the matched statement to the row's AST under `Live s`
@@ -257,9 +262,9 @@ def binders(text):
 
 
 def constructors(syntax):
-    """{name: [(param, type)]} for `inductive Op` and `inductive VexOp`, read from their own constructor lines."""
+    """{name: [(param, type)]} for `inductive Op`, `VexOp` and `EvexOp`, read from their own constructor lines."""
     sig = {}
-    for ind in ("Op", "VexOp"):
+    for ind in ("Op", "VexOp", "EvexOp"):
         m = re.search(r"^inductive " + ind + r" where\n", syntax, flags=re.M)
         if not m:
             raise Refused(f"{SYNTAX}: no `inductive {ind} where`")
@@ -292,14 +297,14 @@ def term_class(term, sig):
     if not toks or not toks[0].startswith("."):
         raise Refused(f"cannot read the term {term!r}")
     head = toks[0][1:]
-    if head == "vex":
+    if head in ("vex", "evex"):
         if len(toks) == 2 and re.fullmatch(r"\.\w+", toks[1]):
             inner = [toks[1]]                     # a nullary VexOp, unparenthesized: `.vex .vexzeroupper`
         elif len(toks) != 2 or not toks[1].startswith("("):
-            raise Refused(f"cannot read the VEX term {term!r}")
+            raise Refused(f"cannot read the {head.upper()} term {term!r}")
         else:
             inner = split_top(toks[1][1:-1])
-        key, args, name = ("VexOp", inner[0][1:]), inner[1:], "vex." + inner[0][1:]
+        key, args, name = ("VexOp" if head == "vex" else "EvexOp", inner[0][1:]), inner[1:], f"{head}.{inner[0][1:]}"
     else:
         key, args, name = ("Op", head), toks[1:], head
     if key not in sig:
@@ -322,16 +327,28 @@ def kind_fn(files, fname, arity):
             continue
         if len(m.group(1).split(" → ")) != arity:
             raise Refused(f"{p}: {fname} takes {len(m.group(1).split(' → '))} argument(s), the condition gives {arity}")
-        arms = []
+        # An arm may run over several lines (`| .a | .b`, then `| .c => true`), with comments between them: its text is
+        # joined up to the line that has the `=>`. Text left over with no `=>` is an arm this gate did not read: REFUSED.
+        arms, held = [], ""
         for ln in t[m.end():].split("\n"):
-            am = re.match(r"\s+\|(.*?)=>\s*(true|false)\s*(--.*)?$", ln)
-            if not am:
+            if re.match(r"\s+--", ln):
+                continue
+            if not re.match(r"\s+(\||=>)", ln):
                 break
+            held += " " + re.sub(r"\s--.*$", "", ln).strip()
+            am = re.match(r"\s*\|(.*?)=>\s*(true|false)\s*$", held)
+            if not am:
+                if "=>" in held:
+                    raise Refused(f"{p}: {fname} has an arm {held.strip()!r} this gate cannot read")
+                continue
+            held = ""
             for alt in am.group(1).split("|"):
                 pats = tuple(x.strip() for x in alt.split(","))
                 if len(pats) != arity or not all(x == "_" or re.fullmatch(r"\.\w+", x) for x in pats):
                     raise Refused(f"{p}: {fname} has an arm {alt.strip()!r} this gate cannot read")
                 arms.append((pats, am.group(2) == "true"))
+        if held:
+            raise Refused(f"{p}: {fname} has an arm with no value: {held.strip()!r}")
         if not arms:
             raise Refused(f"{p}: {fname} has no arms this gate can read")
         return arms
@@ -376,15 +393,18 @@ def theorems(files, sig):
             continue
         for m in re.finditer(r"^theorem (\w+_unaligned_faults) (.*?):=", t, flags=re.M | re.S):
             name, head = m.group(1), m.group(2)
-            c = re.search(r"\(step ⟨(.*?), len⟩ s\)\.stopped = true\s*$", head, flags=re.S)
+            c = re.search(r"step ⟨(.*?), len⟩ s = s\.halt \(\.byDesign\s+\"([^\"]*)\"\)\s*$", head, flags=re.S)
             if not c:
-                raise Refused(f"{p}: {name}'s conclusion is not `(step ⟨…, len⟩ s).stopped = true`")
+                raise Refused(f"{p}: {name}'s conclusion is not `step ⟨…, len⟩ s = s.halt (.byDesign \"…\")`: it does not "
+                              f"say why the model stops")
+            if not c.group(2).endswith("(#GP(0))"):
+                raise Refused(f"{p}: {name}'s reason does not end in (#GP(0)): {c.group(2)!r}")
             subj_name, _, full = term_class(c.group(1), sig)
             bs = binders(head[:c.start()])
             typ = {n: ty for ns, ty in bs for n in ns}
             pred, conds = None, []
             for ns, ty in bs:
-                pm = re.match(r"(aligned16|alignedVex (?:true|false)) \(ea\.addr s \(s\.rip \+ BitVec\.ofNat 64 len\)\)"
+                pm = re.match(r"(aligned16|alignedVex (?:true|false)|alignedEvex \w+) \(ea\.addr s \(s\.rip \+ BitVec\.ofNat 64 len\)\)"
                               r" = false$", ty)
                 if pm:
                     pred = pm.group(1)
@@ -403,7 +423,7 @@ def theorems(files, sig):
             if pred is None:
                 raise Refused(f"{p}: {name} has no alignment hypothesis of the form this gate reads")
             out.append({"name": name, "file": p, "subject": subj_name, "args": full, "types": typ,
-                        "pred": pred, "conds": conds, "qual": qualname(t, m.start(), name)})
+                        "pred": pred, "conds": conds, "qual": qualname(t, m.start(), name), "reason": c.group(2)})
     if not out:
         raise Refused("no `theorem *_unaligned_faults` found (an empty population is not a pass)")
     return out
@@ -465,6 +485,32 @@ ANCHOR_SOURCES = (
 )
 
 
+# ⭐ ROW 373 (D638): a statement that no row of set AS can reach, because its form's silicon is another set's. The TSV
+# declares it (`@other-set<TAB>theorem<TAB>module<TAB>shape`); this reads that set's own rows and requires a FAULT row of
+# that shape at each vector length, so the line is a pointer that is followed and not a name that is believed.
+OTHER_SETS = ("mk_evexmov_rows",)
+
+
+def other_set_rows(root, mod, shape):
+    """The FAULT rows of `hwprobe/<mod>.py` of one shape (`l` a load, `s` a store): {length in bits: [row names]}."""
+    import importlib
+    if mod not in OTHER_SETS:
+        raise Refused(f"{TSV}: @other-set names {mod}, which this gate does not know how to read ({', '.join(OTHER_SETS)})")
+    q = os.path.join(root, "hwprobe")
+    if q not in sys.path:
+        sys.path.insert(0, q)
+    try:
+        M = importlib.import_module(mod)
+        rows = M.build()
+        out = {}
+        for name, op, _off, _seeds, _flags, want in rows:
+            if want is None and op[3] == shape:
+                out.setdefault(op[2], []).append(name)
+    except Exception as e:  # noqa: BLE001 -- any failure to read a source is a refusal, named
+        raise Refused(f"hwprobe/{mod}.py: cannot read its rows ({type(e).__name__}: {e})")
+    return out
+
+
 def anchors(root, sig):
     """{opcode key: [(label, class)]} over every memory-form OPS row of the anchor generators."""
     import importlib
@@ -506,7 +552,7 @@ def check(files, anc=None):
     mask = masks(files[SEMANTICS])
     thms = theorems(files, sig)
 
-    decl, findings, report, alias = {}, [], [], {}
+    decl, findings, report, alias, elsewhere = {}, [], [], {}, {}
     for i, ln in enumerate(files[TSV].split("\n"), 1):
         if not ln.strip() or ln.startswith("#"):
             continue
@@ -536,6 +582,20 @@ def check(files, anc=None):
                     findings.append(f"{TSV}:{i}: the alias {a[1]} = {a[2]} names {a[3]}, which does not state "
                                     f"`step ⟨{a[1]} …, len⟩ s = step ⟨{a[2]} …, len⟩ s` on the same arguments")
             alias[(ca, cb)] = alias[(cb, ca)] = a[3]
+            continue
+        if ln.startswith("@other-set\t"):
+            a = ln.split("\t")
+            if len(a) != 4:
+                raise Refused(f"{TSV}:{i}: an @other-set line is `@other-set<TAB>theorem<TAB>module<TAB>shape`")
+            if a[1] not in {t["name"] for t in thms}:
+                findings.append(f"{TSV}:{i}: @other-set names {a[1]}, which is no alignment theorem in the sources read")
+                continue
+            got = other_set_rows(ROOT, a[2], a[3])
+            gone = [w for w in (128, 256, 512) if not got.get(w)]
+            if gone:
+                findings.append(f"{TSV}:{i}: {a[2]} has no FAULT row of shape {a[3]} at {', '.join(map(str, gone))} bits, so "
+                                f"no processor row asks {a[1]} there")
+            elsewhere[a[1]] = f"{a[2]}, {sum(len(v) for v in got.values())} FAULT rows at 128, 256 and 512 bits"
             continue
         parts = ln.split("\t")
         if len(parts) != 2:
@@ -681,7 +741,11 @@ def check(files, anc=None):
     n_fault = sum(1 for r in rows if r["fault"] and not r["split"])
     n_split = sum(1 for r in rows if r["split"])
     n_run = sum(1 for r in rows if not r["fault"])
-    unreached = sorted(t["name"] for t in thms if t["name"] not in fault_thms | split_thms)
+    for u in sorted(set(elsewhere) & (fault_thms | split_thms)):
+        findings.append(f"{TSV}: @other-set names {u}, and a row of set AS reaches it: the line is stale")
+    unreached = sorted(t["name"] for t in thms if t["name"] not in fault_thms | split_thms | set(elsewhere))
+    for u in sorted(elsewhere):
+        report.append(f"  OTHER  {u}: its silicon is {elsewhere[u]}")
     for u in unreached:
         findings.append(f"{u} is reached by no FAULT row: no processor row asks the fault it states")
     summary = (f"{len(rows)} rows: {n_fault} FAULT → {len(fault_thms)} theorems; {n_split} vendor-split (FAULT on "
@@ -690,6 +754,7 @@ def check(files, anc=None):
                f"vector or a silicon anchor, {len(rows) - n_vec} declared; vectors read {n_vread} of {len(starts)}"
                + (f" (unread: {', '.join(v for v, _ in unread[:5])}{' …' if len(unread) > 5 else ''})" if unread else "")
                + f"; RBX ≡ {k} mod {n}; {len(thms)} *_unaligned_faults theorems read"
+               + (f", {len(elsewhere)} asked by another set" if elsewhere else "")
                + (f", {len(unreached)} not reached by a row: {', '.join(unreached)}" if unreached else ""))
     return findings, report, summary
 
@@ -814,7 +879,7 @@ def module(files, rbx=None, control_run=False):
     thms = theorems(files, sig)
     decl = {}
     for ln in files[TSV].split("\n"):
-        if ln.strip() and not ln.startswith("#") and not ln.startswith("@alias\t"):
+        if ln.strip() and not ln.startswith(("#", "@alias\t", "@other-set\t")):
             a, b = ln.split("\t")
             decl[a] = b.strip()
     unal, twin, faults, runs, silent, ctl = {}, {}, [], [], [], None
@@ -843,7 +908,8 @@ def module(files, rbx=None, control_run=False):
             faults.append(f"/-- {r['name']} ({tag}): `{t['name']}` at RBX + {disp:#x} (`{un}`); its aligned twin is "
                           f"RBX + {twins[disp]:#x} (`{tn}`). -/\n"
                           f"theorem {r['name']}_faults (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :\n"
-                          f"    (step ⟨{term}, len⟩ s).stopped = true := by\n"
+                          f"    step ⟨{term}, len⟩ s = s.halt (.byDesign\n"
+                          f"      \"{t['reason']}\") := by\n"
                           f"  apply {t['qual']} <;>\n"
                           f"    first | exact h | exact {un} s _ hR | rfl")
         else:
@@ -905,7 +971,7 @@ theorem probeRbx_sat : probeRbx {{ ({{}} : Cpu) with regs := ({{}} : Cpu).regs.s
         un, _ = addr_fact(t["pred"], disp, False)
         out += [f"/-- CONTROL (--control-run): {r['name']} is a RUN row; `{t['name']}` must NOT apply to it. -/",
                 f"theorem {r['name']}_control (s : Cpu) (len : Nat) (h : Live s) (hR : probeRbx s) :",
-                f"    (step ⟨{term}, len⟩ s).stopped = true := by",
+                f"    step ⟨{term}, len⟩ s = s.halt (.byDesign", f"      \"{t['reason']}\") := by",
                 f"  apply {t['qual']} <;>", f"    first | exact h | exact {un} s _ hR | rfl", ""]
     out += ["end X86.AlignProbeTheorems"]
     return "\n".join(out).split("\n")
@@ -1009,6 +1075,29 @@ def selftest(root):
         ("an unreadable vector on a row's opcode key REFUSES", VECTORS,
          "instr := ⟨.vload .dqu .x0 { base := some .rbx, disp := 8 }, 5⟩",
          "instr := ⟨.no_such_ctor .x0, 5⟩", 2, "movdqu_load_unal"),
+    ]
+    # ⭐ D638: a statement that does not say why is not read as one that does, and an @other-set line is followed.
+    th = "X86/Theorems.lean"
+    evl = "@other-set\tevexload_unaligned_faults\tmk_evexmov_rows\tl\n"
+    arms += [
+        ("a theorem put back to `stopped = true` REFUSES", th,
+         "step ⟨.vsqrtpsm d ea, len⟩ s = s.halt (.byDesign\n      \"a Type-4 128-bit memory operand at an address that is not "
+         "16-byte aligned (#GP(0))\")", "(step ⟨.vsqrtpsm d ea, len⟩ s).stopped = true", 2, "vsqrtpsm_unaligned_faults",
+         "does not say why"),
+        ("a reason that is no #GP(0) REFUSES", th, "\"movntdqa at an address that is not 16-byte aligned (#GP(0))\"",
+         "\"movntdqa at an address that is not 16-byte aligned\"", 2, "vloadnt_unaligned_faults", "(#GP(0))"),
+        ("a stop filed as unimplemented REFUSES", th, "step ⟨.vabsm k d ea, len⟩ s = s.halt (.byDesign",
+         "step ⟨.vabsm k d ea, len⟩ s = s.halt (.unimplemented", 2, "vabsm_unaligned_faults", "does not say why"),
+        ("the EVEX load's @other-set line removed", TSV, evl, "", 1, "evexload_unaligned_faults is reached by no FAULT row"),
+        ("an @other-set line for no theorem", TSV, evl, evl + "@other-set\tnope_unaligned_faults\tmk_evexmov_rows\tl\n", 1,
+         "nope_unaligned_faults, which is no alignment theorem"),
+        ("an @other-set line for a theorem set AS reaches", TSV, evl,
+         evl + "@other-set\tvabsm_unaligned_faults\tmk_evexmov_rows\tl\n", 1, "vabsm_unaligned_faults, and a row of set AS"),
+        ("an @other-set shape with no FAULT row", TSV, evl, evl.replace("\tl\n", "\tr\n"), 1, "no FAULT row of shape r"),
+        ("an @other-set module the gate cannot read REFUSES", TSV, evl, evl.replace("mk_evexmov_rows", "mk_nope_rows"), 2,
+         "mk_nope_rows"),
+        ("a side condition that is false at a row (paddb's kind declared one with no legacy form)", TSV, "paddb\tvbinm .addb",
+         "paddb\tvbinm .shufb", 1, "k.xmmTaken = false at .shufb"),
     ]
     results = [drive(*a) for a in arms]
     # Two arms on functions, not files. ⛔ opcode_key at the PINSRW/PEXTRW opcodes (0F C4 / 0F C5), which a reader that
