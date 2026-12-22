@@ -25,9 +25,9 @@ THE OPERANDS (D542 §2): the register functions of each length cycle all sixteen
   s1  a DIRECTED MXCSR.RC (down, up, toward zero, cycling by function) over moderate values that round inexactly.
   s2  MXCSR.RC cycling over all four, every element a HALF or a value just beside an integer.
 No form here has an alignment rule; a memory row's operand is the row's SEED at offset 0 (s0), 3 × 64 (s1) and 0x48 past
-a 64-byte boundary (s2). Every row is a RUN row (every exception masked). NOT READ: a nonzero scale (the model halts,
-D542 §2), masked, broadcast ({1toN}) and {sae} spellings (Z2, Z4), VRNDSCALEPS (0 in the corpus), MXCSR.DAZ and FTZ (the
-model refuses a SIMD floating-point step under either, D432).
+a 64-byte boundary (s2). Every row is a RUN row (every exception masked). NOT READ IN THIS SET: nonzero scales and
+VRNDSCALEPS (added later in D596, set CN), masked, broadcast ({1toN}) and {sae} spellings (added later in Z2/Z4), and
+MXCSR.DAZ/FTZ (refused by withSimd, D432; VFPCLASS reads DAZ since D588 and D449 reciprocals read neither, D628).
 
 Usage: mk_evexrnd_rows.py [--plant | --plant-mem | --plant-op | --summary | --reach | --refuse-wrong | --asm | --bytes |
                            --selftest]

@@ -73,7 +73,7 @@ inductive GPR where
 
 namespace GPR
 
-/-- The ModR/M / REX encoding number of a register (SDM Vol. 2A Table 2-2). -/
+/-- The ModR/M / REX encoding number of a register (SDM Vol. 2A Table 2-2, Table 2-4, and Table 3-1). -/
 def index : GPR → Fin 16
   | .rax => 0  | .rcx => 1  | .rdx => 2  | .rbx => 3
   | .rsp => 4  | .rbp => 5  | .rsi => 6  | .rdi => 7
@@ -132,10 +132,10 @@ end GPR
 
 ⭐⭐ P2 ITEM 1 (the Captain's order, 09/03).  In 64-bit mode segmentation is
 disabled for CS, DS, ES and SS: their bases are treated as zero and their limits
-are not checked (SDM Vol. 3A §3.4.4, "Segmentation in IA-32e Mode").  **FS and
+are not checked (SDM Vol. 3A §3.2.4, "Segmentation in IA-32e Mode").  **FS and
 GS are the exception** — their 64-bit bases are still added to the effective
 address, and are loaded from the IA32_FS_BASE and IA32_GS_BASE MSRs (SDM Vol. 3A
-§3.4.4 and Vol. 4, Table 2-2).
+§3.2.4 and Vol. 4 Table 2-2).
 
 ⛔ SO THIS IS NOT "SEGMENTATION", AND THE DISTINCTION IS WHY THE ITEM IS CHEAP.
 A model that admitted segmentation would owe descriptors, selectors, limits,
@@ -258,7 +258,7 @@ structure Xmms where
   zext  : ZmmExt := {}
   deriving DecidableEq, Repr, Inhabited, BEq
 
-/-- The sixteen XMM registers, by their encoding number (SDM Vol. 2A Table 2-2 —
+/-- The sixteen XMM registers, by their encoding number (SDM Vol. 2A Table 2-2, Table 2-4, and Table 3-1 —
 the same `reg` field, the same REX extension). -/
 inductive XmmReg where
   | x0 | x1 | x2  | x3  | x4  | x5  | x6  | x7
@@ -374,7 +374,7 @@ def set (m : Mmxs) : MmReg → BitVec 64 → Mmxs
 
 /-- ⭐⭐ THE x87 SIDE EFFECT OF AN MMX INSTRUCTION (D402 §1): the tag word := 0 (all valid) and
 TOP := 0. x86isa's `mmx-instruction-updates` states this for *"all MMX instructions except EMMS"*.
-⛔ Its two store-direction moves do not call it, and that disagreement is decided by silicon (D402 §2.2). -/
+⛔ Its two store-direction moves do not call it; silicon decided in favor of calling `touch` (D403). -/
 def touch (m : Mmxs) : Mmxs := { m with fpTag := 0, fpTop := 0 }
 
 @[simp] theorem get_set_same (m : Mmxs) (r : MmReg) (v : BitVec 64) :

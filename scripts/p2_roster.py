@@ -254,8 +254,8 @@ def lock_why():
     vocabulary to state their atomicity in. The addition unblocks those declined
     rows as a side effect."*  Three errors in one sentence, all in the direction
     that flatters the item: there are FOUR `bt`-family rows and not six (six was
-    the TOTAL of declined rows); D23 declines them, not D25; and their reason is
-    SIGNED BIT-STRING ADDRESSING, which no LOCK vocabulary touches.  The
+    the TOTAL of declined rows then); D23 declined them (later modelled in D331),
+    not D25; and their reason was SIGNED BIT-STRING ADDRESSING, which no LOCK vocabulary touches.  The
     addition unblocked **two** rows, not six.
 
     ⚠️ AND THE DOCUMENT AROUND IT IS GENERATED AND GATED BYTE-FOR-BYTE, which is

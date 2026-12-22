@@ -87,7 +87,7 @@ inductive FCmp where
   | lt | eq | gt | unord
   deriving DecidableEq, Repr, Inhabited, BEq
 
-/-- ⭐⭐ THE ORDERING RULE (SDM Vol. 2A, COMISS/COMISD; Vol. 1 §4.8.4).
+/-- ⭐⭐ THE ORDERING RULE (SDM Vol. 2A COMISS/COMISD; Vol. 1 §10.4.2.1).
 
 ⛔ THE FOUR CASES A RAW BITVECTOR COMPARE GETS WRONG, each of which is a wrong
 model that agrees with this one on ordinary positive normals:
@@ -371,7 +371,7 @@ def sig (f : Fmt) (x : BitVec 64) : Nat × Int :=
   else ((f.mant x).toNat + 2 ^ f.mw, (e : Int) - bias f - f.mw)
 
 /-- ⭐⭐ MULSS / MULSD's lane rule and flags (SDM Vol. 2B MULSD: "Overflow, Underflow, Invalid, Precision, Denormal").
-* **NaN** (SDM Vol. 1 Table 4-7): the FIRST source if it is a NaN, else the second, quieted. IE when either is an SNaN.
+* **NaN** (SDM Vol. 1 Table 4-8): the FIRST source if it is a NaN, else the second, quieted. IE when either is an SNaN.
 * **∞ × 0** is invalid: IE and the QNaN floating-point indefinite, whose sign bit is SET (D265; x86isa's is clear).
 * **DE** on a denormal operand when no operand is a NaN (D266 §1).
 * Otherwise one `Nat` multiply of the significands, rounded by `roundPack`. -/
@@ -538,7 +538,7 @@ def ffma (f : Fmt) (rc : Nat) (np nz : Bool) (x y z : BitVec 64) : BitVec 64 × 
         (r, fl ||| de)
 
 /-- ⭐⭐ SUB-GROUP B3 — CVTSD2SS's LANE RULE AND FLAGS (SDM Vol. 2A CVTSD2SS: "Overflow, Underflow, Invalid,
-Precision, Denormal"; Vol. 1 §4.8.3.5 and Table 4-7): the binary64 `x` as a binary32 under RC `rc`, in the low 32
+Precision, Denormal"; SDM Vol. 1 §4.8.3.5 and Table 4-8): the binary64 `x` as a binary32 under RC `rc`, in the low 32
 bits of the result.
 * **A NaN keeps its sign and the top 23 bits of its fraction, and is QUIETED** (bit 22 set). The payload's low 29
   bits are DROPPED, never rounded, and IE is raised on a signalling NaN (hwprobe's NARROW-NAN, D272).
