@@ -359,12 +359,25 @@ print(f"segment cross-check: CLEAN — {n_seg} segmented form(s) of {len(declare
 # silently DROPPED the prefix would have agreed with that one byte. So the arms
 # below are not decoration on a solved problem: they are what says the fold is
 # still happening and still necessary.
-def lock_findings(declared_lock, asm_text, first_byte):
+#
+# ⭐ D619: `f0` is looked for among ALL the legacy prefixes, not at the first byte.
+# Their order is free (SDM Vol. 2A §2.1.1) and clang writes `lock cmpxchgw` as
+# `66 f0 0f b1 13`; every locked vector before that one had no other prefix.
+LEGACY = {"f0", "f2", "f3", "2e", "36", "3e", "26", "64", "65", "66", "67"}
+
+
+def legacy_run(b):
+    """The legacy prefixes an instruction's bytes begin with."""
+    n = next((k for k, x in enumerate(b) if x not in LEGACY), len(b))
+    return b[:n]
+
+
+def lock_findings(declared_lock, asm_text, prefixes):
     out = []
     for vid, want in declared_lock.items():
         t = asm_text.get(vid, "")
         from_text = "lock" if re.match(r"^\s*lock\b", t) else "-"
-        from_bytes = "lock" if first_byte.get(vid, "") == "f0" else "-"
+        from_bytes = "lock" if LOCK_PREFIX in prefixes.get(vid, []) else "-"
         if not (want == from_text == from_bytes):
             out.append(f"{vid}: AST says {want}, AT&T text says {from_text}, "
                        f"assembler prefix says {from_bytes}")
@@ -372,6 +385,7 @@ def lock_findings(declared_lock, asm_text, first_byte):
 
 
 if True:
+    prefixes = {vid: legacy_run(by_addr[a]) for vid, a in labels.items() if a in by_addr}
     lock_arms, lok = [], True
     lvic = next((v for v, w in declared_lock.items() if w == "lock"), None)
     if lvic is None:
@@ -379,15 +393,18 @@ if True:
         sys.exit(2)
     d = dict(declared_lock); d[lvic] = "-"
     lock_arms.append(("the AST loses its lock flag",
-                      bool(lock_findings(d, asm_text, first_byte))))
+                      bool(lock_findings(d, asm_text, prefixes))))
     a2 = dict(asm_text); a2[lvic] = re.sub(r"^\s*lock\s+", "", a2[lvic])
     lock_arms.append(("the AT&T text loses its `lock` token",
-                      bool(lock_findings(declared_lock, a2, first_byte))))
-    b2 = dict(first_byte); b2[lvic] = "48"
+                      bool(lock_findings(declared_lock, a2, prefixes))))
+    b2 = dict(prefixes); b2[lvic] = []
     lock_arms.append(("the assembler's prefix byte is not f0 (the UNFOLDED read)",
                       bool(lock_findings(declared_lock, asm_text, b2))))
+    lock_arms.append(("a `lock` behind an operand-size prefix is read, and one in an immediate is not",
+                      legacy_run(["66", "f0", "0f", "b1", "13"]) == ["66", "f0"] and legacy_run(["48", "81", "03", "f0"]) == []
+                      and legacy_run(["f0"]) == ["f0"]))
     lock_arms.append(("control: the shipped three sources agree",
-                      not lock_findings(declared_lock, asm_text, first_byte)))
+                      not lock_findings(declared_lock, asm_text, prefixes)))
     for name, ok in lock_arms:
         print(("  ✔ " if ok else "  ✖ ") + name)
         lok = lok and ok
@@ -395,7 +412,7 @@ if True:
         print("⛔ lock cross-check SELFTEST FAILED.")
         sys.exit(1)
 
-lockbad = lock_findings(declared_lock, asm_text, first_byte)
+lockbad = lock_findings(declared_lock, asm_text, prefixes)
 if lockbad:
     print(f"⛔ lock-prefix cross-check FAILED ({len(lockbad)} of "
           f"{len(declared_lock)} forms):")

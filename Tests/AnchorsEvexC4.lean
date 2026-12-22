@@ -31,7 +31,7 @@ def c4Mask (nb : Nat) : BitVec 512 := BitVec.ofNat 512 (2 ^ (8 * nb) - 1)
 /-- D522 §8: set BD's agreement, the probe's compare. On every row: the step did not refuse, RIP moved by the
 instruction's length, the flags and RBX are unchanged, and RAX and R9 hold the row's expected 64 bits (both, always, so a
 GPR write that should not happen is read as surely as one that should). Then either (`nb = 0`) the destination, if any,
-holds the row's 512 bits, the other five registers and the 64-byte window are unchanged; or (`nb > 0`, a store) all six
+holds the row's 512 bits, the other five registers and the memory are unchanged (`memSame`, D623); or (`nb > 0`, a store) all six
 registers are unchanged, the window's first `nb` bytes are the row's, its other bytes unchanged, and the 16 bytes on
 either side still zero. -/
 def c4Agrees (t s : Cpu) (n : Nat) (dst : Option ZReg) (nb off : Nat) (w : BitVec 512) (wrax wr9 : BitVec 64) : Bool :=
@@ -42,7 +42,7 @@ def c4Agrees (t s : Cpu) (n : Nat) (dst : Option ZReg) (nb off : Nat) (w : BitVe
     && if nb == 0 then
         (match dst with
          | some d => emZ t d == w && emRegs.all (fun r => r == d || same r)
-         | none => emRegs.all same) && emMem t a == emMem s a
+         | none => emRegs.all same) && memSame t s
       else
         emRegs.all same && (emMem t a &&& c4Mask nb) == w
           && (emMem t a &&& ~~~(c4Mask nb)) == (emMem s a &&& ~~~(c4Mask nb))

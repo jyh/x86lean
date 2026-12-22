@@ -22,7 +22,7 @@ def dnMask (nb : Nat) : BitVec 512 := BitVec.ofNat 512 (2 ^ (8 * nb) - 1)
 /-- D532 §9: set BJ's agreement, the probe's compare, on D522 §8's `c4Agrees` shape without its GPR clauses (no C7 form
 reads or writes a general register). On every row: the step did not refuse, RIP moved by the instruction's length, the
 flags and RBX are unchanged. Then either (`dst = some d`) `d` holds the row's 512 bits (the converted elements and ZERO
-above them), the other five registers and the 64-byte window are unchanged; or (`none`, a store of `nb` bytes) all six
+above them), the other five registers and the memory are unchanged (`memSame`, D623); or (`none`, a store of `nb` bytes) all six
 registers are unchanged, the window's first `nb` bytes are the row's, its other bytes unchanged, and the 16 bytes on
 either side still zero. -/
 def dnAgrees (t s : Cpu) (n : Nat) (dst : Option ZReg) (nb off : Nat) (w : BitVec 512) : Bool :=
@@ -30,7 +30,7 @@ def dnAgrees (t s : Cpu) (n : Nat) (dst : Option ZReg) (nb off : Nat) (w : BitVe
   let same := fun (r : ZReg) => emZ t r == emZ s r
   t.ms.isNone && t.rip == s.rip + BitVec.ofNat 64 n && t.flags == s.flags && t.getReg .q .rbx == a
     && match dst with
-       | some d => emZ t d == w && emRegs.all (fun r => r == d || same r) && emMem t a == emMem s a
+       | some d => emZ t d == w && emRegs.all (fun r => r == d || same r) && memSame t s
        | none => emRegs.all same && (emMem t a &&& dnMask nb) == w
            && (emMem t a &&& ~~~(dnMask nb)) == (emMem s a &&& ~~~(dnMask nb))
            && t.readMem128 (a - 16) == 0 && t.readMem128 (a + 64) == 0

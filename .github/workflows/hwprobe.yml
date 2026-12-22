@@ -16,6 +16,11 @@ on:
   pull_request:
     paths: ['hwprobe/**', '.github/workflows/hwprobe.yml']
   workflow_dispatch:
+    inputs:
+      draw:
+        description: "D617: the draw of every set's random values; 0 is the shipped rows"
+        default: '0'
+        type: string
 
 permissions:
   contents: read
@@ -33,6 +38,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
+      # D617 (row 332): `gh workflow run hwprobe.yml --ref <branch> -f draw=7` reads every set on fresh rows (redraw.py). At 0, and on every push and pull
+      # request, nothing below is different. A reading at another draw is of the RULES: the pins hold the shipped rows alone (D611 §5).
+      - name: The draw
+        env:
+          ASKED: ${{ inputs.draw || '0' }}
+        run: |
+          case "$ASKED" in ''|*[!0-9]*) echo "the draw must be a number, and is: $ASKED"; exit 2 ;; esac
+          echo "draw $ASKED"
+          if [ "$ASKED" != 0 ]; then
+            echo "DRAW=$ASKED" >> "$GITHUB_ENV"
+            echo "BASH_ENV=$PWD/hwprobe/draw_env.sh" >> "$GITHUB_ENV"
+          fi
 
       # ⛔ A TRANSLATED PROCESS ALSO SAYS x86_64. On an Apple-silicon host under Rosetta 2, `uname -m`
       # reports x86_64, and Rosetta agreed with every row here (D266 §5) — as an EMULATOR. So the job
@@ -5790,6 +5808,43 @@ jobs:
         with:
           name: evexk-${{ matrix.os }}
           path: hwprobe/evexk*.out
+
+      # D616 (row 331): sets AF, AG and BW-L at designed values their own rows do not hold (redesign.py), each in its own probe, beside a plant on its first row.
+      # AF and AG run on every leg; BW-L's twelve need AVX-512. The counts are the tool's, never typed.
+      - name: Designed rows of sets AF, AG and BW-L (redesign.py); the plants, then the referee
+        working-directory: hwprobe
+        run: |
+          python3 redesign.py --selftest
+          for s in vexfp fma evexk; do
+            if [ $s = evexk ] && [ "$EVEXMOV" != present ]; then echo "designed $s: NOT RUN, no AVX-512 on this processor"; continue; fi
+            for v in "" _plant; do
+              python3 redesign.py $s ${v:+--plant} > designed_$s$v.h
+              sed "s/\"${s}_rows.h\"/\"designed_$s$v.h\"/" ${s}_probe.c > designed_$s$v.c
+              grep -q "\"designed_$s$v.h\"" designed_$s$v.c
+              gcc -O1 -Wall -o designed_$s$v designed_$s$v.c ${s}_ops.S
+            done
+            n=$(python3 redesign.py $s --rows)
+            p=$(python3 redesign.py $s | grep -oE '"[a-z0-9_]+_d0"' | head -1 | tr -d '"')
+            set +e
+            ./designed_$s > designed_$s.out; rc=$?
+            ./designed_${s}_plant > designed_${s}_plant.out; rp=$?
+            set -e
+            grep -E '^DIFF|^REFUSED' designed_$s.out || true
+            echo "designed $s rc=$rc (want 0) · rows the tool derives: ${n:-NONE} · $(tail -1 designed_$s.out) · plant ($p) rc=$rp (want 1)"
+            test "$rc" = 0
+            test -n "$n"
+            grep -q "^rows $n disagreements 0" designed_$s.out
+            test "$rp" = 1
+            test "$(grep -c '^DIFF' designed_${s}_plant.out)" = 1
+            grep -q "^DIFF $p " designed_${s}_plant.out
+          done
+
+      - name: Designed rows, full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: designed-${{ matrix.os }}
+          path: hwprobe/designed_*.out
 
       # D571 §9 (set BW, part BW-W): THE MASK WIDTH OF EVERY CENSUS-CREDITED 3a MNEMONIC (181, POP in mk_evexkw_rows.py,
       # re-derived from the model in ci.yml), each as an unmasked and a masked function in set BW's frame: the masked
