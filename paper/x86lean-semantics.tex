@@ -815,7 +815,7 @@ semantic rules for many of the refused mnemonics, but it executes assembly sourc
 bytes and this project has never run it, so whether it can serve as the second source there is open.
 \src{docs/DECISIONS.md D115 3 for the finding (its table is dated; the live figures are the roster's);
 docs/P2-ROSTER.md, the K operand shapes column; docs/TACAS-G1-POSITIONING.md 1c.8 and its executable row}
-x86lean implements some of the refused mnemonics and checks them on processors, as above. For the others a model built from the manual has, for now, no second source, and a paper about validation has to say so.
+x86lean implements some of the refused mnemonics and checks them on processors, as above. For the others a model built from the manual has no second source that we have used, and a paper about validation has to say so.
 
 % ---------------------------------------------------------------------------------------------
 \section{Gated Claims}
@@ -1008,8 +1008,7 @@ producing ``the most extensive formal x86-64 model to date, with over 118 000 di
 groups'', compares models across five machines, and reports exposing bugs in handwritten
 models~\cite{liblisa}. Where x86lean asks whether a model built mainly from the manual agrees with another model, libLISA takes the processor as ground truth.
 We have used libLISA's models for two of the rules on which x86lean and the reference model part, the
-packed-shift count and MOVD/MOVQ's upper bits (Section~\ref{sec:validation:limits}); a comparison of x86lean against them beyond those rules is the most
-direct second source this work still lacks, and for the SSE forms it would first need their scope extended.
+packed-shift count and MOVD/MOVQ's upper bits (Section~\ref{sec:validation:limits}); a comparison of x86lean against them beyond those rules is a direct second source this work still lacks, and for the SSE forms it would first need their scope extended.
 \src{docs/CLAIMS.tsv[liblisa\_groups]; docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md; docs/DECISIONS.md D221; the quoted ``118 000'' keeps libLISA's own spacing, which the prose check reads since D235}
 A public Isabelle/HOL entry in the Archive of
 Formal Proofs gives over-approximative semantics for roughly 120 x86-64 assembly instructions, with
@@ -1035,8 +1034,9 @@ On 2026-12-17, after our survey, Anthropic released a model of x86 machines, wri
 assistant, with the language Rattle~\cite{rattle-repo}. It is far wider than x86lean: a small-step semantics for any
 number of processors, with paging, interrupts and virtual machines, and with user instructions through AVX10.2, APX and
 AMX. Its runner boots Linux. Its documentation says that the model's match with real processors is tested and not
-proved, that the tests on processors are not part of the repository, and that most undefined results are any value under
-one setting and the processor's own under another. We have read that documentation and not the model's sources, so it is in
+proved, that the tests on processors left out the newest
+extensions, AVX10.2 and APX among them, and are not part of the repository, and that most undefined results are any value
+under one setting and the processor's own under another. We have read that documentation and not the model's sources, so it is in
 none of this paper's comparisons, and we do not know whether it is the x86 semantics of the October report.
 \src{docs/CLAIMS.tsv[afp\_instructions, roessle\_instructions]; abstracts via api.semanticscholar.org for DOIs 10.1145/3293880.3294102 and 10.1145/3519939.3523702,
 and 10.1145/3689723, and isa-afp.org/entries/X86\_Semantics.html, read 2026-09-12; docs/DECISIONS.md D220;
@@ -1048,7 +1048,7 @@ their DOI records): CPP 2019 section 1, ``a machine learned and formally tested 
 and section 2, ``Strata demonstrates trustworthy semantics for 692 instructions, which through generalization arguments expands to 1625 IVs'';
 PLDI 2022 section 1, ``a representation that contains an overapproximation of all possible execution paths of the binary'' (abstract) and
 ``We also assume the existence of sound instruction semantics''; docs/DECISIONS.md D246}
-What x86lean adds is the subject of Sections~\ref{sec:undef}--\ref{sec:gated}: an undefined-bit design
+What x86lean adds to the models we surveyed is the subject of Sections~\ref{sec:undef}--\ref{sec:gated}: an undefined-bit design
 whose limits are stated, one of them as a theorem, and coverage and validation claims that are derived and checked rather than
 written.
 
@@ -1137,7 +1137,7 @@ The model, its proofs, the differential harness and every record cited here are 
 \url{https://github.com/jyh/x86lean} under the Apache-2.0 licence, and archived on Zenodo at
 \url{https://doi.org/10.5281/zenodo.23105272}. Every figure this paper quotes from
 the manifest \texttt{docs/CLAIMS.tsv} names the commit it is pinned at and the command that re-derives
-it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v4} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
+it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v5} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
 x86isa at ACL2 commit \texttt{c8897a34}, pinned by \texttt{scripts/oracle\_revision.txt} and fetched
 by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the image at that commit was built
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
