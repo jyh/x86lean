@@ -85,6 +85,9 @@ def selftest():
         ("pre-states",      "README.md", " pre-states · ", "1 pre-states · "),
         ("cases",           "README.md", " cases · 0 unexplained", "1 cases · 0 unexplained"),
         ("Validation: cases", "README.md", "", ""),
+        ("Validation: declared divergences", "README.md", "", ""),
+        ("declared divergences", "README.md", "", ""),
+        ("SOURCE: the record's divergences", files[2], "", ""),
         ("Instructions: mnemonics", "README.md", "", ""),
         ("Instructions: vectors",   "README.md", "", ""),
         ("XMM-operand mnemonics",   "README.md", "", ""),
@@ -127,6 +130,12 @@ def selftest():
                 body = re.sub(r'(pre-states · )(\d+)( cases)', r'\g<1>1\g<3>', body, count=1)
             elif label == "Validation: cases":
                 body = re.sub(r'(ACL2 x86isa on )(\d+)( generated cases)', r'\g<1>1\g<3>', body, count=1)
+            elif label == "Validation: declared divergences":
+                body = re.sub(r'(per form; and\s+)(\d+)( cases where the two models differ)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "declared divergences":
+                body = re.sub(r'(0 unexplained · )(\d+)( declared oracle)', r'\g<1>7\g<3>', body, count=1)
+            elif label == "SOURCE: the record's divergences":
+                body = re.sub(r'(oracle-divergence=)(\d+)', r'\g<1>7', body, count=1)
             elif label == "Instructions: mnemonics":
                 body = re.sub(r'(\*\*Instructions\.\*\* )(\d+)', r'\g<1>7', body, count=1)
             elif label == "Instructions: vectors":
@@ -346,7 +355,19 @@ if not vm:
     die("⛔ could not find the README's Validation bullet (`ACL2 x86isa on N generated cases`). "
         "A missing subject is not a pass.", 2)
 
+# ⭐ D634 §4 (paper's read, 12-21): THE DECLARED DIVERGENCES, WHICH README DID NOT MENTION. The record's first result line is the main table's, the same
+# line `rec_cases` is read from; the line for all the tables stands below it and has a larger figure.
+rec_div = re.search(r'cases=(\d+)[^\n]*? oracle-divergence=(\d+)', latest)
+vd = re.search(r'(\d+) cases where the two models differ on a defined value', " ".join(readme.split()))
+sd = re.search(r' cases · 0 unexplained · (\d+) declared oracle divergences · ', readme)
+if not (rec_div and int(rec_div.group(1)) == rec_cases and vd and sd):
+    die("⛔ could not find the declared oracle divergences: the record's `oracle-divergence=N` on its first result line, the README's Validation "
+        "bullet (`N cases where the two models differ on a defined value`), or its status block. A missing subject is not a pass.", 2)
+rec_dv = int(rec_div.group(2))
+
 claims = {
+    "Validation: declared divergences": (int(vd.group(1)), rec_dv, "the latest differential record, its main table"),
+    "declared divergences": (int(sd.group(1)), rec_dv, latest_path),
     "Validation: cases": (int(vm.group(1)), rec_cases, "the latest differential record"),
     "Instructions: mnemonics": (int(im.group(1)), cov_mnem, "docs/COVERAGE.md"),
     "Instructions: vectors":   (int(im.group(2)), cov_vecs, "docs/COVERAGE.md"),

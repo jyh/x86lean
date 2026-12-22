@@ -48824,3 +48824,10 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **The change.** The bullet names `docs/COVERAGE.md`, which is generated, in place of a list, and then only the classes that are out whole. It says where the generated file has a gap: the vector forms under a write mask have no table there.
 - **What §1's split shows of it.** Over the user-space columns the instructions no row credits are 17,573: x87 15,693, and in the VEX-128 bucket 738, which are fifteen mnemonics of AMD's FMA4 and XOP. The SSE and YMM buckets are 0.
 - **WRONG IF** a mnemonic of SSE, AVX or AVX2 appears in the last column of a user-space table. The README's sentence is then false, and no gate says so.
+
+### 4. README did not say that the model and x86isa differ on defined values (12-21, the same reader)
+- **The find** (paper, 12-21): the Validation bullet named one class of recorded disagreement, the SDM-undefined regions. Every record has a second, `oracle-divergence`: 2,173 of the main table's 155,730 cases, 3,251 of 182,120 over all tables. The status block left the field out too. A reader of README could not learn that they exist.
+- **The change.** Both places say it, with the main table's figure, because both count the main table's cases. Each entry of `knownDivergences` has to name an independent source that agrees with this model, and the sentence says that, not that the model follows the SDM: of the 123 entries written out in `Main.lean` all name the SDM and a processor, and 12 name K as well.
+- **The gate.** `check_readme_snapshot.py` reads both numbers against the record's first result line. Three new mutations, one of them on the record: each red.
+- **TRUSTBASE.md** named `knownDivergences` once, in a clause about K. It says now that such cases exist, how many, who decides one, and that an entry which stops diverging fails the run.
+- "None is counted in the 202 above" had been wrong since the count above became 244; it names the count and gives no number now.
