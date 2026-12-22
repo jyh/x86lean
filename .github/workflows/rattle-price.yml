@@ -57,7 +57,7 @@ jobs:
         working-directory: price
         run: |
           set -o pipefail
-          /usr/bin/time -f 'kernel: %e s, %M KB' lake build Kernel 2>&1 | tail -20
+          /usr/bin/time -f 'kernel: %e s, %M KB' lake build Kernel 2>&1 | tail -90
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -103,9 +103,12 @@ jobs:
           done
           gcc -static -O1 -o p_sse probe.c sse_ops.S; gcc -static -O1 -o p_int int_probe.c int_ops.S
           for s in evexa evexb; do gcc -static -O1 -o p_$s ${s}_probe.c ${s}_ops.S; done
+          run() { /usr/bin/time -f "%e s" -o $1.t timeout 600 ../rattle/x86-model/x86-run/.lake/build/bin/x86-run $3 ./$1 > $1.$2 2> $1.$2.err; }
           for p in p_sse p_int p_evexa p_evexb; do
-            ./$p > $p.chip 2> $p.chip.err; a=$?
-            /usr/bin/time -f "%e s" -o $p.t timeout 600 ../rattle/x86-model/x86-run/.lake/build/bin/x86-run ./$p > $p.model 2> $p.model.err; b=$?
-            echo "$p: processor rc $a, $(wc -l < $p.chip) lines; model rc $b, $(wc -l < $p.model) lines, $(tail -1 $p.t); lines that differ: $(diff $p.chip $p.model | grep -c '^>')"
-            tail -1 $p.chip; tail -1 $p.model; grep -v '^ok' $p.model | head -5; head -3 $p.model.err
+            a=0; ./$p > $p.chip 2> $p.chip.err || a=$?
+            if [ $a = 3 ]; then echo "$p: this processor lacks what the set needs (rc 3); $(head -1 $p.chip | cut -c1-160)"; continue; fi
+            b=0; run $p model '' || b=$?; t=$(tail -1 $p.t); c=0; run $p measured --chip || c=$?
+            echo "$p: processor rc $a, $(wc -l < $p.chip) lines; model rc $b, $(wc -l < $p.model) lines, $t; lines that differ from the processor's: $(diff $p.chip $p.model | grep -c '^>'), with --chip (rc $c) $(diff $p.chip $p.measured | grep -c '^>')"
+            grep '^rows' $p.chip; grep '^rows' $p.model; grep '^rows' $p.measured; grep -v -e '^ok' -e '^rows' $p.model | head -5; head -3 $p.model.err
+            diff $p.chip $p.measured | head -6
           done

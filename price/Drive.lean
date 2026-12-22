@@ -61,7 +61,8 @@ def readState (kv : List (String × String)) : Regs × Contents :=
       let b := unbytes x.2
       t.write ((List.range' (unhex (x.1.drop 4).toString) b.length).zip b)
     else t
-  (user gpr (Bits.ofNat 64 (num "rip")) rflags 0x1fd8#64 0x1fe8#64 vec mask x87 mxcsr, mem)
+  (user (Bits.ofNat 2 (num "cpl")) gpr (Bits.ofNat 64 (num "rip")) rflags (Bits.ofNat 64 (num "fsbase")) (Bits.ofNat 64 (num "gsbase"))
+    vec mask x87 mxcsr, mem)
 
 def render (shown : List (Nat × Nat)) (r : Regs) (mem : Contents) : List (String × String) :=
   let rflags := r.rflags

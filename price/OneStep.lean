@@ -81,16 +81,16 @@ def stepOn (c : CpuModel) (r : Regs) (mem : Contents) (high : Bool) : World × R
 
 def step := stepOn cpu
 
-/-- 64-bit user code with paging on; its registers are given. -/
-def user (gpr : Table Gpr (Bits 64)) (rip rflags fsBase gsBase : Bits 64) (vec : Table VReg (Bits 512))
+/-- 64-bit code at privilege level `cpl` with paging on; its registers are given. -/
+def user (cpl : Bits 2) (gpr : Table Gpr (Bits 64)) (rip rflags fsBase gsBase : Bits 64) (vec : Table VReg (Bits 512))
     (mask : Table KReg (Bits 64)) (x87 : X87) (mxcsr : Bits 32) : Regs :=
   { gpr := gpr, vec := vec, mask := mask, rip := rip, flags := .ofBits rflags, systemFlags := .ofBits rflags
     mxcsr := .ofBits mxcsr, pkru := 0#32, ssp := 0#64, x87 := x87, tiles := .initial
-    cs := .flatCode64 (.ofBits 0x33#16) ring3, ss := .flatData (.ofBits 0x2B#16) ring3
-    ds := .null ring3, es := .null ring3
-    fs := { Segment.null ring3 with base := fsBase }, gs := { Segment.null ring3 with base := gsBase }
+    cs := .flatCode64 (.ofBits 0x33#16) cpl, ss := .flatData (.ofBits 0x2B#16) cpl
+    ds := .null cpl, es := .null cpl
+    fs := { Segment.null cpl with base := fsBase }, gs := { Segment.null cpl with base := gsBase }
     ldtr := .empty (.null ring0), tr := ⟨.empty (.null ring0), .b32⟩
-    gdtr := ⟨0#64, 0#16⟩, idtr := ⟨0#64, 0#16⟩, cpl := ring3
+    gdtr := ⟨0#64, 0#16⟩, idtr := ⟨0#64, 0#16⟩, cpl := cpl
     cr0 := Cr0.ofBits 0x80050033#64, cr2 := 0#64, cr3 := .ofBits 0#64
     cr4 := Cr4.ofBits 0x50620#64, cr8 := 0#4
     xcr0 := { x87 := true, sse := true, avx := true, bndregs := false, bndcsr := false, opmask := true

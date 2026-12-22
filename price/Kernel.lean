@@ -5,7 +5,7 @@ import OneStep
 open X86 OneStep
 
 def given : Regs :=
-  user (((Table.const 0).set .rax 0xFFFFFFFFFFFFFFFF#64).set .rcx 2#64) 0x400000#64 2#64 0#64 0#64
+  user ring3 (((Table.const 0).set .rax 0xFFFFFFFFFFFFFFFF#64).set .rcx 2#64) 0x400000#64 2#64 0#64 0#64
     (.const 0#512) (.const 0#64) .initial 0x1F80#32
 
 def code : Contents := (Table.const 0#8).write [(0x400000, 0x48), (0x400001, 0x01), (0x400002, 0xC8)]
