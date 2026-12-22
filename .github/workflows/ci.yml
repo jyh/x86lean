@@ -109,7 +109,7 @@ on:
 
 # ⚖️ A SUPERSEDED PULL-REQUEST RUN IS CANCELLED WHOLE, WHEN THE NEWER RUN IS CREATED (the helm, 2026-10-29, #887 ①).
 # The per-job groups below cancel an older job only when the NEWER job of the same group is QUEUED, and with `needs:`
-# and max-parallel 5 a newer run's shards 6-20 are not queued for hours: on 10-29 a superseded #142 run had shard 15
+# and max-parallel 5 (7 since 12-22) a newer run's shards past the first few are not queued for hours: on 10-29 a superseded #142 run had shard 15
 # SUCCESS and 17-20 still running beside the newer head's run, while salt's one-minute required checks sat queued
 # behind the account-wide job cap. This group acts on the RUN. Off pull_request it is keyed by run_id, so no master
 # run shares a group and none is ever cancelled (D224's reason, and the 10-13 rule, untouched). The per-job groups
@@ -1348,12 +1348,15 @@ jobs:
       # buys the same wall time as 6 and leaves 15 of the 20 slots to every other repo. The cost is ~2 h
       # per PR, paid by this lane. A superseded PR push frees its slots: every job cancels a superseded
       # pull_request run, and none ever cancels a master run (the paragraph above `jobs:`).
-      max-parallel: 5
+      # ⚖️ SEVEN SINCE 2026-12-22 (the helm's word, D650 §3): kernel-delta went from ten shards to eight, and these take its
+      # two runners, so a run holds the same fifteen. On run 51033467011 the shards took 44 min each and were what the pull
+      # request waited for: the last of twenty ends near minute 220 at five wide and 170 at seven.
+      max-parallel: 7
       matrix:
         # 20, not 10 (2026-10-26, STATUS row 23): measured per arm on master's run 40194035579 (208 arms,
         # 35.3 arm-hours), the stride split over 10 put 4.81 h on shard 2; over 20 the slowest shard is
         # 2.77 h. A runner ~1.6x slow (#132's run 40208935351) took shard 2 past GitHub's 360-min job limit.
-        # Shards run 5 at a time here, so the count is chosen for WALL CLOCK too: simulated at 5 slots
+        # Shards ran 5 at a time when this was written, so the count is chosen for WALL CLOCK too: simulated at 5 slots
         # (10 min per job for checkout and harness start) 20 shards take ~8.0 h, as 10 do, while 11 take
         # ~9.7 h (a third round). A reading of today's arms: a new expensive arm can move it again.
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
@@ -1447,7 +1450,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     permissions:
       contents: read
     concurrency:
@@ -1466,7 +1469,7 @@ jobs:
           test: false
       - name: Kernel-time readings, one shard of the modules (two trees, one machine; no verdict here)
         timeout-minutes: 330
-        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/10 --out kd-shard-${{ matrix.shard }}.json
+        run: python3 scripts/kernel_delta.py --repeats 12 --shard ${{ matrix.shard }}/8 --out kd-shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         timeout-minutes: 5
         if: always()

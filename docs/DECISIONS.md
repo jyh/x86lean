@@ -48962,6 +48962,44 @@ README says for how many constructors of `Op` a theorem states the whole post-st
 - **The other half had no arm:** that `ci.yml` runs the script. Three now: no such step, the step commented out, only its self-test. The reader's mutant reds all three.
 - **Copies.** `docs/TACAS-PRICING.md` still said "we are second of three" at decoding, two lines under "no decoder"; of the three only x86isa decodes. `scripts/form_sweep.py` and `hwprobe/mk_ksel_rows.py` gave XED an answer and a verdict that nobody runs. A fourth is in the docstring of `Op.ksel`'s step, `X86/Semantics.lean`: it joins the owed list above and rides the next K.
 
+## D650 — Row 380 (O4): the plant of the delta gate's red arm had aged until it could not be decided (12-22, paris z94)
+
+**The find** (kent's note on #286, @148,046,656). `kernel-delta-redfirst` proves that the kernel-delta gate sees a planted cost. On #286 it read NEUTRAL: arm 2 could not decide its own plant at `--repeats 4`.
+
+**What was read.** The arm's reading in the 42 of the last 60 CI runs whose log has one (2026-12-17 to 12-22).
+- The plant is a fixed 512 constructors in `X86.Syntax`. The budget it has to clear is 18.7 % of that module's own cost, and the module grows. When the plant was sized it stood at 18 times its budget. Over the 42 runs it stood at 1.02 to 2.02 times, median 1.67.
+- The run's own band was up to 0.75 of a budget wide. So a plant at 1.7 is decided on a quiet runner and not on a loud one: arm 2 was undecided in five runs, four of them since 12-20. Two more read UNMEASURED by arm 1's rule, which expects about one in twenty.
+- So the plant was too small, and the rule stays as it is.
+- ⛔ **Every PASS printed the reading beside the budget, and nobody divided them.** The code's own comment still said "18x".
+
+**The change.**
+1. **The plant has two parts.** The 512 constructors stay, and beside them, in the same file, stands one theorem of 48,000 steps of kernel evaluation (`plant_work`), each step forced before the next, so its cost is linear.
+   - ⛔ **More constructors was the first plan, and it could not be sized.** The same file with 1,024 of them read 6,640 ms at a load of 16 and 30,800 at 118, and 512 read 11,600 at 65: the kernel's milliseconds are wall time. 1,536 do not elaborate.
+   - The theorem's reading holds: 32,000 steps took 2.9, 3.4 and 4.1 s at loads of 25 to 47. The whole plant, as arm 2 profiles it, read 7,420 ms beside a base of 3,580 (loads 25 and 19): +3,840 where the budget is 670, so 5.7 times.
+2. The verdict line, which CI publishes, says how many times its budget the plant stood at. Under `PLANT_MARGIN_FLOOR` (3.0) it adds that the plant is AGEING. It does not red: the plant was still convicted, and the cure is a larger number.
+3. The reading is printed against the budget the verdict used. It quoted arm 1's (885.4 ms on #286, where the verdict applied 980.8, off arm 2's own base).
+4. `bias_detectable` is cached. Its draws are seeded, so it is a function of its arguments; eight values are equal with and without the cache. The two self-tests that call it went from 225 s to 142 on the same loaded box.
+
+**Checked.** Five arms. Three are red on the old code and green now: a plant at 2.4 times its budget is named AGEING and passes, one at 4.5 times is not, and the printed budget is arm 2's. Two hold the new part: the planted file has a theorem of the steps asked for, and arm 2's plant carries the registered number. A plant without the theorem reds both, and an arm 2 that uses the old plant reds the second.
+
+**WRONG IF** two CI runs at the new size leave arm 2 undecided, or read the plant under 3.0 times its budget.
+
+### 2. Row 390: a change that no profiled unit reads is not measured (12-22, paris z95)
+- **The find.** #292's only Lean change is one string in `Main.lean`. Nothing imports `Main`, and no unit of either delta gate reads it. The two jobs measured it anyway. ku-delta read +0 on every unit. kernel-delta's ten shards took 13 runner-hours, and the job ended red, UNMEASURABLE (run 51033467011): `Tests.AnchorsVexSilO` +335 ms ± 347 and `X86.Coverage` +11.8 ± 10.1. One runner, shard 6, had read both; its readings spread by 0.42 of their median, and the other nine shards' by 0.06 to 0.36. Their Δku is +0.
+- **The rule was already written,** for the ledger (`kernel_drift.unprofiled_root_reason`, on #176): a `[[lean_exe]]` root at both revisions, that the profiler does not list and no `.lean` imports, at either. Its comment said that the delta job goes on measuring such a pair, "a free null-model control". It is not free, and on a loud runner the control is a red that somebody has to explain.
+- **The change.** `null_pair_reason` and `identity_reason` ask that predicate. `ku_delta.py` takes its skip from the same function. Nothing else moves: an unreadable lakefile, an import of the root, or one library `.lean` beside it, and the range is measured.
+- **Checked.** Eight arms, red first on the old logic (three red there and green now; the five controls, each a range that must be measured, are green on both). On real ranges: #292's 25 paths SKIP; this branch and #286 MEASURE.
+- **What it gives up:** the null-model reading that such a change bought. The band's own calibration does not use it.
+- **WRONG IF** a range that this rule skips has a unit whose Δku is not 0.
+
+### 3. Row 365: the shard plan for the lighter tree, eight and not fewer (12-22, paris z95)
+- **What the row asked.** #286 cut the kernel's time to under a quarter, so ten shards are "twice too wide". It asked for fewer.
+- **What the run says** (51033467011, #292 at f5c2cea8, both sides #286's tree). Ten jobs of 52 to 115 minutes. The plan's weights were for a heavier base, so the shards hold 269 to 471 s of the new tree. The price of D614 (draw × (18 + 0.2 × load)) read 3 to 10 minutes high on the ten.
+- **Fewer shards do not pay.** A shard's fixed cost is about 18 minutes of a job of 90. Four balanced shards would take 202 minutes for 13.5 runner-hours; ten take 92 for 15.3.
+- **The plan: n = 8, balanced** at 460 s a shard: 110 minutes at draw 1.0 and 139 at this run's slowest (1.26). That is the wait of today's ten (112 and 141), with two runners fewer.
+- **What a pull request waits for is not this job.** kernel-delta's last shard ended at minute 135. The self-tests, five at a time by the helm's word of 10-13, end near minute 220. The helm agreed to SEVEN at a time (bus @149,023,310): the two runners that kernel-delta gives up, so a run holds the same fifteen, and it ends near minute 170.
+- **WRONG IF** a shard of the first run at n = 8 passes 160 minutes at a draw under 1.41, or the last self-test of that run ends after minute 200 with no wait for a runner.
+
 ## D651 — Row 382 (O4): the signed conditions were never told apart; 32 designed flag states for Jcc, SETcc and CMOVcc, SEALED before any code
 
 **The find** (paris-gemini, 12-22, checked by gemini at the source and by paris at the recorded run). `mkPre` takes SF from bit 4 of a state's seed and OF from bit 5, and every seed in use has the two equal. So SF = OF in all 91 pre-states.
@@ -49100,7 +49138,7 @@ D605 wrote "the privilege level as a constant 0". §2 says why that contradicts 
 - **P2 HELD, and its first reading looked like a miss.** This model's side is the same bytes. x86isa's side differed from record 62's file in 7,243 cases, all in fields the model names undefined. Record 62's own driver and cases, run in the same sixteen chunks, give the new records byte for byte in 191,513 of 191,513. x86isa draws undefined flags from a seed that runs from case to case, and that file had been joined from several runs. ⛔ So "the same bytes as an earlier record's oracle file" is a wrong form for this prediction; the right control is the old driver on the same cut.
 - **P4 HELD to the instruction.** The kernel's covered figure goes from 2,778,424 to 2,779,779 of 2,781,898 (99.924 %), and `GPR/other (unclassified)`'s uncovered part from 2,787 to 1,432. No user-space column moves. `hlt` stays on the silicon line.
 - **P6, the differential's five: HELD,** each caught in its own field (record 63 §3). The pins' six: HELD. Asked each pin's question in the kernel, `step` answers true and the wrong model false: `popfq` that loads IF and IOPL at ring 3, or IF alone; one that loads IOPL at ring 3 with IOPL 3, which the ring-3 pin with IOPL 0 does not see; `cli` that clears IF at ring 3; `hlt` that asks CPL ≤ IOPL, which the pin at IOPL 0 does not see; and a `popfq` that goes on with TF set. The axiom gate is CLEAN over 10,648 declarations.
-- **P3 HELD, on both vendors** (hwprobe run 51092815507): `hwprobe/t1_probe.c`, 15 of 15 rows on an AMD EPYC 9V74 under Linux and on an Intel Core i7-8700B under macOS. `cli` and `sti` take a signal with RIP at the instruction and the flags unchanged, from a state with the flags clear and from one with the seven flags and ID set; `popfq` keeps IF at 1 and IOPL at 0 and moves NT and ID; `pushfq` gives the image. The seal's WRONG IF (a `cli` that ring 3 runs) was seen on neither. A plant in each row's place reds 15 of 15 on each, and a wrong declared byte refuses the run. Both are one processor of each vendor, at IOPL 0. **P5 OWED:** the K, with T2.
+- **P3 HELD, on both vendors** (hwprobe run 51092815507): `hwprobe/t1_probe.c`, 15 of 15 rows on an AMD EPYC 9V74 under Linux and on an Intel Core i7-8700B under macOS. `cli` and `sti` take a signal with RIP at the instruction and the flags unchanged, from a state with the flags clear and from one with the seven flags and ID set; `popfq` keeps IF at 1 and IOPL at 0 and moves NT and ID; `pushfq` gives the image. The seal's WRONG IF (a `cli` that ring 3 runs) was seen on neither. A plant in each row's place reds 15 of 15 on each, and a wrong declared byte refuses the run. Both are one processor of each vendor, at IOPL 0. **P5 OWED:** the K, with T2. (In ku the batch is read, the field alone is not: D661 §5.)
 
 ## D637 — Row 367 (O4): T2 of system mode, identification, time and random draws as frame rows; SEALED before any code
 
@@ -49183,7 +49221,7 @@ x86isa was asked with thirteen hand-made cases, every register the forms name lo
 - **P2, the AMD half: HELD** (hwprobe run 51101578836, an AMD EPYC 7763 under Linux): `hwprobe/t2_probe.c`, 12 of 12 rows, the two that the seal left to silicon among them (OF is 0 after `rdrand`, RCX's upper half is 0 after `rdtscp`). A NOP in each row's place reds 12 of 12. ⛔ CF = 0 was not seen in 200,006 draws (200,003 of `rdseed`, 3 of `rdrand`), so on this part the rule that CF = 0 comes with a destination of 0 was not read.
 - **P2, the Intel half: HELD for five of the six forms** (run 51105542564, an Intel Core i7-8700B under macOS): 11 of 11 rows, a NOP in each one's place red on 11 of 11; an AMD EPYC 9V74 repeats 12 of 12 there. CF = 0 was not seen in 200,006 draws (200,003 of `rdseed`, 3 of `rdrand`) on it either, so no processor has shown that half of the rule. **`rdtscp` on Intel is OWED:** that runner's processor reports no RDTSCP (CPUID 80000001H EDX bit 27 is 0), and it needs an Intel part under Linux.
   - The first run's Intel leg (51101578836) had read nothing: its control step wanted twelve rows and stopped the leg before the probe. The two steps now allow that one absence by name, on macOS alone, and red on any other; eleven arms with a stand-in for the probe, among them an absence on Linux, a second absence and a survivor of the NOP.
-- **P5 OWED:** the K, with T1's.
+- **P5 OWED:** the K, with T1's. (In ku it HELD: D661 §5.)
 
 ## D653 — Rows 383 and 387 (O4): the inputs that move together, and the edges that no state reaches; SEALED before any code (12-22, paris z97)
 The audit of what the tests do not see (paris-gemini, 12-22) found two kinds of blind spot that new states close. The designs are its own (briefs of 12-22, items 20, 23 to 26); where the states are placed is changed here, in §2.
@@ -49234,7 +49272,7 @@ x86isa answered 260 hand-made cases (13 vectors on the 20 multiply and divide st
 - **P3 HELD at the second run: 0 unexplained,** and its count needs its unit. The twelve entries at named states are the sealed ones. By field, the declared differences grow by 40, because three families are declared at every state and the two new states repeat them (28).
 - **P4 HELD:** no row of the roster is newly claimed, and the coverage page's vector count is all of D653 that it shows.
 - **P5 HELD for three arms, and the fourth was the wrong arm** (§7). Each of the four is caught in the field it names: 12, 2, 4 and the RIP arm's count in record 65 §4. On the old cases, counted from the records: 0, 0, 0; and RIP is 0x400000 before every old step.
-- The whole tree builds with 0 errors; the axiom gate is CLEAN over 14,764 and 10,718 declarations. **P6 OWED:** the K, with T1's and T2's.
+- The whole tree builds with 0 errors; the axiom gate is CLEAN over 14,764 and 10,718 declarations. **P6 OWED:** the K, with T1's and T2's. (In ku it did NOT hold for `Tests.Vectors`: D661 §5.)
 
 ## D654 — Rows 377, 386, 388, 389 and 391 (O4): what a stop says, when a flag is undefined, the edition behind the manual's numbers, and comments that a later batch overtook (12-22, paris z97)
 All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 34, 35, 37, 38 and 40). They touch `step` or a comment in a `.lean` file, so they ride T1 and T2's measurement and share math's one read of the four sentences that rest on `step`.
@@ -49326,7 +49364,7 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 2. No other pin turned round, no statement of `X86/Theorems.lean` changed, and the whole test tree builds.
 3. The differential's emission, 1,357,426,690 bytes, has the same sha256 before and after (29dbeef58ced).
 4. The five planted defects are wrong on 9, 8, 8, 1 and 3 rows, and on exactly the rows that the generator names. In the first of the two runs the pin itself had stopped at its recursion depth, on the clean model and on two planted ones, so there its red said nothing; the second run asks for the pin's own reason, and all five have it.
-5. **Kernel cost is not measured yet.** It is owed with the branch's delta run.
+5. **Kernel cost, in ku: NOT held** (D661 §5). `X86.State` leaves its budget by this decision alone. The ms half is owed with the K.
 
 ## D660 — README read whole by a reader who wrote none of it, and mended (O4, O88; 12-22, paris z100, on the paper seat's page)
 **What was read.** The paper seat had README read at 9ebcfb5c by a head that had written none of it. Every number that it recounted was right; the words around some of them were not. This commit takes its page: 24 edits, laid on this branch's newer text by a three-way merge, with this branch's numbers, state and list of faults kept where the two met (six places).
@@ -49821,3 +49859,68 @@ Generated by a new mode of `hwprobe/mk_x87_rows.py` (`--anchors-state`, gated by
 5. **The 21 theorems of `Tests/FlagsKept.lean` and the MMX pins hold as they stood**, over a `setMm` that writes one field more.
 
 **What still owes a read by a non-author:** four sentences, for `step` has one arm more: three that cite it, and README's count of constructors. **What is not measured:** the kernel cost.
+
+## D661 — The cost gates are asked before a K, batch by batch (O4; 12-22, paris z101)
+
+### 1. The reading
+- A hosted run over the whole stack (CI 51154662979, base ed25d1cd, T0 through D658) read six units over one batch's allowance in ku. It is a sum of many batches, so it does not say which one owes what.
+- Run 51175402719 read the six at ten commits of the stack, one machine a commit. ku is exact (D187), so one reading each is the reading. **The control:** its two ends are CI's own twelve figures.
+
+| unfoldings added | X86.State | X86.Serialize | Tests.Vectors | Tests.Nonvacuity | Tests.Anchors | Tests.AnchorsEvexGather |
+|---|---:|---:|---:|---:|---:|---:|
+| D635 | 0 | 10 | 52 | 0 | 400 | 0 |
+| D651 | 0 | 0 | 12,334 | 15 | 278 | 0 |
+| T0, both | 0 | 10 | **12,386** | 15 | 678 | 0 |
+| allowance | 587 | 230 | 5,164 | 21,121 | 218,697 | 243,066 |
+
+### 2. What T0 owes: one line
+- `Tests.Vectors` alone is over. The adder is `flagStates_cover` (D651), which reads all 32 flag states by `decide`; the module's base is 4,989 unfoldings, so one small theorem is 2.5 times it.
+- D632's route: a `ku` line at base 9ebcfb5c3 in `scripts/delta_accept.txt`, its decisions derived by `file_decisions`. T0's window has k = 3 (D635, D639, D651) and no unlabelled commit.
+- **The share is 0.947 of the window, so the margin is thin:** 13,072 allowed, 12,386 used. One more theorem of this kind in T0 would not fit.
+- Replayed through `apply_ku` on that run's shards with T0's figures: red without the line, accepted with it, and red again with a second line for a unit that needs none.
+- ⛔ The line names a base. If master moves before T0 lands, the line is inert and the unit is red: write it again at the new base.
+
+### 3. Not covered
+- The other 150 modules were not read at T0's head. In the whole stack's run each is inside its allowance, so T0's part could be over only if a later batch took as much away.
+- The ms half is katmai's to read, with T0's K. An `ms` line is written from that reading if it asks for one.
+
+### 4. The branch behind T0 (D636 to D658): five units over, each with its batch
+| unfoldings added | X86.State | X86.Serialize | Tests.Vectors | Tests.Nonvacuity | Tests.Anchors | Tests.AnchorsEvexGather |
+|---|---:|---:|---:|---:|---:|---:|
+| D636 (T1) | 0 | 5 | 931 | 0 | 48,746 | 0 |
+| D637 (T2) | 0 | 869 | 30 | 112,811 | 0 | 0 |
+| the merge of D638 | 0 | 0 | 0 | 5,264 | 122,532 | 284,714 |
+| D617, D653, D654 | 0 | 0 | 1,729 | 2 | 19,879 | 0 |
+| D655, D656 | 0 | 0 | 0 | 0 | 0 | 0 |
+| D658 | 1,692 | 0 | 0 | 0 | 29,604 | 0 |
+| all of it | **1,692** | **874** | 2,690 | **118,077** | **220,761** | **284,714** |
+| allowance, on T0's base | 587 | 232 | 17,984 | 21,126 | 218,855 | 243,066 |
+| share of the window (k = 9) | 0.379 | 0.495 | none asked | 0.736 | 0.133 | 0.154 |
+
+- Of the merge's 5,264 in `Tests.Nonvacuity`, D638's own are 238 (read on its branch before the merge); the others are witnesses for the general theorems of D636 and D637.
+- `Tests.Vectors` is inside the allowance once T0 is the base, so it gets no line: a line for a unit that needs none is a finding.
+- The five lines name T0's merge commit, so they are written when it exists. They were written once in a copy, at T0's head, and replayed through the gate: red without them, accepted with them, red with a sixth for `Tests.Vectors`.
+- The three NEW modules (`X86.Sys`, `Tests.AnchorsStops`, `Tests.FlagsKept`) have their `@ku` lines, the counts that the run printed. Their ceilings in ms come from the kernel-delta verdict and from the K.
+
+### 5. Four predictions about the K, read here as far as ku goes
+- **D653's P6 did NOT hold for `Tests.Vectors`:** sealed at +0.3 to +1.0 %, and D617, D653 and D654 together add 9.4 % (1,729 on 18,336). I counted rows. The module's ku is in its definitions: a vector costs it nothing (D632), and D653 added the builders of its states. `Tests.Coverage` was not read by batch; the whole stack adds 3.1 % to it.
+- **D658's point 5 did NOT hold:** "no unit is expected to leave its budget", and `X86.State` does, by D658 alone.
+- **D637's P5 HELD:** `X86.Theorems` grows by the new theorems (+4,092, 0.69 %). Besides it only `X86.Syntax` (+1,054), `X86.Serialize` (+869), `X86.Coverage` (+5) and `X86.Semantics` (+2) move.
+- **D636's P5 is NOT SETTLED by this.** It is about the new field alone, and T1's commit has the field and the four forms in one: `X86.Theorems` +13,568 (2.34 %), all of the model +14,307. What the field cannot exceed: 0 in `X86.State`, where 352 was the comparison, and 239 in `X86.Effects`.
+- The readings: every `X86` module at c389154b, c66adeae and 8e2b1247, hosted run 51177581450; its control is the first run's figures for two modules, equal.
+
+### 6. Six subjects without a decision number, found before the K
+- Six commits of this branch touch a `.lean` file, and their subjects began with a row or a record and not with a decision ("Row 395: ...", "Record 65 ..."). `window_batches` then cannot derive k. No line of `delta_accept.txt` applies in such a window, and `kernel_drift.py --record` refuses the K's row after the K has run.
+- **The repair:** the six subjects are written again, D638 twice, D653, D655 twice and D654, on a new branch. Every commit after the first of them has a new name; every tree is the same bytes. No gate changes. k is 9 before and after.
+- Row 369's commit (one comment in `X86/State.lean` that a later batch had overtaken, and a shard plan's file names) had no decision of its own. It counts as D654, whose subject that comment is, so that the window does not grow by it.
+- Text in this tree names five of the old commits: what a run ran on and what a reader read. Those sentences stay as they are, since they are true. The same trees on this branch:
+
+| named in the text | the same tree here |
+|---|---|
+| be6b306b | f2073a47 |
+| 6826f783 | 153e7dc5 |
+| 7e913242 | d5c3c1a7 |
+| 6b78cdda | 2e23d346 |
+| 4b8978de | e498876a |
+
+- **The rule for the next branch:** ask `window_batches` when a branch is cut and again before its K. It takes a second.
