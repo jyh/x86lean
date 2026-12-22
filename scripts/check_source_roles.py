@@ -463,6 +463,11 @@ def selftest():
                            ("an assigned string", 'CMD = "Intel XED -c x.s"\nrun(f"clang -c {a}")\n')):
             check(f"D639 §2: `Intel XED -c` in {what} is not a run of it", not with_file(enc, body, xed[0])[0])
             check(f"…and the clang call beside {what} is one", with_file(enc, body, clang)[0])
+        # the list form of a command, as subprocess takes it (reader-gemini on #292 at f5c2cea8, LOW: no arm read that branch)
+        check("D639 §2: a command given as a list of words is a run of it",
+              with_file(enc, 'subprocess.run(["clang", "-c", f"{a}"])\n', clang)[0])
+        check("D639 §2: …and a list that names another program is not",
+              not with_file(enc, 'subprocess.run(["llvm-mc", "-c", "clang"])\n', clang)[0])
         no_step = "\n".join(l for l in real_text(ci).split("\n") if "scripts/check_encodings.py" not in l)
         got = with_file(ci, no_step, clang)
         check("D639 §2: a ci.yml that does not run check_encodings.py reds", not got[0] and "ci.yml runs no" in got[1])
