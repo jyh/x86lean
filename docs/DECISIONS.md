@@ -49342,3 +49342,5 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 **With it:** `PROVENANCE.md` has the rows it lacked for LLVM and for FIPS 180-4 and 197, each licence read at its source; `scripts/claimed_forms.py` reads the heading's new words. Two sentences about Lean statements are read by a non-author here (paris); two more owe a reader.
 
 **One of the two is read (math, the same day), and its pointer was wrong:** README's first sentence sent the reader to D615 for the forms that rest on a theorem and have no pin. That table is D612 §5; D615 pins twelve of its rows. The number had been changed with D637 and no reason was given. It is D612 again.
+
+**The other is read too (bench, whose referee it is), and is true:** the theorem that SaltBench asks for is stated over `runP` (`X86/Program.lean`) and not over `Spec`, and the referee has the kernel replay the compiled proof.
