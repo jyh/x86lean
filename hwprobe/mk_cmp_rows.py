@@ -17,9 +17,9 @@ or RBX = &mem[off] (a memory form) = SRC2. At the legacy encoding YMM3 is DEST a
 
 THE RULE (`holds_rule`, `signals_rule`) is D436 §2's bit structure: bits 1:0 choose {eq} · {lt} · {lt, eq} · {unordered},
 bit 2 complements it, bit 3 toggles the unordered column; the predicate SIGNALS on a QNaN when bits 1:0 are 1 or 2, and
-bit 4 toggles that. THE SECOND DERIVATION (`table`) reads SDM Vol. 2A Table 3-1 through LLVM's OWN SPELLING of each
+bit 4 toggles that. THE SECOND DERIVATION (`table`) reads SDM Vol. 2A Table 1-2 through LLVM's OWN SPELLING of each
 predicate (`WORD`, measured from objdump by `--measure`, never typed): the base word names the ordered relation, and a
-suffix (`_oq`, `_us`, `_s`, …) the unordered result and the signalling; an unsuffixed word takes Table 3-1's default
+suffix (`_oq`, `_us`, `_s`, …) the unordered result and the signalling; an unsuffixed word takes Table 1-2's default
 (`DEFAULT`, the one typed part). The lane ORDER is derived twice too: by the bit fields (`order_bits`) and by the IEEE
 comparison of the unpacked values (`order_ieee`, Python's floats on this box). `build` REFUSES a row on which the two
 derivations differ in any lane's result or flags.
@@ -65,7 +65,7 @@ WORD = {   # MEASURED by `--measure` (clang + objdump), written by script, never
     24: 'eq_us', 25: 'nge_uq', 26: 'ngt_uq', 27: 'false_os', 28: 'neq_os', 29: 'ge_oq', 30: 'gt_oq', 31: 'true_us',
 }
 
-# Table 3-1's result on an ORDERED pair, by the word's English base, and its default (unordered result, signalling) for
+# Table 1-2's result on an ORDERED pair, by the word's English base, and its default (unordered result, signalling) for
 # an UNSUFFIXED word. The second derivation's only typed part; the first derivation never reads it.
 ORDERED = {"eq": {"eq"}, "lt": {"lt"}, "le": {"lt", "eq"}, "neq": {"lt", "gt"}, "nlt": {"gt", "eq"}, "nle": {"gt"},
            "nge": {"lt"}, "ngt": {"lt", "eq"}, "ge": {"gt", "eq"}, "gt": {"gt"}, "true": {"lt", "eq", "gt"},
@@ -90,7 +90,7 @@ def signals_rule(p):
 
 
 def table(p):
-    """The second derivation: (the outcomes where `p` holds, whether it signals), from LLVM's word and Table 3-1."""
+    """The second derivation: (the outcomes where `p` holds, whether it signals), from LLVM's word and Table 1-2."""
     base, _, suf = WORD[p].partition("_")
     if base in ("unord", "ord") and suf in ("", "s"):
         suf = DEFAULT[base][0] + (suf or DEFAULT[base][1])
@@ -893,7 +893,7 @@ def selftest():
         % (len(OPS), (": %s" % bad[:5]) if bad else ""))
     tb = [p for p in range(32) for r in OUTCOMES if holds_rule(p, r) != (r in table(p)[0])]
     ts = [p for p in range(32) if signals_rule(p) != table(p)[1]]
-    say(not tb and not ts, "the bit structure and Table 3-1 read through LLVM's words agree at all 32 predicates "
+    say(not tb and not ts, "the bit structure and Table 1-2 read through LLVM's words agree at all 32 predicates "
         "(relation %s, signalling %s)" % (tb or "0 off", ts or "0 off"))
     leg = [p for p in range(8) for r in OUTCOMES if holds_rule(p, r) != {
         0: r == "eq", 1: r == "lt", 2: r in ("lt", "eq"), 3: r == "un", 4: r != "eq", 5: r != "lt",

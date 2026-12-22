@@ -36,7 +36,10 @@ MODEL declines to say what happens.  Real exceptions arrive with system mode,
 which is a v0.x non-goal (plan v1 §1). -/
 inductive MsErr where
   /-- The AST held an operand combination no encoding can express (e.g. two
-  memory operands), so there is no instruction to give a meaning to. -/
+  memory operands), so there is no instruction to give a meaning to. ⚠️ Since
+  the EVEX forms it also covers one that the manual makes #UD in every state
+  (`{z}` on a scatter, a gather onto its own index); those messages end in
+  `(#UD)`. -/
   | illegalOperands (what : String)
   /-- A form outside the covered roster: the `T-absent` fidelity tier. -/
   | unimplemented (what : String)
@@ -232,7 +235,7 @@ added, so no proof ever has to reduce the record to learn that XMM did not move.
 /-! ### The segment bases -/
 
 /-- The base a segment override selects.  `none` — no override — is base zero,
-which in 64-bit mode is also what CS/DS/ES/SS give (SDM Vol. 3A §3.4.4), so the
+which in 64-bit mode is also what CS/DS/ES/SS give (SDM Vol. 3A §3.2.4), so the
 absence of an override and an override on a zeroed segment are the same
 computation and this function has no third case. -/
 def segBase (s : Cpu) : Option Seg → BitVec 64
@@ -426,8 +429,8 @@ x86isa halts there too, so the two agree on the refusal. No pre-state unmasks.
 for an inexact one (`roundPack`), so that step computes. `TRUSTBASE.md` names it and `d628_exact_tiny_unmasked_computes` pins it.
 ⭐⭐ D432 (§4 F3 (B)): AND IT REFUSES UNDER MXCSR.DAZ (bit 6) OR MXCSR.FTZ (bit 15), first. `ldmxcsr` can set
 either bit from D432 on, and no arithmetic here flushes a denormal, so an FP arm would compute IEEE results
-under a flush mode. Every SIMD FP arm calls this, so the scope limit sits where the bits are READ (D432's audit).
-No differential pre-state and no probe row sets either bit. -/
+under a flush mode. Every SIMD FP arm calls this EXCEPT `VFPCLASS` (which reads DAZ directly, D588) and the
+D449 approximate reciprocals `(v)rcp*`/`(v)rsqrt*` (which bypass `withSimd` and compute, D628). -/
 def withSimd (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) : Cpu :=
   if s.mxcsr &&& 0x8040#32 != 0#32 then
     s.halt (.byDesign "a SIMD floating-point operation under MXCSR.DAZ or MXCSR.FTZ (a flush mode, not modelled)")

@@ -3,7 +3,7 @@
    unchanged but for its rows file: a compare writes no arithmetic flag, so every row's `wf` is its `f`. It loads
    YMM1/YMM2/YMM3, MXCSR, RAX, the six arithmetic flags and the 64-byte buffer from each row, runs one function of
    `cmp_ops.S` with RBX = &mem[off], and compares with the expectation hwprobe/mk_cmp_rows.py derived (every lane twice:
-   D436 §2's bit structure over the fields' order, and SDM Table 3-1 read through LLVM's own spellings over the IEEE order
+   D436 §2's bit structure over the fields' order, and SDM Vol. 2A Table 1-2 read through LLVM's own spellings over the IEEE order
    of the values): all 256 bits of YMM3, RAX, all 32 bits of MXCSR (mx OR the sticky flags), the six flags against `wf`,
    YMM1 and YMM2 unchanged, and the buffer unchanged. It refuses (exit 2) unless each function's bytes at its `_at`
    label are the declared instruction, and (exit 3) without AVX, AVX2 and the AVX register state. */

@@ -710,8 +710,8 @@ theorem step_vbin (k : VBinKind) (d s' : XmmReg) (h : Live s) (hk : k.isMinMax =
   simp [step, h, hk, hx, vbinFlags, Cpu.setXmm, Cpu.setRip, Cpu.getXmm]
 
 /-- ⭐ D409 — THE XMM GATE, stated: a kind `xmmTaken` does not name HALTS at `%xmm`, at both operand shapes, instead of
-computing `vbinApply`. D409's five were its members until D419 named them; today no kind is, and the theorem stays stated
-for the kind a later batch adds without an XMM referee (`xmmTaken` is exhaustive, so that author must decide). -/
+computing `vbinApply`. D409's five were its members until D419 named them; later batches added five `false` kinds
+(`.shufb` D423, `.permilps` D431, `.cmpgtq`/`.maxsb`/`.cmpeqq` D441), and `xmmTaken` stays exhaustive. -/
 theorem step_vbin_not_xmm_taken (k : VBinKind) (d s' : XmmReg) (h : Live s) (hx : k.xmmTaken = false) :
     (step ⟨.vbin k d s', len⟩ s).stopped = true := by
   simp [step, h, hx, Cpu.halt, Cpu.stopped]
@@ -2267,7 +2267,7 @@ theorem vbinm_unaligned_faults (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s
 at the XMM gate, at ANY address, and the reason is not `#GP(0)`. -/
 theorem vbinm_not_taken_other_reason (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hx : k.xmmTaken = false) :
-    step ⟨.vbinm k d ea, len⟩ s = s.halt (.illegalOperands s!"xmm {k.mnemonic}") := by
+    step ⟨.vbinm k d ea, len⟩ s = s.halt k.xmmStop := by
   simp [step, h, hl, hx, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vbinm_aligned_runs (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s)

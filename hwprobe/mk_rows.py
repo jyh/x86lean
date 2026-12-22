@@ -17,7 +17,7 @@ Two rules below are HYPOTHESES the rows exist to test, and each is named where i
                first draft said DE as well; Rosetta 2 read ZE alone on both rows before any processor ran.
   DE-WITH-INF  (B2) a denormal operand beside an infinity raises DE (the multiply's rule, now asked of add and div)
   NARROW-NAN   (B3) CVTSD2SS keeps a NaN's sign and the top 23 bits of its fraction, and sets the quiet bit: the
-               payload's low 29 bits are dropped, never rounded (SDM Vol. 1 §4.8.3.5 and Table 4-7)
+               payload's low 29 bits are dropped, never rounded (SDM Vol. 1 §4.8.3.5 and Table 4-8)
   DE-NARROW    (B3) a binary64 denormal source raises DE (CVTSD2SS lists Denormal; the value is far below binary32's
                range, so it also rounds to a zero or the least subnormal with UE and PE)
   INT-PE-ONLY  (B4) CVTSI2SS / CVTSI2SD from an int32 or int64 raise PE alone, when the integer is not representable:
