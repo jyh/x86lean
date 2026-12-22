@@ -154,7 +154,7 @@ usage:
   kernel_delta.py --selftest                 the comparison arms (seconds)
   kernel_delta.py --selftest-measure         the two arms that need real trees
 """
-import os, re, sys, math, json, time, shutil, hashlib, socket, platform, statistics, subprocess, tempfile, random
+import os, re, sys, math, json, functools, time, shutil, hashlib, socket, platform, statistics, subprocess, tempfile, random
 import io, contextlib
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS. This script dispatched on
@@ -481,7 +481,10 @@ def _bias_null_quantile(n, p, trials=120000, seed=20260906):
 # draft said ~17. The CI job's `--repeats 2` buys an arm
 # that cannot see anything, and a green from a blind arm is a VOID, not a pass.
 # [[feedback-measure-a-gates-error-rates]]
+@functools.lru_cache(maxsize=None)
 def bias_detectable(n, cut, power=0.90, trials=20000, seed=71):
+    # Cached (D650): the draws are seeded, so the answer is a function of the arguments; a stubbed self-test asked the
+    # same question once a case, about 7 s each time.
     lo, hi = 0.0, 1.0
     def hit(d):
         xs = _bias_null_draws(n, trials, seed, shift=d)
@@ -699,9 +702,16 @@ def profile(worktree, decl_mods, shard=None, only=None):
 def null_pair_reason(base, head, cwd=None):
     """Why this range cannot have moved kernel time, or None if it might have.
 
-    Returns None whenever ANY changed path is a `.lean`, a PROFILER_PATH, or
-    UNCLASSIFIED — the inverted default, inherited from `kernel_drift` rather
-    than re-argued. Only a range whose every path carries a STATED reason skips.
+    Returns None whenever ANY changed path is a `.lean` that a profiled unit reads, a
+    PROFILER_PATH, or UNCLASSIFIED — the inverted default, inherited from `kernel_drift`
+    rather than re-argued. Only a range whose every path carries a STATED reason skips.
+
+    ⭐ ROW 390 (D650 §2): ONE KIND OF `.lean` CARRIES A REASON, a `[[lean_exe]]` root that the
+    profiler does not list and nothing imports (`Main.lean`), by kernel_drift's own predicate,
+    asked at both revisions. The ledger has argued it since #176; this job went on measuring,
+    as "a free null-model control". It was not free: #292 changed one string in `Main.lean`,
+    ten shards read for 13 runner-hours, and the job ended UNMEASURABLE on two units whose
+    Δku was +0, because one runner was loud.
 
     ⛔ `cwd` EXISTS SO THIS CAN BE ARMED AGAINST A FIXTURE REPO. `git()` binds its
     default `cwd=ROOT` at DEFINITION time, so reassigning the module global does
@@ -715,10 +725,14 @@ def null_pair_reason(base, head, cwd=None):
     if not changed:
         return "the two trees are identical — nothing changed at all"
     import kernel_drift as _kdrift          # lazy: see the note above
-    reasons = []
+    reasons, memo = [], {}
     for path in sorted(changed):
         if path.endswith(".lean"):
-            return None                      # the subject itself
+            why = _kdrift.unprofiled_root_reason(path, base, head, _cwd, memo)
+            if why is None:
+                return None                  # the subject itself
+            reasons.append((path, why))
+            continue
         if path in _kdrift.PROFILER_PATHS:
             return None                      # moves the reading or the allowance
         why = _kdrift.exempt_reason(path)
@@ -753,13 +767,15 @@ def identity_reason(base, head, cwd=None):
     """The method/allowance paths a range changes, if that is ALL it changes; else None.
 
     Returns None when the range changes no METHOD_PATH (null_pair_reason decides that
-    case), or when ANY changed path is a `.lean`, a `lakefile.*`, another PROFILER_PATH
-    (the toolchain, the manifest) or a path with no stated exemption."""
+    case), or when ANY changed path is a `.lean` that a profiled unit reads, a `lakefile.*`,
+    another PROFILER_PATH (the toolchain, the manifest) or a path with no stated exemption."""
     _cwd = cwd or ROOT
     changed = [p for p in git("diff", "--name-only", "--no-renames", base, head, cwd=_cwd).split("\n") if p.strip()]
     import kernel_drift as _kdrift          # lazy, as in null_pair_reason
-    method = []
+    method, memo = [], {}
     for path in sorted(changed):
+        if path.endswith(".lean") and _kdrift.unprofiled_root_reason(path, base, head, _cwd, memo):
+            continue                         # row 390: no profiled unit reads it
         if path.endswith(".lean") or os.path.basename(path).startswith("lakefile"):
             return None
         if path in METHOD_PATHS:
@@ -1991,6 +2007,23 @@ def selftest_measure_scope():
         rc_e == 3 and "could not decide its plant" in out_e and "REAL miss" not in out_e,
         f"rc {rc_e}; verdict line: {vline(out_e)}")
 
+    # (1g) ROW 380 (D650): THE PLANT'S MARGIN IS IN THE VERDICT LINE. The plant is a fixed number of constructors and its
+    # budget is a share of a base that grows, so the margin fell from 18x to 1.67x with every run printing PASS. Two landed
+    # plants, one each side of PLANT_MARGIN_FLOOR, both rc 0: the lower one is named AGEING, the higher one is not. Then the
+    # budget that the reading is printed against: arm 2's own base (1000 here), never arm 1's (250 in `clean()`).
+    _fl = globals().get("PLANT_MARGIN_FLOOR", 3.0)
+    for _k, _aged in ((_fl * 0.8, True), (_fl * 1.5, False)):
+        _d = _k * bb if bb is not None else 0.0
+        rc_g, out_g = drive(syntax_measure([b0 - 1, b0, b0 + 1], [b0 + _d - 1, b0 + _d, b0 + _d + 1, b0 + _d]))
+        _v = next((l for l in out_g.splitlines() if l.startswith("delta-gate measured")), "-")
+        arm(f"row 380: a plant that lands at {_k:.1f}x its budget passes, its verdict line says so, and it is "
+            f"{'named AGEING' if _aged else 'not called ageing'}",
+            rc_g == 0 and f"{_k:.1f}x its budget" in _v and ("AGEING" in _v) == _aged,
+            f"rc {rc_g}; verdict line: {_v[:200]}")
+    arm("row 380: arm 2's reading is printed against the budget of its OWN base, the one the verdict used",
+        bb is not None and f"against a {bb:.1f} ms budget" in out_g,
+        next((l.strip()[:200] for l in out_g.splitlines() if "planted constructors" in l), "no plant line"))
+
     # (1f) ROW 217 (D514): arm 1 reads X86.Syntax on NO pass, so arm 2 is never measured. rc 3 (arm 1's NEUTRAL, D513
     # §3) with a verdict line that names it; before D514 the path printed none, and ci.yml published "no verdict line".
     def arm1_unread(*a, **k):
@@ -2023,14 +2056,37 @@ def selftest_measure_scope():
         before = open(dst, encoding="utf-8").read()
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                plant_constructors(2)(tmp)
+                plant_both(2, 7)(tmp)
             after = open(dst, encoding="utf-8").read()
             ok, why = after != before and "| plant1\n" in after, "the plant left the scoped file unchanged"
+            ok_w = "theorem cost : work 7 = true := by decide +kernel\n" in after and after.startswith(before[:200])
         except (OSError, SystemExit) as e:
-            ok, why = False, f"the plant did not apply to the scoped file: {e!r}"
+            ok, why, ok_w = False, f"the plant did not apply to the scoped file: {e!r}", False
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     arm(f"D511: the plant edits the file arm 2 is scoped to ({plant_file()}), and needs no other", ok, why)
+    arm("row 380: and it writes the asked number of steps of kernel work into the same file", ok_w,
+        "no `work 7` theorem in the planted file")
+    # …and arm 2 hands `measure` that plant at its registered size when no flag names one.
+    tmp = tempfile.mkdtemp(prefix="x86lean-kd-plant-work-")
+    got_steps = None
+    try:
+        dst = os.path.join(tmp, plant_file())
+        os.makedirs(os.path.dirname(dst))
+        shutil.copyfile(os.path.join(ROOT, plant_file()), dst)
+
+        def keep_plant(*a, **k):
+            nonlocal got_steps
+            if k.get("plant") and got_steps is None:
+                k["plant"](tmp)
+                m = re.search(r"theorem cost : work (\d+) = true", open(dst, encoding="utf-8").read())
+                got_steps = int(m.group(1)) if m else 0
+            return clean()
+        drive(keep_plant)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    arm("row 380: arm 2's plant carries PLANT_WORK steps when no flag says otherwise",
+        got_steps == PLANT_WORK and PLANT_WORK > 0, f"the plant handed to `measure` carries {got_steps} steps")
 
     # (3) `measure` HANDS `only` TO EVERY PASS AND RECORDS IT; and refuses it beside a shard before any worktree.
     seen, gits = [], []
@@ -3528,6 +3584,21 @@ def selftest():
              {"lakefile.toml": "name = 'x'"}, "MEASURE")
     null_arm("⛔ …and so does a path nobody has ever argued about",
              {"vendor/thing.c": "int main(){}"}, "MEASURE")
+    # ── ROW 390: an executable's root that no profiled unit reads (#292's shape) ──
+    _exe = {"README.md": "x", "docs/Q.md": "q", "X86/Basic.lean": "theorem a : True := trivial",
+            "Main.lean": "import X86.Basic\ndef main : IO Unit := pure ()\n",
+            "lakefile.toml": 'name = "t"\n[[lean_lib]]\nname = "X86"\n[[lean_exe]]\nname = "d"\nroot = "Main"\n'}
+    _main2 = {"Main.lean": "import X86.Basic\ndef main : IO Unit := pure ()\n-- a string moved\n"}
+    null_arm("⭐ row 390: `Main.lean` alone, an executable's root that nothing imports, SKIPs", _main2, "SKIP", _exe)
+    null_arm("⭐ …and so does it beside a document (#292's shape)", {**_main2, "docs/Q.md": "z"}, "SKIP", _exe)
+    null_arm("⛔ …beside a library `.lean` the range MEASURES",
+             {**_main2, "X86/Basic.lean": "theorem a : True := by trivial"}, "MEASURE", _exe)
+    null_arm("⛔ …when a library file IMPORTS it the range MEASURES", _main2, "MEASURE",
+             {**_exe, "X86/B.lean": "import Main\n"})
+    null_arm("⛔ …when it is no executable's root it MEASURES", _main2, "MEASURE",
+             {**_exe, "lakefile.toml": 'name = "t"\n[[lean_lib]]\nname = "X86"\n'})
+    null_arm("⛔ …when the lakefile cannot be read it MEASURES (the conservative direction)", _main2, "MEASURE",
+             {k: v for k, v in _exe.items() if k != "lakefile.toml"})
     # ⭐ The gate's own scripts are PROFILER_PATHS and are never exempt.
     null_arm("⛔ `scripts/kernel_delta.py` itself MEASURES (it carries the rule)",
              {"scripts/kernel_delta.py": "# touched"}, "MEASURE")
@@ -3535,7 +3606,7 @@ def selftest():
     # ── ROW 85: THE IDENTITY CLASS — measured, and passed on the identity ──
     # ⛔ RED FIRST: before row 85 there was no IDENTITY class, so every arm below that
     # wants IDENTITY read MEASURE (the gate then judged noise on identical trees).
-    def ident_arm(name, files, want):
+    def ident_arm(name, files, want, base_files=None):
         d = tempfile.mkdtemp(prefix="x86lean-identarm-")
         def sh(*a):
             return subprocess.run(a, cwd=d, capture_output=True, text=True)
@@ -3551,8 +3622,8 @@ def selftest():
         try:
             sh("git", "init", "-q", ".")
             sh("git", "config", "user.email", "t@t"); sh("git", "config", "user.name", "t")
-            b = commit({"README.md": "x", "X86/Basic.lean": "theorem a : True := trivial",
-                        "scripts/kernel_cost.py": "# base"}, "base")
+            b = commit(base_files or {"README.md": "x", "X86/Basic.lean": "theorem a : True := trivial",
+                                      "scripts/kernel_cost.py": "# base"}, "base")
             h = commit(files, "head")
             if null_pair_reason(b, h, cwd=d) is not None:
                 got = "SKIP"
@@ -3574,6 +3645,11 @@ def selftest():
     ident_arm("⛔ a method path beside ONE `.lean` is judged as usual (MEASURE)",
               {"scripts/kernel_cost.py": "# c", "X86/Basic.lean": "theorem a : True := by trivial"},
               "MEASURE")
+    ident_arm("⭐ row 390: a method path beside an executable's root that nothing imports is IDENTITY",
+              {**_main2, "scripts/kernel_cost.py": "# c"}, "IDENTITY", {**_exe, "scripts/kernel_cost.py": "# base"})
+    ident_arm("⛔ …and when a library imports that root it is judged (MEASURE)",
+              {**_main2, "scripts/kernel_cost.py": "# c"}, "MEASURE",
+              {**_exe, "scripts/kernel_cost.py": "# base", "X86/B.lean": "import Main\n"})
     ident_arm("⛔ a method path beside a `lean-toolchain` bump is judged (MEASURE)",
               {"scripts/kernel_cost.py": "# c", "lean-toolchain": "leanprover/lean4:v4.33.0"},
               "MEASURE")
@@ -3773,6 +3849,11 @@ def selftest():
 # from the plant and can never name a file the plant did not touch. The file is built from the MODULE with
 # `os.path.join`, the separator `kernel_cost.modules()` globs with, so `--only-files` finds it on any platform.
 PLANT_MODULE = "X86.Syntax"
+# ⭐ ROW 380 (D650): THE PLANT AGES. It is a fixed number of constructors, and the budget it must clear is a share of a base
+# that grows, so its margin falls with every module that lands. Over 42 CI runs (2026-12-17 to 12-22) a 512 plant stood at
+# 1.02x to 2.02x its budget (median 1.67x), beside bands of up to 0.75x, and five runs could not decide it. Under this
+# floor the verdict line says AGEING. It does not red: the plant still convicted, and the cure is a larger `PLANT_WORK`.
+PLANT_MARGIN_FLOOR = 3.0
 
 
 def plant_file():
@@ -3798,6 +3879,33 @@ def plant_constructors(n):
     return go
 
 
+# ⭐ ROW 380 (D650): THE SECOND PART OF THE PLANT, whose size is chosen and not guessed. What n constructors cost cannot be read
+# on a shared box (1,024 of them read 6,640 ms at load 16 and 30,800 at load 118), and 1,536 do not elaborate at all. This is one
+# theorem whose proof is `steps` steps of kernel evaluation, each forced before the next, so its cost is linear: 0.09 ms a step at
+# 16,000 and at 32,000. It lands in the plant's file, so it moves the same unit as the constructors do.
+PLANT_WORK = 48000
+
+
+def plant_work(steps):
+    def go(worktree):
+        p = os.path.join(worktree, plant_file())
+        with open(p, "a", encoding="utf-8") as f:
+            f.write("\nnamespace X86.PlantWork\n"
+                    "def work : Nat → Bool\n  | 0 => true\n  | n + 1 => (n * n + n) % 2 == 0 && work n\n"
+                    "set_option maxRecDepth 100000 in\n"
+                    f"theorem cost : work {steps} = true := by decide +kernel\n"
+                    "end X86.PlantWork\n")
+    return go
+
+
+def plant_both(n, steps):
+    def go(worktree):
+        plant_constructors(n)(worktree)
+        if steps:
+            plant_work(steps)(worktree)
+    return go
+
+
 def selftest_measure():
     """⛔ THE TWO ARMS THAT NEED REAL TREES, AND THEY ARE THE POINT.
 
@@ -3806,9 +3914,9 @@ def selftest_measure():
     there is pure instrument — if it is not CLEAN with a delta near zero, every
     green it has ever printed was a green about the machine.
 
-    Arm 2 is the helm's: a planted constructor. It is sized from arm 1's own
-    measured spread rather than from a number I liked, so the arm cannot pass by
-    being large enough to beat a budget that was never resolvable."""
+    Arm 2 is the helm's: planted constructors (`--plant`) and, since D650, a theorem of a fixed amount of kernel work
+    (`--plant-work`) in the same file. Their margin over the budget they must clear is printed in the verdict line,
+    because that budget grows with the tree and the plant does not (row 380)."""
     repeats = int(arg("--repeats", "2"))
     # D474: `--shard of:<module>` measures only the plan's shard holding <module> (the plant lands in X86.Syntax,
     # so CI passes of:X86.Syntax). ⚠️ The identical-trees control then covers THAT shard's modules only: declared.
@@ -4040,7 +4148,9 @@ def selftest_measure():
     # compiler is SUPER-LINEAR in the arm count and a plant sized by extrapolation
     # is a plant sized by a model nobody checked. The over-shoot (18x the budget)
     # is the right direction for a probe and it is stated rather than trimmed.
-    n = int(arg("--plant", "512"))
+    # ⛔ ROW 380 (D650): 18x WAS TRUE OF THAT TREE. By 2026-12-22 the same 512 stood at a median of 1.67x (see
+    # PLANT_MARGIN_FLOOR). The constructors stay 512, and `plant_work` stands beside them: about 4.5 s where the budget is 0.9.
+    n, steps = int(arg("--plant", "512")), int(arg("--plant-work", str(PLANT_WORK)))
     # ⭐ ROW 213 (D511): SCOPED TO THE PLANT'S FILE, NOT THE SHARD. `only` narrows the BUILD as well as the profile
     # (`kernel_cost.only_scope` hands `lake build` the listed modules, which builds what they import), so each tree
     # builds X86.Syntax's import closure, not the whole tree. What is traded, declared: arm 2 no longer reads the
@@ -4050,7 +4160,7 @@ def selftest_measure():
     # over the shard, so the control still mirrors the gate's own two-tree measurement.
     scope = [plant_file()]
     print(f"   D511: arm 2 builds and profiles {', '.join(scope)} and its imports only (the plant's module)")
-    d1 = measure(head, head, repeats, plant=plant_constructors(n), only=scope)
+    d1 = measure(head, head, repeats, plant=plant_both(n, steps), only=scope)
     if save:
         json.dump(d1, open(os.path.join(save, "arm2-planted.json"), "w", encoding="utf-8"))
     rc1, lines1 = verdict(d1, default_ms, budgets, floor, quiet=True,
@@ -4062,9 +4172,14 @@ def selftest_measure():
     _b1 = [x["X86.Syntax"] for x in us1["base"] if "X86.Syntax" in x]
     dsyn = (statistics.median(_h1) - statistics.median(_b1)) if (_h1 and _b1) else float("nan")
     ok1 = rc1 == 1 and "OVER BUDGET" in "\n".join(lines1)
+    # ⚖️ ROW 380 (D650): THE BUDGET PRINTED IS THE ONE THE VERDICT USED, off arm 2's own base. The line quoted arm 1's
+    # (885.4 where `verdict` applied 980.8, CI run 50931476829): two trees, two bases, one line.
+    _bud1 = (effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
+             if _b1 and (PLANT_MODULE in budgets or default_ms is not None) else None)
+    _margin = dsyn / _bud1 if _bud1 else float("nan")
     print(("  ✔ " if ok1 else "  ⛔ ") +
-          f"{n} planted constructors ⇒ rc {rc1} (wanted 1); X86.Syntax delta "
-          f"{dsyn:+.1f} ms against a {syn_budget:.1f} ms budget and a {worst:.1f} ms "
+          f"{n} planted constructors ⇒ rc {rc1} (wanted 1), with {steps} steps of kernel work beside them; X86.Syntax delta "
+          f"{dsyn:+.1f} ms against a {_bud1 if _bud1 is not None else syn_budget:.1f} ms budget and a {worst:.1f} ms "
           f"control spread")
     # ⚖️ D511 §3 (kent's LOW 3 on #250, older than D511): ARM 2 UNDECIDED IS UNMEASURED, NOT A MISS. rc 3 here means no
     # unit was convicted and the plant's band straddles its budget: this run could not tell whether the gate sees the
@@ -4081,8 +4196,6 @@ def selftest_measure():
     _ur1 = {s_: sum(1 for r in d1["readings"][s_] if PLANT_MODULE in (r.get("unread") or [])) for s_ in ("base", "head")}
     _unread1 = any(_ur1.values())
     _urt = " and ".join(f"{_ur1[s_]} of {len(d1['readings'][s_])} {s_}" for s_ in ("base", "head") if _ur1[s_])
-    _bud1 = (effective(budgets[PLANT_MODULE] if PLANT_MODULE in budgets else default_ms, statistics.median(_b1), floor)
-             if _b1 and (PLANT_MODULE in budgets or default_ms is not None) else None)
     _j1 = (judge_delta(_b1, _h1, _bud1)
            if (_bud1 is not None and len(_b1) >= 2 and len(_h1) >= 2 and not _unread1) else None)
     arm2_undecided = rc1 == 3 and _j1 is not None and _j1["verdict"] == "UNMEASURABLE"
@@ -4127,10 +4240,13 @@ def selftest_measure():
         return 1
     if arm2_undecided:
         print(f"delta-gate measured selftest: UNMEASURED — arm 1 was clean, and arm 2 could not decide its plant "
-              f"(UNMEASURABLE at --repeats {repeats}: the band straddles the budget). Neither a pass nor a miss (D511 §3).")
+              f"(UNMEASURABLE at --repeats {repeats}: the band straddles the budget; the plant of {n} and {steps} stood at "
+              f"{_margin:.1f}x its budget). Neither a pass nor a miss (D511 §3).")
         return 3
-    print("delta-gate measured selftest: PASS (2 arms — the identical-trees "
-          "control and the planted constructor)")
+    _age = (f"; ⚠️ THE PLANT IS AGEING, under {PLANT_MARGIN_FLOOR:.1f}x: raise PLANT_WORK (row 380)"
+            if _margin < PLANT_MARGIN_FLOOR else "")
+    print(f"delta-gate measured selftest: PASS (2 arms — the identical-trees control and the planted constructor; "
+          f"the plant of {n} and {steps} stood at {_margin:.1f}x its budget{_age})")
     return 0
 
 
@@ -4144,7 +4260,7 @@ def selftest_measure():
 # [[feedback-a-gate-that-refuses-must-say-what-it-saw]]
 KNOWN_FLAGS = {"--selftest", "--selftest-measure", "--budget", "--readings",
                "--head", "--base", "--repeats", "--out", "--save-readings", "--passes",
-               "--plant", "--help", "-h", "--refusal-by-record",
+               "--plant", "--plant-work", "--help", "-h", "--refusal-by-record",
                "--shard", "--sharded-verdict", "--shard-plan", "--estimate"}
 VALUED_FLAGS = {"--budget", "--readings", "--head", "--base", "--repeats",
                 "--out", "--save-readings", "--passes", "--plant",

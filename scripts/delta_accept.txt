@@ -21,3 +21,5 @@ ms 502f36361 D573,D574,D578,D581,D584,D585,D586,D588,D590,D592,D595,D596,D600,D6
 ms 502f36361 D571,D578,D579,D581,D584,D586,D594,D595,D596 X86.EvexElem -- the lane helpers of 9 decisions (masked moves, stores, gathers, VGETEXP, VMIN and VMAX, VRNDSCALE and its kin); KZ13 read it over per batch (+6.6 against 6.0)
 ms 502f36361 D571,D573,D574,D579,D581,D584,D585,D586,D588,D589,D590,D592,D594,D595,D596,D609 X86.Semantics -- the step arms of 16 decisions, as the ku line; KZ13 read it over per batch (+85.5 against 27.4), the window's worst share there (0.185)
 ms 502f36361 D571,D573,D574,D578,D581,D584,D585,D586,D588,D589,D590,D592,D595,D596,D609 X86.Syntax -- the constructors of 15 decisions; undecided per batch on a runner (its band straddles its budget), inside its budget on katmai (KZ13, +330)
+
+ku 9ebcfb5c3 D635,D651 Tests.Vectors -- D651's theorem flagStates_cover (its 32 flag states hold the 32 points, by decide) is 12,334 of the 12,386 unfoldings added to a base of 4,989; D635's three vectors add 52 (D661)
