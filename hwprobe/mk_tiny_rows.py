@@ -16,6 +16,9 @@ import os
 import sys
 from fractions import Fraction as F
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+import portable as P  # noqa: E402
+
 FMT = {32: (24, -126, 127), 64: (53, -1022, 1023)}  # width: (p, emin, bias)
 UE, PE, UM = 0x10, 0x20, 0x800
 ONE32, ONE64 = 0x3F800000, 0x3FF0000000000000
@@ -274,6 +277,7 @@ def check_anchors():
 
 
 if __name__ == "__main__":
+    P.strict_flags(__file__)
     if sys.argv[1:] == ["--selftest"]: sys.exit(selftest())
     if sys.argv[1:] == ["--table"]:
         for r, w in build(): print(f"{r[0]:28} {r[1]:11} {'TRAP' if w[0] else format(w[1], 'x'):>17} {w[2]:#06x}")
