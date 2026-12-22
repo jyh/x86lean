@@ -368,3 +368,11 @@ Tests.AnchorsBitstr @ku 4146028
 Tests.AnchorsStops @ku 166465
 Tests.FlagsKept @ku 18204
 X86.Sys @ku 46
+# D641 to D643 (the x87 state and its 36 mnemonics): the seven NEW modules' ku, read on the merged tree (D659 section 4), hosted run 51179666723
+Tests.AnchorsX87Guards @ku 110983
+Tests.AnchorsX87State @ku 11792
+Tests.AnchorsX87X1 @ku 895105
+Tests.AnchorsX87X1Cmov @ku 528723
+Tests.AnchorsX87X2 @ku 335173
+Tests.X87Stops @ku 75852
+X86.X87Op @ku 2048
