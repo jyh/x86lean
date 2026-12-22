@@ -49259,3 +49259,15 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 6. **The volume of the manual (found while reading row 386's diff).** 103 of the table's sources named the wrong volume: Vol. 2A holds A to L, 2B M to U, 2C V, 2D W to Z. The letter was checked against the page footers of 325462-093US for 470 of the 489 instruction names, 0 against the rule; the other 19 have no heading of their own (`Jcc`, `CMOVcc`, one member of a pair) and follow the letter.
 
 **Predictions, before any build:** no covered figure, no census figure and no case of the differential moves; `docs/COVERAGE.md` changes in its label column, the numbers, the volume letters, nine conditions and a few notes, and in nothing else; the kernel's cost of `X86.Coverage` moves by less than 0.3 % in ku, because the 128 changed numbers have the length of the old ones.
+
+## D655 — Rows 395 and 396 (O4): a theorem for each stop of `step` that had none, and the two stops that nothing reaches (12-22, paris z98)
+**What was open.** The differential's records say that a step stopped and never why. paris-gemini's census of master counted 110 reasons at 169 places, and 59 of the reasons stood in no test, neither as a stop nor with their reason. A change that turned one into a step would have passed every gate.
+
+1. **`Tests/AnchorsStops.lean`, seven theorems, 94 rows.** 54 rows for the reasons, 38 for the other places where one of them is given, one for the unmasked SIMD exception, and one for a `mov` to an immediate. A row says that the step leaves the WHOLE state as it was and halts it with that reason, for every live state.
+   - **Every state and not one.** The first draft asked each stop at the default state. A stop that first writes a zero to a register passes there, because the register holds zero already. `rfl` needs no concrete state, since every guard reads the instruction alone, so the general statement costs no more.
+   - **Places and not reasons.** The memory form of an instruction often gives its register form's reason. A census of reasons calls both held when one is.
+   - **One stop moves RIP before it halts:** a `mov` to an immediate, refused by the write after the fetch. No instruction has that form. The theorem says what the model does.
+2. **Five planted defects, one build, five rows named:** a stop made a step (`cmpxchg`), a zero written before the halt (`movnti`), the reason's kind changed (`xadd`), its text changed (`vextracti32x4`), RIP moved first (`vexbinm`).
+3. **The two stops that nothing reaches (row 396) stay as they are.** `vexbin` and `vexbin256` refuse a kind that neither table takes, and all 87 kinds are taken. `vexbin_every_kind_taken` says so, and goes red the day a kind is added that no table takes; until then the guard is what makes that kind a stop and not a wrong step. A message that said "unreachable" would be false on that day, and an exhaustive `vexSilTaken` would ask for an answer that the theorem asks for already.
+
+**Not covered:** the stops that other theorems hold were not asked again, and a pin of those may be at one state. The x87 stops are on their own branch.
