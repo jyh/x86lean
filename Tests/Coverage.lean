@@ -446,6 +446,8 @@ theorem silicon_rows_name_ast_mnemonics :
       Op.hlt.mnemonic,
       -- D448: the CET pair with shadow stacks off (set AQ).
       (Op.rdssp .rax).mnemonic, (Op.incssp .rax).mnemonic,
+      -- D637: the three draws that x86isa refuses, in the table's order.
+      (Op.env .rdtscp).mnemonic, (Op.env (.rdseed .q .rax)).mnemonic, (Op.env .xgetbv).mnemonic,
       -- D483: the four EVEX integer moves (set AT), one constructor and kind per row.
       (Op.evex (.mov .dqa32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqa64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
       (Op.evex (.mov .dqu32 .l512 (.lo .x0) (.hi .x1))).mnemonic, (Op.evex (.mov .dqu64 .l512 (.lo .x0) (.hi .x1))).mnemonic,
@@ -804,7 +806,8 @@ register file, so a row for it would claim a form the model cannot execute. -/
 -- ⭐ D441 §13 adds 2: `sqrtps` (`.vsqrtps`, since D295) and `sqrtpd` (`.vsqrtpd`), register forms.
 -- ⭐ D635 (T0 of system mode) adds 2: `int3` (a trap) and `ud1` (a fault), `ud2`'s class.
 -- ⭐ D636 (T1 of system mode) adds 4: `pushfq`, `popfq`, `cli` and `sti`.
-theorem roster_size_is_250 : rosterSize = 250 := by decide
+-- ⭐ D637 (T2) adds 3: `rdtsc`, `cpuid` and `rdrand`.
+theorem roster_size_is_253 : rosterSize = 253 := by decide
 
 /-- ⭐⭐ P1 BATCH 20 — THE VECTOR COUNT, PINNED IN THE KERNEL, so that
 `scripts/kernel_cost.py` can divide by it.
@@ -891,7 +894,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D635 adds 3: `int3` and `ud1` at a register and a memory form. Both models refuse each, so they say "it stops";
 --   the kind and the RIP are silicon's (`hwprobe/t0_probe.c`).
 -- ⭐ D636 adds 4, one for each of the four forms, on states of their own at CPL 0.
-theorem vector_count_is_1683 : vectorCount = 1683 := by decide
+-- ⭐ D637 adds 5: `rdtsc`, `cpuid`, and `rdrand` of `%si`, `%esi` and `%rsi`.
+theorem vector_count_is_1688 : vectorCount = 1688 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -2141,6 +2145,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .flagop _ => false
     -- ⭐ D636, in the same commit as the constructor: the four name no operand; `pushfq` writes the stack, as `push` does.
     | .sysflag _ => false
+    -- ⭐ D637, in the same commit as the constructor: every destination is a register.
+    | .env _ => false
     | .nop _ => false
     | .endbr64 => false
     | .ud2 => false

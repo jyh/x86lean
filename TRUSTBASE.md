@@ -81,6 +81,21 @@ Three things are taken as given or left out: CR4.PVI is 0 (with it, `cli` and `s
 STI's inhibition of interrupts for one instruction is not represented; and `popfq` of a value that sets TF or AC is refused,
 because the model has neither the trap nor the alignment check that would follow.
 
+## A drawn result is a frame, never a value (T2 of system mode, D637)
+
+`rdtsc`, `rdtscp`, `cpuid`, `xgetbv`, `rdrand` and `rdseed` read something outside the state. The model draws what they read from
+the oracle, so what is claimed is the frame: which registers change, at what width, the zeroed upper halves, the flags, RIP, and that
+nothing else moves. A theorem about a program that runs one holds for every answer the machine could give. ⛔ It follows that:
+
+- two `rdtsc` are not ordered, so the model allows time to run backwards;
+- two `cpuid` of one leaf may differ, so no proof can follow a program through its dispatch on `cpuid`;
+- a proof that needs either takes it as a hypothesis about the oracle.
+
+The comparator excuses a drawn part and nothing above it (`rax.lo32`), so a kept upper half is a disagreement. x86isa runs `rdtsc`,
+`cpuid` and `rdrand`; its `rdrand` writes RSI whatever the operand is, so the vectors name `%rsi`, and every other operand rests on the
+processors (`hwprobe/t2_probe.c`), as `rdtscp`, `rdseed` and `xgetbv` do. Taken as given: CR4.TSD = 0, CR4.OSXSAVE = 1, `cpuid`
+enabled at ring 3, and a processor that has each feature.
+
 ## SSE availability is ASSUMED, never modelled (P2 vector wave, batch 1)
 
 Real hardware raises `#UD` on every SSE instruction when `CR4.OSFXSR` is 0 — the bit by which an

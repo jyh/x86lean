@@ -2478,6 +2478,37 @@ jobs:
           test "$rc" = 0
           test "$(grep -c '^OK' t1.out)" = 15
 
+      # ⭐ D637, T2 of system mode: RDTSC, RDTSCP, CPUID, XGETBV, RDRAND and RDSEED at ring 3. Their results are draws, so the probe
+      # reads the frame and compares no value: which registers move and at what width, the zeroed upper halves, the flags, and that
+      # CF = 0 comes with 0. x86isa refuses three of the six and writes the wrong register for RDRAND (D637 §5). A row whose
+      # feature the part lacks is UNREAD, and the count below reds on it.
+      - name: T2 draws (D637); build the probe
+        working-directory: hwprobe
+        run: gcc -O1 -Wall -o t2_probe t2_probe.c
+
+      - name: T2 control (a NOP in each row's place reds all twelve rows)
+        working-directory: hwprobe
+        run: |
+          ./t2_probe --cpuid
+          set +e
+          ./t2_probe --plant > t2_plant.out; prc=$?
+          set -e
+          cat t2_plant.out
+          echo "t2 plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' t2_plant.out) (want 12)"
+          test "$prc" = 1
+          test "$(grep -c '^DIFF' t2_plant.out)" = 12
+
+      - name: T2 referee (D637 P2)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./t2_probe > t2.out; rc=$?
+          set -e
+          cat t2.out
+          echo "t2 probe rc=$rc (want 0) · OK $(grep -c '^OK' t2.out) (want 12)"
+          test "$rc" = 0
+          test "$(grep -c '^OK' t2.out)" = 12
+
       # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
       # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
       # processor's brand and CPUID CET_SS. rc 0 means every row was read; no expectation is compared yet.

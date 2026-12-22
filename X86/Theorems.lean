@@ -1454,6 +1454,58 @@ theorem step_sti_faults (h : Live s) (hp : ¬ s.sys.cpl ≤ s.sys.iopl) :
     step ⟨.sysflag .sti, len⟩ s = { s with ms := some (.byDesign "STI at CPL > IOPL (#GP(0))") } := by
   simp [step, h, stepSysFlag, hp, Cpu.halt]
 
+/-! ## T2 of system mode (D637) — draws from outside the state: what is claimed is the frame -/
+
+/-- A 32-bit draw changes one register and the oracle's cursor. -/
+theorem draw32_frame (s : Cpu) (r : GPR) :
+    s.draw32 r = { s with regs := (s.draw32 r).regs, oracle := (s.draw32 r).oracle } := rfl
+
+/-- The drawn register's upper half is 0, whatever was drawn. -/
+theorem draw32_high (s : Cpu) (r : GPR) (i : Nat) (hi : 32 ≤ i) : ((s.draw32 r).regs.get r).getLsbD i = false := by
+  simp [Cpu.draw32, Cpu.setReg, Value.writeView, Value.trunc, hi, Nat.not_lt.mpr hi]
+
+theorem draw32_other (s : Cpu) {r r' : GPR} (h : r ≠ r') : (s.draw32 r).regs.get r' = s.regs.get r' := by
+  simp [Cpu.draw32, Cpu.setReg, Cpu.undefVal, Regs.get_set_ne _ _ _ _ h]
+
+/-- RDTSC: EAX and EDX are draws, by `draw32`'s three lemmas; no flag, no memory, no other register. -/
+theorem step_rdtsc (h : Live s) :
+    step ⟨.env .rdtsc, len⟩ s = ((s.draw32 .rax).draw32 .rdx).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h, stepEnv]
+
+/-- RDTSCP: the same, and ECX. -/
+theorem step_rdtscp (h : Live s) :
+    step ⟨.env .rdtscp, len⟩ s = (((s.draw32 .rax).draw32 .rdx).draw32 .rcx).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h, stepEnv]
+
+/-- CPUID: EAX, EBX, ECX and EDX, at every leaf. -/
+theorem step_cpuid (h : Live s) :
+    step ⟨.env .cpuid, len⟩ s =
+      ((((s.draw32 .rax).draw32 .rbx).draw32 .rcx).draw32 .rdx).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h, stepEnv]
+
+/-- XGETBV at ECX = 0, whatever bits 63:32 of RCX are. -/
+theorem step_xgetbv (h : Live s) (hc : (s.regs.get .rcx).setWidth 32 = (0 : BitVec 32)) :
+    step ⟨.env .xgetbv, len⟩ s = ((s.draw32 .rax).draw32 .rdx).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h, stepEnv, hc]
+
+/-- RDRAND and RDSEED above 8 bits are one draw with its flag. -/
+theorem step_rdrand (sz : Size) (r : GPR) (h : Live s) (hz : sz ≠ .b) :
+    step ⟨.env (.rdrand sz r), len⟩ s = (s.drawFlagged sz r).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h, stepEnv, hz]
+theorem step_rdseed (sz : Size) (r : GPR) (h : Live s) (hz : sz ≠ .b) :
+    step ⟨.env (.rdseed sz r), len⟩ s = (s.drawFlagged sz r).setRip (s.rip + BitVec.ofNat 64 len) := by
+  simp [step, h, stepEnv, hz]
+
+/-- ⭐ CF and the value are not two free draws: when CF comes back 0 the destination is 0 at its width, and the bits that a write
+of that width keeps are kept. -/
+theorem drawFlagged_no_carry (s : Cpu) (sz : Size) (r : GPR) (hc : (s.drawFlagged sz r).flags.cf = false) :
+    (s.drawFlagged sz r).regs = s.regs.set r (Value.writeView sz (s.regs.get r) 0) := by
+  have hb : s.oracle.bits s.oracle.cursor = false := hc
+  first
+    | (simp [Cpu.drawFlagged, Cpu.setFlags, Cpu.setReg, hb]; done)
+    | (show s.regs.set r (Value.writeView sz (s.regs.get r) (if s.oracle.bits s.oracle.cursor then _ else 0)) = _
+       rw [hb]; rfl)
+
 /-! ## P1 BATCH 12 — the near-free four -/
 
 /-- ⭐⭐ NOP'S CHARACTERIZATION IS ITS FRAME, AND IT IS QUANTIFIED OVER THE

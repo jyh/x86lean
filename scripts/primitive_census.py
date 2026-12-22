@@ -767,6 +767,9 @@ def silicon_key(f, mn):
 # files are gone): an exclusion is a claim, and a wrong one would hide the next unprobed row of the same name.
 SILICON_UNPARSED = {
     "hlt": (("hwprobe/hlt_probe.c", "hwprobe/hlt_ops.S"), "D444: HLT at CPL 3 is #GP(0), a fault probe"),
+    "rdtscp": (("hwprobe/t2_probe.c",), "D637: a draw, so the probe checks the frame and compares no value"),
+    "rdseed": (("hwprobe/t2_probe.c",), "D637: a draw, so the probe checks the frame and compares no value"),
+    "xgetbv": (("hwprobe/t2_probe.c",), "D637: a draw, so the probe checks the frame and compares no value"),
     "incsspq": (("hwprobe/cet_probe.c", "hwprobe/cet_ops.S"), "D448, set AQ: the CET pair under a declared environment"),
     "rdsspq": (("hwprobe/cet_probe.c", "hwprobe/cet_ops.S"), "D448, set AQ: the CET pair under a declared environment"),
 }

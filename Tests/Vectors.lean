@@ -1468,6 +1468,18 @@ def vectors : List Vec :=
     , instr := ⟨.sysflag .cli, 1⟩ }
   , { id := "sti", mnemonic := "sti", asm := "sti", bytes := "fb"
     , instr := ⟨.sysflag .sti, 1⟩ }
+  -- T2 of system mode (D637): the draws that x86isa runs too. ⛔ RDRAND names %rsi at every width: x86isa writes the register
+  -- of ModR/M's `reg` field, which is the opcode's extension 6, so %rsi is the one operand whose frame it gets right.
+  , { id := "rdtsc", mnemonic := "rdtsc", asm := "rdtsc", bytes := "0f31"
+    , instr := ⟨.env .rdtsc, 2⟩ }
+  , { id := "cpuid", mnemonic := "cpuid", asm := "cpuid", bytes := "0fa2"
+    , instr := ⟨.env .cpuid, 2⟩ }
+  , { id := "rdrand_w", mnemonic := "rdrand", asm := "rdrandw %si", bytes := "660fc7f6"
+    , instr := ⟨.env (.rdrand .w .rsi), 4⟩ }
+  , { id := "rdrand_d", mnemonic := "rdrand", asm := "rdrandl %esi", bytes := "0fc7f6"
+    , instr := ⟨.env (.rdrand .d .rsi), 3⟩ }
+  , { id := "rdrand_q", mnemonic := "rdrand", asm := "rdrandq %rsi", bytes := "480fc7f6"
+    , instr := ⟨.env (.rdrand .q .rsi), 4⟩ }
   , { id := "retq", mnemonic := "retq", asm := "retq", bytes := "c3"
     , instr := ⟨.ret, 1⟩ }
   , { id := "leaveq", mnemonic := "leaveq", asm := "leaveq", bytes := "c9"
@@ -6587,6 +6599,16 @@ def sysStates (k : SysFlagOp) (ps : List Cpu) : List Cpu :=
     | .popfq => { s with mem := s.mem.writeSize .q (s.regs.get .rsp) (popfValue i) }
     | _ => s
 
+/-- ⭐ T2 (D637): the states of the forms that draw, IN PLACE of the shared ones: RBX and RSI complemented. In every shared state
+both are low addresses, so their upper halves are 0 already, and a `cpuid` that left RBX alone or an `rdrandl %esi` that kept
+bits 63:32 would agree everywhere. No form here reads memory. -/
+def envStates (ps : List Cpu) : List Cpu :=
+  ps.map fun s => { s with regs := (s.regs.set .rbx (~~~(s.regs.get .rbx))).set .rsi (~~~(s.regs.get .rsi)) }
+
+-- the registers these vectors write each hold a bit above 32 in some state; RBX and RSI of the shared states never do
+#guard [GPR.rax, .rbx, .rcx, .rdx, .rsi].all fun r => (envStates (preStates 1 8)).any fun s => s.regs.get r >>> 32 != 0
+#guard [GPR.rbx, .rsi].all fun r => (preStates 1 8).all fun s => s.regs.get r >>> 32 == 0
+
 /-- Do the values hold every two of the named bits in all four combinations? -/
 def pairsCovered (bits : List Nat) (vs : List (BitVec 64)) : Bool :=
   bits.all fun a => bits.all fun b => b ≤ a ||
@@ -6610,7 +6632,7 @@ def imageBits : List Nat := [0, 2, 4, 6, 7, 9, 10, 11, 12, 13, 14, 21]
 run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
 MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through FS with no displacement run `preStates` with FS's
 base moved (`fsBareBase`), and not the shared ones. ⭐ D651: the forms that read a flag run `flagStates` after them, at
-91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones. Every other vector's case list is byte-identical to what it was. -/
+91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones, and D637's draws `envStates`. Every other vector's case list is byte-identical to what it was. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
@@ -6620,6 +6642,7 @@ def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   else if isFlagVec v then ps ++ flagStates ps.length
   else match v.instr.op with
     | .sysflag k => sysStates k ps
+    | .env _ => envStates ps
     | _ => match fsBareBase v with
       | some b => ps.map fun s => { s with fsBase := b }
       | none => ps

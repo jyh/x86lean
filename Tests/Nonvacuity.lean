@@ -259,6 +259,41 @@ theorem shld_w_bad_count_declares_and_moves_its_destination :
         = ["rax"] := by
   decide
 
+/-! ### T2 of system mode (D637): the draws, by two oracles, and the names their records carry -/
+
+/-- ⭐ `rdtsc` declares the low halves of RAX and RDX and moves exactly those, from a state whose upper halves are ones. -/
+theorem rdtsc_draws_two_low_halves :
+    let i : Instr := ⟨.env .rdtsc, 2⟩
+    let s := s0 { rax := 0xFFFFFFFFFFFFFFFF, rdx := 0xFFFFFFFFFFFFFFFF }
+    declaredUndefRegs i s = ["rax.lo32", "rdx.lo32"] ∧ undefinedRegs i s = ["rax.lo32", "rdx.lo32"] := by decide
+
+theorem rdtscp_draws_three_low_halves :
+    undefinedRegs ⟨.env .rdtscp, 3⟩ (s0 { rcx := 0xFFFFFFFFFFFFFFFF }) = ["rax.lo32", "rcx.lo32", "rdx.lo32"] := by decide
+
+theorem cpuid_draws_four_low_halves :
+    undefinedRegs ⟨.env .cpuid, 2⟩ (s0 { rbx := 0xFFFFFFFFFFFFFFFF }) = ["rax.lo32", "rcx.lo32", "rdx.lo32", "rbx.lo32"] := by
+  decide
+
+/-- ⭐ `xgetbv` reads ECX and not RCX: with bits 63:32 set and ECX 0 it draws; at ECX 1 it is refused, and at 2 it faults. -/
+theorem xgetbv_reads_ecx :
+    undefinedRegs ⟨.env .xgetbv, 3⟩ (s0 { rcx := 0xFFFFFFFF00000000 }) = ["rax.lo32", "rdx.lo32"]
+      ∧ (step ⟨.env .xgetbv, 3⟩ (s0 { rcx := 1 })).ms = some (.unimplemented "xgetbv at ECX = 1 (XGETBV1)")
+      ∧ (step ⟨.env .xgetbv, 3⟩ (s0 { rcx := 2 })).ms = some (.byDesign "XGETBV of a register that does not exist (#GP(0))") := by
+  decide
+
+/-- ⭐ `rdrand` at 16 bits draws 16, at 32 bits 32, and CF. Under the all-zero oracle CF is 0 and so is the value; under the
+all-ones one CF is 1 and the value is all ones. -/
+theorem rdrand_draws_its_width :
+    undefinedRegs ⟨.env (.rdrand .w .rsi), 4⟩ (s0 { rsi := 0xFFFFFFFFFFFFFFFF }) = ["rsi.lo16"]
+      ∧ undefinedRegs ⟨.env (.rdseed .d .r9), 4⟩ (s0 { r9 := 0xFFFFFFFFFFFFFFFF }) = ["r9.lo32"]
+      ∧ (step ⟨.env (.rdrand .w .rsi), 4⟩ (s0 { rsi := 0xFFFFFFFFFFFFFFFF })).regs.rsi = 0xFFFFFFFFFFFF0000
+      ∧ (step ⟨.env (.rdrand .d .rsi), 3⟩ (s1 { rsi := 0xFFFFFFFFFFFFFFFF })).regs.rsi = 0xFFFFFFFF := by decide
+
+/-- ⭐ The five flags beside CF are cleared, and DF is not among them. -/
+theorem rdrand_clears_five_flags :
+    (step ⟨.env (.rdrand .d .rax), 3⟩ { s0 {} with flags := ⟨true, true, true, true, true, true, true⟩ }).flags
+      = ⟨false, false, false, false, false, false, true⟩ := by decide
+
 /-- ⛔ AND AT A NON-ZERO SOURCE IT IS NOT.  This is the half that says the
 undefined region is a REGION and not the whole instruction. -/
 theorem bsf_dest_defined_at_nonzero_source :

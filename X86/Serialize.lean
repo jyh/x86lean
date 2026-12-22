@@ -259,20 +259,42 @@ def declaredUndefGPRs (i : Instr) (s : Cpu) : List GPR :=
       else []
   | _ => []
 
+/-- ⭐ D637: the registers of which a form draws the LOW `n` bits and commits to the rest. Named whole, such a register would
+excuse a model that kept bits 63:32 of RAX after `rdtsc`: the comparator would never look at them. -/
+def declaredUndefParts (i : Instr) (s : Cpu) : List (GPR × Nat) :=
+  match i.op with
+  | .env .rdtsc => [(.rax, 32), (.rdx, 32)]
+  | .env .rdtscp => [(.rax, 32), (.rdx, 32), (.rcx, 32)]
+  | .env .cpuid => [(.rax, 32), (.rbx, 32), (.rcx, 32), (.rdx, 32)]
+  | .env .xgetbv => if (s.regs.get .rcx).setWidth 32 = (0 : BitVec 32) then [(.rax, 32), (.rdx, 32)] else []
+  | .env (.rdrand sz r) | .env (.rdseed sz r) => if sz = .b then [] else [(r, sz.bits)]
+  | _ => []
+
+/-- The name a record gives the low `n` bits of a register: `rax.lo32`, or `rax` when `n` is the whole of it. -/
+def partName (r : GPR) (n : Nat) : String := if n = 64 then r.name .q else s!"{r.name .q}.lo{n}"
+
 /-- The same set as NAMES, in `GPR.all` order so that it and `undefinedRegs`
 are comparable as lists rather than needing a set equality the kernel would
 have to work harder for. -/
 def declaredUndefRegs (i : Instr) (s : Cpu) : List String :=
   let ds := declaredUndefGPRs i s
-  GPR.all.filterMap (fun r => if ds.contains r then some (r.name .q) else none)
+  let ps := declaredUndefParts i s
+  GPR.all.filterMap (fun r => if ds.contains r then some (r.name .q) else (ps.lookup r).map (partName r))
 
-/-- The registers that differ between two post-states, in `GPR.all` order. -/
-def movedRegs (a b : Cpu) : List String :=
-  GPR.all.filterMap (fun r => if a.regs.get r == b.regs.get r then none else some (r.name .q))
+/-- The registers that differ between two post-states, in `GPR.all` order. One that `ps` lists is named by its low part when
+the two states agree above it, and whole when they do not: then the names differ from the declared ones, which is a leak. -/
+def movedRegs (ps : List (GPR × Nat)) (a b : Cpu) : List String :=
+  GPR.all.filterMap (fun r =>
+    let x := a.regs.get r
+    let y := b.regs.get r
+    if x == y then none
+    else match ps.lookup r with
+      | some n => some (if x >>> n == y >>> n then partName r n else r.name .q)
+      | none => some (r.name .q))
 
 /-- The registers that actually MOVE between the two opposite oracle runs. -/
 def undefinedRegs (i : Instr) (s : Cpu) : List String :=
-  movedRegs (step i { s with oracle := zeroOracle }) (step i { s with oracle := onesOracle })
+  movedRegs (declaredUndefParts i s) (step i { s with oracle := zeroOracle }) (step i { s with oracle := onesOracle })
 
 /-- Do the two oracle runs of `stepFn` agree on everything the model does not
 DECLARE undefined?  `undefinedLeaked` below is this at `step`, and it is the
@@ -308,7 +330,7 @@ def undefinedLeakedBy (stepFn : Instr → Cpu → Cpu) (i : Instr) (s : Cpu)
     && a.mxcsr == b.mxcsr
     && a.mmx == b.mmx
     && a.sys == b.sys
-    && movedRegs a b == declaredUndefRegs i s
+    && movedRegs (declaredUndefParts i s) a b == declaredUndefRegs i s
     && a.rip == b.rip
     && a.oracle.cursor == b.oracle.cursor
     && (match a.ms, b.ms with | none, none => true | some x, some y => x == y | _, _ => false)

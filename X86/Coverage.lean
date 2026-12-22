@@ -32,7 +32,8 @@ inductive Tier where
   | exact
   /-- The frame is exact — which state components change is exact — but one or
   more result bits come from the undefined-bit oracle, because the SDM declines
-  to define them. -/
+  to define them, or because the SDM says that they are the machine's: a clock, an identity, a random draw (D637). Of those a
+  theorem holds for every answer, and none follows from another: two `rdtsc` are not ordered here. -/
   | frame
   /-- Refused: the model stops rather than guess. -/
   | absent
@@ -430,6 +431,13 @@ acc,imm · rh"
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CLI" }
   , { mnemonic := "sti", shapes := "no operands (FB)", note := "IF := 1 if CPL ≤ IOPL, else #GP(0), a fault: RIP stays and nothing changes",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B STI" }
+  -- T2 of system mode (D637): draws from outside the state. `DEST` is what is drawn; the frame around it is exact.
+  , { mnemonic := "rdtsc", shapes := "no operands (0F 31)", note := "EAX and EDX are draws, their upper halves 0; no order between two readings",
+      tier := .frame, decode := .xed, undefined := ["DEST (EAX, EDX: the clock)"], sdm := "Vol. 2B RDTSC" }
+  , { mnemonic := "cpuid", shapes := "no operands (0F A2)", note := "EAX, EBX, ECX, EDX are draws at every leaf, their upper halves 0; two readings of one leaf may differ",
+      tier := .frame, decode := .xed, undefined := ["DEST (EAX, EBX, ECX, EDX: the processor's identity)"], sdm := "Vol. 2A CPUID" }
+  , { mnemonic := "rdrand", shapes := "r (0F C7 /6)", note := "w/l/q · CF is a draw, and the destination a draw if CF is 1 and 0 if not; OF, SF, ZF, AF, PF := 0 · x86isa writes RSI whatever the operand is (D637 §5)",
+      tier := .frame, decode := .xed, undefined := ["CF (the source was ready)", "DEST (the value)"], sdm := "Vol. 2B RDRAND" }
   , { mnemonic := "retq", shapes := "no operands", note := "near return, pops rip",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A RET" }
   , { mnemonic := "leaveq", shapes := "no operands", note := "rsp := rbp; pop rbp",
@@ -2652,6 +2660,13 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B RDSSPD/RDSSPQ" }
   , { mnemonic := "incsspq", shapes := "r", note := "ENVIRONMENT: shadow stacks off for the process · #UD, a fault, nothing changes (both vendors, a pre-CET processor included) · x86isa refuses it (D448)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A INCSSPD/INCSSPQ" }
+  -- ⭐ T2 of system mode (D637): the three draws that x86isa refuses, refereed at ring 3 (`hwprobe/t2_probe.c`).
+  , { mnemonic := "rdtscp", shapes := "no operands (0F 01 F9)", note := "EAX, EDX and ECX are draws, their upper halves 0 · x86isa refuses it (D637)",
+      tier := .frame, decode := .xed, undefined := ["DEST (EAX, EDX: the clock; ECX: IA32_TSC_AUX)"], sdm := "Vol. 2B RDTSCP" }
+  , { mnemonic := "rdseed", shapes := "r (0F C7 /7)", note := "w/l/q · as rdrand · x86isa refuses it (D637)",
+      tier := .frame, decode := .xed, undefined := ["CF (the source was ready)", "DEST (the value)"], sdm := "Vol. 2B RDSEED" }
+  , { mnemonic := "xgetbv", shapes := "no operands (0F 01 D0)", note := "ECX = 0: EAX and EDX are draws, their upper halves 0 · ECX = 1 refused · any other ECX is #GP(0) · x86isa refuses it (D637)",
+      tier := .frame, decode := .xed, undefined := ["DEST (EAX, EDX: XCR0)"], sdm := "Vol. 2D XGETBV" }
   -- ⭐ Z1-2 (D483): the four EVEX integer moves at every EVEX length and registers 0-31, unmasked, refereed by silicon
   -- alone (set AT, mk_evexmov_rows.py); x86isa refuses every EVEX encoding (D483 P1). The note's `EVEX.128/256/512` is the
   -- census's credit token (D483 §2.6: credited in `AVX-512 (register file)` only).

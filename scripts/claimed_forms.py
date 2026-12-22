@@ -861,6 +861,13 @@ CLAIMS_NO_ROW = {
     "popfq":  "T1: K's tree has no popf rule, so the P1 roster derived from it has no row",
     "cli":    "T1: K's tree has no cli rule, so the P1 roster derived from it has no row",
     "sti":    "T1: K's tree has no sti rule, so the P1 roster derived from it has no row",
+    # ⭐ D637 (T2 of system mode): the same reason, measured the same way (2026-12-22) at the roster's commit: no file of
+    # `semantics` is named for `rdtsc`, `cpuid` or `rdrand`, and none holds one of the words, against mulx's, so no row to claim.
+    "rdtsc":    "T2: K's tree has no rdtsc rule, so the P1 roster derived from it has no row",
+    "cpuid":    "T2: K's tree has no cpuid rule, so the P1 roster derived from it has no row",
+    "rdrand_w": "T2: K's tree has no rdrand rule, so the P1 roster derived from it has no row",
+    "rdrand_d": "T2: K's tree has no rdrand rule, so the P1 roster derived from it has no row",
+    "rdrand_q": "T2: K's tree has no rdrand rule, so the P1 roster derived from it has no row",
     # ⭐ D330 (W1b): ADCX and ADOX.  A FOURTH reason, stated per member and true of
     # each: K's tree (the commit `p1/roster.tsv` is generated from) carries NO
     # adcx or adox rule at all — `find semantics -iname '*adcx*' -o -iname

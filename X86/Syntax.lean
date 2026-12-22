@@ -1397,6 +1397,18 @@ inductive SysFlagOp where
   | pushfq | popfq | cli | sti
   deriving DecidableEq, Repr, Inhabited, BEq
 
+/-- ⭐ T2 of system mode (D637): the six forms that read the world outside the state: a clock, the processor's identity, the
+enabled register state, a random source (SDM Vol. 2A CPUID; Vol. 2B RDRAND, RDSEED, RDTSC, RDTSCP; Vol. 2D XGETBV). -/
+inductive EnvKind where
+  | rdtsc | rdtscp | cpuid | xgetbv
+  | rdrand (sz : Size) (r : GPR)
+  | rdseed (sz : Size) (r : GPR)
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+def EnvKind.mnemonic : EnvKind → String
+  | .rdtsc => "rdtsc" | .rdtscp => "rdtscp" | .cpuid => "cpuid" | .xgetbv => "xgetbv"
+  | .rdrand .. => "rdrand" | .rdseed .. => "rdseed"
+
 def SysFlagOp.mnemonic : SysFlagOp → String
   | .pushfq => "pushfq" | .popfq => "popfq" | .cli => "cli" | .sti => "sti"
 
@@ -3314,6 +3326,8 @@ inductive Op where
   | flagop (k : FlagOp)
   /-- ⭐ T1 of system mode (D636): PUSHFQ/POPFQ/CLI/STI.  See `SysFlagOp`. -/
   | sysflag (k : SysFlagOp)
+  /-- ⭐ T2 of system mode (D637): RDTSC/RDTSCP/CPUID/XGETBV/RDRAND/RDSEED, whose results are draws.  See `EnvKind`. -/
+  | env (k : EnvKind)
   /-- P1 BATCH 12: NOP (SDM Vol. 2A).  The operand is `some` for the multi-byte
   form `0F 1F /0`, which carries a ModR/M byte purely to be long — and which the
   SDM says "does not alter the content of a register and does not issue a memory
@@ -4817,6 +4831,7 @@ def opOperands : Op → List Operand
   | .loop _ _ _ => []
   | .flagop _ => []
   | .sysflag _ => []
+  | .env _ => []
   | .nop dst => dst.toList
   | .endbr64 => []
   | .ud2 => []
@@ -5041,6 +5056,7 @@ def Op.anyLocked : Op → Bool
   | .loop _ _ _ => false
   | .flagop _ => false
   | .sysflag _ => false
+  | .env _ => false
   | .nop dst => (dst.map Operand.locked).getD false
   | .endbr64 => false
   | .ud2 => false
@@ -5387,6 +5403,7 @@ def Op.mnemonic : Op → String
     | .loop => "loop" | .loope => "loope" | .loopne => "loopne"
   | .flagop k => k.mnemonic
   | .sysflag k => k.mnemonic
+  | .env k => k.mnemonic
   -- AT&T prints the near return and LEAVE with the operand-size suffix even
   -- though neither has an operand; the roster files them under those names.
   | .nop _ => "nop"
@@ -5483,6 +5500,8 @@ def rosterP0 : List String :=
    "int3", "ud1",
    -- T1 of system mode (D636): the flags image, and the interrupt flag.
    "pushfq", "popfq", "cli", "sti",
+   -- T2 of system mode (D637): the three draws that x86isa runs too.
+   "rdtsc", "cpuid", "rdrand",
    -- P1 BATCH 13: the flagless shifts and the byte-swapping move.  `sarx`,
    -- `shlx` and `shrx` are three names for ONE constructor (`.shiftx`, keyed by
    -- `ShiftKind`), as `shl`/`shr`/`sar` are for `.shift`; `movbe` is its own.

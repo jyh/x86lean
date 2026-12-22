@@ -238,6 +238,37 @@ def stepSysFlag (s : Cpu) (nr : BitVec 64) : SysFlagOp → Cpu
       if s.sys.cpl ≤ s.sys.iopl then ({ s with sys := { s.sys with if_ := true } }).setRip nr
       else s.halt (.byDesign "STI at CPL > IOPL (#GP(0))")
 
+/-- Write a fresh draw to the 32-bit view of `r`, so bits 63:32 become 0 as every 32-bit write makes them. -/
+def Cpu.draw32 (s : Cpu) (r : GPR) : Cpu :=
+  let (v, t) := s.undefVal 32
+  t.setReg .d r v
+
+/-- RDRAND's and RDSEED's result: CF is drawn, and the destination is a draw when CF is 1 and 0 when it is not. OF, SF, ZF, AF
+and PF are cleared. Both draws happen whatever CF is, so the number of draws does not depend on a drawn bit (D226). -/
+def Cpu.drawFlagged (s : Cpu) (sz : Size) (r : GPR) : Cpu :=
+  let (c, t) := s.undefBit
+  let (v, u) := t.undefVal sz.bits
+  (u.setReg sz r (if c then v else 0)).setFlags
+    { s.flags with cf := c, pf := false, af := false, zf := false, sf := false, of := false }
+
+/-- ⭐ T2 of system mode (D637): the forms that read the world outside the state. What they read is a DRAW from the oracle, so a
+theorem holds for every answer the machine could give; what is claimed is the frame. ⛔ So two `rdtsc` are not ordered, and two
+`cpuid` of one leaf may differ: a proof that needs either takes it as a hypothesis about the oracle.
+LIMITS: CR4.TSD = 0, CR4.OSXSAVE = 1, `cpuid` enabled at ring 3, and a processor that has each feature. -/
+def stepEnv (s : Cpu) (nr : BitVec 64) : EnvKind → Cpu
+  | .rdtsc => ((s.draw32 .rax).draw32 .rdx).setRip nr
+  | .rdtscp => (((s.draw32 .rax).draw32 .rdx).draw32 .rcx).setRip nr
+  | .cpuid => ((((s.draw32 .rax).draw32 .rbx).draw32 .rcx).draw32 .rdx).setRip nr
+  -- it is ECX: bits 63:32 of RCX are ignored
+  | .xgetbv =>
+      let c : BitVec 32 := (s.regs.get .rcx).setWidth 32
+      if c = 0 then ((s.draw32 .rax).draw32 .rdx).setRip nr
+      else if c = 1 then s.halt (.unimplemented "xgetbv at ECX = 1 (XGETBV1)")
+      else s.halt (.byDesign "XGETBV of a register that does not exist (#GP(0))")
+  | .rdrand sz r | .rdseed sz r =>
+      if sz = .b then s.halt (.illegalOperands "rdrand or rdseed at 8 bits")
+      else (s.drawFlagged sz r).setRip nr
+
 /-- ⭐⭐ D331: THE BYTE A BIT-STRING BT/BTS/BTR/BTC ADDRESSES — a memory bit base `ea`
 with the register offset `r` at operand size `sz`.  The offset is SIGNED at `sz`, and the
 byte is `EA + (offset SAR 3)` (SDM Vol. 2A §3.1.1.9, Table 3-2: `BitBase + offset DIV 8`,
@@ -5044,6 +5075,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
         | .std => { f with df := true }
       (s.setFlags f).setRip nr
   | .sysflag k => stepSysFlag s nr k
+  | .env k => stepEnv s nr k
 
   -- ── P1 BATCH 12 ───────────────────────────────────────────────────────────
   -- NOP (SDM Vol. 2A).  "Flags Affected: None", no register altered, and — for

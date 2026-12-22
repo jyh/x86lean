@@ -49024,7 +49024,7 @@ D605 wrote "the privilege level as a constant 0". §2 says why that contradicts 
 - **P1 HELD.** 396 of 396 new cases match x86isa, with none explained and none declared.
 - **P2 HELD, and its first reading looked like a miss.** This model's side is the same bytes. x86isa's side differed from record 62's file in 7,243 cases, all in fields the model names undefined. Record 62's own driver and cases, run in the same sixteen chunks, give the new records byte for byte in 191,513 of 191,513. x86isa draws undefined flags from a seed that runs from case to case, and that file had been joined from several runs. ⛔ So "the same bytes as an earlier record's oracle file" is a wrong form for this prediction; the right control is the old driver on the same cut.
 - **P4 HELD to the instruction.** The kernel's covered figure goes from 2,778,424 to 2,779,779 of 2,781,898 (99.924 %), and `GPR/other (unclassified)`'s uncovered part from 2,787 to 1,432. No user-space column moves. `hlt` stays on the silicon line.
-- **P6, the differential's five: HELD,** each caught in its own field (record 63 §3). The pins' mutants: @@PINS@@
+- **P6, the differential's five: HELD,** each caught in its own field (record 63 §3). The pins' six: HELD. Asked each pin's question in the kernel, `step` answers true and the wrong model false: `popfq` that loads IF and IOPL at ring 3, or IF alone; one that loads IOPL at ring 3 with IOPL 3, which the ring-3 pin with IOPL 0 does not see; `cli` that clears IF at ring 3; `hlt` that asks CPL ≤ IOPL, which the pin at IOPL 0 does not see; and a `popfq` that goes on with TF set. The axiom gate is CLEAN over 10,648 declarations.
 - **P3 OWED:** `hwprobe/t1_probe.c`, fifteen rows, and three steps in `hwprobe.yml`. **P5 OWED:** the K, with T2.
 
 ## D637 — Row 367 (O4): T2 of system mode, identification, time and random draws as frame rows; SEALED before any code
@@ -49092,3 +49092,16 @@ x86isa was asked with thirteen hand-made cases, every register the forms name lo
 - **P4, two oracles.** For each form, two oracles give two different post-states, and each differs in the drawn registers alone (`Tests/Nonvacuity.lean`).
 - **P5, the K.** Shared with T1's. `X86.Theorems` grows by the six frame theorems alone: no field is added.
 - **P6, the mutants:** the upper half kept (differential, §4) · `rdrand` with CF = 0 and a nonzero value (a pin, and silicon if a leg shows CF = 0) · `rdrand` leaving OF (silicon) · `cpuid` leaving RBX (differential) · `rdtscp` leaving RCX (silicon) · `xgetbv` at ECX = 1 going on (a pin) · `xgetbv` testing the whole of RCX (a pin and silicon: RCX = 2^32 reads XCR0).
+
+### 7. One prediction of §6 could not have held as sealed, found while the vectors were written, before any run (12-22, paris z96)
+- P6 says that the differential catches a `cpuid` that leaves RBX alone, and §4's repair is meant to catch a kept upper half. In all 91 shared states RBX and RSI are low addresses, so their upper halves are 0 before the instruction as after it: both wrong models would have agreed in every case.
+- The five vectors run states of their own, the 91 with RBX and RSI complemented (`envStates`). Two checks, made when the vectors compile, say that every register these vectors write holds a bit above 32 in some state, and that in the shared states RBX and RSI never do.
+- The count stands: five vectors on 91 states, 455 cases, so the run is 192,364.
+
+### 8. BUILT AND RUN (record 64): what the predictions read (12-22, paris z96)
+- **The code.** `EnvKind` with six members under one constructor, `Op.env`; `stepEnv` over two helpers, `draw32` and `drawFlagged`; three lemmas for the first (nothing else moves, the upper half is 0, another register is kept) and one for the second (CF = 0 gives a destination of 0 at its width); one theorem for each form. The whole tree builds with 0 errors.
+- **P1 HELD.** 455 cases, 0 unexplained, none declared, and the excused fields are the ones named.
+- **P3 HELD in every column, at the second reading.** The first left RDSEED out, 8 in cc1 and 2 in the kernel: the disassembler writes `rdseedl` and `rdseedq`, and the census's alias table had RDRAND's suffixes and not RDSEED's. The seal's numbers found it. The kernel's covered figure is 2,779,937 of 2,781,898 (99.930 %).
+- **P4 HELD:** six pins in `Tests/Nonvacuity.lean`, each with two opposite oracles.
+- **P6, the differential's two: HELD** (record 64 §3), on states that §7 had to add. **The pins' three: HELD.** Asked the pins' questions in the kernel, `step` answers true and the wrong model false: `rdrand` that leaves its destination alone when CF is 0, `xgetbv` at ECX = 1 answered as at 0, and `xgetbv` that tests the whole of RCX. The two that the seal left to silicon, OF after `rdrand` and RCX after `rdtscp`, wait for P2. The axiom gate is CLEAN over 14,750 and 10,655 declarations.
+- **P2 OWED:** `hwprobe/t2_probe.c`, twelve rows, and three steps in `hwprobe.yml`. **P5 OWED:** the K, with T1's.
