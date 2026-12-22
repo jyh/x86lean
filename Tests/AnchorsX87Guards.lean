@@ -206,4 +206,198 @@ theorem d643_fldConst_pc_table :
         -- TOP = 0 -> push lands in physical R7 (mm7 / hi7)
         t.ms.isNone && t.x87.hi7 == wantHi && t.mmx.mm7 == wantLo)) = true := by decide
 
+
+-- Helper: 2-byte little-endian round-trip for `fnstsw m2byte` (from `X86/Memory.lean` `read_write_same`/`ne`).
+private theorem readSize_writeSize_w (m : Mem) (a : BitVec 64) (v : BitVec 16) :
+    ((m.writeSize .w a (v.setWidth 64)).readSize .w a).setWidth 16 = v := by
+  have hne : a ≠ a + 1#64 := by
+    intro h
+    have h0 : a.toNat = (a + 1#64).toNat := congrArg BitVec.toNat h
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat] at h0
+    have hlt := a.isLt
+    omega
+  simp only [Mem.writeSize, Mem.readSize, Size.bytes, Mem.writeN, Mem.readN,
+    Mem.read_write_same, Mem.read_write_ne _ _ _ _ hne]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_ushiftRight, hi, decide_true, Bool.true_and]
+  have h64 : i < 64 := by omega
+  by_cases h8 : i < 8
+  · simp [h8, h64]
+  · have hge8 : 8 ≤ i := by omega
+    have hsub8 : i - 8 < 8 := by omega
+    have hsub64 : i - 8 < 64 := by omega
+    have hsub16 : i - 8 + 8 = i := by omega
+    simp [h8, h64, hge8, hsub8, hsub64, hsub16]
+
+-- ============================================================================
+-- ITEM 47 (1) — Closes I4_7: `fxam` preserves all 7 sticky status bits `fsw[6:0]`
+-- (IE, DE, ZE, OE, UE, PE, SF) for EVERY live non-pending state `s`.
+-- SDM 325462-093US Vol. 2A FXAM (pp. 3-405–3-406): only C0..C3 are modified.
+-- Mutant I4_7: `X86/X87Op.lean:520` replace `(s.x87.fsw &&& 0x007F#16)` with `0#16`.
+-- ============================================================================
+
+private theorem fxam_fsw_sticky_mask (fsw : BitVec 16) (c0 c1 c2 c3 : Bool) :
+    (((fsw &&& 0x007F#16)
+      ||| (if c0 then 0x0100#16 else 0#16)
+      ||| (if c1 then 0x0200#16 else 0#16)
+      ||| (if c2 then 0x0400#16 else 0#16)
+      ||| (if c3 then 0x4000#16 else 0#16)) &&& 0x007F#16) = (fsw &&& 0x007F#16) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_or]
+  cases c0 <;> cases c1 <;> cases c2 <;> cases c3 <;>
+    (match i, hi with
+     | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ => simp
+     | 7, _ | 8, _ | 9, _ | 10, _ | 11, _ | 12, _ | 13, _ | 14, _ | 15, _ => simp
+     | _ + 16, h => exact absurd h (by omega))
+
+theorem d643_fxam_preserves_sticky (len : Nat) (s : Cpu)
+    (hLive : s.ms = none)
+    (hNoPend : X87Op.hasPendingUnmasked s.x87 = false) :
+    let t := step ⟨.x87 .fxam, len⟩ s
+    t.ms = none ∧
+      (t.x87.fsw &&& 0x007F#16) = (s.x87.fsw &&& 0x007F#16) ∧
+      t.mmx = s.mmx ∧ t.x87.fcw = s.x87.fcw ∧
+      t.rip = s.rip + BitVec.ofNat 64 len := by
+  dsimp only
+  simp only [step, Cpu.stopped, hLive, Option.isSome_none, Bool.false_eq_true, ↓reduceIte,
+    Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, Op.lockable, Bool.false_and,
+    X87Op.stepX87, X87Op.isWaiting, hNoPend, Bool.true_and, Cpu.setRip]
+  refine ⟨(by first | rfl | trivial), ?_, (by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial)⟩
+  exact fxam_fsw_sticky_mask s.x87.fsw _ _ _ _
+
+-- ============================================================================
+-- ITEM 47 (2) — Closes I4_8: `fldcw` preserves `TOP`, `mmx`, and sticky `fsw[6:0]`
+-- and loads `sanitizeFcw w` for EVERY live non-pending state `s` and unlocked `ea`.
+-- SDM 325462-093US Vol. 2A FLDCW (pp. 3-356–3-357).
+-- Mutant I4_8: `X86/X87Op.lean:489` zero `fpTop` (`mmx := { s.mmx with fpTop := 0#3 }`).
+-- ============================================================================
+
+private theorem undefAllCC_sticky_mask (fsw : BitVec 16) (c0 c1 c2 c3 : Bool) :
+    (((fsw &&& 0x007F#16)
+      ||| (if c0 then 0x0100#16 else 0#16)
+      ||| (if c1 then 0x0200#16 else 0#16)
+      ||| (if c2 then 0x0400#16 else 0#16)
+      ||| (if c3 then 0x4000#16 else 0#16)) &&& 0x007F#16) = (fsw &&& 0x007F#16) :=
+  fxam_fsw_sticky_mask fsw c0 c1 c2 c3
+
+theorem d643_fldcw_preserves_top_and_fsw_sticky (ea : Ea) (len : Nat) (s : Cpu)
+    (hLive : s.ms = none)
+    (hNoLock : ea.lock = false)
+    (hNoPend : X87Op.hasPendingUnmasked s.x87 = false) :
+    let nr := s.rip + BitVec.ofNat 64 len
+    let w := (s.readMem .w (ea.addr s nr)).setWidth 16
+    let t := step ⟨.x87 (.fldcw ea), len⟩ s
+    t.ms = none ∧
+      t.mmx.fpTop = s.mmx.fpTop ∧
+      t.mmx = s.mmx ∧
+      (t.x87.fsw &&& 0x007F#16) = (s.x87.fsw &&& 0x007F#16) ∧
+      t.x87.fcw = X87Op.sanitizeFcw w ∧
+      t.rip = nr := by
+  dsimp only
+  simp only [step, Cpu.stopped, hLive, Option.isSome_none, Bool.false_eq_true, ↓reduceIte,
+    Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, hNoLock, Op.lockable, Bool.false_and,
+    X87Op.stepX87, X87Op.isWaiting, hNoPend, Bool.true_and,
+    X87Op.withUndefAllCC, Cpu.undefBit, Cpu.setRip]
+  refine ⟨(by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial), ?_, (by first | rfl | trivial), (by first | rfl | trivial)⟩
+  exact undefAllCC_sticky_mask s.x87.fsw _ _ _ _
+
+-- ============================================================================
+-- ITEM 47 (3) + PARIS G4 — Closes I4_9 AND G4: `fnstsw m2byte` stores `s.fswFull`
+-- (including derived ES bit 7 and B bit 15, TOP bits 13:11, C0..C3, SF, IE..PE)
+-- for EVERY live state `s` (even with pending unmasked exceptions) and unlocked `ea`.
+-- SDM 325462-093US Vol. 2A FSTSW/FNSTSW (p. 3-392); Vol. 1 §8.1.3.
+-- Mutant G4:   `X86/X87Op.lean:511` replace `s.fswFull.setWidth 64` with `(s.fswFull &&& 0x7F7F#16).setWidth 64`.
+-- Mutant I4_9: `X86/X87Op.lean:511` replace `s.fswFull.setWidth 64` with `0x5F55#64`.
+-- ============================================================================
+
+theorem d643_fnstswMem_stores_fswFull (ea : Ea) (len : Nat) (s : Cpu)
+    (hLive : s.ms = none)
+    (hNoLock : ea.lock = false) :
+    let nr := s.rip + BitVec.ofNat 64 len
+    let a := ea.addr s nr
+    let t := step ⟨.x87 (.fnstswMem ea), len⟩ s
+    t.ms = none ∧
+      t.mem = s.mem.writeSize .w a (s.fswFull.setWidth 64) ∧
+      (t.readMem .w a).setWidth 16 = s.fswFull ∧
+      t.regs = s.regs ∧ t.flags = s.flags ∧ t.xmm = s.xmm ∧
+      t.mmx = s.mmx ∧ t.x87.fcw = s.x87.fcw ∧ t.rip = nr := by
+  dsimp only
+  simp only [step, Cpu.stopped, hLive, Option.isSome_none, Bool.false_eq_true, ↓reduceIte,
+    Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, hNoLock, Op.lockable, Bool.false_and,
+    X87Op.stepX87, X87Op.isWaiting, Bool.false_and,
+    X87Op.withUndefAllCC, Cpu.undefBit, Cpu.writeMem, Cpu.readMem, Cpu.setRip]
+  refine ⟨(by first | rfl | trivial), (by first | rfl | trivial), ?_, (by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial)⟩
+  exact readSize_writeSize_w s.mem (ea.addr s (s.rip + BitVec.ofNat 64 len)) s.fswFull
+
+-- ============================================================================
+-- PARIS G1 (+ Lean G3 guard) — Closes G1: `fldenv m28byte` over EVERY loaded
+-- 16-bit status word `wSw` and control word `wCw`:
+--   `t.x87.fsw = wSw &&& 0x477F#16`, `t.mmx.fpTop = (wSw >>> 11).setWidth 3`,
+--   and `t.x87.fcw = X87Op.sanitizeFcw wCw`.
+-- SDM 325462-093US Vol. 2A FLDENV (pp. 3-358–3-359); Vol. 1 §8.1.3, Fig. 8-9.
+-- Mutant G1: `X86/X87Op.lean:563` replace `wSw &&& 0x477F#16` with `wSw &&& 0x4202#16`.
+-- Mutant G3: `X86/X87Op.lean:563` replace `sanitizeFcw wCw` with `wCw`.
+-- ============================================================================
+
+theorem d643_fldenv_loads_status_and_top (ea : Ea) (len : Nat) (s : Cpu)
+    (hLive : s.ms = none)
+    (hNoLock : ea.lock = false)
+    (hNoPend : X87Op.hasPendingUnmasked s.x87 = false) :
+    let nr := s.rip + BitVec.ofNat 64 len
+    let a := ea.addr s nr
+    let wCw := (s.readMem .w a).setWidth 16
+    let wSw := (s.readMem .w (a + 4#64)).setWidth 16
+    let t := step ⟨.x87 (.fldenv ea), len⟩ s
+    t.ms = none ∧
+      t.x87.fcw = X87Op.sanitizeFcw wCw ∧
+      t.x87.fsw = (wSw &&& 0x477F#16) ∧
+      t.mmx.fpTop = (wSw >>> 11).setWidth 3 ∧
+      t.rip = nr := by
+  dsimp only
+  simp only [step, Cpu.stopped, hLive, Option.isSome_none, Bool.false_eq_true, ↓reduceIte,
+    Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, hNoLock, Op.lockable, Bool.false_and,
+    X87Op.stepX87, X87Op.isWaiting, hNoPend, Bool.true_and, Cpu.setRip]
+  exact ⟨(by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial), (by first | rfl | trivial)⟩
+
+-- ============================================================================
+-- PARIS G2 — Closes G2: `fldenv` tags at `TOP = 3` with ONE empty physical
+-- register (`R5`), by `decide`.
+-- SDM 325462-093US Vol. 1 §8.1.7 (Fig. 8-6): bits `2*p+1 : 2*p` of FTW hold
+-- the tag for PHYSICAL register `Rp` (`p = 0..7`), NOT stack register `ST(p)`.
+-- Loaded image:
+--   wCw = 0x037F (default masked FCW)
+--   wSw = 0x1800 (TOP = 3, bits 13:11 = 011B, no exceptions)
+--   wTw = 0x0C00 (only physical R5 tagged 11B = empty; R0..R4, R6..R7 = 00B)
+-- Expected from Vol. 1 §8.1.7:
+--   `t.mmx.fpTop == 3#3`
+--   `t.mmx.fpTag == 0x0C00#16` (`ftwByte == 0xDF#8`, bit 5 clear, all others 1)
+--   `isEmpty t .m5 == true`, all other physical registers non-empty.
+--   (A TOP-relative mutant `G2` mapping slot `k` to `(TOP + k) % 8` would tag
+--    physical `(3 + 5) % 8 = 0` (`m0`) empty -> `fpTag = 0x0003`, `ftwByte = 0xFE`.)
+-- Mutant G2: `X86/X87Op.lean:558-560` shift slot `k` by `2 * ((top'.toNat + k) % 8)`.
+-- ============================================================================
+
+theorem d643_fldenv_tags_physical_top3 :
+    let ea : Ea := { base := some .rbx }
+    let base : BitVec 64 := 0x2000#64
+    let s0 := (guardPre false false false 0x037F#16 0#16).setReg .q .rbx base
+    -- 28-byte 32-bit protected-mode x87 environment at `base`:
+    --   [0..3]  = 0xFFFF037F (wCw = 0x037F)
+    --   [4..7]  = 0xFFFF1800 (wSw = 0x1800 -> TOP = 3)
+    --   [8..11] = 0xFFFF0C00 (wTw = 0x0C00 -> physical R5 empty, R0..R4 & R6..R7 non-empty)
+    let s1 := (((s0.writeMem .d base 0xFFFF037F#64).writeMem .d (base + 4#64) 0xFFFF1800#64).writeMem
+                .d (base + 8#64) 0xFFFF0C00#64)
+    let t := step ⟨.x87 (.fldenv ea), 2⟩ s1
+    (t.ms.isNone && t.rip == 0x400002#64 &&
+     t.mmx.fpTop == 3#3 &&
+     t.mmx.fpTag == 0x0C00#16 &&
+     X87Op.ftwByte t.mmx.fpTag == 0xDF#8 &&
+     X87Op.isEmpty t .m5 &&
+     !X87Op.isEmpty t .m0 && !X87Op.isEmpty t .m1 && !X87Op.isEmpty t .m2 &&
+     !X87Op.isEmpty t .m3 && !X87Op.isEmpty t .m4 && !X87Op.isEmpty t .m6 &&
+     !X87Op.isEmpty t .m7) = true := by decide
+
 end X86.Tests.X87Guards

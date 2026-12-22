@@ -114,9 +114,10 @@ def withUndefAllCC (s : Cpu) (fswBase : BitVec 16) : Cpu :=
     ||| (if c3 then 0x4000#16 else 0#16)
   { s with x87 := { s.x87 with fsw := fsw } }
 
-/-- Reserved-bit normalization of `fcw` on `fldcw` / `fldenv` (D640 Q5, Fork 4 closed with zero
-oracle bits on Intel and AMD silicon): bit 6 forced to 1, bits 7 and 15:13 forced to 0, bits
-0..5 and 8..12 (including PC=`01B` and infinity control bit 12) stored as written. -/
+/-- Reserved-bit normalization of `fcw`: bit 6 forced to 1, bits 7 and 15:13 forced to 0, bits
+0..5 and 8..12 (including PC=`01B` and infinity control bit 12) stored as written. Confirmed on
+Intel and AMD silicon for `fldcw` (D640 Q5, 11 rows); applied to `fldenv` by the same rule
+(not yet read on a processor). -/
 def sanitizeFcw (w : BitVec 16) : BitVec 16 :=
   (w &&& 0x1F3F#16) ||| 0x0040#16
 
