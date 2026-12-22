@@ -41,8 +41,8 @@ does not accept the collapse can read the table without it.
 ⛔ WHAT THIS DOES NOT DECIDE, printed with every table:
   - that a covered function can be PROVED at an acceptable price — coverage is
     a precondition for a task, not a price (`kernel_cost.py` prices);
-  - the DECODER: "these bytes are this instruction" is trusted to XED
-    (TRUSTBASE.md), so an encoding difference that keeps the form (imm8 vs
+  - the DECODER: "these bytes are this instruction" is trusted, not proved
+    (TRUSTBASE.md, "Decode trust"), so an encoding difference that keeps the form (imm8 vs
     imm32, a REX byte) is not a coverage difference here;
   - a function's CALLS that leave its object: they are listed per candidate,
     and a candidate that calls out is marked, never counted as covered silently;
@@ -807,7 +807,7 @@ def render(meta, nvec, nforms, modes_ok, rows, unlock, strict_ok, all_s2n, simd=
         "keeps the mode in the form, for a reader who does not accept the collapse.")
     w("- **Coverage is a precondition for a task, not a price.** Nothing here says a "
       "covered function can be proved at an acceptable cost.")
-    w("- **The decoder is trusted to XED** (TRUSTBASE.md): an encoding difference that "
+    w("- **No decoder is modelled** (TRUSTBASE.md, \"Decode trust\"): an encoding difference that "
       "keeps the form is not a coverage difference here.")
     w("- **One compiler, one target, one set of flags:** " + meta["toolchain"]
       + ". C candidates are built twice: the default (`-O2`, clang may vectorise into "
