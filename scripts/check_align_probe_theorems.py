@@ -911,7 +911,10 @@ def module(files, rbx=None, control_run=False):
                           f"    step ⟨{term}, len⟩ s = s.halt (.byDesign\n"
                           f"      \"{t['reason']}\") := by\n"
                           f"  apply {t['qual']} <;>\n"
-                          f"    first | exact h | exact {un} s _ hR | rfl")
+                          f"    first | exact h | exact {un} s _ hR | rfl\n\n"
+                          f"theorem {r['name']}_faults_witness : step ⟨{term}, {len(r['bytes'])}⟩ probe0 = probe0.halt (.byDesign\n"
+                          f"      \"{t['reason']}\") :=\n"
+                          f"  {r['name']}_faults probe0 {len(r['bytes'])} rfl probeRbx_sat")
         else:
             facts = []
             for t in thms:
@@ -954,6 +957,9 @@ def probeRbx (s : Cpu) : Prop := (s.regs.get .rbx).toNat % {n} = {k}
 /-- `probeRbx` can hold: the default state with RBX = {k} meets it (an inhabitant for the vacuity census, D519). -/
 theorem probeRbx_sat : probeRbx {{ ({{}} : Cpu) with regs := ({{}} : Cpu).regs.set .rbx {k} }} := by
   unfold probeRbx; decide
+
+/-- That state. Each FAULT theorem below is applied at it, at its row's own length, so that none is vacuous (D638). -/
+abbrev probe0 : Cpu := {{ ({{}} : Cpu) with regs := ({{}} : Cpu).regs.set .rbx {k} }}
 """, LEMMAS.format(), "/-! ## The addresses: unaligned at each row, aligned at its twin -/", ""]
     for d in (unal, twin):
         for nm in sorted(d):
@@ -1128,6 +1134,10 @@ def selftest(root):
     except OSError as e:
         text = f"<{GENERATED} unreadable: {e}>"
     fault_line = next((ln for ln in want if ln.startswith("theorem ") and "_faults (s : Cpu)" in ln), None)
+    wits = sum(1 for ln in want if "_faults_witness : " in ln)
+    ok = wits == sum(1 for ln in want if "_faults (s : Cpu)" in ln) > 0
+    print(f"  {'ok ' if ok else '⛔ '} arm every FAULT theorem has its witness ({wits})")
+    results.append(ok)
     moved = dict(real)
     moved[PROBE] = moved[PROBE].replace("(uintptr_t)(buf + 16)", "(uintptr_t)(buf + 48)", 1)
     for label, got_text, want_lines, want_red in (

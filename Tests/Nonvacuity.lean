@@ -670,4 +670,27 @@ theorem rsqrt14Canon64_within_witness : rsqrt14Within64 0x3FF0000000000000 (rsqr
 
 end Z3Witness
 
+/-! ### D638 — the alignment statements that no set AS row applies: a state where every hypothesis of each holds. -/
+
+/-- RBX is 0 in the default state, so `[RBX + 8]` is unaligned at every EVEX length. -/
+private def ea8 : Ea := { base := some .rbx, disp := 8 }
+
+theorem evexload_unaligned_faults_witness :
+    step ⟨.evex (.load .dqa64 .l512 (.hi .x1) ea8), 7⟩ {} = ({} : Cpu).halt (.byDesign
+      "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))") :=
+  evexload_unaligned_faults .dqa64 .l512 (.hi .x1) ea8 rfl rfl rfl rfl (by decide)
+
+theorem evexstore_unaligned_faults_witness :
+    step ⟨.evex (.store .ntdq .l128 ea8 (.hi .x1)), 7⟩ {} = ({} : Cpu).halt (.byDesign
+      "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))") :=
+  evexstore_unaligned_faults .ntdq .l128 (.hi .x1) ea8 rfl rfl rfl (by decide)
+
+theorem vload_store_only_other_reason_witness :
+    step ⟨.vload .ntdq .x1 ea8, 5⟩ {} = ({} : Cpu).halt (.illegalOperands s!"{VMovKind.ntdq.mnemonic} has no load form") :=
+  vload_store_only_other_reason .x1 ea8 rfl rfl
+
+theorem vbinm_not_taken_other_reason_witness :
+    step ⟨.vbinm .shufb .x1 ea8, 5⟩ {} = ({} : Cpu).halt (.illegalOperands s!"xmm {VBinKind.shufb.mnemonic}") :=
+  Batch15.vbinm_not_taken_other_reason .x1 ea8 rfl rfl
+
 end X86.Tests
