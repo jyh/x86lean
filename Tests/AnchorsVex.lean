@@ -55,11 +55,9 @@ theorem step_vexbin (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s) (hk : k.vexTa
                rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, Cpu.stopped, hk, vexTaken_not_minmax k hk, Cpu.setXmmVex128, Cpu.setRip, Cpu.getXmm]
 
-/-- A kind whose VEX twin is not taken is REFUSED, never given a semantics. -/
-theorem step_vexbin_not_taken (k : VBinKind) (d s1 s2 : XmmReg) (h : Live s)
-    (hk : k.vexTaken = false) (hs : k.vexSilTaken = false) :
-    (step ⟨.vex (.vexbin k d s1 s2), len⟩ s).ms.isSome = true := by
-  simp [step, h, Cpu.stopped, hk, hs, Cpu.halt]
+/-- Every kind has a VEX twin, by the differential's table or by the processor's, so no kind reaches the refusal at the end of `step`'s
+`vexbin` arm. Until D638 §4 a theorem stood here that said an untaken kind is refused; its two hypotheses held for no kind. -/
+theorem vexbin_every_kind_taken (k : VBinKind) : (k.vexTaken || k.vexSilTaken) = true := by cases k <;> rfl
 
 /-! ## 2. The upper-half rule, both directions -/
 

@@ -431,7 +431,7 @@ theorem d579_z_aps_z_17_k4_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k4 true (.store .aps .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovaps: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_z_dqa32_z_17_k5_pins :
@@ -442,7 +442,7 @@ theorem d579_z_dqa32_z_17_k5_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k5 true (.store .dqa32 .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovdqa32: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_z_dqa64_z_17_k6_pins :
@@ -453,7 +453,7 @@ theorem d579_z_dqa64_z_17_k6_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k6 true (.store .dqa64 .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovdqa64: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_z_dqu16_z_17_k7_pins :
@@ -464,7 +464,7 @@ theorem d579_z_dqu16_z_17_k7_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k7 true (.store .dqu16 .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovdqu16: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_z_dqu32_z_17_k1_pins :
@@ -475,7 +475,7 @@ theorem d579_z_dqu32_z_17_k1_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k1 true (.store .dqu32 .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovdqu32: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_z_dqu64_z_17_k2_pins :
@@ -486,7 +486,7 @@ theorem d579_z_dqu64_z_17_k2_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k2 true (.store .dqu64 .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovdqu64: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_z_dqu8_z_17_k3_pins :
@@ -497,7 +497,7 @@ theorem d579_z_dqu8_z_17_k3_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k3 true (.store .dqu8 .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovdqu8: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_z_ups_z_17_k4_pins :
@@ -508,7 +508,7 @@ theorem d579_z_ups_z_17_k4_pins :
       let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f off .l512 mi with
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.evexk .k4 true (.store .ups .l512 { base := some .rbx } (.hi .x1)), 6⟩ s
-      emAgrees t s 6 .l512 none off w flt && t.kmask == s.kmask) = true := by decide
+      emAgrees t s 6 .l512 none off w flt (.illegalOperands "vmovups: zeroing-masking on a memory destination (#UD)") && t.kmask == s.kmask) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d579_a_aps_x_18_k3_pins :

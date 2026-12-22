@@ -529,6 +529,23 @@ def memory_list(op, regs, ks, want, wmem):
     return [(a, sum(wmem[p] << 8 * i for i, p in enumerate(range(a, a + 8)) if p in written)) for a in sel]
 
 
+WHY = {("g", "z"): "an EVEX gather with zeroing-masking (#UD)", ("s", "z"): "a scatter with zeroing-masking (#UD)",
+       ("g", "k0"): "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)",
+       ("s", "k0"): "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)",
+       ("g", "di"): "an EVEX gather whose destination is its index register (#UD)"}
+
+
+def why(op, rows):
+    """The reason the model must stop for on this function's fault rows, as `vsAgrees`'s last argument; empty where no row faults.
+    A class with a fault row and no reason here is refused, and so is a function with rows of both kinds."""
+    ran = {r[5] == RUN for r in rows}
+    if ran == {True}:
+        return ""
+    if ran != {False} or (op[2], op[1]) not in WHY:
+        raise SystemExit("⛔ mk_evexvs_rows: %s has fault rows and no single reason (class %s)" % (op[0], op[1]))
+    return ' (.illegalOperands "%s")' % WHY[op[2], op[1]]
+
+
 def anchors_block(gs):
     """One theorem per function of one operation, over its pinned rows."""
     import mk_evexmov_anchors as AA
@@ -552,8 +569,8 @@ def anchors_block(gs):
                   "      let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ %s" % (
                       "%s ml" % (".q" if dims(op)[0] == 8 else ".d") if gs == "g" else ".q []"),
                   "      let t := step %s s" % ins,
-                  "      vsAgrees t s %d %s %s %s flt) = true := by decide" % (
-                      n, kw, "(some (%s, w))" % AA.ZREG[op[5]] if gs == "g" else "none", "[]" if gs == "g" else "ml")]
+                  "      vsAgrees t s %d %s %s %s flt%s) = true := by decide" % (
+                      n, kw, "(some (%s, w))" % AA.ZREG[op[5]] if gs == "g" else "none", "[]" if gs == "g" else "ml", why(op, rows))]
     return lines + ["", END]
 
 
