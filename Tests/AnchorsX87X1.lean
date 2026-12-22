@@ -2148,6 +2148,16 @@ private theorem push_non_x87_7 (s : Cpu) (v : BitVec 16 × BitVec 64) (exc : Bit
 
 private theorem undefBit_kmask (s : Cpu) : (s.undefBit).2.kmask = s.kmask := rfl
 private theorem undefVal_kmask (s : Cpu) (n : Nat) : (s.undefVal n).2.kmask = s.kmask := rfl
+private theorem writeMem_kmask (s : Cpu) (sz : Size) (a v : Val) : (s.writeMem sz a v).kmask = s.kmask := rfl
+private theorem writeMem_fsBase (s : Cpu) (sz : Size) (a v : Val) : (s.writeMem sz a v).fsBase = s.fsBase := rfl
+private theorem writeMem_gsBase (s : Cpu) (sz : Size) (a v : Val) : (s.writeMem sz a v).gsBase = s.gsBase := rfl
+private theorem withUndefAllCC_regs (s : Cpu) (f : BitVec 16) : (X87Op.withUndefAllCC s f).regs = s.regs := rfl
+private theorem withUndefAllCC_flags (s : Cpu) (f : BitVec 16) : (X87Op.withUndefAllCC s f).flags = s.flags := rfl
+private theorem withUndefAllCC_xmm (s : Cpu) (f : BitVec 16) : (X87Op.withUndefAllCC s f).xmm = s.xmm := rfl
+private theorem withUndefAllCC_mxcsr (s : Cpu) (f : BitVec 16) : (X87Op.withUndefAllCC s f).mxcsr = s.mxcsr := rfl
+private theorem withUndefAllCC_kmask (s : Cpu) (f : BitVec 16) : (X87Op.withUndefAllCC s f).kmask = s.kmask := rfl
+private theorem withUndefAllCC_fsBase (s : Cpu) (f : BitVec 16) : (X87Op.withUndefAllCC s f).fsBase = s.fsBase := rfl
+private theorem withUndefAllCC_gsBase (s : Cpu) (f : BitVec 16) : (X87Op.withUndefAllCC s f).gsBase = s.gsBase := rfl
 
 private theorem stepX87_non_x87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr : Ea → Val)
     (hNoAx : k ≠ .fnstswAx) :
@@ -2165,12 +2175,23 @@ private theorem stepX87_non_x87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr :
     | fnstswAx => exact absurd rfl hNoAx
     | fnstenv _ =>
       dsimp only
-      simp only [X87Op.withUndefAllCC, Cpu.setRip, Cpu.writeMem,
-        Cpu.undefBit_regs, Cpu.undefBit_flags, Cpu.undefBit_xmm, Cpu.undefBit_mxcsr,
-        Cpu.undefBit_fsBase, Cpu.undefBit_gsBase, undefBit_kmask,
+      simp only [Cpu.setRip, withUndefAllCC_regs, withUndefAllCC_flags, withUndefAllCC_xmm,
+        withUndefAllCC_mxcsr, withUndefAllCC_kmask, withUndefAllCC_fsBase, withUndefAllCC_gsBase,
+        Cpu.writeMem_regs, Cpu.writeMem_flags, Cpu.writeMem_xmm, Cpu.writeMem_mxcsr,
+        writeMem_fsBase, writeMem_gsBase, writeMem_kmask,
         Cpu.undefVal_regs, Cpu.undefVal_flags, Cpu.undefVal_xmm, Cpu.undefVal_mxcsr,
         Cpu.undefVal_fsBase, Cpu.undefVal_gsBase, undefVal_kmask, and_self]
-    | fldcw _ | fnstcw _ | fnstswMem _ | fxam | fldenv _ | fwait | fnclex | fninit =>
+    | fnstcw _ | fnstswMem _ =>
+      dsimp only
+      simp only [Cpu.setRip, withUndefAllCC_regs, withUndefAllCC_flags, withUndefAllCC_xmm,
+        withUndefAllCC_mxcsr, withUndefAllCC_kmask, withUndefAllCC_fsBase, withUndefAllCC_gsBase,
+        Cpu.writeMem_regs, Cpu.writeMem_flags, Cpu.writeMem_xmm, Cpu.writeMem_mxcsr,
+        writeMem_fsBase, writeMem_gsBase, writeMem_kmask, and_self]
+    | fldcw _ | fwait | fnclex =>
+      dsimp only
+      simp only [Cpu.setRip, withUndefAllCC_regs, withUndefAllCC_flags, withUndefAllCC_xmm,
+        withUndefAllCC_mxcsr, withUndefAllCC_kmask, withUndefAllCC_fsBase, withUndefAllCC_gsBase, and_self]
+    | fxam | fldenv _ | fninit =>
       exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     | fldMem sz ea =>
       cases sz <;> exact push_non_x87_7 s _ _ nr

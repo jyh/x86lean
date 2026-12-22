@@ -741,18 +741,22 @@ theorem step_fnstswAx_frame (len : Nat) (s : Cpu) (hLive : s.ms = none) :
     simp only [Cpu.setReg, Cpu.getReg, Value.trunc, Value.writeView, Regs.get_set_same]
     apply BitVec.eq_of_getLsbD_eq
     intro i hlt
-    simp only [BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_setWidth, hlt, decide_true, Bool.true_and]
+    simp only [BitVec.getLsbD_and]
     by_cases hi : i < 16
     · have h0 : (0xFFFFFFFFFFFF0000#64).getLsbD i = false := by
         have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨
                i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 := by omega
         rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
       simp [h0]
-    · have hge : s.fswFull.getLsbD i = false := BitVec.getLsbD_ge s.fswFull i (by omega)
-      simp [hge, Bool.and_assoc]
+    · have hge : s.fswFull.getLsbD i = false := by
+        rw [BitVec.getLsbD]
+        exact Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le s.fswFull.isLt (Nat.pow_le_pow_right (by omega) (by omega)))
+      simp [hge, hlt, Bool.and_assoc]
+      cases (Size.q.mask)[i] <;> cases (0xFFFFFFFFFFFF0000#64)[i] <;> simp
   · show (Value.trunc .q (((X87Op.withUndefAllCC _ _).setRip _).regs.get .rax)).setWidth 16 = s.fswFull
     rw [hregs]
-    simp only [Cpu.setReg, Cpu.getReg, Value.trunc, Value.writeView, Regs.get_set_same]
+    simp only [Cpu.setReg, Cpu.getReg, Value.trunc_q, Value.writeView_q, Regs.get_set_same,
+      Bool.false_eq_true, ↓reduceIte]
     apply BitVec.eq_of_getLsbD_eq
     intro i hlt
     have h64 : i < 64 := by omega
@@ -762,7 +766,8 @@ theorem step_fnstswAx_frame (len : Nat) (s : Cpu) (hLive : s.ms = none) :
       have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨
              i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 := by omega
       rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-    simp [h0]
+    rw [h0]
+    simp
   · intro r hr
     show Value.trunc .q (((X87Op.withUndefAllCC _ _).setRip _).regs.get r) = Value.trunc .q (s.regs.get r)
     rw [hregs]
