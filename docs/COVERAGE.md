@@ -215,7 +215,7 @@ Tiers: T-exact 174 · T-frame 26 · T-absent 0.
 | `adcx` | r,r · r,m — l/q only · CF in and out, every other flag unmodified | T-exact | XED (trusted) | — | Vol. 2A ADCX |
 | `adox` | r,r · r,m — l/q only · OF in and out, every other flag unmodified | T-exact | XED (trusted) | — | Vol. 2A ADOX |
 
-**Decode trust.** Every row reads `XED (trusted)`: the AST is built from Intel XED's structured output and nothing in this repository proves that the bytes were decoded correctly. The differential vectors close this for every form below by assembling each `asm` string with clang and checking the length against the model's `Instr.len`; a Lean decoder with a proof is P4.
+**Decode trust.** Every row reads `XED (trusted)`, a label: it names the decoder that the first plan meant to use, and no output of XED is used. The AST of each vector is written by hand, and nothing in this repository proves that it is the instruction its bytes encode. The bytes and the length are clang's, assembled again in CI from the vector's `asm` string, and x86isa and a processor each decode the bytes themselves (TRUSTBASE.md, "Decode trust"). A Lean decoder with a proof is P4.
 
 ## MMX forms of main-table mnemonics, differentially tested (D404, D405)
 
