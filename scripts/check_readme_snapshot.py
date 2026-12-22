@@ -149,21 +149,21 @@ def selftest():
             elif label == "Processor-refereed: `v` denominator":
                 body = re.sub(r'( of the\s+)(\d+)( are vector forms spelled)', r'\g<1>7\g<3>', body, count=1)
             elif label == "step theorems: constructors with one":
-                body = re.sub(r'(apply `step` to \*\*)(\d+)', r'\g<1>7', body, count=1)
+                body = re.sub(r'(apply\s+`step`\s+to\s+\*\*)(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: Op constructors":
-                body = re.sub(r'(\*\*\d+ of the )(\d+)(\*\*\s+constructors)', r'\g<1>7\g<3>', body, count=1)
+                body = re.sub(r'(\*\*\d+\s+of\s+the\s+)(\d+)(\*\*\s+constructors)', r'\g<1>7\g<3>', body, count=1)
             elif label == "step theorems: EQ":
-                body = re.sub(r'(as an equation for )(\d+)', r'\g<1>7', body, count=1)
+                body = re.sub(r'(as\s+an\s+equation\s+for\s+)(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: FIELD":
-                body = re.sub(r'(part of it for )(\d+)', r'\g<1>7', body, count=1)
+                body = re.sub(r'(part\s+of\s+it\s+for\s+)(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: HALT":
                 body = re.sub(r'(nothing\s+else\s+changed,\s+for\s+)(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: ALIAS":
-                body = re.sub(r'(and\s+for\s+)(\d+)(\s+only that the step equals)', r'\g<1>7\g<3>', body, count=1)
+                body = re.sub(r'(and\s+for\s+)(\d+)(\s+only\s+that\s+the\s+step\s+equals)', r'\g<1>7\g<3>', body, count=1)
             elif label == "step theorems: ALIAS, as named":
-                body = re.sub(r'(One of those )(\d+)( is `vex`)', r'\g<1>7\g<3>', body, count=1)
+                body = re.sub(r'(One\s+of\s+those\s+)(\d+)(\s+is\s+`vex`)', r'\g<1>7\g<3>', body, count=1)
             elif label == "step theorems: vex":
-                body = re.sub(r'(named by )(\d+)( theorems\.)', r'\g<1>7\g<3>', body, count=1)
+                body = re.sub(r'(named\s+by\s+)(\d+)(\s+theorems\.)', r'\g<1>7\g<3>', body, count=1)
             elif label == "SOURCE: a planted Op constructor":
                 body = re.sub(r'(?m)^(inductive Op where\n)', r'\g<1>  | zzSnapshotPlant\n', body, count=1)
             else:
@@ -395,7 +395,7 @@ if stc["strays"]:
 flat = " ".join(readme.split())
 tm = re.search(r'apply `step` to \*\*(\d+) of the (\d+)\*\* constructors of the instruction syntax `Op`, each for at '
                r'least one form: they state the whole post-state as an equation for (\d+), .*? part of it for '
-               r'(\d+); only the case in which the step halts, with its reason and nothing else changed, for (\d+); and for (\d+) only that the step equals another '
+               r'(\d+); the case in which the step halts, with its reason and nothing else changed, for (\d+); and for (\d+) only that the step equals another '
                r"form's, with no post-state stated\. One of those (\d+) is `vex`, the constructor that carries the "
                r'VEX-encoded vector forms \(the VEX-encoded BMI instructions have constructors of their own\), '
                r'named by (\d+) theorems\.', flat)
