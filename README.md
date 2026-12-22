@@ -48,7 +48,7 @@ not differentially"). `scripts/step_theorem_census.py` derives these numbers, an
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
 as the executable oracle every differential run is checked against, the K
 semantics of x86-64 read mechanically as a coverage source, Sail as a planned
-third reference, and Intel XED for decoding.
+third reference, and clang for the bytes of every test.
 
 Where the SDM leaves a bit undefined the model does not pick a value: it draws
 one from an oracle carried in the state, so no theorem can depend on it.
@@ -159,9 +159,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   programs none of them is an SSE, AVX or AVX2 instruction, and most are x87.
   *(Until 2026-12-21 a list written by hand stood here. It still said "no FMA,
   no gather, no cross-lane permute" after all three had been modelled.)*
-- **No decoder yet.** "These bytes mean this instruction" is trusted to Intel
-  XED and recorded as trusted in the coverage table. A Lean decoder for the
-  covered subset is a later phase.
+- **No decoder.** The syntax tree beside each test is written by hand and its
+  bytes come from clang, so "these bytes mean this instruction" is trusted, not
+  proved. It is tested wherever a referee runs, because x86isa and a processor
+  each decode the bytes themselves. A Lean decoder for the covered subset is a
+  later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No
+  output of XED was ever used.)*
 - **Rows of the roster not modelled, with the reason** — 21 of 525, and
   **nothing on that list is merely undone**:
   - 19 rows the oracle does not implement (the BMI group and `movnti`), so no

@@ -34,20 +34,22 @@ The tempting derivation is "grep the scripts for the model's name". Measured, it
 is wrong in both directions:
 ```
   Sail    2 script lines, BOTH PROSE   a positioning-table column header, one comment
-  XED     0 word-bounded script lines  and yet it is not named-as-intent: Main.lean
-                                       writes `XED (trusted)` into every coverage row
+  XED     0 word-bounded script lines  and from D241 to D639 it had a row here all the same,
+                                       because Main.lean PRINTS `XED (trusted)` in every
+                                       coverage row: the claim was checked against a LABEL,
+                                       so a false sentence stayed green (row now: clang)
   xed     matches "fixed", "mixed", "suffixed", "executed" under -i without \\b
 ```
 ⇒ Each row names a CLAIM CHECKER instead, and each checker asks about a specific
-kind of consumption — an invocation, an artifact read, a generated table's
-contents — never about a mention. [[a-path-gate-does-not-match-names]]
+kind of consumption — an invocation, an artifact read, a script that CI runs —
+never about a mention, and never about a label that this repository prints. [[a-path-gate-does-not-match-names]]
 
 ## THE VALUE SET IS THREE, AND THE KINDS ARE WHY
 
 D239 §3: for SEMANTICS, `EXECUTED` · `READ-MECHANICALLY` · `NAMED-AS-INTENT`. A
 two-valued gate over that world scores the unseen state as its residual, and the
 residual is the flattering one. The KIND column extends the same reasoning one
-level up: the SDM is a DOCUMENT and XED a DECODER, and **a row whose kind carries
+level up: the SDM is a DOCUMENT and clang an ASSEMBLER, and **a row whose kind carries
 no derivable claim must SAY SO in the table (`claim = none`), not by omission.**
 
   check_source_roles.py [--print] [--selftest]
@@ -72,7 +74,7 @@ README = os.path.join(ROOT, "README.md")
 
 LEAD = "It is built from public sources only: "
 WIDTH = 79          # the paragraph's own measured maximum before this gate existed
-KINDS = {"SEMANTICS", "DOCUMENT", "DECODER"}
+KINDS = {"SEMANTICS", "DOCUMENT", "ASSEMBLER"}
 SEMANTIC_ROLES = {"EXECUTED", "READ-MECHANICALLY", "NAMED-AS-INTENT"}
 
 
@@ -250,20 +252,17 @@ def _consumes(files, name):
     return False
 
 
-def claim_coverage_table_trust(row):
-    """DECODE-TRUST-RECORDED: the generated coverage table records the trust."""
-    cov = _text("docs/COVERAGE.md")
-    if not cov:
-        return False, "docs/COVERAGE.md is absent"
-    # the token is built from the ROW, not typed: "Intel XED" -> "XED (trusted)".
-    short = row["name"].split()[-1]
-    token = f"{short} (trusted)"
-    rows_with = cov.count(token)
-    emitter = token in _text("Main.lean")
-    ok = rows_with > 0 and emitter
-    return ok, (f"docs/COVERAGE.md records `{token}` {rows_with} times and Main.lean "
-                f"is the emitter" if ok else
-                f"`{token}`: occurrences={rows_with} emitter_present={emitter}")
+def claim_assembler_reruns(row):
+    """BYTES-REASSEMBLED: `scripts/check_encodings.py` runs this row's assembler on every vector's own text, and CI runs that
+    script (D639).  Until D639 this place asked whether the coverage table PRINTS a trust label, which a label satisfies."""
+    name = row["name"]
+    src = _text("scripts/check_encodings.py")
+    code = "\n".join(l for l in src.split("\n") if not l.lstrip().startswith("#"))
+    if not re.search(r"[\"'`(= ]" + re.escape(name) + r" [^\n]*-(?:c|target)\b", code):
+        return False, f"scripts/check_encodings.py runs no `{name} … -c/-target` command"
+    if not re.search(r"^\s*(?:run:\s*)?python3 scripts/check_encodings\.py\s*$", _text(".github/workflows/ci.yml"), flags=re.M):
+        return False, "ci.yml runs no `python3 scripts/check_encodings.py`"
+    return True, f"check_encodings.py assembles every vector again with {name}, and ci.yml runs it"
 
 
 def claim_none(row):
@@ -276,7 +275,7 @@ def claim_none(row):
 CLAIMS = {"harness_invokes": claim_harness_invokes,
           "artifact_read": claim_artifact_read,
           "no_code_path": claim_no_code_path,
-          "coverage_table_trust": claim_coverage_table_trust,
+          "assembler_reruns": claim_assembler_reruns,
           "none": claim_none}
 
 # Which role each claim key ESTABLISHES, so a row cannot pair a role with a checker
@@ -285,7 +284,7 @@ CLAIMS = {"harness_invokes": claim_harness_invokes,
 ESTABLISHES = {"harness_invokes": "EXECUTED",
                "artifact_read": "READ-MECHANICALLY",
                "no_code_path": "NAMED-AS-INTENT",
-               "coverage_table_trust": "DECODE-TRUST-RECORDED",
+               "assembler_reruns": "BYTES-REASSEMBLED",
                "none": "NONE"}
 
 
@@ -407,8 +406,8 @@ def selftest():
         for name, role, claimkey in (("ACL2 x86isa", "EXECUTED", "harness_invokes"),
                                      ("K x86-64", "READ-MECHANICALLY", "artifact_read"),
                                      ("Sail", "NAMED-AS-INTENT", "no_code_path"),
-                                     ("Intel XED", "DECODE-TRUST-RECORDED",
-                                      "coverage_table_trust")):
+                                     ("clang", "BYTES-REASSEMBLED",
+                                      "assembler_reruns")):
             r = next(x for x in rows if x["name"] == name)
             check(f"{name}'s claim holds on the real tree", CLAIMS[claimkey](r)[0])
 
@@ -422,6 +421,11 @@ def selftest():
         f_exec = check_claims(exec_lie, quiet=True)
         check("a row claiming EXECUTED that the harness does not reach reds (ii)",
               len(f_exec) == 1 and "no oracle invocation path" in f_exec[0])
+        # ⭐ D639: the row that was false for three months, asked of the tree. A name that check_encodings.py does not run reds.
+        xed = [{"name": "Intel XED", "kind": "ASSEMBLER", "role": "BYTES-REASSEMBLED",
+                "claim": "assembler_reruns", "phrase": "x", "line": 0}]
+        f_xed = check_claims(xed, quiet=True)
+        check("the old XED row reds: no script runs it", len(f_xed) == 1 and "runs no `Intel XED" in f_xed[0])
         check("…and a checker handed a model it does not know REFUSES",
               not claim_artifact_read({"name": "Sail"})[0])
 

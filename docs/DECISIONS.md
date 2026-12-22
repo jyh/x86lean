@@ -48832,3 +48832,17 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **The gate.** `check_readme_snapshot.py` reads both numbers against the record's first result line. Three new mutations, one of them on the record: each red.
 - **TRUSTBASE.md** named `knownDivergences` once, in a clause about K. It says now that such cases exist, how many, who decides one, and that an entry which stops diverging fails the run.
 - "None is counted in the 202 above" had been wrong since the count above became 244; it names the count and gives no number now.
+
+## D639 — "Intel XED decodes" was false in seven public places; what is trusted is said as it is (O38; the paper seat's fresh reader)
+
+**The find.** README.md (twice), TRUSTBASE.md, the header of `docs/COVERAGE.md`, `X86/Coverage.lean`'s docstring, PROVENANCE.md and the paper said that the AST comes from Intel XED's structured output. **No output of XED was ever used here.** The AST beside each vector is written by hand; its bytes and length are clang's.
+
+**It was on record three times and stayed public.** D241 counted "zero word-bounded script mentions and no vendored artifact". D276 found that `/usr/bin/xed` is Xcode's editor. D341 wrote "there is no XED on this box ... no script runs Intel XED". None of the three changed a public sentence.
+
+**Why no gate saw it.** `check_source_roles.py` had a row for XED whose claim was "the coverage table records the trust". It asked whether `docs/COVERAGE.md` prints the label `XED (trusted)`, and `Main.lean` prints that label by itself. A claim checked against a label that this repository writes is true whatever the world is.
+
+**What changed.** Every sentence above but the docstring. The fifth row of `docs/source-roles.tsv` names clang, and its claim is asked of the tree: `check_encodings.py` runs that assembler on every vector, and `ci.yml` runs that script. The old row is an arm of the self-test, and it reds.
+
+**What is trusted, stated once** (TRUSTBASE.md, "Decode trust"): that clang's bytes are the instruction the text names, and that the hand-written AST is that instruction. The second is tested wherever x86isa or a processor runs the bytes, because each decodes them itself.
+
+**Owed.** The label `XED (trusted)` and the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.
