@@ -2096,11 +2096,12 @@ theorem vbinm_unaligned_faults (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s
       "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
   simp [step, h, hl, hU, hx, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
-/-- ⭐ D638: WHY `vbinm_unaligned_faults` ASKS `xmmTaken = true`: a kind with no legacy form here stops at the XMM gate, at
-ANY address, and the reason is not `#GP(0)`. -/
-theorem vbinm_not_taken_other_reason (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false) :
-    step ⟨.vbinm .shufb d ea, len⟩ s = s.halt (.illegalOperands s!"xmm {VBinKind.shufb.mnemonic}") := by
-  simp [step, h, hl, VBinKind.xmmTaken, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+/-- ⭐ D638: WHY `vbinm_unaligned_faults` ASKS `xmmTaken = true`: a kind that the model does not take at `%xmm` (each of the five) stops
+at the XMM gate, at ANY address, and the reason is not `#GP(0)`. -/
+theorem vbinm_not_taken_other_reason (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hx : k.xmmTaken = false) :
+    step ⟨.vbinm k d ea, len⟩ s = s.halt (.illegalOperands s!"xmm {k.mnemonic}") := by
+  simp [step, h, hl, hx, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vbinm_aligned_runs (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.isMinMax = false) (hx : k.xmmTaken = true)

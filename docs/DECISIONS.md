@@ -48881,7 +48881,7 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 
 **The design.**
 1. Each general theorem concludes `step ⟨…⟩ s = s.halt (.byDesign "… (#GP(0))")`. That is the reason, and it is the whole state: nothing is written and RIP does not move, which is what the probe reads on silicon.
-2. Four gain a hypothesis, because without it the form stops at an earlier gate for ANOTHER reason: `k.storeOnly = false` (`vload`, `vexload`, `vexload256`) and `k.xmmTaken = true` (`vbinm`). Two theorems state those other reasons, each at one kind.
+2. Four gain a hypothesis, because without it the form stops at an earlier gate for ANOTHER reason: `k.storeOnly = false` (`vload`, `vexload`, `vexload256`) and `k.xmmTaken = true` (`vbinm`). Two theorems state those other reasons: `vload`'s at MOVNTDQ, and `vbinm`'s at every kind that the model does not take at `%xmm` (math's LOW on this branch, 12-22: it stood at one kind, and its docstring spoke of the five).
 3. Two new ones for the EVEX load and store, at each vector length.
 4. `check_align_probe_theorems.py` reads the statements as text, so it learns the new conclusion and REFUSES a reason that does not end in `(#GP(0))`. The 29 are generated again from it. The EVEX pair has no row in set AS: a line in the TSV names set AT for it, and the gate prints that line.
 

@@ -691,6 +691,6 @@ theorem vload_store_only_other_reason_witness :
 
 theorem vbinm_not_taken_other_reason_witness :
     step ⟨.vbinm .shufb .x1 ea8, 5⟩ {} = ({} : Cpu).halt (.illegalOperands s!"xmm {VBinKind.shufb.mnemonic}") :=
-  Batch15.vbinm_not_taken_other_reason .x1 ea8 rfl rfl
+  Batch15.vbinm_not_taken_other_reason .shufb .x1 ea8 rfl rfl rfl
 
 end X86.Tests
