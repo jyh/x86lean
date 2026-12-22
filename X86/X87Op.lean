@@ -1,15 +1,19 @@
 /-
-# X86.X87Op — x87 X1 instruction semantics (D642, row 309, Stage 3a)
+# X86.X87Op — x87 X1 and X2 instruction semantics (D642 & D643, row 309, Stages 3a & 3b)
 
 Implements the x87 X1 forms (moves, integer loads, constants, exchanges, sign operations,
-and conditional moves), stepped from `step` via the single constructor `Op.x87 (k : X87Op)`
+and conditional moves) and X2 forms (control word, status word, environment, examine, clear,
+init, and wait), stepped from `step` via the single constructor `Op.x87 (k : X87Op)`
 so `step`'s match over `Op` grows by one arm (`X86/Semantics.lean`).
 
-Every X1 form is a waiting x87 instruction (SDM Vol. 1 §8.6): if an unmasked exception is
-already flagged in `s.x87`, `stepX87` halts with `MsErr.byDesign` before executing. If the
-instruction itself raises an exception whose mask bit in `fcw` is clear, `stepX87` halts
-with `MsErr.byDesign` (D640 Fork 2). Undefined condition codes C0, C2, and C3 are drawn from
-the adversarial oracle in fixed order `(c0, c2, c3)` (D640 Fork 1).
+Waiting forms (`k.isWaiting = true`, SDM Vol. 1 §8.6: all X1 forms plus `wait`, `fxam`,
+`fldcw`, `fldenv`) halt with `MsErr.byDesign` if an unmasked exception is already flagged
+in `s.x87`; the five non-waiting `fn*` forms (`fnstcw`, `fnstsw`, `fnstenv`, `fnclex`,
+`fninit`) do not check pending exceptions. If a form raises an exception whose mask bit in
+`fcw` is clear, `stepX87` halts with `MsErr.byDesign` (D640 Fork 2). Undefined condition
+codes (C0/C2/C3 on X1; C0–C3 on `fldcw`/`fnstcw`/`fnstsw`/`fnstenv`/`fnclex`/`wait`) are
+drawn from the adversarial oracle (D640 Fork 1). `fnstenv` bytes 12..27 are drawn from the
+oracle (D640 Fork 3) — the one place in x86lean where the oracle reaches memory.
 
 LANE. Personal lane, public sources only. Sources logged in PROVENANCE.md (Intel SDM 325462-093US).
 -/
@@ -93,6 +97,71 @@ def withUndefCC (s : Cpu) (fswBase : BitVec 16) : Cpu :=
     ||| (if c2 then 0x0400#16 else 0#16)
     ||| (if c3 then 0x4000#16 else 0#16)
   { s with x87 := { s.x87 with fsw := fsw } }
+
+/-- Draw all four undefined condition codes C0 (bit 8), C1 (bit 9), C2 (bit 10), and C3 (bit 14)
+from the oracle in fixed order `(c0, c1, c2, c3)`, preserving SF (bit 6) and exception flags
+(bits 5:0) from `fswBase` while keeping stored bits 15, 13:11, and 7 zero (D640 Fork 1, SDM
+Vol. 2A/2D `FPU Flags Affected` for `fldcw`/`fnstcw`/`fnstsw`/`fnstenv`/`fnclex`/`wait`). -/
+def withUndefAllCC (s : Cpu) (fswBase : BitVec 16) : Cpu :=
+  let (c0, s) := s.undefBit
+  let (c1, s) := s.undefBit
+  let (c2, s) := s.undefBit
+  let (c3, s) := s.undefBit
+  let fsw := (fswBase &&& 0x007F#16)
+    ||| (if c0 then 0x0100#16 else 0#16)
+    ||| (if c1 then 0x0200#16 else 0#16)
+    ||| (if c2 then 0x0400#16 else 0#16)
+    ||| (if c3 then 0x4000#16 else 0#16)
+  { s with x87 := { s.x87 with fsw := fsw } }
+
+/-- Reserved-bit normalization of `fcw` on `fldcw` / `fldenv` (D640 Q5, Fork 4 closed with zero
+oracle bits on Intel and AMD silicon): bit 6 forced to 1, bits 7 and 15:13 forced to 0, bits
+0..5 and 8..12 (including PC=`01B` and infinity control bit 12) stored as written. -/
+def sanitizeFcw (w : BitVec 16) : BitVec 16 :=
+  (w &&& 0x1F3F#16) ||| 0x0040#16
+
+/-- Classify an 80-bit register value for `fxam`, returning `(C3, C2, C1, C0)` (SDM Vol. 2A `FXAM`
+Table 1-38, p. 3-405; Vol. 1 §8.2.2 Table 8-3; D640 Q2 & Q8). `C1` is the sign bit of `ST(0)`
+even when empty (Q2). Pseudo-denormals (`exp = 0, J = 1`) classify as Denormal `(1, 1, 0)`;
+pseudo-NaNs, pseudo-infinities, and unnormals (`exp ≠ 0, J = 0`) classify as Unsupported
+`(0, 0, 0)` (Q8). -/
+def fxamClass (exp : BitVec 16) (sig : BitVec 64) (empty : Bool) : Bool × Bool × Bool × Bool :=
+  let c1 := exp.getLsbD 15
+  if empty then
+    (true, false, c1, true)
+  else
+    let e := exp &&& 0x7FFF#16
+    let j := sig.getLsbD 63
+    let frac := sig &&& 0x7FFFFFFFFFFFFFFF#64
+    if e == 0#16 then
+      if sig == 0#64 then (true, false, c1, false)
+      else (true, true, c1, false)
+    else if e == 0x7FFF#16 then
+      if !j then (false, false, c1, false)
+      else if frac == 0#64 then (false, true, c1, true)
+      else (false, false, c1, true)
+    else
+      if !j then (false, false, c1, false)
+      else (false, true, c1, false)
+
+/-- Recompute the 2-bit x87 tag for one physical register (SDM Vol. 1 §8.1.7; Vol. 2A `FXSAVE`
+Table 1-41, p. 3-415; D640 Q6): `11B` (3) Empty, `01B` (1) Zero, `10B` (2) Special (denormal,
+pseudo-denormal, infinity, NaN, unsupported), `00B` (0) Valid normal. -/
+def regTag2 (exp : BitVec 16) (sig : BitVec 64) (empty : Bool) : BitVec 16 :=
+  if empty then 3#16
+  else
+    let e := exp &&& 0x7FFF#16
+    if e == 0#16 && sig == 0#64 then 1#16
+    else if e == 0#16 || e == 0x7FFF#16 || !sig.getLsbD 63 then 2#16
+    else 0#16
+
+/-- Recompute the full 16-bit x87 tag word stored by `fnstenv` from the eight physical registers
+and their emptiness bits (SDM Vol. 1 §8.1.7, D640 Q6). -/
+def fullFtw (s : Cpu) : BitVec 16 :=
+  let slot (r : MmReg) : BitVec 16 :=
+    regTag2 (s.x87.getHi r) (s.mmx.get r) (isEmpty s r) <<< (2 * r.index.val)
+  slot .m0 ||| slot .m1 ||| slot .m2 ||| slot .m3
+    ||| slot .m4 ||| slot .m5 ||| slot .m6 ||| slot .m7
 
 /-- Halt reason for an already-flagged unmasked x87 exception met by a waiting instruction. -/
 def errPending : MsErr := .byDesign "x87 pending unmasked floating-point exception (#MF)"
@@ -246,11 +315,12 @@ def fcmovCond (cc : X87Cc) (f : Flags) : Bool :=
 
 /-! ### `stepX87` — operational semantics of `Op.x87` -/
 
-/-- Execute one x87 X1 instruction from a live, non-locked state `s` with next RIP `nr` and
+/-- Execute one x87 X1 or X2 instruction from a live, non-locked state `s` with next RIP `nr` and
 linear-address resolver `eaAddr` (supplied by `X86.Semantics.Ea.addr`). -/
 def stepX87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr : Ea → Val) : Cpu :=
-  -- Every X1 form is a waiting x87 instruction (SDM Vol. 1 §8.6).
-  if hasPendingUnmasked s.x87 then
+  -- Waiting forms check pending unmasked exceptions in the pre-state (SDM Vol. 1 §8.6);
+  -- non-waiting `fn*` forms (`k.isWaiting = false`) never check.
+  if k.isWaiting && hasPendingUnmasked s.x87 then
     s.halt errPending
   else
   match k with
@@ -409,6 +479,107 @@ def stepX87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr : Ea → Val) : Cpu :
       let s1 := { s with x87 := s.x87.setHi p0 (exp ^^^ 0x8000#16) }
       let fsw' := setC1 s.x87.fsw false
       (withUndefCC s1 fsw').setRip nr
+
+  -- FLDCW m2byte (SDM Vol. 2A FLDCW, pp. 3-356–3-357; D640 Q5 & Fork 2/4): waiting before load;
+  -- loads `(w &&& 0x1F3F) ||| 0x0040`; does NOT fault if newly unmasking a pre-flagged exception
+  -- (ES/B update via derived `fswFull`, delivered on the next waiting instruction). C0..C3 undefined.
+  | .fldcw ea =>
+    let a := eaAddr ea
+    let w := (s.readMem .w a).setWidth 16
+    let s1 := { s with x87 := { s.x87 with fcw := sanitizeFcw w } }
+    (withUndefAllCC s1 s.x87.fsw).setRip nr
+
+  -- FNSTCW m2byte (SDM Vol. 2A FSTCW/FNSTCW, p. 3-388): non-waiting; stores 16-bit FCW to memory.
+  -- C0..C3 undefined.
+  | .fnstcw ea =>
+    let a := eaAddr ea
+    let s1 := s.writeMem .w a (s.x87.fcw.setWidth 64)
+    (withUndefAllCC s1 s.x87.fsw).setRip nr
+
+  -- FNSTSW AX (SDM Vol. 2A FSTSW/FNSTSW, p. 3-392): non-waiting; writes pre-instruction `s.fswFull`
+  -- to `AX` (`rax[15:0]`), leaving `rax[63:16]` unchanged. Live C0..C3 undefined.
+  | .fnstswAx =>
+    let ax := s.fswFull
+    let rax' := (s.getReg .q .rax &&& 0xFFFFFFFFFFFF0000#64) ||| ax.setWidth 64
+    let s1 := s.setReg .q .rax rax'
+    (withUndefAllCC s1 s.x87.fsw).setRip nr
+
+  -- FNSTSW m2byte (SDM Vol. 2A FSTSW/FNSTSW, p. 3-392): non-waiting; stores pre-instruction `s.fswFull`
+  -- to memory. Live C0..C3 undefined.
+  | .fnstswMem ea =>
+    let a := eaAddr ea
+    let s1 := s.writeMem .w a (s.fswFull.setWidth 64)
+    (withUndefAllCC s1 s.x87.fsw).setRip nr
+
+  -- FXAM (SDM Vol. 2A FXAM, pp. 3-405–3-406; D640 Q2 & Q8): waiting; classifies `ST(0)` into
+  -- C3/C2/C0 per Table 1-38 and sets C1 to bit 79 of `ST(0)` even when empty.
+  | .fxam =>
+    let p0 := phys s.mmx.fpTop 0
+    let (exp, sig) := getReg80 s p0
+    let (c3, c2, c1, c0) := fxamClass exp sig (isEmpty s p0)
+    let fsw' := (s.x87.fsw &&& 0x007F#16)
+      ||| (if c0 then 0x0100#16 else 0#16)
+      ||| (if c1 then 0x0200#16 else 0#16)
+      ||| (if c2 then 0x0400#16 else 0#16)
+      ||| (if c3 then 0x4000#16 else 0#16)
+    { s with x87 := { s.x87 with fsw := fsw' } }.setRip nr
+
+  -- FNSTENV m28byte (SDM Vol. 2A FSTENV/FNSTENV, p. 3-390; Vol. 1 Fig. 8-9; D640 Q6 & Fork 3):
+  -- non-waiting; stores pre-masking FCW, `s.fswFull`, and recomputed `fullFtw s` with `0xFFFF`
+  -- upper halves in bytes 0..11; bytes 12..27 (FIP, FCS, FOP, FDP, FDS) come from the oracle —
+  -- this is the one place in x86lean where the undefined-bit oracle reaches memory (Fork 3;
+  -- no differential vector runs it, so `undefinedLeaked` never sees it). Then masks live
+  -- `FCW[5:0] |= 0x003F` (which clears derived ES/B in `fswFull`). Live C0..C3 undefined.
+  | .fnstenv ea =>
+    let a := eaAddr ea
+    let cwSlot : BitVec 64 := (s.x87.fcw.setWidth 64) ||| 0xFFFF0000#64
+    let swSlot : BitVec 64 := (s.fswFull.setWidth 64) ||| 0xFFFF0000#64
+    let twSlot : BitVec 64 := ((fullFtw s).setWidth 64) ||| 0xFFFF0000#64
+    let (p0, s1) := s.undefVal 64
+    let (p1, s2) := s1.undefVal 64
+    let s3 :=
+      ((((s2.writeMem .d a cwSlot).writeMem .d (a + 4#64) swSlot).writeMem .d (a + 8#64) twSlot).writeMem
+        .q (a + 12#64) p0).writeMem .q (a + 20#64) p1
+    let s4 := { s3 with x87 := { s3.x87 with fcw := s3.x87.fcw ||| 0x003F#16 } }
+    (withUndefAllCC s4 s.x87.fsw).setRip nr
+
+  -- FLDENV m28byte (SDM Vol. 2A FLDENV, pp. 3-358–3-359; Vol. 1 §8.1.7; D640 Q6 & Fork 3):
+  -- waiting on pre-existing pending exceptions before load; loads sanitized FCW, FSW (`fpTop`
+  -- and `fsw &&& 0x477F`, ES/B derived), and emptiness bits of FTW (`11B` empty else `00B`; data
+  -- registers preserved), dropping bytes 12..27. Does NOT fault on an unmasked exception loaded
+  -- by the new environment (delivered on the next waiting instruction).
+  | .fldenv ea =>
+    let a := eaAddr ea
+    let wCw := (s.readMem .w a).setWidth 16
+    let wSw := (s.readMem .w (a + 4#64)).setWidth 16
+    let wTw := (s.readMem .w (a + 8#64)).setWidth 16
+    let top' : BitVec 3 := (wSw >>> 11).setWidth 3
+    let tag' : BitVec 16 :=
+      let slot (k : Nat) : BitVec 16 :=
+        if ((wTw >>> (2 * k)) &&& 3#16) == 3#16 then 3#16 <<< (2 * k) else 0#16
+      slot 0 ||| slot 1 ||| slot 2 ||| slot 3 ||| slot 4 ||| slot 5 ||| slot 6 ||| slot 7
+    let s1 : Cpu := { s with
+      mmx := { s.mmx with fpTop := top', fpTag := tag' },
+      x87 := { s.x87 with fcw := sanitizeFcw wCw, fsw := wSw &&& 0x477F#16 } }
+    s1.setRip nr
+
+  -- WAIT / FWAIT (SDM Vol. 2D WAIT/FWAIT, p. 6-1; Vol. 1 §8.3.11, §8.6): waiting (pending unmasked
+  -- exception already halted above); otherwise advances RIP with C0..C3 undefined.
+  | .fwait =>
+    (withUndefAllCC s s.x87.fsw).setRip nr
+
+  -- FNCLEX (SDM Vol. 2A FCLEX/FNCLEX, p. 3-320): non-waiting; clears FSW bits 0..7 and 15
+  -- (`IE..PE`, `SF`, derived `ES`/`B`), keeps `TOP`, leaves C0..C3 undefined.
+  | .fnclex =>
+    (withUndefAllCC s 0#16).setRip nr
+
+  -- FNINIT (SDM Vol. 2A FINIT/FNINIT, p. 3-345): non-waiting; sets FCW := 0x037F, FSW := 0,
+  -- TOP := 0, FTW := 0xFFFF (all empty), leaving all eight 80-bit data registers unchanged.
+  | .fninit =>
+    let s1 : Cpu := { s with
+      mmx := { s.mmx with fpTop := 0#3, fpTag := 0xFFFF#16 },
+      x87 := { s.x87 with fcw := 0x037F#16, fsw := 0#16 } }
+    s1.setRip nr
 
 end X87Op
 end X86

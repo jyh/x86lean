@@ -3076,10 +3076,11 @@ def X87Cc.name : X87Cc → String
   | .b => "b" | .e => "e" | .be => "be" | .u => "u"
   | .nb => "nb" | .ne => "ne" | .nbe => "nbe" | .nu => "nu"
 
-/-- ⭐⭐ D642 (row 309, Stage 3a): THE x87 X1 FORMS (moves, integer loads, constants, exchanges,
-sign ops, conditional moves), nested under one `Op` constructor (`Op.x87`) and stepped by
-`X87Op.stepX87` in `X86/X87Op.lean`. -/
+/-- ⭐⭐ D642/D643 (row 309, Stages 3a & 3b): THE x87 X1 + X2 FORMS (moves, integer loads, constants,
+exchanges, sign ops, conditional moves, and control-word/status-word/environment/examine/wait forms),
+nested under one `Op` constructor (`Op.x87`) and stepped by `X87Op.stepX87` in `X86/X87Op.lean`. -/
 inductive X87Op where
+  -- X1 (D642)
   | fldSt (i : Fin 8)
   | fldMem (sz : X87FpSize) (ea : Ea)
   | fstpSt (i : Fin 8)
@@ -3090,19 +3091,42 @@ inductive X87Op where
   | fcmov (cc : X87Cc) (i : Fin 8)
   | fabs
   | fchs
+  -- X2 (D643)
+  | fldcw (ea : Ea)
+  | fnstcw (ea : Ea)
+  | fnstswAx
+  | fnstswMem (ea : Ea)
+  | fxam
+  | fnstenv (ea : Ea)
+  | fldenv (ea : Ea)
+  | fwait
+  | fnclex
+  | fninit
   deriving DecidableEq, Repr, Inhabited, BEq
 
 def X87Op.operands : X87Op → List Operand
-  | .fldMem _ ea | .fstpMem80 ea | .fild _ ea => [.mem ea]
-  | .fldSt _ | .fstpSt _ | .fldConst _ | .fxch _ | .fcmov _ _ | .fabs | .fchs => []
+  | .fldMem _ ea | .fstpMem80 ea | .fild _ ea
+  | .fldcw ea | .fnstcw ea | .fnstswMem ea | .fnstenv ea | .fldenv ea => [.mem ea]
+  | .fldSt _ | .fstpSt _ | .fldConst _ | .fxch _ | .fcmov _ _ | .fabs | .fchs
+  | .fnstswAx | .fxam | .fwait | .fnclex | .fninit => []
 
 def X87Op.anyLocked : X87Op → Bool
-  | .fldMem _ ea | .fstpMem80 ea | .fild _ ea => ea.lock
-  | .fldSt _ | .fstpSt _ | .fldConst _ | .fxch _ | .fcmov _ _ | .fabs | .fchs => false
+  | .fldMem _ ea | .fstpMem80 ea | .fild _ ea
+  | .fldcw ea | .fnstcw ea | .fnstswMem ea | .fnstenv ea | .fldenv ea => ea.lock
+  | .fldSt _ | .fstpSt _ | .fldConst _ | .fxch _ | .fcmov _ _ | .fabs | .fchs
+  | .fnstswAx | .fxam | .fwait | .fnclex | .fninit => false
 
 def X87Op.writesMem : X87Op → Bool
-  | .fstpMem80 _ => true
+  | .fstpMem80 _ | .fnstcw _ | .fnstswMem _ | .fnstenv _ => true
   | _ => false
+
+/-- D643: true iff this x87 form checks for pending unmasked exceptions before executing
+(SDM 325462-093US Vol. 1 §8.6 p. 8-31; Vol. 2A/2D per-form pages). The five `fn*` forms
+(`fnstcw`, `fnstsw`, `fnstenv`, `fnclex`, `fninit`) never wait; all X1 forms plus `wait`,
+`fxam`, `fldcw`, and `fldenv` wait on pre-existing pending unmasked exceptions. -/
+def X87Op.isWaiting : X87Op → Bool
+  | .fnstcw _ | .fnstswAx | .fnstswMem _ | .fnstenv _ | .fnclex | .fninit => false
+  | _ => true
 
 def X87Op.mnemonic : X87Op → String
   | .fldSt _ => "fld"
@@ -3125,6 +3149,15 @@ def X87Op.mnemonic : X87Op → String
   | .fcmov cc _ => "fcmov" ++ cc.name
   | .fabs => "fabs"
   | .fchs => "fchs"
+  | .fldcw _ => "fldcw"
+  | .fnstcw _ => "fnstcw"
+  | .fnstswAx | .fnstswMem _ => "fnstsw"
+  | .fxam => "fxam"
+  | .fnstenv _ => "fnstenv"
+  | .fldenv _ => "fldenv"
+  | .fwait => "wait"
+  | .fnclex => "fnclex"
+  | .fninit => "fninit"
 
 /-- ⭐ Z2-4a (D573): the predicate of a compare into a mask. The first eight are imm8[2:0] of VPCMP[U]{B,W,D,Q} (SDM Vol. 2C,
 VPCMPB/VPCMPUB: 0 EQ, 1 LT, 2 LE, 3 FALSE, 4 NEQ, 5 NLT, 6 NLE, 7 TRUE). `gt` is the named VPCMPGT{B,W,D,Q}: another opcode,

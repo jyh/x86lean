@@ -2900,6 +2900,82 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCALEFPD" }
   , { mnemonic := "vscalefps", shapes := "x,x,x · x,x,m · y,y,y · y,y,m · z,z,z · z,z,m", note := "EVEX.128/256/512 at registers 0-31, unmasked (D597): each doubleword of SRC1 times 2 to the FLOOR of SRC2's, rounded once by MXCSR.RC (scalefLane: a QNaN in SRC1 gives +∞ or +0 against an infinite SRC2; ∞ against -∞ and 0 against +∞ are invalid; UE judged at an unbounded exponent; DE for a denormal SRC1 alone); MXCSR's flags the OR over every element; DEST is not read; DEST[511:VL] := 0; no alignment rule · x86isa refuses every EVEX encoding (D481 §1)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VSCALEFPS" }
+  -- ⭐ D640–D643 (row 309, x87 X1 + X2): 36 x87 mnemonics (27 X1 moves/loads/constants/exchanges/sign/fcmov + 9 X2 control/status/env/exam/clear/init/wait),
+  -- nested under `Op.x87`, refereed by silicon alone (`hwprobe/mk_x87_rows.py`, 485/485 rows pinned in `Tests/AnchorsX87*.lean`, Intel Core i7-8700B,
+  -- AMD EPYC 7763, Intel Xeon 6975P-C, Intel Xeon 6973P-C). Fork 1: undefined C0/C2/C3 (and C1 where undefined) from oracle; Fork 2: halt on delivered
+  -- unmasked #MF; Fork 3: `fnstenv` bytes 12..27 from oracle, `fldenv` drops them; Fork 4: `fcw` stored as `(w &&& 0x1F3F) ||| 0x0040`.
+  , { mnemonic := "fld", shapes := "st(i)", note := "x87 X1 (D642): push ST(i) onto x87 stack; simultaneous empty source + full target is underflow (C1=0, D640 Q3); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD" }
+  , { mnemonic := "flds", shapes := "m32fp", note := "x87 X1 (D642): push binary32 converted exact to 80-bit (denormal normalized + DE, SNaN quieted + IE); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD" }
+  , { mnemonic := "fldl", shapes := "m64fp", note := "x87 X1 (D642): push binary64 converted exact to 80-bit (denormal normalized + DE, SNaN quieted + IE); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD" }
+  , { mnemonic := "fldt", shapes := "m80fp", note := "x87 X1 (D642): push 80-bit double-extended verbatim with no exception (SNaN/denormal/unsupported unchanged); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD" }
+  , { mnemonic := "fstp", shapes := "st(i)", note := "x87 X1 (D642): copy ST(0) into ST(i) BEFORE popping ST(0); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FST/FSTP" }
+  , { mnemonic := "fstpt", shapes := "m80fp", note := "x87 X1 (D642): store 80-bit ST(0) verbatim to m80fp and pop ST(0); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FST/FSTP" }
+  , { mnemonic := "filds", shapes := "m16int", note := "x87 X1 (D642): push signed 16-bit integer converted exact to 80-bit; C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FILD" }
+  , { mnemonic := "fildl", shapes := "m32int", note := "x87 X1 (D642): push signed 32-bit integer converted exact to 80-bit; C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FILD" }
+  , { mnemonic := "fildll", shapes := "m64int", note := "x87 X1 (D642): push signed 64-bit integer converted exact to 80-bit (including INT64_MIN); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FILD" }
+  , { mnemonic := "fld1", shapes := "none", note := "x87 X1 (D642): push exact +1.0 (3FFF:8000000000000000); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ" }
+  , { mnemonic := "fldz", shapes := "none", note := "x87 X1 (D642): push exact +0.0 (0000:0000000000000000); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ" }
+  , { mnemonic := "fldpi", shapes := "none", note := "x87 X1 (D642): push π rounded under FCW.RC (PC-independent by SDM rule; D640 silicon tests PC=3, no PE, Q4); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ" }
+  , { mnemonic := "fldl2t", shapes := "none", note := "x87 X1 (D642): push log2(10) rounded under FCW.RC (PC-independent by SDM rule; D640 silicon tests PC=3, no PE, Q4); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ" }
+  , { mnemonic := "fldl2e", shapes := "none", note := "x87 X1 (D642): push log2(e) rounded under FCW.RC (PC-independent by SDM rule; D640 silicon tests PC=3, no PE, Q4); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ" }
+  , { mnemonic := "fldlg2", shapes := "none", note := "x87 X1 (D642): push log10(2) rounded under FCW.RC (RN = 3FFD:9A209A84FBCFF799, PC-independent by SDM rule; D640 silicon tests PC=3, no PE, Q4); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ" }
+  , { mnemonic := "fldln2", shapes := "none", note := "x87 X1 (D642): push ln(2) rounded under FCW.RC (PC-independent by SDM rule; D640 silicon tests PC=3, no PE, Q4); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ" }
+  , { mnemonic := "fxch", shapes := "st(i)", note := "x87 X1 (D642): exchange ST(0) and ST(i) (empty operands receive QNaN indefinite before swap, Vol. 1 Table 8-10); C1=0 · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FXCH" }
+  , { mnemonic := "fcmovb", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (CF=1); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fcmove", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (ZF=1); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fcmovbe", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (CF=1 or ZF=1); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fcmovu", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (PF=1); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fcmovnb", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (CF=0); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fcmovne", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (ZF=0); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fcmovnbe", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (CF=0 and ZF=0); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fcmovnu", shapes := "st(0),st(i)", note := "x87 X1 (D642): move ST(i) to ST(0) per SDM condition (PF=0); empty operand raises #IS regardless of condition, C1 kept when full (D640 Q1; D640 silicon samples 2–3 flag tuples and does not separate the 8-point condition table)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCMOVcc" }
+  , { mnemonic := "fabs", shapes := "none", note := "x87 X1 (D642): clear bit 79 of ST(0) alone on any encoding (NaN included); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FABS" }
+  , { mnemonic := "fchs", shapes := "none", note := "x87 X1 (D642): toggle bit 79 of ST(0) alone on any encoding (NaN included); C1=0 or #IS · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C2", "C3"], sdm := "Vol. 2A FCHS" }
+  , { mnemonic := "fldcw", shapes := "m2byte", note := "x87 X2 (D643): waiting before load; stores `(w &&& 0x1F3F) ||| 0x0040` into FCW (D640 Q5); newly unmasked exceptions delivered on next waiting form · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C1", "C2", "C3"], sdm := "Vol. 2A FLDCW" }
+  , { mnemonic := "fnstcw", shapes := "m2byte", note := "x87 X2 (D643): non-waiting; stores 16-bit FCW to memory · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C1", "C2", "C3"], sdm := "Vol. 2A FSTCW/FNSTCW" }
+  , { mnemonic := "fnstsw", shapes := "ax · m2byte", note := "x87 X2 (D643): non-waiting; stores full 16-bit FSW to AX (preserving RAX[63:16]) or m2byte · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C1", "C2", "C3"], sdm := "Vol. 2A FSTSW/FNSTSW" }
+  , { mnemonic := "fxam", shapes := "none", note := "x87 X2 (D643): waiting; classifies ST(0) into C3/C2/C0 per Table 1-38 (pseudo-denormal = Denormal, D640 Q8) and sets C1 to sign bit even when empty (D640 Q2) · refereed by silicon (D640)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A FXAM" }
+  , { mnemonic := "fnstenv", shapes := "m28byte", note := "x87 X2 (D643): non-waiting; stores pre-masking FCW, full FSW, and recomputed 16-bit FTW with 0xFFFF upper halves in bytes 0..11 (D640 Q6), draws bytes 12..27 from oracle (Fork 3), then masks live FCW[5:0] · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C1", "C2", "C3", "DEST[12:27] (FIP/FCS/FOP/FDP/FDS, Fork 3)"], sdm := "Vol. 2A FSTENV/FNSTENV" }
+  , { mnemonic := "fldenv", shapes := "m28byte", note := "x87 X2 (D643): waiting before load; loads sanitized FCW, FSW (TOP + flags + CC), and emptiness bits of FTW (D640 Q6), dropping bytes 12..27 (Fork 3) · refereed by silicon (D640)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A FLDENV" }
+  , { mnemonic := "wait", shapes := "none", note := "x87 X2 (D643): waiting (`wait`/`fwait`, opcode 9B); halts `errPending` if an unmasked x87 exception is flagged, else advances RIP · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C1", "C2", "C3"], sdm := "Vol. 2D WAIT/FWAIT" }
+  , { mnemonic := "fnclex", shapes := "none", note := "x87 X2 (D643): non-waiting; clears FSW bits 0..7 and 15 (`IE..PE`, `SF`, derived `ES`/`B`), keeping TOP · refereed by silicon (D640)",
+      tier := .frame, decode := .xed, undefined := ["C0", "C1", "C2", "C3"], sdm := "Vol. 2A FCLEX/FNCLEX" }
+  , { mnemonic := "fninit", shapes := "none", note := "x87 X2 (D643): non-waiting; sets FCW := 0x037F, FSW := 0, TOP := 0, FTW := 0xFFFF (all empty), preserving all eight 80-bit data registers · refereed by silicon (D640)",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A FINIT/FNINIT" }
   ]
 
 /-- ⭐⭐ D449 — THE T-BOUND TABLE: the vendor-approximate forms (RCP*, RSQRT*), implemented by `step` through `X86.Bound`

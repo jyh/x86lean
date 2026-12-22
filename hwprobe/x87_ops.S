@@ -58,6 +58,7 @@
 
 #define FN(name) .globl SYM(name); SYM(name):
 #define AT(name) .globl SYM(name); SYM(name):
+#define UDAT(name) AT(name)
 
 FN(x87_fld_st0)
         PRE
@@ -745,13 +746,13 @@ AT(x87_fninit_at)
 
 FN(x87_q2_fstp_fxam)
         PRE
-AT(x87_q2_fstp_fxam_at)
+UDAT(x87_q2_fstp_fxam_at)
         fstp %st(0); fxam                   /* dd d8 d9 e5 */
         POST
 
 FN(x87_q2_fninit_fxam)
         PRE
-AT(x87_q2_fninit_fxam_at)
+UDAT(x87_q2_fninit_fxam_at)
         fninit; fxam                        /* db e3 d9 e5 */
         POST
 
@@ -781,24 +782,24 @@ AT(x87_q7_emms_at)
 
 FN(x87_q9_fldl_wait)
         PRE
-AT(x87_q9_fldl_wait_at)
+UDAT(x87_q9_fldl_wait_at)
         fldl (%rbx); fwait                  /* dd 03 9b */
         POST
 
 FN(x87_q9_flds_wait)
         PRE
-AT(x87_q9_flds_wait_at)
+UDAT(x87_q9_flds_wait_at)
         flds (%rbx); fwait                  /* d9 03 9b */
         POST
 
 FN(x87_fldcw_wait)
         PRE
-AT(x87_fldcw_wait_at)
+UDAT(x87_fldcw_wait_at)
         fldcw (%rbx); fwait                 /* d9 2b 9b */
         POST
 
 FN(x87_fldenv_wait)
         PRE
-AT(x87_fldenv_wait_at)
+UDAT(x87_fldenv_wait_at)
         fldenv (%rbx); fwait                /* d9 23 9b */
         POST

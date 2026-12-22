@@ -202,7 +202,10 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   other VEX memory form. SSSE3 and SSE4 beyond the eight mnemonics refereed by a processor
   above (`pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`, and the SSSE3
   `pmaddubsw` `pmulhrsw`), the SHA extensions beyond the three SHA-256
-  mnemonics above (no `sha1*`), x87, MMX beyond
+  mnemonics above (no `sha1*`), x87 beyond the 36 X1/X2 moves, constants,
+  exchanges, and control-word forms `docs/COVERAGE.md` lists (D640–D643: no
+  x87 floating-point arithmetic, narrowing stores, or compares; `ffreep` out),
+  MMX beyond
   the forms `docs/COVERAGE.md` lists (D402-D410), the rest of SSE3, the SSE/SSE2 forms not listed above, segmentation and paging, privileged
   and system instructions, interrupts and exceptions beyond the faults named
   below, memory ordering and multi-threading, 32-bit and 16-bit modes. The

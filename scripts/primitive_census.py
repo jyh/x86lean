@@ -721,6 +721,8 @@ SILICON_PATHS = (
     ("mk_evexrs_rows.py", "evexkf_probe.c", "rs_", r'^  \{"[^"]+", (rs_\w+), 0x'),
     # D597: set CO (Z2-14), VSCALEF (`sd_vscalef<ps|pd>_<x|y|z>_*`); its VDIV functions are evexLaneTable's. Set CE's probe.
     ("mk_evexsd_rows.py", "evexkf_probe.c", "sd_", r'^  \{"[^"]+", (sd_vscalef\w+), 0x'),
+    # D640–D643 (row 309): x87 X1 + X2 (single-instruction `x87_*` functions; two-instruction Q2/Q9/wait sequences and Q7 MMX checks excluded).
+    ("mk_x87_rows.py", "x87_probe.c", "x87_", r'^  \{"[^"]+", (x87_(?!q2_|q7_|q9_|fldcw_wait|fldenv_wait)\w+), 0x'),
 )
 
 

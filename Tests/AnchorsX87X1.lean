@@ -2146,18 +2146,32 @@ private theorem push_non_x87_7 (s : Cpu) (v : BitVec 16 × BitVec 64) (exc : Bit
   have h := push_non_x87 s v exc nr
   exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
 
-private theorem stepX87_non_x87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr : Ea → Val) :
+private theorem undefBit_kmask (s : Cpu) : (s.undefBit).2.kmask = s.kmask := rfl
+private theorem undefVal_kmask (s : Cpu) (n : Nat) : (s.undefVal n).2.kmask = s.kmask := rfl
+
+private theorem stepX87_non_x87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr : Ea → Val)
+    (hNoAx : k ≠ .fnstswAx) :
     let t := X87Op.stepX87 k s nr eaAddr
     t.regs = s.regs ∧ t.flags = s.flags ∧ t.xmm = s.xmm ∧ t.mxcsr = s.mxcsr ∧
     t.kmask = s.kmask ∧ t.fsBase = s.fsBase ∧ t.gsBase = s.gsBase := by
   dsimp only
   unfold X87Op.stepX87
-  by_cases hp : X87Op.hasPendingUnmasked s.x87 = true
+  by_cases hp : (k.isWaiting && X87Op.hasPendingUnmasked s.x87) = true
   · simp only [hp, ↓reduceIte]
     have h := halt_non_x87 s X87Op.errPending
     exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
   · simp only [hp, Bool.false_eq_true, ↓reduceIte]
     cases k with
+    | fnstswAx => exact absurd rfl hNoAx
+    | fnstenv _ =>
+      dsimp only
+      simp only [X87Op.withUndefAllCC, Cpu.setRip, Cpu.writeMem,
+        Cpu.undefBit_regs, Cpu.undefBit_flags, Cpu.undefBit_xmm, Cpu.undefBit_mxcsr,
+        Cpu.undefBit_fsBase, Cpu.undefBit_gsBase, undefBit_kmask,
+        Cpu.undefVal_regs, Cpu.undefVal_flags, Cpu.undefVal_xmm, Cpu.undefVal_mxcsr,
+        Cpu.undefVal_fsBase, Cpu.undefVal_gsBase, undefVal_kmask, and_self]
+    | fldcw _ | fnstcw _ | fnstswMem _ | fxam | fldenv _ | fwait | fnclex | fninit =>
+      exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     | fldMem sz ea =>
       cases sz <;> exact push_non_x87_7 s _ _ nr
     | fild sz ea =>
@@ -2222,12 +2236,13 @@ private theorem stepX87_mem_nonstore (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaA
     (hns : k.writesMem = false) :
     (X87Op.stepX87 k s nr eaAddr).mem = s.mem := by
   unfold X87Op.stepX87
-  by_cases hp : X87Op.hasPendingUnmasked s.x87 = true
+  by_cases hp : (k.isWaiting && X87Op.hasPendingUnmasked s.x87) = true
   · simp only [hp, ↓reduceIte]
     exact (halt_non_x87 s X87Op.errPending).2.2.2.2.2.2.2
   · simp only [hp, Bool.false_eq_true, ↓reduceIte]
     cases k with
-    | fstpMem80 _ => cases hns
+    | fstpMem80 _ | fnstcw _ | fnstswMem _ | fnstenv _ => cases hns
+    | fldcw _ | fnstswAx | fxam | fldenv _ | fwait | fnclex | fninit => rfl
     | fldMem sz ea => cases sz <;> (dsimp only; exact (push_non_x87 s _ _ nr).2.2.2.2.2.2.2)
     | fild sz ea => dsimp only; exact (push_non_x87 s _ _ nr).2.2.2.2.2.2.2
     | fldConst c => dsimp only; exact (push_non_x87 s _ _ nr).2.2.2.2.2.2.2
@@ -2471,9 +2486,10 @@ private theorem sub1_add1 (t : BitVec 3) : (t - 1#3) + 1#3 = t := by
   simp [BitVec.toNat_add, BitVec.toNat_sub]
   omega
 
-/-- D642 §3(d)(1a): Every x87 X1 form leaves GPRs, flags, XMM/YMM/ZMM, MXCSR, opmasks, and segment
-bases unchanged, for every machine state `s`. -/
-theorem step_x87_frame (k : X87Op) (len : Nat) (s : Cpu) :
+/-- D642 §3(d)(1a) / D643: Every x87 form except `fnstsw %ax` leaves GPRs, flags, XMM/YMM/ZMM,
+MXCSR, opmasks, and segment bases unchanged, for every machine state `s` (`step_fnstswAx_frame`
+in `Tests/AnchorsX87X2.lean` covers `fnstsw %ax`). -/
+theorem step_x87_frame (k : X87Op) (len : Nat) (s : Cpu) (hNoAx : k ≠ .fnstswAx) :
     let t := step ⟨.x87 k, len⟩ s
     t.regs = s.regs ∧ t.flags = s.flags ∧ t.xmm = s.xmm ∧ t.mxcsr = s.mxcsr ∧
     t.kmask = s.kmask ∧ t.fsBase = s.fsBase ∧ t.gsBase = s.gsBase := by
@@ -2482,7 +2498,7 @@ theorem step_x87_frame (k : X87Op) (len : Nat) (s : Cpu) :
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · split
     · unfold Cpu.halt; cases s.ms <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · exact stepX87_non_x87 k s (s.rip + BitVec.ofNat 64 len) _
+    · exact stepX87_non_x87 k s (s.rip + BitVec.ofNat 64 len) _ hNoAx
 
 /-- D642 §3(d)(1b): Every non-storing x87 X1 form leaves memory unchanged. -/
 theorem step_x87_mem_nonstore (k : X87Op) (len : Nat) (s : Cpu) (hns : k.writesMem = false) :
@@ -2518,9 +2534,9 @@ theorem step_x87_fstpMem80_mem (ea : Ea) (len : Nat) (s : Cpu) (a' : BitVec 64)
     · unfold Cpu.halt; cases s.ms <;> rfl
     · unfold X87Op.stepX87
       by_cases hp : X87Op.hasPendingUnmasked s.x87 = true
-      · simp only [hp, ↓reduceIte]
+      · simp only [X87Op.isWaiting, Bool.true_and, hp, ↓reduceIte]
         rw [(halt_non_x87 s X87Op.errPending).2.2.2.2.2.2.2]
-      · simp only [hp, Bool.false_eq_true, ↓reduceIte]
+      · simp only [X87Op.isWaiting, Bool.true_and, hp, Bool.false_eq_true, ↓reduceIte]
         split
         · split
           · rw [(halt_non_x87 s X87Op.errRaised).2.2.2.2.2.2.2]
@@ -2555,7 +2571,7 @@ theorem step_fxch_twice (i : Fin 8) (len1 len2 : Nat) (s : Cpu)
                    (X87Op.phys s.mmx.fpTop i) (X87Op.getReg80 s (X87Op.phys s.mmx.fpTop 0)).1 }
         (X87Op.setC1 s.x87.fsw false)).setRip (s.rip + BitVec.ofNat 64 len1) := by
     simp [s1, step, Cpu.stopped, hLive, Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, Op.lockable,
-      X87Op.stepX87, hNoPend, hFull0, hFullI]
+      X87Op.stepX87, X87Op.isWaiting, hNoPend, hFull0, hFullI]
   have hhiW : ∀ x f q, (X87Op.withUndefCC x f).x87.getHi q = x.x87.getHi q := by
     intro x f q; unfold X87Op.withUndefCC; cases q <;> rfl
   have hmmxW : ∀ x f, (X87Op.withUndefCC x f).mmx = x.mmx := fun _ _ => rfl
@@ -2583,7 +2599,7 @@ theorem step_fxch_twice (i : Fin 8) (len1 len2 : Nat) (s : Cpu)
                    (X87Op.phys s1.mmx.fpTop i) (X87Op.getReg80 s1 (X87Op.phys s1.mmx.fpTop 0)).1 }
         (X87Op.setC1 s1.x87.fsw false)).setRip (s1.rip + BitVec.ofNat 64 len2) := by
     simp [step, Cpu.stopped, h1Live, Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, Op.lockable,
-      X87Op.stepX87, h1NoPend, h1Full0, h1FullI]
+      X87Op.stepX87, X87Op.isWaiting, h1NoPend, h1Full0, h1FullI]
   let p0 := X87Op.phys s.mmx.fpTop 0
   let pi := X87Op.phys s.mmx.fpTop i
   refine ⟨by rw [hs2]; exact h1Live,
@@ -2644,7 +2660,7 @@ theorem step_fld0_fstp1 (len1 len2 : Nat) (s : Cpu)
         (X87Op.setReg80 { s with mmx := { s.mmx with fpTop := s.mmx.fpTop - 1#3 } } p7 (X87Op.getReg80 s p0) true)
         (X87Op.setC1 s.x87.fsw false)).setRip (s.rip + BitVec.ofNat 64 len1) := by
     simp [s1, step, Cpu.stopped, hLive, Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, Op.lockable,
-      X87Op.stepX87, hNoPend, hFull0, hEmpty7, p0, p7]
+      X87Op.stepX87, X87Op.isWaiting, hNoPend, hFull0, hEmpty7, p0, p7]
   have hhiW : ∀ x f q, (X87Op.withUndefCC x f).x87.getHi q = x.x87.getHi q := by
     intro x f q; unfold X87Op.withUndefCC; cases q <;> rfl
   have hmmxW : ∀ x f, (X87Op.withUndefCC x f).mmx = x.mmx := fun _ _ => rfl
@@ -2667,7 +2683,7 @@ theorem step_fld0_fstp1 (len1 len2 : Nat) (s : Cpu)
         (X87Op.pop (X87Op.setReg80 s1 p0 (X87Op.getReg80 s1 p7) true))
         (X87Op.setC1 s1.x87.fsw false)).setRip (s1.rip + BitVec.ofNat 64 len2) := by
     simp [step, Cpu.stopped, h1Live, Op.lockIllegal, Op.anyLocked, X87Op.anyLocked, Op.lockable,
-      X87Op.stepX87, h1NoPend, h1Top, h1Full7, p7, hp7one]
+      X87Op.stepX87, X87Op.isWaiting, h1NoPend, h1Top, h1Full7, p7, hp7one]
   have hget_fpTag : ∀ (m : Mmxs) (t : BitVec 16) (q : MmReg),
       ({ m with fpTag := t }).get q = m.get q := by intro m t q; cases q <;> rfl
   have hget_fpTop : ∀ (m : Mmxs) (t : BitVec 3) (q : MmReg),
@@ -2721,10 +2737,11 @@ from a live, non-locked state with a pending unmasked exception halts with `X87O
 theorem step_x87_pending_halts (k : X87Op) (len : Nat) (s : Cpu)
     (hLive : s.ms = none)
     (hNoLock : k.anyLocked = false)
+    (hWait : k.isWaiting = true)
     (hPend : X87Op.hasPendingUnmasked s.x87 = true) :
     step ⟨.x87 k, len⟩ s = s.halt X87Op.errPending := by
   simp [step, Cpu.stopped, hLive, Op.lockIllegal, Op.anyLocked, hNoLock, Op.lockable,
-    X87Op.stepX87, hPend]
+    X87Op.stepX87, hWait, hPend]
 
 /-- Witness for `step_x87_pending_halts` (non-vacuity of the hypotheses): a concrete live,
 non-locked state with `fcw = 0x037E` (IM=0) and `fsw = 0x0001` (IE=1) halts with `errPending`. -/
@@ -2734,7 +2751,7 @@ theorem step_x87_pending_halts_witness :
     (step ⟨.x87 (.fldConst .one), 2⟩ pre).ms = some X87Op.errPending ∧
     step ⟨.x87 (.fldConst .one), 2⟩ pre = pre.halt X87Op.errPending := by
   refine ⟨rfl, by decide, by decide, ?_⟩
-  exact step_x87_pending_halts (.fldConst .one) 2 _ rfl rfl (by decide)
+  exact step_x87_pending_halts (.fldConst .one) 2 _ rfl rfl rfl (by decide)
 
 /-- Stage 3a read note N8 (manual's rule, SDM Vol. 1 §8.5.1 / D640 Fork 2; not silicon-refereed on
 X1 because all 420 D640 X1 rows have `IM = 1`): with `fcw = 0x037E` (`IM = 0`) and nothing pending,
