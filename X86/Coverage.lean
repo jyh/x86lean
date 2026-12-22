@@ -43,13 +43,14 @@ def Tier.toString : Tier → String
   | .absent => "T-absent"
 
 /-- How this model came to trust the DECODING of a form.  At P0 every row is
-`xed`: the AST is built from Intel XED's structured output and NOTHING in this
-repository proves that XED decoded the bytes correctly.  That is a real trust
+`xed`, a LABEL: it names the decoder that the first plan meant to use (Intel XED), and no
+output of XED is used.  The AST of each vector is written by hand beside clang's bytes, and
+NOTHING in this repository proves that it is the instruction they encode.  That is a real trust
 assumption, it is named in TRUSTBASE.md, and it is a column here so that a reader
 of the coverage table cannot miss it.  P4's Lean decoder is what moves rows to
 `proved`. -/
 inductive DecodeTrust where
-  /-- Decoded by Intel XED (Apache-2.0); trusted, not proved. -/
+  /-- The label `XED (trusted)`: no output of XED is used; the AST is written by hand, trusted and not proved. -/
   | xed
   /-- Decoded by this project's Lean decoder, with a proof (P4). -/
   | proved

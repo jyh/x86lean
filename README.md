@@ -104,8 +104,9 @@ declaration in CI.
 
 ### What it does not cover — yet
 
-- **Not in scope.** AVX and everything VEX- or EVEX-encoded (so no YMM or ZMM
-  register), SSSE3 and SSE4 beyond the eight mnemonics refereed by a processor
+- **Not in scope.** AVX and every other VEX-encoded vector form, and
+  everything EVEX-encoded (so no YMM or ZMM register; the thirteen VEX-encoded
+  BMI instructions are modelled), SSSE3 and SSE4 beyond the eight mnemonics refereed by a processor
   above (`pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`, and the SSSE3
   `pmaddubsw` `pmulhrsw`), x87 and
   MMX, the rest of SSE3, the SSE/SSE2 forms not listed above, segmentation and paging, privileged

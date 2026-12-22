@@ -7,9 +7,9 @@ would be 80 constructors and 80 nearly identical proofs, and the shapes are the
 same shapes for every mnemonic — that is what a ModR/M byte IS (SDM Vol. 2A
 §2.1.5).
 
-WHAT THE DECODER HAS ALREADY DONE by the time an `Instr` exists (plan v1 §3.4:
-phase 1 consumes Intel XED's structured output, and decode trust is a NAMED item
-in TRUSTBASE.md and a COLUMN in the coverage table):
+WHAT THE DECODER HAS ALREADY DONE by the time an `Instr` exists (plan v1 §3.4
+meant phase 1 to consume Intel XED's structured output; none is used, the AST is written by
+hand, and decode trust is a NAMED item in TRUSTBASE.md and a COLUMN in the coverage table):
 
 * prefixes are resolved — the operand `Size` is a datum on the instruction;
 * REX.R/X/B are folded into the `GPR` values;
@@ -73,7 +73,7 @@ structure Ea where
 
   ⚠️ THE ILLEGALITY IS A DECODE FACT, AND THIS AST IS POST-DECODE.  `f0 48 01
   c8` (`lock addq %rcx, %rax`) is rejected by the DECODER, and decode is trusted
-  to XED and recorded as trusted (`TRUSTBASE.md`, and the coverage table's
+  and recorded as trusted (`TRUSTBASE.md`, and the coverage table's
   decode-trust column).  A model that could express it and then halted would be
   answering a question its own trust boundary says it does not answer.  What IS
   expressible, and therefore has to be checked here, is a lock on a memory
@@ -2099,7 +2099,7 @@ def dshiftMemUndefined (sz : Size) (dstIsMem : Bool) (n : Nat) : Bool :=
 the header on why `len` is a datum and what it costs in trust. -/
 structure Instr where
   op : Op
-  /-- Encoded length in bytes, from the decoder (XED). -/
+  /-- Encoded length in bytes: given with the instruction (clang's, for every vector). -/
   len : Nat
   deriving DecidableEq, Repr, Inhabited, BEq
 
