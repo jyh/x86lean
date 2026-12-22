@@ -48818,6 +48818,13 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - The mutant keeps the class from `_decide` now, so what it duplicates is still only the COVERED test. With that, the probe reads PASS: control + 198 mutations, every one caught.
 - ⚠️ D634 was pushed after the twelve doc gates and the census self-test, not the whole preflight list. It was found when the whole list of the branch above it (row 324's) ran. The list is run whole on this branch before its PR.
 
+### 3. README's list of what is out of scope was false in both directions it could be read, and is not a list any more (12-21, a reader's find)
+- **The find** (paper, 12-21): "there is no other AVX/AVX2 instruction (no FMA, no gather, no cross-lane permute)" had been false since D424. `docs/COVERAGE.md` at the same commit names 60 FMA3 mnemonics, 5 VEX gathers and 6 cross-lane permutes; it names at least 411 VEX mnemonics where the README said 56; and 46 of SSSE3 and SSE4 "beyond the eight". All of it claimed less than there is.
+- **Why it could happen.** The bullet was 84 lines, extended by hand at each batch, and no gate read it. It carried three notes of its own that said when it had been false before, each in the same direction.
+- **The change.** The bullet names `docs/COVERAGE.md`, which is generated, in place of a list, and then only the classes that are out whole. It says where the generated file has a gap: the vector forms under a write mask have no table there.
+- **What §1's split shows of it.** Over the user-space columns the instructions no row credits are 17,573: x87 15,693, and in the VEX-128 bucket 738, which are fifteen mnemonics of AMD's FMA4 and XOP. The SSE and YMM buckets are 0.
+- **WRONG IF** a mnemonic of SSE, AVX or AVX2 appears in the last column of a user-space table. The README's sentence is then false, and no gate says so.
+
 ## D635 — Row 324 (O4): T0 of system mode, `int3` and `ud1`, SEALED before any code; the two do not stop the same way
 
 **Why now.** D605's default, as row 324 holds it, is "T0 and row 322 alone, after the x87 commission". Row 322 is D606. x87 (row 309) went to another seat on 12-19, so T0 is this seat's next build. Nothing is built here, and it lands after the chain's PR and D634's.
