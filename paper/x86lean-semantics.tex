@@ -619,16 +619,27 @@ boundary, both direction-flag states, counter, stack and string-pointer boundari
 of CMPXCHG8B and in-range shift counts, then a pseudo-random tail; every rounding mode is reached by
 every vector, with exceptions masked and DAZ and FZ clear. Value coverage is by construction, not
 exhaustive.
+\src{Tests/Coverage.lean vectorCoverage (per table row) and silicon\_rows\_are\_not\_differential\_rows; Tests/Vectors.lean preStates and mxcsrFor, their docstrings}
+
 The states also leave some inputs tied together. SF equals OF in all 88, so this run cannot tell JL
 from a jump that is never taken, JLE from JE, or JO from JS, and the same holds for SETcc and
-CMOVcc; nor can it tell an ADOX that adds OF from one that adds SF. What tells them apart is our
-reading of the manual and no second source: kernel-checked tests at two flag settings for the
-conditions, a theorem for ADOX between registers, and nothing for ADOX from memory. The low quadword
-of XMM0 equals RCX, so for MOVD and MOVQ from RCX to XMM0 the run does not test the value moved: a
-model that never read RCX would give the same low bits. There a theorem says that the register's
-value arrives, and K's rules, read and not run, agree with it (Section~\ref{sec:validation:limits}).
-\src{Tests/Vectors.lean mkPre: SF is bit 4 of the state's seed and OF bit 5, and the seeds of preStates are 0 to 8, 63, 64 and 127; xmmPattern: register i's low quadword is c xor i times 0x1111111111111111, and RCX is c; Tests/Anchors.lean cc\_table, jle\_taken\_on\_sign\_overflow\_mismatch, jg\_not\_taken\_there; X86/Theorems.lean step\_adox\_reg, vmovg\_to\_xmm\_zeroes\_upper; Main.lean knownDivergences, movd\_to\_x and movq\_to\_x, for K's rules}
-\src{Tests/Coverage.lean vectorCoverage (per table row) and silicon\_rows\_are\_not\_differential\_rows; Tests/Vectors.lean preStates and mxcsrFor, their docstrings}
+CMOVcc; nor can it tell an ADOX that adds OF from one that adds SF. What tells the conditions apart
+is our reading of the manual and no second source: kernel-checked tests, of all sixteen conditions at
+one flag setting where SF and OF differ and of JLE and JG at the other. For ADOX there is a second
+source for the rule: the probe of Section~\ref{sec:validation:limits} ran it between registers and
+from memory, with SF and OF different in half of its rows, and every processor read added OF. The
+model is not run on those rows. A theorem says that its ADOX between registers adds OF, and nothing
+says so for its ADOX from memory.
+\src{Tests/Vectors.lean mkPre: SF is bit 4 of the state's seed and OF bit 5, and the seeds of preStates are 0 to 8, 63, 64 and 127; Tests/Anchors.lean cc\_table, jle\_taken\_on\_sign\_overflow\_mismatch, jg\_not\_taken\_there; hwprobe/mk\_int\_rows.py, its 144 ADOX rows; docs/DECISIONS.md D330, the result of the run; X86/Theorems.lean step\_adox\_reg}
+RCX, the memory operand at RBX and the low quadword of XMM0 hold one value in every state, so the run
+does not test the value that some moves among them transfer: MOVD between RCX and XMM0 in both
+directions, MOVQ from RCX to XMM0, the loads and stores of MOVSS and MOVSD between XMM0 and memory,
+and the low half of the six 16-byte stores from XMM0, such as MOVDQA. A theorem says that the value
+arrives for the two moves from RCX, where K's rules, read and not run, agree with it, and another says
+so for the two loads. Nothing says it for the others: a model whose MOVSS and MOVSD stored nothing
+would agree in all 88 states.
+\src{Tests/Vectors.lean mkPre and xmmPattern: register i's low quadword is c xor i times 0x1111111111111111, RCX is c, and the eight bytes at RBX are c; movss\_store\_m and movsd\_store\_m, the only stores of the two; X86/Theorems.lean vmovg\_to\_xmm\_zeroes\_upper, vmovsld\_zeroes\_upper; docs/DECISIONS.md D93, section 2, for K's two rules}
+
 A comparator that never reports a disagreement is indistinguishable from one that cannot. The harness
 therefore runs deliberately wrong copies of x86lean against the correct one, with an empty divergence
 list, and requires each to produce a specification or refusal disagreement in the field its defect
@@ -1116,7 +1127,7 @@ The model, its proofs, the differential harness and every record cited here are 
 \url{https://github.com/jyh/x86lean} under the Apache-2.0 licence, and archived on Zenodo at
 \url{https://doi.org/10.5281/zenodo.23105272}. Every figure this paper quotes from
 the manifest \texttt{docs/CLAIMS.tsv} names the commit it is pinned at and the command that re-derives
-it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v2} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
+it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v3} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
 x86isa at ACL2 commit \texttt{c8897a34}, pinned by \texttt{scripts/oracle\_revision.txt} and fetched
 by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the image at that commit was built
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
