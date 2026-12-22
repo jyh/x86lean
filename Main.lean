@@ -1854,10 +1854,10 @@ def wrongMovqLeavesLow (i : Instr) (s : Cpu) : Cpu :=
       t.setXmm x ((t.getXmm x &&& ~~~0xFFFFFFFFFFFFFFFF#128) ||| (s.getXmm x &&& 0xFFFFFFFFFFFFFFFF#128))
   | _ => step i s
 
-/-- D653: every step keeps 32 bits of RIP. RIP is 0x400000 in every state but the second uncoupled one. -/
-def wrongRipLow32 (i : Instr) (s : Cpu) : Cpu :=
-  let t := step i s
-  t.setRip (t.rip &&& 0xFFFFFFFF#64)
+/-- D653: a step that reads 32 bits of RIP, so the next instruction, a relative target and an address relative to RIP come from the low half. RIP is
+0x400000 before every step but in the second uncoupled state. (A step that cuts the RIP it WRITES was seen before: 38 indirect transfers of the
+shared states end above 2^32.) -/
+def wrongReadsRipLow32 (i : Instr) (s : Cpu) : Cpu := step i { s with rip := s.rip &&& 0xFFFFFFFF#64 }
 
 /-- D653: SHL and SHR of a byte whose count from CL keeps six bits, so 32 moves everything out where the processor moves nothing. At .d the shared
 states tell the two apart (`shll` by an all-ones CL); at .b every count of theirs with bit 5 set moves everything out either way. -/
@@ -6048,7 +6048,7 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("cpuid leaves RBX alone (D637)", wrongCpuidKeepsRbx, "rbx")
   , ("imul's overflow test is symmetric about zero (D653)", wrongImulSymmetricOverflow, "cf")
   , ("movq to an xmm register leaves its low half (D653)", wrongMovqLeavesLow, "xmm0")
-  , ("every step keeps 32 bits of RIP (D653)", wrongRipLow32, "rip")
+  , ("a step reads 32 bits of RIP (D653)", wrongReadsRipLow32, "rip")
   , ("a byte shift's count from CL keeps six bits (D653)", wrongByteShiftSixBits, "rax")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
