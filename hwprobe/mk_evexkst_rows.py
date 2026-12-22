@@ -374,6 +374,12 @@ def pinned():
     return [r for r in ROWS if not r[0].endswith(("_gin", "_gout"))]
 
 
+def why(op):
+    """The reason the model must stop for on this function's fault rows, as `emAgrees`'s last argument; empty where it is the
+    default, set AT's misaligned #GP. A function has one kind of fault (`selftest` holds that), so its theorem names one reason."""
+    return ' (.illegalOperands "%s: zeroing-masking on a memory destination (#UD)")' % op[2] if op[1] == "ud" else ""
+
+
 def anchors_block():
     """One theorem per store, ud or aload function: the model's `step` on `Op.evexk` over `EvexOp.store` or `.load`, from set
     AT's pre-state with k0-k7 written into `kmask` by their own field names, judged by set AT's `emAgrees` and the k
@@ -402,8 +408,8 @@ def anchors_block():
                   "        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }",
                   "      let t := step ⟨.evexk .k%d %s (%s), %d⟩ s" % (
                       k, "true" if cls in ("ud", "aloadz") else "false", e, n),
-                  "      emAgrees t s %d %s %s off w flt && t.kmask == s.kmask) = true := by decide" % (
-                      n, AA.LEN[ln], "(some (%s))" % AA.ZREG[s] if ld else "none")]
+                  "      emAgrees t s %d %s %s off w flt%s && t.kmask == s.kmask) = true := by decide" % (
+                      n, AA.LEN[ln], "(some (%s))" % AA.ZREG[s] if ld else "none", why(op))]
     return lines + ["", END]
 
 
@@ -496,6 +502,9 @@ def selftest():
         diff = [y for x, y in zip(h0, hp) if x != y]
         arm(len(h0) == len(hp) and len(diff) == 1 and '"%s"' % nm in diff[0], "--%s changes exactly one line below the banner, %s's" % (
             kw.replace("_", "-"), nm))
+    faults = {o[0]: {r[6] for r in pinned() if r[1] is o and r[6] != RUN} for o in OPS if o[1] != "load"}
+    arm(all(faults[o[0]] <= {UD if why(o) else GP} for o in OPS if o[0] in faults) and sum(map(len, faults.values())) >= 20,
+        "each pinned function has one kind of fault, and `why` names it (#UD for {z} on a store, the default #GP elsewhere)")
     sp = os.path.join(HERE, "evexkst_ops.S")
     arm(os.path.exists(sp) and open(sp, encoding="utf-8").read() == asm() + "\n", "the committed evexkst_ops.S is `--asm`'s output, byte for byte")
     print("mk_evexkst_rows selftest: %s" % ("OK" if ok else "FAIL"))
