@@ -5,8 +5,10 @@ GENERATED WHOLE by `hwprobe/mk_x87_rows.py --anchors-state` (`--check-anchors-st
 No value below is typed by hand: the four Q7 rows (`q7_movq_ld`, `q7_movd_ld`, `q7_movq_st`, `q7_emms`) are the
 exact rows derived twice in `mk_x87_rows.py` and confirmed bit-for-bit on Intel Core i7-8700B and AMD EPYC 7763
 (D640 run 50660656423, 485 rows, 0 disagreements). Each pin compares all eight physical registers' 80 bits
-(`mm0..mm7` and `x87.hi0..hi7`), the 16-bit tag word (`fpTag`), TOP (`fpTop`), `fcw`, `fsw` (and `fswFull`),
-RAX, the memory quadword, `ms.isNone`, and `rip`. Beside them stands the universal theorem `setMm_x87_hi`.
+(`mm0..mm7` and `x87.hi0..hi7`), the tag word (`fpTag`, where FXSAVE supplies the 8-bit abridged tag byte —
+empty vs non-empty — and the generator expands each bit to 2-bit `00` non-empty / `11` empty), TOP (`fpTop`),
+`fcw`, `fsw` (and `fswFull` with derived TOP, ES, and B), RAX, the memory quadword, `ms.isNone`, and `rip`.
+Beside them stand `setMm_x87_hi`, `setMm_x87_fields` (field-named per register), and `fswFull_top_es_b`.
 
 LANE. Personal lane, public sources only.
 -/
@@ -19,7 +21,8 @@ open X86
 private def q7Base : BitVec 64 := 0x2000
 
 /-- Construct the pre-state of a Q7 row at RIP 0x400000 with physical registers R0..R7 (80 bits each),
-tag word, TOP, FCW, FSW (bits 13:11 zero), RAX, and memory quadword at `q7Base + off`. -/
+tag word (expanded from FXSAVE's 8-bit abridged tag byte by the generator: `00` non-empty, `11` empty),
+TOP, FCW, FSW (bits 15, 13:11, and 7 zero), RAX, and memory quadword at `q7Base + off`. -/
 private def q7Pre
     (m0 m1 m2 m3 m4 m5 m6 m7 : BitVec 64)
     (h0 h1 h2 h3 h4 h5 h6 h7 : BitVec 16)
@@ -40,8 +43,9 @@ private def q7Pre
   c.writeMem .q addr memQ
 
 /-- A Q7 row agrees when the step did not halt, RIP moved by `len`, all eight physical registers match on
-all 80 bits (bits 79:64 in `x87.hi*` and bits 63:0 in `mmx.mm*`), `fpTag`, `fpTop`, `fcw`, `fsw`, `fswFull`,
-RAX, and the memory quadword at `q7Base + off` all equal the silicon row's post-state. -/
+all 80 bits (bits 79:64 in `x87.hi*` and bits 63:0 in `mmx.mm*`), `fpTag` (generator-expanded `00`/`11`
+from FXSAVE's 8-bit abridged tag byte), `fpTop`, `fcw`, `fsw`, `fswFull`, RAX, and the memory quadword at
+`q7Base + off` all equal the silicon row's post-state. -/
 private def q7Agrees (t : Cpu) (len : Nat)
     (wm0 wm1 wm2 wm3 wm4 wm5 wm6 wm7 : BitVec 64)
     (wh0 wh1 wh2 wh3 wh4 wh5 wh6 wh7 : BitVec 16)
@@ -121,5 +125,27 @@ theorem setMm_x87_hi (s : Cpu) (m : MmReg) (v : BitVec 64) :
   · simp [Cpu.setMm]
   · intro m' hne
     simp [Cpu.setMm, hne.symm]
+
+/-- D641 N1 repair: name the physical `X87` field updated by each `Cpu.setMm` register, closing
+the register-exchange blind spot where swapping two registers in both `getHi` and `setHi`
+would pass `setMm_x87_hi` and the four `m0`-only pins. -/
+theorem setMm_x87_fields (s : Cpu) (v : BitVec 64) :
+    (s.setMm .m0 v).x87 = { s.x87 with hi0 := 0xFFFF } ∧
+    (s.setMm .m1 v).x87 = { s.x87 with hi1 := 0xFFFF } ∧
+    (s.setMm .m2 v).x87 = { s.x87 with hi2 := 0xFFFF } ∧
+    (s.setMm .m3 v).x87 = { s.x87 with hi3 := 0xFFFF } ∧
+    (s.setMm .m4 v).x87 = { s.x87 with hi4 := 0xFFFF } ∧
+    (s.setMm .m5 v).x87 = { s.x87 with hi5 := 0xFFFF } ∧
+    (s.setMm .m6 v).x87 = { s.x87 with hi6 := 0xFFFF } ∧
+    (s.setMm .m7 v).x87 = { s.x87 with hi7 := 0xFFFF } :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- D641 N2 repair & derived ES/B: `X87.fswFull` inserts nonzero TOP (`3`) at bits 13:11 and
+derives ES (bit 7) and B (bit 15) from unmasked exceptions (`fsw = 0002H` DE flagged with
+`fcw = 037DH` DM=0 gives `9882H`; with `fcw = 037FH` DM=1 gives `1802H`). -/
+theorem fswFull_top_es_b :
+    ({ fsw := 0x0002#16, fcw := 0x037D#16 } : X87).fswFull 3 = 0x9882#16 ∧
+    ({ fsw := 0x0002#16, fcw := 0x037F#16 } : X87).fswFull 3 = 0x1802#16 := by
+  decide
 
 end X86.Tests.X87State

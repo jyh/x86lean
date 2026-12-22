@@ -121,9 +121,10 @@ structure Cpu where
   referee, not the differential. -/
   kmask : KMasks := {}
   /-- ⭐ D641 (row 309, arm B): THE x87 UPPER STATE (`X87` in `X86/Basic.lean`): bits 79:64 of physical
-  registers R0–R7, `fcw` (default `0x037F`), and `fsw` (bits 13:11 always zero; TOP stays `mmx.fpTop`,
-  assembled by `Cpu.fswFull`).  One nested field on `Cpu` by D71's lesson.  Every MMX register write
-  (`Cpu.setMm`) sets bits 79:64 of the written register to `0xFFFF` (SDM Vol. 1 §9.6.2, D640 Q7).
+  registers R0–R7, `fcw` (`fninit` default `0x037F`), and `fsw` (bits 15, 13:11, and 7 always zero;
+  TOP stays `mmx.fpTop`, and ES/B are derived from `fsw` and `fcw` by `Cpu.fswFull`).  One nested
+  field on `Cpu` by D71's lesson.  Every MMX register write (`Cpu.setMm`) sets bits 79:64 of the
+  written register to `0xFFFF` (SDM Vol. 1 §9.6.2, D640 Q7).
   No record channel watches `x87`: ACL2 x86isa sets those bits internally and prints none, so the
   differential cannot referee this field; silicon's pins (`Tests/AnchorsX87State.lean`) are its referee. -/
   x87 : X87 := {}
