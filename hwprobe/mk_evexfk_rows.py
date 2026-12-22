@@ -236,6 +236,9 @@ def selftest():
     say(all(r[7][2] == (r[7][2][0], r[7][2][0]) and r[7][2][0] & 0x1f80 == 0 for r in u) and all(any(FLAGS[r[0]]) for r in u),
         "every function runs with every exception UNMASKED over a masked-off element that would raise one (%d rows), and MXCSR does not move" % len(u))
     say({r[7][2][0] >> 13 & 3 for r in ROWS} == {0, 1, 2, 3}, "the four MXCSR.RC modes")
+    edges = ((32, 1, True), (32, 0x007FFFFF, True), (32, 0x00800000, False), (32, 0x80000001, True), (32, 0x80000000, False), (32, 0, False), (32, 0x7F800001, False),
+             (64, 1, True), (64, 0x000FFFFFFFFFFFFF, True), (64, 0x0010000000000000, False), (64, 1 << 63, False), (64, 1 << 63 | 1, True))
+    say(all(bool(denormal(w, v)) == want_ for w, v, want_ in edges), "`denormal` at %d edges: the least and the greatest one, the least normal, both zeros, a NaN" % len(edges))
     for name, what in WRONG:
         d = disagreements(name)
         blind = [mn for mn in MNS if not any(r[0] in d for r in ROWS if r[1].mn == mn)]

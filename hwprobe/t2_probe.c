@@ -123,8 +123,7 @@ int main(int argc, char **argv) {
   /* RDSEED in a tight loop, to draw CF = 0 if the part ever says it: every pass is checked, none is a row */
   int loops = 0, badl = 0;
   if (!plant && rds) for (; loops < 200000; loops++) badl += !!check(&T[11], T[11].f, 0);
-  if (badl) diff++;
-  printf("t2-probe: %d rows, %d agree, %d DIFF, %d UNREAD; %d more rdseedq, %d wrong; CF = 0 seen %d times, CF = 1 %d%s\n", n, n - (badl ? diff - 1 : diff),
-         diff, unread, loops, badl, seen_cf0, seen_cf1, plant ? " (plant: every row must DIFF)" : "");
-  return diff ? 1 : unread ? 2 : 0;
+  printf("t2-probe: %d rows, %d agree, %d DIFF, %d UNREAD; %d more rdseedq, %d wrong; over the rdrand and rdseed rows and those: CF = 0 %d times, CF = 1 %d%s\n",
+         n, n - diff, diff, unread, loops, badl, seen_cf0, seen_cf1, plant ? " (plant: every row must DIFF)" : "");
+  return diff || badl ? 1 : unread ? 2 : 0;
 }

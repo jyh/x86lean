@@ -1,7 +1,7 @@
 /* hwprobe/t1_probe.c — D636, T1 of system mode: PUSHFQ, POPFQ, CLI and STI on silicon, at ring 3 with IOPL 0.
    The question. x86isa answers these four as ring 0 does and never reads the CPL (D636 §2), so the model's ring-3 rules have
-   this probe as their only referee: (a) PUSHFQ's image: bit 1 and IF set, the seven flags as loaded, IOPL, NT, RF, VM, AC, VIF,
-   VIP and the reserved bits 0, ID as loaded; (b) POPFQ loads the seven flags, NT and ID, KEEPS IF and IOPL without an
+   this probe as their only referee: (a) PUSHFQ's image: bit 1 and IF set, the seven flags, NT and ID as loaded, IOPL, RF, VM, AC,
+   VIF, VIP and the reserved bits 0 (no pushfq row loads NT; a popfq row does); (b) POPFQ loads the seven flags, NT and ID, KEEPS IF and IOPL without an
    exception, and loads none of RF, VM, VIF, VIP or a reserved bit, bits 63:32 included; (c) CLI and STI are a FAULT: a signal
    with RIP at the instruction and the flags unchanged. The signal NUMBER is the OS's mapping of #GP: printed, never compared.
    Every row's expected value differs from the state it starts in, so --plant reds every row: PUSHFQ becomes `push $0`, POPFQ
