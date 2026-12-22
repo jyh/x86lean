@@ -2849,6 +2849,10 @@ def _decide(m, ext, model):
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
             return r, False, "silicon-vex"
+        # ⭐ D643 (row 309): an x87 `siliconTable` row in `"x87 (st)"`, credited on the silicon line while keeping
+        # `EXT_SCOPE["x87 (st)"] = False` so non-x87 differential mnemonics (e.g., `add`) are never over-claimed.
+        if ext == "x87 (st)" and r in silicon_of(model):
+            return r, False, "silicon"
         return r, False, "outscope"
     # ⭐⭐ D405: an `%mm` form of a `siliconTable` mnemonic with an MMX row is DIFFERENTIAL, class (a): x86isa implements
     # the MMX def-insts it refuses at XMM. No rule here decides it: `to_roster` names it `mm:<m>`, which is in the
@@ -3891,6 +3895,12 @@ def _selftest_arms(tally):
                          ("pmaddwd", AVX512_REG,  (False, "outscope")),
                          ("andnl",   "BMI1",             (False, "silicon")),
                          ("adcxq",   "ADX",              (True,  "mapped")),
+                         # ⭐ D643: x87 X1+X2 siliconTable rows credit on the silicon line (`covered = False`);
+                         # unmodelled x87 arithmetic stays unmapped, and differential mnemonics stay out of scope.
+                         ("fstp",    "x87 (st)",         (False, "silicon")),
+                         ("fldcw",   "x87 (st)",         (False, "silicon")),
+                         ("fadd",    "x87 (st)",         (False, "unmapped")),
+                         ("add",     "x87 (st)",         (False, "outscope")),
                          # ⚠️ D379 moved `pmulld` from this arm's "unmapped" example into the silicon class; the
                          # unmapped example became `phaddw`, and a stack batch then gave phaddw a siliconTable row, so the arm
                          # reddened unrun (D433 §10); it is now `dpps`, an FP dot product no table names

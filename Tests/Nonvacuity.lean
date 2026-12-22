@@ -788,4 +788,49 @@ theorem draw32_witnesses (s : Cpu) :
 theorem mm_writes_touch_x87_witness : (step ⟨.mmabs .m0 .m1, 3⟩ {}).mmx.fpTag = 0 :=
   (mm_writes_touch_x87 .m0 .m1 .rax { base := some .rbx } 0 rfl rfl _ (by simp)).1
 
+/-! ## D642 (row 309, Stage 3a): x87 X1 undefined condition codes C0, C2, C3 (Fork 1)
+
+SDM Vol. 1 Table 8-1 leaves C0 (bit 8), C2 (bit 10), and C3 (bit 14) undefined after X1 forms
+such as `fld st(0)`, while C1 (bit 9) and the pushed 80-bit register value are defined. -/
+
+/-- `fld st(0)`: C0 (bit 8 of `fswFull`) differs under `Oracle.zero` vs `oneOracle`. -/
+theorem x87_fld_c0_undefined :
+    let pre (o : Oracle) : Cpu :=
+      { mmx := { mm0 := 0x8000000000000000, fpTag := 0xFFFC, fpTop := 0 },
+        x87 := { hi0 := 0x3FFF, fcw := 0x037F, fsw := 0 },
+        oracle := o }
+    ((step ⟨.x87 (.fldSt 0), 2⟩ (pre Oracle.zero)).fswFull.getLsbD 8) ≠
+    ((step ⟨.x87 (.fldSt 0), 2⟩ (pre oneOracle)).fswFull.getLsbD 8) := by
+  decide
+
+/-- `fld st(0)`: C1 (bit 9), the pushed 80-bit value at R7, and TOP are oracle-independent. -/
+theorem x87_fld_defined_oracle_independent :
+    let pre (o : Oracle) : Cpu :=
+      { mmx := { mm0 := 0x8000000000000000, fpTag := 0xFFFC, fpTop := 0 },
+        x87 := { hi0 := 0x3FFF, fcw := 0x037F, fsw := 0x0200 },
+        oracle := o }
+    let a := step ⟨.x87 (.fldSt 0), 2⟩ (pre Oracle.zero)
+    let b := step ⟨.x87 (.fldSt 0), 2⟩ (pre oneOracle)
+    (a.fswFull.getLsbD 9, a.mmx.mm7, a.x87.hi7, a.mmx.fpTop) =
+    (b.fswFull.getLsbD 9, b.mmx.mm7, b.x87.hi7, b.mmx.fpTop) := by
+  decide
+
+/-- D643 / Fork 3 nonvacuity: `fnstenv` bytes 12..27 (FIP/FCS/FOP/FDP/FDS) come from the oracle
+(this is the one place in x86lean where the oracle reaches memory), while bytes 0..11 (pre-masking
+FCW, full FSW, recomputed 16-bit FTW, and their `0xFFFF` upper halves) are oracle-independent. -/
+theorem x87_fnstenv_ptr_undefined :
+    let ea : Ea := { base := some .rbx }
+    let pre (o : Oracle) : Cpu :=
+      { regs := ({} : Regs).set .rbx 0x1000,
+        mmx := { mm0 := 0x8000000000000000, fpTag := 0xFFFC, fpTop := 0 },
+        x87 := { hi0 := 0x3FFF, fcw := 0x037D, fsw := 0x0002 },
+        oracle := o }
+    let a := step ⟨.x87 (.fnstenv ea), 2⟩ (pre Oracle.zero)
+    let b := step ⟨.x87 (.fnstenv ea), 2⟩ (pre oneOracle)
+    a.readMem .q 0x100c ≠ b.readMem .q 0x100c ∧
+    a.readMem .d 0x1000 = b.readMem .d 0x1000 ∧
+    a.readMem .d 0x1004 = b.readMem .d 0x1004 ∧
+    a.readMem .d 0x1008 = b.readMem .d 0x1008 := by
+  decide
+
 end X86.Tests

@@ -150,15 +150,16 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   under a write mask have no table there yet: the ones claimed are the `POP`
   lists of `hwprobe/mk_evexkw_rows.py` and `hwprobe/mk_evexfk_rows.py`, and the
   masked stores of D579.
-- **Whole classes that are out:** x87; AMD's FMA4 and XOP; the SHA-1
-  instructions; paging, and segmentation beyond the FS and GS bases; privileged
-  and system instructions, but for `cli`, `sti`, `pushfq` and `popfq`, whose
-  rules by privilege level are modelled (D636), `hlt`, and six forms whose
-  results are left open (`rdtsc`, `rdtscp`, `cpuid`, `xgetbv`, `rdrand`,
-  `rdseed`): the model says which bits they write and not what they read, so
-  two clock readings are not ordered here (D637); the delivery of
-  interrupts, and exceptions beyond the faults named below; memory ordering and
-  multi-threading; 32-bit and 16-bit modes.
+- **Whole classes that are out:** x87 arithmetic, its compares and its narrowing
+  stores (its moves, constants, exchanges and control words are modelled, D640
+  to D643); AMD's FMA4 and XOP; the SHA-1 instructions; paging, and segmentation
+  beyond the FS and GS bases; privileged and system instructions, but for `cli`,
+  `sti`, `pushfq` and `popfq`, whose rules by privilege level are modelled
+  (D636), `hlt`, and six forms whose results are left open (`rdtsc`, `rdtscp`,
+  `cpuid`, `xgetbv`, `rdrand`, `rdseed`): the model says which bits they write
+  and not what they read, so two clock readings are not ordered here (D637); the
+  delivery of interrupts, and exceptions beyond the faults named below; memory
+  ordering and multi-threading; 32-bit and 16-bit modes.
 - **How much of real code that leaves out** is counted in
   [`docs/DEMAND-CENSUS.md`](docs/DEMAND-CENSUS.md), over compiled user-space
   programs and the Linux kernel: how many instructions no row of the model

@@ -270,26 +270,26 @@ NOT covered means outside the differential figure (D337). Part of each bucket is
 
 | rank | mnemonic | occurrences | share | referee |
 |---|---|---|---|---|
-| 1 | `fstp` | 255 | 0.03% | — |
-| 2 | `fxch` | 196 | 0.02% | — |
-| 3 | `fldcw` | 170 | 0.02% | — |
-| 4 | `fldt` | 140 | 0.02% | — |
-| 5 | `fstpt` | 134 | 0.02% | — |
-| 6 | `fildll` | 131 | 0.01% | — |
+| 1 | `fstp` | 255 | 0.03% | ⚙ silicon (hwprobe), implemented |
+| 2 | `fxch` | 196 | 0.02% | ⚙ silicon (hwprobe), implemented |
+| 3 | `fldcw` | 170 | 0.02% | ⚙ silicon (hwprobe), implemented |
+| 4 | `fldt` | 140 | 0.02% | ⚙ silicon (hwprobe), implemented |
+| 5 | `fstpt` | 134 | 0.02% | ⚙ silicon (hwprobe), implemented |
+| 6 | `fildll` | 131 | 0.01% | ⚙ silicon (hwprobe), implemented |
 | 7 | `hlt` | 105 | 0.01% | ⚙ silicon (hwprobe), implemented |
-| 8 | `fld` | 103 | 0.01% | — |
+| 8 | `fld` | 103 | 0.01% | ⚙ silicon (hwprobe), implemented |
 | 9 | `fadds` | 89 | 0.01% | — |
 | 10 | `fistpll` | 85 | 0.01% | — |
-| 11 | `flds` | 72 | 0.01% | — |
+| 11 | `flds` | 72 | 0.01% | ⚙ silicon (hwprobe), implemented |
 | 12 | `fcompi` | 71 | 0.01% | — |
 | 13 | `vmovdqa` | 66 | 0.01% | ⚙ VEX table (differential, D341), implemented |
-| 14 | `fnstcw` | 65 | 0.01% | — |
+| 14 | `fnstcw` | 65 | 0.01% | ⚙ silicon (hwprobe), implemented |
 | 15 | `vpxor` | 52 | 0.01% | ⚙ VEX table (differential, D341), implemented |
 | 16 | `fcomi` | 52 | 0.01% | — |
 | 17 | `fmul` | 48 | 0.01% | — |
 | 18 | `vpclmulqdq` | 46 | 0.01% | ⚙ silicon (hwprobe), implemented |
 | 19 | `vpshufb` | 45 | 0.01% | ⚙ silicon (hwprobe), implemented |
-| 20 | `fldz` | 39 | 0.00% | — |
+| 20 | `fldz` | 39 | 0.00% | ⚙ silicon (hwprobe), implemented |
 | 21 | `fdivrp` | 38 | 0.00% | — |
 | 22 | `fucompi` | 35 | 0.00% | — |
 | 23 | `fmulp` | 33 | 0.00% | — |
@@ -372,26 +372,26 @@ NOT covered means outside the differential figure (D337). Part of each bucket is
 | 25 | `addsd` | 3,079 | 0.51% | ✅ |
 | 26 | `shl` | 2,843 | 0.47% | ✅ |
 | 27 | `cmovcc` | 2,547 | 0.42% | ✅ |
-| 28 | `fldt` | 2,392 | 0.40% | — |
-| 29 | `fstp` | 2,291 | 0.38% | — |
+| 28 | `fldt` | 2,392 | 0.40% | ⚙ silicon only |
+| 29 | `fstp` | 2,291 | 0.38% | ⚙ silicon only |
 | 30 | `movups` | 2,111 | 0.35% | ✅ |
 
 **The ranked list of mnemonics the model does NOT cover** (the P2 roster candidates, by demand):
 
 | rank | mnemonic | occurrences | share | referee |
 |---|---|---|---|---|
-| 1 | `fldt` | 2,392 | 0.40% | — |
+| 1 | `fldt` | 2,392 | 0.40% | ⚙ silicon (hwprobe), implemented |
 | 2 | `vmovups` | 2,321 | 0.38% | ⚙ VEX table (differential, D341), implemented |
-| 3 | `fstp` | 2,291 | 0.38% | — |
-| 4 | `fxch` | 1,516 | 0.25% | — |
+| 3 | `fstp` | 2,291 | 0.38% | ⚙ silicon (hwprobe), implemented |
+| 4 | `fxch` | 1,516 | 0.25% | ⚙ silicon (hwprobe), implemented |
 | 5 | `vmovdqu` | 1,338 | 0.22% | ⚙ VEX table (differential, D341), implemented |
 | 6 | `vmovsd` | 1,336 | 0.22% | ⚙ silicon (hwprobe), implemented |
-| 7 | `fstpt` | 1,142 | 0.19% | — |
+| 7 | `fstpt` | 1,142 | 0.19% | ⚙ silicon (hwprobe), implemented |
 | 8 | `vmulsd` | 1,141 | 0.19% | ⚙ silicon (hwprobe), implemented |
 | 9 | `vpcmpeqb` | 1,114 | 0.18% | ⚙ VEX table (differential, D341), implemented |
 | 10 | `vpmovmskb` | 1,030 | 0.17% | ⚙ silicon (hwprobe), implemented |
 | 11 | `vaddsd` | 1,011 | 0.17% | ⚙ silicon (hwprobe), implemented |
-| 12 | `fld` | 879 | 0.15% | — |
+| 12 | `fld` | 879 | 0.15% | ⚙ silicon (hwprobe), implemented |
 | 13 | `vmovdqu64` | 821 | 0.14% | — |
 | 14 | `vsubsd` | 819 | 0.14% | ⚙ silicon (hwprobe), implemented |
 | 15 | `vmovaps` | 699 | 0.12% | ⚙ VEX table (differential, D341), implemented |

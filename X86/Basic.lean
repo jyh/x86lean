@@ -317,7 +317,7 @@ end Xmms
 Eight 64-bit registers (mm0–mm7 alias bits 63:0 of ST/R0–R7, SDM Vol. 1 §9.5) and the
 two x87 fields every MMX form writes: the tag word (x86isa `mmx-instruction-updates`
 writes 0 on every MMX form and EMMS writes 0xFFFF) and TOP (written 0).  Bits 79:64
-are a DECLARED LIMIT (nothing in the roster can read them).  One nested field on
+of the physical x87 registers live in `X87` (`Cpu.x87`, D641).  One nested field on
 `Cpu`, by D71's lesson.  The default tag 0xFFFF is the all-empty state a process starts
 in (x86isa's stobj starts at 0, so the driver loads it on every case, D401). -/
 structure Mmxs where
@@ -393,6 +393,66 @@ def touch (m : Mmxs) : Mmxs := { m with fpTag := 0, fpTop := 0 }
   cases r <;> rfl
 
 end Mmxs
+
+/-- ⭐⭐ The x87 upper state (row 309; D640 arm B, D641): bits 79:64 of the eight PHYSICAL x87
+registers R0–R7 (bits 63:0 stay in `Mmxs.mm0..mm7`, and the tag word and TOP stay in
+`Mmxs.fpTag` / `Mmxs.fpTop`), the 16-bit control word (`fcw`, `fninit` default `0x037F`;
+hardware power-up is `0x0040`, SDM 325462-093US Table 25-10), and the status word WITHOUT
+TOP, ES, or B (`fsw`).  One nested field on `Cpu`, by D71's lesson. -/
+structure X87 where
+  hi0 : BitVec 16 := 0
+  hi1 : BitVec 16 := 0
+  hi2 : BitVec 16 := 0
+  hi3 : BitVec 16 := 0
+  hi4 : BitVec 16 := 0
+  hi5 : BitVec 16 := 0
+  hi6 : BitVec 16 := 0
+  hi7 : BitVec 16 := 0
+  fcw : BitVec 16 := 0x037F
+  /-- x87 status word WITHOUT TOP (13:11), ES (7), or B (15): TOP stays `Mmxs.fpTop`, and
+  ES and B are derived from the six exception flags (`fsw` bits 5:0) and the six masks
+  (`fcw` bits 5:0).  Bits 15, 13:11, and 7 of `fsw` are always zero; use `X87.fswFull`
+  (or `Cpu.fswFull`) to assemble the full 16-bit status word. -/
+  fsw : BitVec 16 := 0
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+namespace X87
+
+/-- Read bits 79:64 of physical x87 register `r`. -/
+def getHi (x : X87) : MmReg → BitVec 16
+  | .m0 => x.hi0 | .m1 => x.hi1 | .m2 => x.hi2 | .m3 => x.hi3
+  | .m4 => x.hi4 | .m5 => x.hi5 | .m6 => x.hi6 | .m7 => x.hi7
+
+/-- Write bits 79:64 of physical x87 register `r`, and nothing else. -/
+def setHi (x : X87) : MmReg → BitVec 16 → X87
+  | .m0, v => { x with hi0 := v } | .m1, v => { x with hi1 := v }
+  | .m2, v => { x with hi2 := v } | .m3, v => { x with hi3 := v }
+  | .m4, v => { x with hi4 := v } | .m5, v => { x with hi5 := v }
+  | .m6, v => { x with hi6 := v } | .m7, v => { x with hi7 := v }
+
+/-- Assemble the full 16-bit x87 status word from `x.fsw` (masked by `0x477F`, dropping stored
+bits 15, 13:11, and 7), `top` (`Mmxs.fpTop`, inserted at bits 13:11), and derived ES (bit 7)
+and B (bit 15): both are 1 iff at least one exception flag in `fsw[5:0]` is unmasked in
+`fcw[5:0]` (SDM Vol. 1 §8.1.3). -/
+def fswFull (x : X87) (top : BitVec 3) : BitVec 16 :=
+  let base := (x.fsw &&& 0x477F#16) ||| (top.setWidth 16 <<< 11)
+  let unmasked := (x.fsw &&& 0x003F#16) &&& (~~~x.fcw &&& 0x003F#16)
+  if unmasked != 0#16 then base ||| 0x8080#16 else base
+
+@[simp] theorem getHi_setHi_same (x : X87) (r : MmReg) (v : BitVec 16) :
+    (x.setHi r v).getHi r = v := by cases r <;> rfl
+
+@[simp] theorem getHi_setHi_ne (x : X87) (r r' : MmReg) (v : BitVec 16) (h : r ≠ r') :
+    (x.setHi r v).getHi r' = x.getHi r' := by
+  cases r <;> cases r' <;> first | rfl | exact absurd rfl h
+
+@[simp] theorem setHi_fcw (x : X87) (r : MmReg) (v : BitVec 16) : (x.setHi r v).fcw = x.fcw := by
+  cases r <;> rfl
+
+@[simp] theorem setHi_fsw (x : X87) (r : MmReg) (v : BitVec 16) : (x.setHi r v).fsw = x.fsw := by
+  cases r <;> rfl
+
+end X87
 
 namespace Regs
 
