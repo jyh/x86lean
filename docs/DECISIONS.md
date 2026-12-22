@@ -49466,9 +49466,10 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 
 ## D662 — Row 398 (O4, O8): the preflight asks whether a branch's decisions can be counted (12-22, paris z101)
 - D661 §6 found six commits without a decision number by luck, before a K of hours whose record they would have made impossible. `delta_accept.py --check-window` asks it in a second, by the ledger's own `window_batches`.
-- **Red** when numbered and unnumbered `.lean` commits stand in one branch; it names each by sha and subject. A branch with no number at all is one batch, and is not asked.
+- **Red** when an unnumbered `.lean` commit stands beside any other; it names each by sha and subject. One unnumbered commit alone is one batch, and is not asked.
 - **How often:** of the last 45 merges into master ten touch a `.lean` file, and five of the ten are mixed (#222, #238, #240, #273, #276).
 - **It runs in `preflight.sh` and not in CI.** The cure is to write the subjects again. Before a pull request that is free; afterwards it takes a reader's head away from under the read.
-- Red first: today's branch before the repair (six commits named) and after it (green). Four arms in the self-test, on its throwaway repository, and three mutants, each red at its arm: the rule dropped, the exemption dropped, the names dropped.
+- Red first: today's branch before the repair (six commits named) and after it (green). Five arms in the self-test, on its throwaway repository, and four mutants, each red at its arm: the rule dropped, the exemption dropped, the names dropped, the first form of the rule.
+- **A first reader found two faults in the first form** (reader-gemini at 0f69e9b2). Two commits without any number passed, although no line could apply to them. And the preflight's failure line held backticks in double quotes, so the shell ran `.lean` and the word was missing: only the green side of that line had been driven. Both sides are driven now.
 - Its base is the forge's master. `kernel_delta.resolve_base` prefers a local `master`, and a stale one puts landed commits into the window (it was two merges behind here).
-- **Not covered:** a number that is wrong. `window_batches` believes the subject.
+- **Not covered:** a number that is wrong (`window_batches` believes the subject), and a `.lean` edit made in a merge commit, which the ledger does not count either. A `Revert "..."` is refused, and rightly: the ledger cannot count it. A branch stacked on one that has not landed asks with `--base` at that branch.
