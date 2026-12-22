@@ -49026,3 +49026,69 @@ D605 wrote "the privilege level as a constant 0". §2 says why that contradicts 
 - **P4 HELD to the instruction.** The kernel's covered figure goes from 2,778,424 to 2,779,779 of 2,781,898 (99.924 %), and `GPR/other (unclassified)`'s uncovered part from 2,787 to 1,432. No user-space column moves. `hlt` stays on the silicon line.
 - **P6, the differential's five: HELD,** each caught in its own field (record 63 §3). The pins' mutants: @@PINS@@
 - **P3 OWED:** `hwprobe/t1_probe.c`, fifteen rows, and three steps in `hwprobe.yml`. **P5 OWED:** the K, with T2.
+
+## D637 — Row 367 (O4): T2 of system mode, identification, time and random draws as frame rows; SEALED before any code
+
+**Why now.** T2 follows T1 (D636) by the owner's word of 12-20, on its branch, in one pull request and under one kernel measurement with it.
+
+**Read for it.** D605's S8, `X86/Oracle.lean` and the comparator. x86isa's `time.lisp`, `cpuid.lisp`, `rand.lisp`, `other-non-det.lisp` and `inst-listing.lisp` in the vendored tree. RDTSC, RDTSCP, CPUID, RDRAND, RDSEED and XGETBV in Intel's 325462-093US (September 2026): Vol. 2A 3-203, Vol. 2B 4-554 to 4-562, Vol. 2D 6-36.
+
+### 1. The demand, from the census's own JSON
+| head | user space | kernel |
+|---|---:|---:|
+| `cpuid` | 146 (glibc 52 · cc1 51 · coreutils 28 · vpx 12 · dav1d, ffmpeg, x264 one each) | 41 |
+| `rdtsc` | 31 (glibc 28 · ffmpeg 3) | 110 |
+| `rdtscp` | 0 | 17 |
+| `rdrand` | 2 (cc1) | 7 |
+| `rdseed` | 8 (cc1) | 2 |
+| **the row, as priced** | **187** | **177** |
+| `xgetbv` | 16 (vpx 8 · coreutils 2 · glibc 2 · cc1, dav1d, ffmpeg, x264 one each) | 5 |
+
+**`xgetbv` belongs here:** it reads which register state the system has enabled, it has the same shape, and it stands beside `cpuid` in every dispatcher. 21 more.
+
+### 2. What the model will say, and what it will not
+- **Each instruction reads the world outside the state:** a clock, the processor's identity, a random source. The model draws the bits from the oracle, so a theorem holds for EVERY answer the machine could give. What is proved is the frame: which registers change, that their upper halves are zero, the flags, RIP, and that nothing else moves.
+- ⛔ **What is lost, and must be said on every surface that credits these rows:**
+  - two `rdtsc` are not ordered: the model lets time run backwards;
+  - two `cpuid` of one leaf may differ, so no proof can follow a program through its dispatch on `cpuid`;
+  - a proof that needs either takes it as a hypothesis about the oracle.
+- **A draw here is not an undefined bit.** `Tier.frame` says "because the SDM declines to define them". For these the SDM defines them, as the machine's. The tier's docstring and TRUSTBASE.md gain that sentence; the tier stays.
+
+### 3. The rules
+| form | writes | the rest |
+|---|---|---|
+| `rdtsc` | EAX, EDX drawn; bits 63:32 of RAX and RDX zero | no flag |
+| `rdtscp` | the same, and ECX drawn (IA32_TSC_AUX); RCX's upper half zero | no flag |
+| `cpuid` | EAX, EBX, ECX, EDX drawn; the four upper halves zero | no flag |
+| `rdrand r`, `rdseed r` | CF drawn; the register := a draw if CF, else 0 | OF, SF, ZF, AF, PF := 0 |
+| `xgetbv` | at ECX = 0: EAX, EDX drawn, upper halves zero | ECX = 1 is REFUSED (`.unimplemented`: it is a real result where the part has XGETBV1); any other ECX is #GP(0), by design. ⛔ It is ECX: the manual ignores bits 63:32 of RCX |
+- ⭐ **`rdrand`'s CF and its value are not two free draws:** CF = 0 forces the destination to 0. The 16-bit form leaves bits 63:16, the 32-bit form zeroes 63:32, as every write of that size does.
+- **Declared limits:** CR4.TSD = 0 (with it, ring 3 faults on `rdtsc`; T1's ring would make that a rule if a demand appears) and CR4.OSXSAVE = 1. **`cpuid` is taken as enabled at ring 3.** A system can turn that off, and it then faults (`arch_prctl(ARCH_SET_CPUID)`, Linux 4.12, its man page). The SDM names no such mode: 0 of its 5,364 pages, two control phrases found. The part is taken to have each feature; without it the form is #UD. ⚠️ `cpuid` serializes; the model runs one instruction at a time and has nothing to say.
+- **ONE constructor of `Op`, not six:** `Op.env (k : EnvKind)`, with `rdrand` and `rdseed` carrying a size and a register. One arm in `step`, one row in each table that matches on `Op`.
+
+### 4. ⛔ The gap in the referee, and its repair
+The comparator excuses a disagreement in a register when the record's undefined set NAMES THE REGISTER, whole. With `rax` in the set, a model that kept bits 63:32 of RAX after `rdtsc` would agree with x86isa in every case.
+**The repair:** the undefined set may name a low part, `rax.lo32`. The two values must then agree in bits 63:32, and only the low half is excused. `undefinedLeaked` derives the same names, so the declared set cannot be wider than what the oracle reaches. Existing entries keep their meaning.
+The plant for it: a step that keeps the upper half, red in the differential and not only at a pin.
+
+### 5. The referees, asked before this seal
+x86isa was asked with thirteen hand-made cases, every register the forms name loaded with ones (12-22, one process, no Lean):
+
+| form | x86isa at c8897a34 |
+|---|---|
+| `rdtsc`, `cpuid` (leaves 0, 7 and an unknown one) | runs; the upper halves are zero, no flag moves |
+| `rdrand` at .w, .d and .q | runs, and ⛔ **writes the wrong register** |
+| `rdtscp`, `rdseed`, `xgetbv` | refused |
+
+- ⛔ **x86isa's RDRAND writes the register that ModR/M's `reg` field names** (`rand.lisp`: `reg-index reg`). That field is the opcode's extension, 6, so it writes RSI whatever the operand is; `rdrand %rax` left RAX as it was. It also leaves a value that is not 0 beside CF = 0, where the manual says 0.
+- **So the `rdrand` vectors name `%rsi`,** the one register for which x86isa's frame is the instruction's: there it referees the width, the five cleared flags, RIP, and that nothing else moves. Its value and CF are draws on both sides and are excused. The relation between them (CF = 0 gives 0) is a pin's and silicon's, never x86isa's.
+- **Silicon at ring 3** reads all six. Each row loads every register with ones (⛔ `xgetbv` alone takes RCX = FFFFFFFF00000000H: ones in ECX are #GP, and this value also shows that the upper half is ignored) and checks what the frame says: the upper halves zero, the untouched registers and flags unchanged, and for `rdrand` and `rdseed` that CF = 1 or the value is 0. ⛔ No row compares a drawn value. Two parts, two vendors. `rdseed` may never show CF = 0 on a quiet machine: if no leg does, the row says that half was not seen.
+
+### 6. Predictions, sealed
+- **P1.** x86isa: five vectors (`rdtsc`, `cpuid`, `rdrand` of `%esi`, `%rsi` and `%si`) on the 91 states, 455 cases, 0 unexplained and none declared. The excused fields are exactly the low halves named in §3, and for `rdrand` CF and the drawn part of RSI.
+- **P1b.** `rdrand %rax` asked of the comparator would read as a disagreement in RAX and in RSI at every case where the draws differ. It is not a vector: it would be a declared divergence with no information in it.
+- **P2.** Silicon: every frame claim holds on both vendors. **WRONG IF** any leg shows a set bit in an upper half.
+- **P3, the census.** `rdtsc`, `cpuid` and `rdrand` join the covered figure, and `rdtscp`, `rdseed` and `xgetbv` the silicon line, because x86isa refuses them. Kernel: covered +158 (to 2,779,937), silicon +24. User space, covered and silicon: cc1 +53 and +9, coreutils +28 and +2, glibc +80 and +2, dav1d +1 and +1, ffmpeg +4 and +1, vpx +12 and +8, x264 +1 and +1; together +179 and +24. No other class moves.
+- **P4, two oracles.** For each form, two oracles give two different post-states, and each differs in the drawn registers alone (`Tests/Nonvacuity.lean`).
+- **P5, the K.** Shared with T1's. `X86.Theorems` grows by the six frame theorems alone: no field is added.
+- **P6, the mutants:** the upper half kept (differential, §4) · `rdrand` with CF = 0 and a nonzero value (a pin, and silicon if a leg shows CF = 0) · `rdrand` leaving OF (silicon) · `cpuid` leaving RBX (differential) · `rdtscp` leaving RCX (silicon) · `xgetbv` at ECX = 1 going on (a pin) · `xgetbv` testing the whole of RCX (a pin and silicon: RCX = 2^32 reads XCR0).
