@@ -56,7 +56,7 @@ def readState (kv : List (String × String)) : Regs × Contents :=
     reg := reg, status := X87Status.ofBits (Bits.ofNat 16 (num "fptop" * 2 ^ 11)) }.withTagWord (Bits.ofNat 16 (num "fptag"))
   let rflags := Bits.ofNat 64 (2 + word flagBits + num "iopl" * 2 ^ 12)
   let mxcsr := Bits.ofNat 32 (num "mxcsr.ctl" + word simdBits)
-  let mem := kv.foldl (init := Table.const 0#8) fun t x =>
+  let mem := kv.foldl (init := (Table.const 0#8 : Contents)) fun (t : Contents) x =>
     if x.1.startsWith "mem@" then
       let b := unbytes x.2
       t.write ((List.range' (unhex (x.1.drop 4).toString) b.length).zip b)

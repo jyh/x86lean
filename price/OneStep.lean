@@ -76,8 +76,10 @@ def walk : Prog Regs → World → World × Regs × Option Exit
   | .exit x, w => (w, w.saved, some x)
   | .ask q k, w => let y := answer w q; walk (k y.1) y.2
 
-def step (r : Regs) (mem : Contents) (high : Bool) : World × Regs × Option Exit :=
-  walk (instructionCycle.run cpu r) ⟨mem, r, high, 0, 0, []⟩
+def stepOn (c : CpuModel) (r : Regs) (mem : Contents) (high : Bool) : World × Regs × Option Exit :=
+  walk (instructionCycle.run c r) ⟨mem, r, high, 0, 0, []⟩
+
+def step := stepOn cpu
 
 /-- 64-bit user code with paging on; its registers are given. -/
 def user (gpr : Table Gpr (Bits 64)) (rip rflags fsBase gsBase : Bits 64) (vec : Table VReg (Bits 512))

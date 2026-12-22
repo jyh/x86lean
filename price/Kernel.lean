@@ -10,12 +10,19 @@ def given : Regs :=
 
 def code : Contents := (Table.const 0#8).write [(0x400000, 0x48), (0x400001, 0x01), (0x400002, 0xC8)]
 
-def result : Option (Bits 64 × Bits 64 × Bits 64) :=
-  let x := step given code false
+/-- `cpu` without its optional features. -/
+def plain : CpuModel := { cpu with features := fun _ => false }
+
+def result (c : CpuModel) : Option (Bits 64 × Bits 64 × Bits 64) :=
+  let x := stepOn c given code false
   match x.2.2 with
   | none => some (x.2.1.gpr.get .rax, x.2.1.rip, x.2.1.flags.toBits)
   | some _ => none
 
-theorem add_runs : result = some (1#64, 0x400003#64, 0x11#64) := by decide +kernel
+#eval (result plain, result cpu)
+
+theorem add_runs_plain : result plain = some (1#64, 0x400003#64, 0x11#64) := by decide +kernel
+
+theorem add_runs : result cpu = some (1#64, 0x400003#64, 0x11#64) := by decide +kernel
 
 #print axioms add_runs
