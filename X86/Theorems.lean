@@ -752,6 +752,40 @@ theorem step_emms (h : Live s) :
       { s with mmx := { s.mmx with fpTag := 0xFFFF, fpTop := 0 }, rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, Cpu.setRip]
 
+/-! D658: the flags of a minimum, a maximum or a compare are read off the operands, before anything is rounded, so none of them tells of an exact tiny
+result: they are MXCSR's six bits and nothing else. -/
+
+theorem preFlags_sticky (f : SoftFloat.Fmt) (q : Bool) (a b : BitVec 64) :
+    SoftFloat.preFlags f q a b &&& 0x3F#32 = SoftFloat.preFlags f q a b := by
+  unfold SoftFloat.preFlags
+  split <;> split <;> rfl
+
+private theorem or_sticky {x y : BitVec 32} (hx : x &&& 0x3F#32 = x) (hy : y &&& 0x3F#32 = y) :
+    (x ||| y) &&& 0x3F#32 = x ||| y := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i _
+  have a := congrArg (BitVec.getLsbD · i) hx
+  have b := congrArg (BitVec.getLsbD · i) hy
+  simp only [BitVec.getLsbD_and, BitVec.getLsbD_or] at a b ⊢
+  revert a b
+  generalize x.getLsbD i = p
+  generalize y.getLsbD i = q
+  generalize BitVec.getLsbD _ i = r
+  cases p <;> cases q <;> cases r <;> decide
+
+private theorem foldl_sticky (g : Nat → BitVec 32) (hg : ∀ i, g i &&& 0x3F#32 = g i) (l : List Nat) :
+    ∀ x : BitVec 32, x &&& 0x3F#32 = x →
+      l.foldl (fun acc i => acc ||| g i) x &&& 0x3F#32 = l.foldl (fun acc i => acc ||| g i) x := by
+  induction l with
+  | nil => exact fun _ hx => hx
+  | cons i l ih => exact fun x hx => ih _ (or_sticky hx (hg i))
+
+theorem vbinFlags_sticky (k : VBinKind) (a b : BitVec 128) : vbinFlags k a b &&& 0x3F#32 = vbinFlags k a b := by
+  unfold vbinFlags
+  split
+  · split <;> exact foldl_sticky _ (fun _ => preFlags_sticky _ _ _ _) _ _ rfl
+  · rfl
+
 /-- ⭐ D266: `minps`/`maxps` write XMM and RIP as every packed kind does, AND OR their
 exception flags into MXCSR, when every flag they raise is masked. -/
 theorem step_vbin_minmax (k : VBinKind) (d s' : XmmReg) (h : Live s) (hx : k.xmmTaken = true)
@@ -761,7 +795,7 @@ theorem step_vbin_minmax (k : VBinKind) (d s' : XmmReg) (h : Live s) (hx : k.xmm
       { s with xmm := s.xmm.set d (vbinApply k (s.getXmm d) (s.getXmm s')),
                rip := s.rip + BitVec.ofNat 64 len,
                mxcsr := s.mxcsr ||| vbinFlags k (s.getXmm d) (s.getXmm s') } := by
-  simp [step, h, hx, hmm, Cpu.withSimd, hz, hm, Cpu.setXmm, Cpu.setRip]
+  simp [step, h, hx, hmm, Cpu.withSimd_sticky, vbinFlags_sticky, hz, hm, Cpu.setXmm, Cpu.setRip]
   rfl
 
 /-- ⭐ NO PACKED FORM TOUCHES A FLAG.  "Flags Affected: None" is on every SDM
@@ -774,7 +808,7 @@ rather than assumed. -/
   · by_cases hmm : k.isMinMax = true
       <;> by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
       <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd_sticky, vbinFlags_sticky, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_vmov_flags (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
@@ -1059,7 +1093,7 @@ frame, stated in the direction a downstream proof needs it. -/
   · by_cases hmm : k.isMinMax = true
       <;> by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
       <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd_sticky, vbinFlags_sticky, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_vbin_mem (k : VBinKind) (d s' : XmmReg) (h : Live s) :
@@ -1068,7 +1102,7 @@ frame, stated in the direction a downstream proof needs it. -/
   · by_cases hmm : k.isMinMax = true
       <;> by_cases hz : s.mxcsr &&& 0x8040#32 = 0#32
       <;> by_cases hc : (vbinFlags k (s.getXmm d) (s.getXmm s') &&& ~~~(s.mxcsr >>> 7) &&& 63#32) = 0#32
-      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd, Cpu.halt, Cpu.setXmm, Cpu.setRip]
+      <;> simp [step, h, hx, hmm, hz, hc, Cpu.withSimd_sticky, vbinFlags_sticky, Cpu.halt, Cpu.setXmm, Cpu.setRip]
   · simp [step, h, hx, Cpu.halt]
 
 @[simp] theorem step_mov_flags (sz : Size) (r r' : GPR) (h : Live s) :
@@ -3724,7 +3758,7 @@ theorem fcmp_sae_mxcsr (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (
       · exact hh _ _
       · split
         · exact hh _ _
-        · show s.mxcsr ||| 0 = s.mxcsr
+        · show s.mxcsr ||| (0 &&& 0x3F#32) = s.mxcsr
           simp
   · exact hh _ _
 

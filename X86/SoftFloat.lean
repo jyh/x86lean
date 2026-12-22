@@ -263,6 +263,9 @@ def fIE : BitVec 32 := 0x01
 def fDE : BitVec 32 := 0x02
 /-- MXCSR.PE, the precision (inexact) flag (bit 5). -/
 def fPE : BitVec 32 := 0x20
+/-- D658: NOT a bit of MXCSR. An EXACT result that is tiny after rounding: with MXCSR.UM clear it is underflow, with UM set it is nothing. `roundPack` raises it,
+`|||` carries it through every lane, and `Cpu.withSimd` reads it (bit 16 beside bit 4, UE, twelve below) and never writes it. -/
+def fTiny : BitVec 32 := 0x10000
 
 namespace Fmt
 /-- A signalling NaN: a NaN whose quiet bit (the mantissa's top bit) is clear. -/
@@ -332,7 +335,8 @@ def shiftOut (m : Nat) (s : Int) : Nat × Nat × Nat :=
   if s ≤ 0 then (m <<< s.natAbs, 0, 0) else (m >>> t, m % 2 ^ t, 2 ^ (t - 1))
 
 /-- ⭐ `±m × 2^e` (`m > 0`) rounded to `f` under `rc`, AND the flags that rounding raises: PE when inexact, UE when also
-TINY AFTER ROUNDING (D266 §3: rounded at an unbounded exponent, below the normal range), OE with PE on overflow.
+TINY AFTER ROUNDING (D266 §3: rounded at an unbounded exponent, below the normal range), OE with PE on overflow. An exact tiny
+result raises none of MXCSR's flags and is told as `fTiny` (D658).
 
 One encoding for normal and subnormal results: the exponent field below the significand is `be − 1` for a normal and
 0 for a subnormal, so a carry out of the rounded significand lands in the exponent field by itself. -/
@@ -352,8 +356,8 @@ def roundPack (f : Fmt) (rc : Nat) (neg : Bool) (m : Nat) (e : Int) : BitVec 64 
     let qn' := if roundsUp rc neg qn rn hn then qn + 1 else qn
     let lead : Int := e + sN + (if qn' == 2 ^ (f.mw + 1) then f.mw + 1 else f.mw)
     let fl : BitVec 32 :=
-      if r == 0 then 0
-      else if lead < (1 : Int) - bias f then 0x30 else 0x20
+      if lead < (1 : Int) - bias f then (if r == 0 then fTiny else 0x30)
+      else if r == 0 then 0 else 0x20
     (BitVec.ofNat 64 (sgn + bits), fl)
   else
     let away := if rc == 0 then true else if rc == 1 then neg else if rc == 2 then !neg else false

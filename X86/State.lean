@@ -426,8 +426,8 @@ came to blow a heartbeat limit. -/
 sticky bits and `k` runs on the result. If a raised flag is UNMASKED (mask bit = flag
 bit + 7), the step refuses instead, from the UNCHANGED state: #XM is not modelled, and
 x86isa halts there too, so the two agree on the refusal. No pre-state unmasks.
-⛔ ONE CASE IS MISSED (D628): with UM clear a processor signals underflow on a tiny result even when it is EXACT, and `fl` carries UE only
-for an inexact one (`roundPack`), so that step computes. `TRUSTBASE.md` names it and `d628_exact_tiny_unmasked_computes` pins it.
+⭐ D658: with UM clear a processor signals underflow on a tiny result even when it is EXACT (D657, both vendors). `fl` tells such a result by its
+bit 16 (`SoftFloat.fTiny`), which `fl >>> 12` lays on UE for the test alone: MXCSR gets the six flags and never that bit.
 ⭐⭐ D432 (§4 F3 (B)): AND IT REFUSES UNDER MXCSR.DAZ (bit 6) OR MXCSR.FTZ (bit 15), first. `ldmxcsr` can set
 either bit from D432 on, and no arithmetic here flushes a denormal, so an FP arm would compute IEEE results
 under a flush mode. Every SIMD FP arm calls this EXCEPT `VFPCLASS` (which reads DAZ directly, D588) and the
@@ -435,14 +435,31 @@ D449 approximate reciprocals `(v)rcp*`/`(v)rsqrt*` (which bypass `withSimd` and 
 def withSimd (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) : Cpu :=
   if s.mxcsr &&& 0x8040#32 != 0#32 then
     s.halt (.byDesign "a SIMD floating-point operation under MXCSR.DAZ or MXCSR.FTZ (a flush mode, not modelled)")
-  else if fl &&& ~~~(s.mxcsr >>> 7) &&& 0x3F#32 != 0#32 then
+  else if (fl ||| fl >>> 12) &&& ~~~(s.mxcsr >>> 7) &&& 0x3F#32 != 0#32 then
     s.halt (.byDesign "unmasked SIMD floating-point exception (#XM)")
-  else k { s with mxcsr := s.mxcsr ||| fl }
+  else k { s with mxcsr := s.mxcsr ||| fl &&& 0x3F#32 }
 
 /-- A form that raises nothing is its continuation, exactly, outside a flush mode (D432 F3 (B)). -/
 @[simp] theorem withSimd_zero (s : Cpu) (k : Cpu → Cpu) (h : s.mxcsr &&& 0x8040#32 = 0#32) :
     s.withSimd 0#32 k = k s := by
   simp [withSimd, h]
+
+/-- D658: a form that raises MXCSR's own six flags and nothing else is tested and written by them alone. -/
+theorem withSimd_sticky (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) (h : fl &&& 0x3F#32 = fl) :
+    s.withSimd fl k =
+      if s.mxcsr &&& 0x8040#32 != 0#32 then
+        s.halt (.byDesign "a SIMD floating-point operation under MXCSR.DAZ or MXCSR.FTZ (a flush mode, not modelled)")
+      else if fl &&& ~~~(s.mxcsr >>> 7) &&& 0x3F#32 != 0#32 then
+        s.halt (.byDesign "unmasked SIMD floating-point exception (#XM)")
+      else k { s with mxcsr := s.mxcsr ||| fl } := by
+  have e := congrArg BitVec.toNat h
+  rw [BitVec.toNat_and] at e
+  have hn : fl.toNat ≤ 63 := by rw [← e]; exact Nat.and_le_right
+  have hs : fl >>> 12 = 0#32 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+    exact Nat.div_eq_of_lt (by omega)
+  simp only [withSimd, hs, h, BitVec.or_zero]
 
 end Cpu
 end X86

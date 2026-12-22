@@ -855,6 +855,9 @@ jobs:
           python3 hwprobe/mk_mxcsr_rows.py --selftest
           python3 hwprobe/mk_mxcsr_anchors.py --selftest
           python3 hwprobe/mk_mxcsr_anchors.py --check
+          # D657, D658 (set CT): tiny results with MXCSR.UM clear, 28 rows derived twice, seven wrong rules; the model's pins are the same answers
+          python3 hwprobe/mk_tiny_rows.py --selftest
+          python3 hwprobe/mk_tiny_rows.py --check-anchors
           # D433: the movmsk family (set AE, movmsk), its own unit.
           python3 hwprobe/mk_movmsk_rows.py --selftest
           python3 hwprobe/mk_movmsk_anchors.py --selftest
