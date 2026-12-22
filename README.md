@@ -54,10 +54,9 @@ declaration in CI.
 ### What it covers
 
 - **Scope.** The integer instruction set of 64-bit mode as a user program sees
-  it, and the SSE/SSE2 forms listed below (with SSE3's `movddup`, the one form
-  from a later extension) in their legacy (non-VEX) encoding:
-  registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
-  memory, and the undefined-bit oracle. Single-threaded, one instruction at a
+  it, and the MMX, SSE and VEX forms that [`docs/COVERAGE.md`](docs/COVERAGE.md)
+  lists: registers, flags, RIP, RSP, the MMX, XMM and YMM registers and MXCSR, a
+  byte-addressed memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
 - **Instructions.** 200 mnemonics in 1298 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
@@ -92,10 +91,12 @@ declaration in CI.
   execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially.** 110 more mnemonics are
   implemented that ACL2 x86isa refuses to execute at these shapes, so the
-  differential carries no vector for them: 44 legacy ones and 66 VEX ones. They
-  have their own table in [`docs/COVERAGE.md`](docs/COVERAGE.md): `mulx` and the
-  BMI group, `movnti`, SSSE3 and SSE4.1 shuffles, inserts, extracts and packed
-  arithmetic, the AES-NI round instructions, the three SHA-NI SHA-256
+  differential carries no vector for them. 66 are VEX vector instructions, and 44
+  are general-purpose and legacy SSE ones (nine of these are BMI instructions,
+  which are VEX-encoded too). They have their own table in
+  [`docs/COVERAGE.md`](docs/COVERAGE.md): `mulx` and the BMI group, `movnti`,
+  SSSE3 and SSE4.1 shuffles, inserts and extracts, packed integer arithmetic from
+  SSE2 to SSE4.1, `movntdqa`, the AES-NI round instructions, the three SHA-NI SHA-256
   instructions, whose rows also carry FIPS 180-4's "abc" block computed by a
   textbook SHA-256, and VEX forms of integer and floating-point instructions.
   Each is checked by `hwprobe/` — rows derived from the SDM's rules, run on
@@ -109,9 +110,10 @@ declaration in CI.
 
 - **Not in scope: an instruction form that [`docs/COVERAGE.md`](docs/COVERAGE.md)
   does not list.** That file is generated from the model's own tables, and names
-  each mnemonic, its operand shapes and its referee. For VEX it lists 100
-  mnemonics: 34 twins of main-table rows in the differential, and 66 refereed by
-  a processor. So YMM appears only as those forms' operands.
+  each mnemonic, its operand shapes and its referee. It lists 100 VEX vector
+  mnemonics (33 twins of main-table rows and `vzeroupper` in the differential,
+  and 66 refereed by a processor) and 13 VEX-encoded BMI ones. So YMM appears
+  only as those forms' operands.
 - **Whole classes that are out:** everything EVEX-encoded (AVX-512: no ZMM or
   mask register); FMA, gathers and the cross-lane permutes; x87; the SHA-1
   instructions; segmentation beyond the FS and GS bases, and paging; privileged

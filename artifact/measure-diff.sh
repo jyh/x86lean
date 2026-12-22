@@ -36,6 +36,6 @@ tail -5 /tmp/diff.log
 python3 artifact/main_table.py run || { echo "MEASURE main-table REFUSED"; exit 2; }
 lake env .lake/build/bin/x86lean-diff compare run/main-lean.txt run/main-oracle.txt > /tmp/main.log 2>&1; mrc=$?
 echo "MEASURE main-table compare rc=$mrc $(grep -m1 -E '^cases=' /tmp/main.log)"
-grep -E 'DID NOT OCCUR|— declared divergent against: ' /tmp/main.log | cut -c1-230
+grep -E 'DID NOT OCCUR|— declared divergent against: ' /tmp/main.log | sed 's/ — declared divergent against: .*//'
 echo "MEASURE main-table divergences-not-in-it=$(grep -c -E '— declared divergent against: ' /tmp/main.log)"
 exit $rc

@@ -25,11 +25,11 @@ comes from public sources. Nothing in it needs a credential.
 | The whole Lean tree builds | `bash artifact/measure.sh` | `lake-build rc=0 … lean_errors=0`, "Build completed successfully (86 jobs)" |
 | The axiom gate passes (the policy is in `TRUSTBASE.md`) | `bash scripts/axiom_gate.sh` | its CLEAN line, with the declaration count it read (6,577 at the pin). It takes 26 to 37 s on a built tree. In a fresh container it builds first. |
 | The differential validation (Sect. 5.1) | `bash artifact/measure-diff.sh` | the main-table line, below |
-| Every figure in the repository's manifest, `docs/CLAIMS.tsv`, re-derives at the commit it names | `python3 scripts/check_claims.py` | `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (3 to 6 s). |
+| Every figure in the repository's manifest, `docs/CLAIMS.tsv`, re-derives at the commit it names | `python3 scripts/check_claims.py` | `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (2 to 6 s). |
 
-**The manifest is not the paper's.** `docs/CLAIMS.tsv` and the draft in `paper/` are the ones at `6a12679`. They quote the record before the paper's: for
+**The manifest is not the paper's.** `docs/CLAIMS.tsv` and the draft in `paper/` are the ones at `6a12679`. They quote an earlier record than the paper's: for
 example 109,208 cases, at commit `6f85116`, where the paper has 114,224. The figures of the paper's differential validation are the
-differential step's, below.
+differential step's, below. The paper's own manifest is `docs/CLAIMS.tsv` at the commit of the repository that holds the paper's source.
 
 The main-table line the differential step must print, which is the record the paper cites
 (`docs/DIFFERENTIAL-P2-BATCH49.md`):
@@ -42,12 +42,12 @@ cases=114224 matched=90356 explained=34407 unexplained=0 oracle-divergence=1399 
 tables), and prints that run's line, which starts `cases=138424`. It then splits out the main table, the population the paper counts, using the
 method the records state (`artifact/main_table.py`), and prints the line above after the words `MEASURE main-table compare rc=1`.
 
-**Three things it prints look like failures and are not.**
+**Three things look like failures and are not.**
 
 - `MEASURE main-table compare rc=1`, with `⛔ DECLARED ORACLE DIVERGENCES THAT DID NOT OCCUR` after it. The split's compare exits 1 for one expected
   reason: 8 declared divergences, two of MMX (`pmaddwd`) and six of VEX.256 (`vandps`), belong to the further tables, so they do not
   occur in the main table. The script prints them by name.
-- `⛔ kernel-cost gate FAILED`. These are readings of the Lean kernel's time against ceilings that were retired as a gate; the next lines say so.
+- `⛔ kernel-cost gate FAILED`. These are readings of the Lean kernel's time against ceilings that were retired as a gate; the line after says so.
 - Silence. The Lean build prints nothing until it ends, and the last stage, the kernel-cost readings, is silent for 7 to 13 minutes.
 
 The verdicts are `MEASURE diff-total rc=0` and `unexplained=0`.
@@ -62,11 +62,11 @@ The verdicts are `MEASURE diff-total rc=0` and `unexplained=0`.
   differential's own memory was not measured. We expect 8 GB to be enough and have not tested it.
 - **Cores:** the times below were measured on 4 cores, with Lean limited to 2 threads.
 - **Disk:** about 1.6 GB for the compressed image, and several times that once it is loaded.
-- **Network:** none after the image is loaded.
+- **Network:** none after the image is loaded (and, on an ARM Linux host, the handlers installed).
 
 ## Per-step times
 
-Measured on hosted GitHub `ubuntu-latest` runners (4 cores, 16 GB) with `LEAN_NUM_THREADS=2`. Each range is over every run on record.
+Measured on hosted GitHub `ubuntu-latest` runners (4 cores, 16 GB) with `LEAN_NUM_THREADS=2`. Each range is over every run up to 2026-12-21.
 
 | Step | Time |
 |---|---|
@@ -81,7 +81,8 @@ everything.
 ## What it does not reproduce, and why
 
 - **The processor probe (Sect. 5.3).** `hwprobe/` runs rows derived from the manual on real AMD and Intel processors.
-  That needs those processors, so it cannot be repeated inside this image. What the artifact does check: the scripts that derive the rows are in
+  The paper's readings are of particular processors, so they cannot be repeated here. On an x86-64 host the probe itself can be built in the container
+  and run on your own processor, with the commands of `.github/workflows/hwprobe.yml`; we have not measured that path. What the artifact does check: the scripts that derive the rows are in
   `hwprobe/`, and for the forms that x86isa refuses, `decide` checks the model against the same rows inside the Lean build above, so that part runs on
   any host. The rows of the bit-string instructions, and rows that the differential also carries, are not repeated in the build. The alignment rows of Sect. 5.3
   were added after this commit and are not in the image.
@@ -115,7 +116,7 @@ table there, `measure.sh` first:
 docker run --rm -it x86lean-artifact bash
 ```
 
-To build the image from source, which needs the network:
+To build the image from source, from a full clone of the repository at this commit (it needs the network):
 
 ```
 docker build --platform linux/amd64 -f artifact/Dockerfile -t x86lean-artifact .

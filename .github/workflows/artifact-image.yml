@@ -28,6 +28,7 @@ jobs:
           docker run --rm x86lean-artifact:stage1 git config --local --list --name-only > /tmp/keys.txt
           grep -qx 'remote.origin.url' /tmp/keys.txt    # the control: the image's own .git/config was read
           if grep -iE 'extraheader|credential|token|password' /tmp/keys.txt; then echo "the image carries a credential"; exit 1; fi
+          docker run --rm x86lean-artifact:stage1 git config --local --get remote.origin.url | grep -qE '^https://github\.com/'   # no user or token inside the URL
           echo "MEASURE image-credentials none in $(wc -l < /tmp/keys.txt) keys"
       - name: Cold Lean build inside the image, timed, at LEAN_NUM_THREADS=2 (a laptop-shaped setting)
         run: |

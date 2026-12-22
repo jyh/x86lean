@@ -127,7 +127,7 @@ another, so the processor belongs to a RUN, not to the runner label. B4's 127 in
 byte-identical outputs on the EPYC and the i7-8700B (D274). The 155 rows the differential cannot carry are kernel
 pins in `Tests/Anchors.lean` (D267 §2, D268, D271, D273), so for those rows the model is checked against rules
 processors confirmed (two for B0–B2's rows, three for B3's). That is still not a co-simulation of `step`.
-These counts are as of B4. The later sets are in `hwprobe/README.md`, and their pins in the `Tests/Anchors*.lean` files.
+These counts are as of B4. The later sets are in `hwprobe/README.md`, and their pins in the `Tests/Anchors*.lean` files, except the bit-string rows, which have none.
 
 ## Kernel cost
 Kernel time is measured, and CI gates the change that a commit makes to it (`scripts/kernel_delta.py`). A blowup on a composite is
