@@ -111,11 +111,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
 - **Validation.** Every form is run against ACL2 x86isa on 155730 generated cases
-  with zero unexplained disagreements. Two classes are explained:
+  with zero unexplained disagreements. A disagreement is one field of one case
+  (a register, a flag, RIP, a memory window). Two classes are explained:
   disagreements inside SDM-undefined regions, recorded as such per form; and
-  2173 cases where the two models differ on a defined value, declared by vector
-  and field, each with the independent source that agrees with this model (the
-  SDM's text, a processor, or another public model). Agreement is evidence
+  2173 disagreements on a defined value, declared by vector and field, each with
+  the independent source that agrees with this model (the SDM's text, a
+  processor, or another public model). Agreement is evidence
   gathered by execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
   612 more mnemonics are implemented that ACL2 x86isa refuses to execute or
@@ -176,7 +177,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   - 2 rows that describe no encoding at all — `jecxz rel32` and `jrcxz rel32`,
     which the assembler refuses because those instructions have only an 8-bit
     displacement.
-  - 1 rows declined on record. ⭐ It was **6** until P2 batch 23: `xchg` at a
+  - 0 rows declined on record. ⭐ It was **6** until P2 batch 23: `xchg` at a
     memory operand was declined because its implicit LOCK is an atomicity claim
     a model with no LOCK vocabulary could neither make nor break (D25), and the
     LOCK vocabulary is what that addition added. It was **4** until D331: the
