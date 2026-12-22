@@ -28,7 +28,7 @@ operand values.
 The census credits these by mnemonic too, under their own names: a processor referees them (the hwprobe sets), or a VEX vector, or the bounded tier's probes. A probe's form is read from
 the bytes its generator or its `.S` file declares; the MMX probes' from their rows' labels, for their instruction is inline in C. Their addresses are the second table's.
 
-- **silicon, legacy:** 24 of 101,684 instances, over 2 (mnemonic, shape) pairs.
+- **silicon, legacy:** 24 of 113,367 instances, over 2 (mnemonic, shape) pairs.
 - **silicon, VEX:** 0 of 108,812 instances, over 0 (mnemonic, shape) pairs.
 - **silicon, EVEX:** 0 of 47,365 instances, over 0 (mnemonic, shape) pairs.
 - **VEX, differential:** 0 of 76,569 instances, over 0 (mnemonic, shape) pairs.

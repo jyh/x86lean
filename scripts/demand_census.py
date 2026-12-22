@@ -5872,10 +5872,10 @@ explicitly — there is no default:
 | an `%fs:`/`%gs:` segment base | ✅ | **P2 addition 1** put the base on `Ea` |
 | a 64-bit immediate (`movabsq`) | ✅ | **P2 addition 3**; `Operand.imm` was always 64-bit |
 | an `%xmm` register, SSE-legacy encoding | ✅ | **P2 batches 4–9** |
-| an `%mm0`–`%mm7` MMX register | ⛔ | this model has no MMX register file |
-| a `%ymm`, `%zmm` or `%k` register | ⛔ | no AVX/AVX-512 state |
-| a VEX-encoded `%xmm` form (`v…`) | ⛔ | a different encoding, not a different name |
-| an x87 `%st` register | ⛔ | no x87 state |
+| an `%mm0`–`%mm7` MMX register | ✅ per form | the registers are state since D401; a form counts only if the model has its MMX row (D405) |
+| a `%ymm`, `%zmm` or `%k` register | ⛔ | not in this figure: the forms the model has are counted on the labelled lines (VEX, EVEX, silicon) |
+| a VEX-encoded `%xmm` form (`v…`) | ⛔ | a different encoding, not a different name; counted on the same labelled lines |
+| an x87 `%st` register | ⛔ | not in this figure: the forms `siliconTable` names are on the silicon line (D643); no x87 arithmetic is modelled |
 | a `lock` prefix | ✅ per form | see below |
 
 ⭐ **The `lock` prefix is credited PER FORM, through a published predicate (D367).** P2

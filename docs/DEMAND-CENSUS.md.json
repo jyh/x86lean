@@ -158,8 +158,8 @@
   "total": 879551,
   "covered": 877185,
   "pct": 99.73099911204694,
-  "silicon": 219,
-  "silicon_pct": 0.0248990678198308,
+  "silicon": 1576,
+  "silicon_pct": 0.17918233280389653,
   "silicon_all": {
    "hlt": 105,
    "xgetbv": 2,
@@ -444,7 +444,6 @@
    "vextracti128": 9,
    "vmovq": 2,
    "vpmovmskb": 1,
-   "fildll": 131,
    "fdivrp": 38,
    "fmulp": 33,
    "fmul": 48,
@@ -737,6 +736,7 @@
    "VEX-128 (v\u2026 xmm)": 152,
    "AVX2/AVX (ymm)": 99,
    "AVX (state)": 13,
+   "x87 (st)": 1357,
    "AVX-512 (register file)": 89,
    "SSE-legacy (xmm)": 5,
    "AVX-512 (result into a mask)": 2,
@@ -755,9 +755,11 @@
   "total": 603554,
   "covered": 560646,
   "pct": 92.89077696444726,
-  "silicon": 11534,
-  "silicon_pct": 1.911013761817501,
+  "silicon": 21844,
+  "silicon_pct": 3.6192287682626576,
   "silicon_all": {
+   "fstpt": 1142,
+   "fldt": 2392,
    "xgetbv": 2,
    "hlt": 6,
    "pmaxub": 12,
@@ -1325,6 +1327,8 @@
    ]
   ],
   "miss_all": {
+   "fstpt": 1142,
+   "fldt": 2392,
    "xgetbv": 2,
    "hlt": 6,
    "pmaxub": 12,
@@ -1639,8 +1643,6 @@
    "xsave": 2,
    "xrstor": 4,
    "xsavec": 2,
-   "fld": 879,
-   "fabs": 354,
    "fucompi": 278,
    "fucomi": 343,
    "fadd": 176,
@@ -3055,6 +3057,7 @@
    }
   },
   "ext_labelled": {
+   "x87 (st)": 10310,
    "XSAVE": 2,
    "GPR/other (unclassified)": 7,
    "SSE-legacy (xmm)": 1040,
@@ -5078,8 +5081,8 @@
   "total": 3116986,
   "covered": 3017227,
   "pct": 96.79950439302583,
-  "silicon": 65485,
-  "silicon_pct": 2.1009077358704853,
+  "silicon": 65497,
+  "silicon_pct": 2.1012927231626963,
   "silicon_all": {
    "emms": 55,
    "cvttps2dq": 1,
@@ -5269,6 +5272,14 @@
    "vpsllq": 5,
    "vpmaxuw": 2,
    "mm:pmovmskb": 15,
+   "fildll": 1,
+   "flds": 1,
+   "fldl": 3,
+   "fnstsw": 2,
+   "fstp": 2,
+   "fld1": 1,
+   "wait": 1,
+   "fnstenv": 1,
    "xgetbv": 1,
    "vfmadd231pd": 12,
    "vfmadd132ps": 18,
@@ -5759,6 +5770,14 @@
    "vpsllq": 5,
    "vpmaxuw": 2,
    "pmovmskb": 15,
+   "fildll": 1,
+   "flds": 1,
+   "fldl": 3,
+   "fnstsw": 2,
+   "fstp": 2,
+   "fld1": 1,
+   "wait": 1,
+   "fnstenv": 1,
    "xgetbv": 1,
    "vfmadd231pd": 12,
    "vfmadd132ps": 18,
@@ -5788,11 +5807,6 @@
    "faddp": 1,
    "fstpl": 3,
    "fprem": 2,
-   "fnstsw": 2,
-   "fstp": 2,
-   "fld1": 1,
-   "wait": 1,
-   "fnstenv": 1,
    "leal (plain operand)": 146,
    "movl (plain operand)": 1,
    "leaq (plain operand)": 43
@@ -6801,6 +6815,7 @@
    "AVX-512 (register file)": 222,
    "AVX-512 (opmask register instruction)": 4,
    "AVX-512 (masked, register destination)": 4,
+   "x87 (st)": 12,
    "XSAVE": 1
   },
   "covered_mem": 1141670,
@@ -7086,8 +7101,8 @@
   "total": 722331,
   "covered": 658222,
   "pct": 91.12470598659064,
-  "silicon": 56162,
-  "silicon_pct": 7.775105872515509,
+  "silicon": 56166,
+  "silicon_pct": 7.775659635264166,
   "silicon_all": {
    "wait": 1,
    "fnstcw": 1,
@@ -7576,9 +7591,6 @@
    "phaddd": 9,
    "emms": 2,
    "movdq2q": 3,
-   "wait": 1,
-   "fnstcw": 1,
-   "fldcw": 2,
    "leal (plain operand)": 86
   },
   "attribution": {
@@ -8149,6 +8161,7 @@
    }
   },
   "ext_labelled": {
+   "x87 (st)": 4,
    "SSE-legacy (xmm)": 49486,
    "XSAVE": 8,
    "VEX-128 (v\u2026 xmm)": 2738,
@@ -10043,8 +10056,8 @@
   "total": 4784269,
   "covered": 4477633,
   "pct": 93.59074500200553,
-  "silicon": 198671,
-  "silicon_pct": 4.152588410058047,
+  "silicon": 198687,
+  "silicon_pct": 4.152922839413921,
   "vex": 68367,
   "vex_pct": 1.4289957358166943,
   "ext": {
@@ -10075,11 +10088,13 @@
   "total": 2781898,
   "covered": 2779937,
   "pct": 99.92950855854528,
-  "silicon": 106,
-  "silicon_pct": 0.00381034818674157,
+  "silicon": 120,
+  "silicon_pct": 0.004313601720839513,
   "silicon_all": {
    "hlt": 9,
    "xgetbv": 5,
+   "fninit": 6,
+   "fnclex": 1,
    "emms": 1,
    "fildl": 1,
    "wait": 2,
@@ -10090,6 +10105,9 @@
    "vpshufd": 6,
    "rdseed": 2,
    "movnti": 16,
+   "fnstsw": 1,
+   "fnstcw": 1,
+   "fldl": 2,
    "rdtscp": 17
   },
   "vex": 44,
@@ -10257,15 +10275,15 @@
     7
    ],
    [
+    "fninit",
+    6
+   ],
+   [
     "vpshufd",
     6
    ],
    [
     "lgdtq",
-    6
-   ],
-   [
-    "fninit",
     6
    ],
    [
@@ -10276,6 +10294,8 @@
   "miss_all": {
    "hlt": 9,
    "xgetbv": 5,
+   "fninit": 6,
+   "fnclex": 1,
    "emms": 1,
    "fildl": 1,
    "wait": 2,
@@ -10294,6 +10314,9 @@
    "vzeroupper": 1,
    "rdseed": 2,
    "movnti": 16,
+   "fnstsw": 1,
+   "fnstcw": 1,
+   "fldl": 2,
    "rdtscp": 17,
    "wrmsr": 133,
    "lretq": 3,
@@ -10354,8 +10377,6 @@
    "sysretq": 1,
    "lslq": 1,
    "sysretl": 1,
-   "fnstsw": 1,
-   "fnstcw": 1,
    "fxsave": 1,
    "fdivl": 1,
    "fmull": 1,
@@ -10729,6 +10750,7 @@
   "ext_labelled": {
    "GPR/other (unclassified)": 9,
    "XSAVE": 5,
+   "x87 (st)": 14,
    "MMX (mm)": 1,
    "SSE2 (fence)": 43,
    "SSE-legacy (xmm)": 4,
