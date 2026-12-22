@@ -100,7 +100,7 @@ def selftest():
         ("step theorems: Op constructors", "README.md", "", ""),
         ("step theorems: EQ", "README.md", "", ""),
         ("step theorems: FIELD", "README.md", "", ""),
-        ("step theorems: STOP", "README.md", "", ""),
+        ("step theorems: HALT", "README.md", "", ""),
         ("step theorems: ALIAS", "README.md", "", ""),
         ("step theorems: ALIAS, as named", "README.md", "", ""),
         ("step theorems: vex", "README.md", "", ""),
@@ -156,10 +156,10 @@ def selftest():
                 body = re.sub(r'(as an equation for )(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: FIELD":
                 body = re.sub(r'(part of it for )(\d+)', r'\g<1>7', body, count=1)
-            elif label == "step theorems: STOP":
-                body = re.sub(r'(whether\s+the\s+step\s+halts\s+for\s+)(\d+)', r'\g<1>7', body, count=1)
+            elif label == "step theorems: HALT":
+                body = re.sub(r'(nothing\s+else\s+changed,\s+for\s+)(\d+)', r'\g<1>7', body, count=1)
             elif label == "step theorems: ALIAS":
-                body = re.sub(r'(and for )(\d+)(\s+only that the step equals)', r'\g<1>7\g<3>', body, count=1)
+                body = re.sub(r'(and\s+for\s+)(\d+)(\s+only that the step equals)', r'\g<1>7\g<3>', body, count=1)
             elif label == "step theorems: ALIAS, as named":
                 body = re.sub(r'(One of those )(\d+)( is `vex`)', r'\g<1>7\g<3>', body, count=1)
             elif label == "step theorems: vex":
@@ -395,7 +395,7 @@ if stc["strays"]:
 flat = " ".join(readme.split())
 tm = re.search(r'apply `step` to \*\*(\d+) of the (\d+)\*\* constructors of the instruction syntax `Op`, each for at '
                r'least one form: they state the whole post-state as an equation for (\d+), .*? part of it for '
-               r'(\d+); only whether the step halts for (\d+); and for (\d+) only that the step equals another '
+               r'(\d+); only the case in which the step halts, with its reason and nothing else changed, for (\d+); and for (\d+) only that the step equals another '
                r"form's, with no post-state stated\. One of those (\d+) is `vex`, the constructor that carries the "
                r'VEX-encoded vector forms \(the VEX-encoded BMI instructions have constructors of their own\), '
                r'named by (\d+) theorems\.', flat)
@@ -403,12 +403,15 @@ if not tm:
     die("⛔ could not find the README's theorem paragraph (`apply `step` to **N of the N** constructors ...`). "
         "A missing subject is not a pass.", 2)
 stsrc = "step_theorem_census.py over X86/*.lean"
+if stc["count"]["STOP"]:
+    die(f"⛔ {stc['count']['STOP']} constructor(s) have only a theorem that says WHETHER the step halts, and README.md's paragraph has "
+        "no clause for them (D638 §5: every such theorem names its reason). State the reason, or give the paragraph its clause.", 1)
 claims.update({
     "step theorems: constructors with one": (int(tm.group(1)), stc["with_theorem"], stsrc),
     "step theorems: Op constructors": (int(tm.group(2)), stc["constructors"], "X86/Syntax.lean's `inductive Op`"),
     "step theorems: EQ": (int(tm.group(3)), stc["count"]["EQ"], stsrc),
     "step theorems: FIELD": (int(tm.group(4)), stc["count"]["FIELD"], stsrc),
-    "step theorems: STOP": (int(tm.group(5)), stc["count"]["STOP"], stsrc),
+    "step theorems: HALT": (int(tm.group(5)), stc["count"]["HALT"], stsrc),
     "step theorems: ALIAS": (int(tm.group(6)), stc["count"]["ALIAS"], stsrc),
     "step theorems: ALIAS, as named": (int(tm.group(7)), stc["count"]["ALIAS"], stsrc),
     "step theorems: vex": (int(tm.group(8)), stc["vex_theorems"], stsrc),
