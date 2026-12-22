@@ -48947,3 +48947,68 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **P3 HELD, all 22 and ADOX's, each at exactly the count sealed,** scored against x86isa's own post-states and not against the model's: 139 of 139 conditional vectors part the 32 settings as the manual does. `jl` read as never taken 144, `le` read as ZF 64, ADOX read as adding SF 64; 0 of the 22 differ from the right formula at any setting that the 91 states hold.
 - **P4 HELD:** the coverage page the binary writes is byte for byte the tree's, before this record's own line.
 - **The reading was wrong twice before it was right,** and both times it was the reader: the condition was first taken from a mnemonic column that says `jcc` for all of them, then the signature left out R8 to R15, where two SETcc vectors write. Each error showed as vectors that x86isa "does not part", which is how a real disagreement would have shown. The comparator was the check on the reader.
+
+## D636 — Row 366 (O4): T1 of system mode, the flags image: `pushfq`, `popfq`, `cli` and `sti`, with the ring as STATE; SEALED before any code
+
+**Why now.** T1 follows T0 (D635) by the owner's word of 12-20, and T2 (identification, time and random draws) follows it under one kernel measurement. This branch stands on T0's, whose Lean files do not change before it lands. Nothing is built here.
+
+**Read for it.** D605, D444, D635, D27, D30, D71, D263, D651. x86isa's `flags`, `push-and-pop.lisp`, `interrupts.lisp` and `halt.lisp` in the vendored tree. CLI, STI, HLT, POPF (its Table 1-12 and Operation), PUSHF and EFLAGS in Intel's 325462-093US (September 2026): Vol. 2A 3-148 and 3-439, Vol. 2B 4-407 to 4-410, 4-528 and 4-674, Vol. 1 3-15.
+
+### 1. The demand
+`pushfq` 476 · `sti` 454 · `cli` 411 · `popfq` 14: 1,355 instructions, all in the kernel's column. No user-space column has one (the census JSON's `miss_by_ext`, every column). So whatever T1 is credited for, it is credited for code that runs at ring 0.
+
+### 2. ⛔ WHAT D605 HAD WRONG: "the privilege level as a constant 0"
+- The model already has a form whose meaning is ring 3's: `hlt` is `#GP(0)` (D444). A constant 0 contradicts it, and silicon here reads ring 3 alone.
+- A constant 3 is worse. `cli` and `sti` would be a fault in every state with IOPL < 3, and the census would credit 865 kernel instructions with a fault that the kernel never takes.
+- **The same false credit exists today, for 9 instructions:** the kernel's nine `hlt` are credited on the silicon line by the ring-3 rule. The kernel runs them at ring 0, where the processor waits. T1 repairs it (§3.4).
+
+**So the ring is STATE.** Each ring then has its own referee, and neither rule rests on the model alone:
+
+| | CPL 0 | CPL 3, IOPL < 3 | CPL 3, IOPL = 3 |
+|---|---|---|---|
+| `cli`, `sti` | IF := 0 or 1 | #GP(0), a fault: RIP stays, nothing changes | IF := 0 or 1 |
+| `popfq` | IF and IOPL loaded | IF and IOPL kept, no exception | IF loaded, IOPL kept |
+| `pushfq` | the image | the image | the image |
+| `hlt` | waits, RIP past it | #GP(0), as now | #GP(0): it asks for CPL 0, not for IOPL |
+| referee | x86isa | silicon, both vendors | ⛔ NONE: the manual and pins alone |
+
+- ⛔ **No referee reaches the third column:** x86isa writes IOPL whatever the ring, and `iopl(2)` gives a thread no real IOPL since Linux 5.5 (its man page). CPL 1 and 2 are the same case: `popfq` keeps IOPL, `cli` asks CPL ≤ IOPL, `hlt` faults. The batch's text says that these states rest on the manual alone.
+- **x86isa and the CPL, read in its source:** `cli`, `sti` and `hlt` never read it. `pushf` and `popf` read it in one place, the alignment check, which needs AC = 1; AC is 0 in every state here. Its `popf` says so itself: "I am going to assume that the CPL is 0".
+
+### 3. The design
+1. **State.** One nested field, `Cpu.sys : Sys := {}`, with `cpl : BitVec 2 := 3`, `iopl : BitVec 2 := 0`, `if_ : Bool := true`, `nt : Bool := false`, `id : Bool := false`. The defaults are a user process's, so no existing statement about a user-level state changes its meaning.
+   - **Not in `Flags`.** `flagFields` is the wire format of every record and its rows are `Bool` (D30); IOPL has two bits. And 23 builders in `X86/Flags.lean` rewrite `Flags` for the arithmetic forms: beside it, "no arithmetic form changes IF" is true by construction.
+   - One field and not five: a whole-record proof pays by the field (D71, D263).
+2. **`rflagsImage : Cpu → BitVec 64`**, the one function that assembles the image: bit 1 set, the seven flags, IF 9, IOPL 13:12, NT 14, ID 21; every other bit 0. `pushfq` pushes it. Main.lean's `rflagsToLisp` becomes this function, so the harness and the model cannot disagree about a position.
+   - **TF, AC, VIF and VIP are constants 0, by a refusal and not by silence.** `popfq` of a value with TF or AC set halts as `.unimplemented`: TF traps after the NEXT instruction, and AC at ring 3 turns on alignment checks that no form here makes. Going on would be wrong about every later step. VIF and VIP are not loaded by POPFQ at all, and RF reads 0 after it.
+3. **The four forms,** 64-bit operand size only. `pushfw` and `popfw` have no demand and are refused.
+   - `pushfq` through `Cpu.push`, as `push` does. `popfq` through `Cpu.popValue`: the seven flags, NT and ID from the value; IOPL only at CPL 0; IF only when CPL ≤ IOPL.
+   - `cli`, `sti`: IF when CPL ≤ IOPL, else `.byDesign "… (#GP(0))"` with RIP at the instruction.
+   - Declared limits: CR4.PVI is taken as 0 (with it, `cli` and `sti` at ring 3 change VIF in place of the fault, and `sti` still faults if VIP = 1; `popfq` is not affected); STI's one-instruction inhibition is not represented, because the model has no interrupts. (x86isa sets a flag for it that its init does not reset; in app-view, which the driver uses, nothing reads that flag, so no later case sees it.)
+4. **`hlt`** at CPL 0 halts with RIP past it: `.byDesign "HLT at CPL 0: the processor waits for an interrupt"`. `step_hlt_faults` gains the hypothesis `s.sys.cpl ≠ 0`, which is true of every user-level state.
+5. **The record.** A token group `if= iopl= nt= id=` on EVERY case, from both sides (`flgi` in the driver). A field missing on one side is already its own class, `harness`. The CPL is not printed: no form here writes it on either side, so a printed CPL would agree for ever (D27).
+6. **The states.** The five forms run at CPL 0 on states of their own (`statesFor`, in place of the 91 and not beside them): the 91 with IF, IOPL, NT and ID set by index, and for `popfq` the quadword at RSP designed with TF and AC clear. **After D651:** `pushfq` reads the seven flags, so it also runs `flagStates`' 32 settings: in the 91 SF equals OF, and an image with those two bits exchanged would pass. `popfq`'s designed values hold SF ≠ OF and DF ≠ IF for the same reason. The mutant joins P6: the image with SF and OF exchanged (the differential, by the window). On the ordinary 91 `popfq` would refuse every case whose popped value has TF or AC set, on this side alone.
+7. **Silicon** (`hwprobe`, CI only), at ring 3:
+   - `pushfq`'s image, with the flags as loaded;
+   - `popfq` of an image that asks for IF = 0 and IOPL = 3, and that flips NT and ID; read back by `pushfq`;
+   - `cli` and `sti` under the signal handler `hlt_probe.c` has. The plant is a NOP in each one's place. The probe (`hwprobe/t1_probe.c`) has 15 rows. Each row's expected value differs from the flags it starts in, and the probe refuses a row that breaks that, so the plant reds all 15.
+
+### 4. Predictions, sealed
+- **P1, x86isa at ring 0.** 0 unexplained over the new cases. `pushfq`'s image is equal in the stack window: x86isa masks with 3CFFFFH, the manual with FCFFFFH, and they differ in bits 23:22 alone, which are reserved and 0.
+- **P2, the old cases.** With the new tokens taken out, both sides' records of the 191,513 existing cases (record 62) are the same bytes as before.
+- **P3, silicon at ring 3, Intel and AMD.** `pushfq`: bit 1 and IF set, IOPL, VM and RF 0. `popfq`: no signal; IF stays 1, IOPL stays 0, NT and ID change. `cli`, `sti`: a signal with RIP at the instruction and nothing changed.
+- **P4, the census.** The kernel's covered figure goes from 2,778,424 to 2,779,779 (99.924 %), +1,355 exactly. Every user-space column is byte for byte unmoved. `hlt` stays on the silicon line in every column, and its note names both rings.
+- **P5, the K.** The field alone: `X86.Theorems` +0.3 to +1.0 % in ku, and 3,000 to 9,000 ku over the model's modules together. The base is a measurement on another branch (the x87 state, 12-21): one nested field of ten parts cost `X86.Theorems` +3,687 (+0.64 %), `X86.Basic` +1,305, `X86.State` +352, `X86.Effects` +234, and nothing in a pin that does not project it. The four forms, their theorems and their pins are priced on top, from a draft.
+- **P6, the mutants,** each red at the arm named:
+  - `popfq` loads IF at ring 3 (silicon's row and a pin) · loads IOPL at ring 3 (the same) · keeps IF at ring 0 (the differential);
+  - `cli` clears IF at ring 3 in place of the fault (silicon and a pin) · `sti` a NOP (the differential, on the states with IF = 0);
+  - `popfq` loads IOPL at CPL 3 with IOPL 3, and `hlt` asks CPL ≤ IOPL in place of CPL 0 (a pin each, and nothing else: §2's third column);
+  - the image without bit 1, or with IOPL's two bits exchanged (the differential, by `pushfq`'s window) · `popfq` of TF goes on (a pin alone: x86isa goes on too, so the differential would ask for the wrong answer).
+- **WRONG IF** ring 3 takes `cli` without a signal on any leg. That is CR4.PVI = 1, an operating system's choice: the limit in §3.3 would then be false for that system, and the row must say so.
+
+### 5. Two differences between x86isa and the manual, read in its source and NOT run
+- POPFQ: x86isa clears VIP and VIF; the manual leaves them. Not visible here, both are 0 before and after.
+- POPF at 16 bits: x86isa writes the popped word over the whole register, so bits 31:16 are cleared; the manual leaves them. Not modelled, no demand. A finding for upstream if a form ever reaches it.
+
+### 6. What the seal decides that D605 did not
+D605 wrote "the privilege level as a constant 0". §2 says why that contradicts `hlt`; the ring is state. IF, IOPL, NT and ID sit beside the flags record and not in it (§3.1).
