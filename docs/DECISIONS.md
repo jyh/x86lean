@@ -48898,3 +48898,26 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **The find** (reader-gemini, MED 2). `check_source_roles.py` holds clang's row to a command that `check_encodings.py` runs. It read every line that is not a comment, so the old XED row would have passed on a docstring. It reads the first argument of each call that runs a command now. Three arms were red on the old code: a docstring, a message, an assigned string.
 - **The other half had no arm:** that `ci.yml` runs the script. Three now: no such step, the step commented out, only its self-test. The reader's mutant reds all three.
 - **Copies.** `docs/TACAS-PRICING.md` still said "we are second of three" at decoding, two lines under "no decoder"; of the three only x86isa decodes. `scripts/form_sweep.py` and `hwprobe/mk_ksel_rows.py` gave XED an answer and a verdict that nobody runs. A fourth is in the docstring of `Op.ksel`'s step, `X86/Semantics.lean`: it joins the owed list above and rides the next K.
+
+## D651 — Row 382 (O4): the signed conditions were never told apart; 32 designed flag states for Jcc, SETcc and CMOVcc, SEALED before any code
+
+**The find** (paris-gemini, 12-22, checked by gemini at the source and by paris at the recorded run). `mkPre` takes SF from bit 4 of a state's seed and OF from bit 5, and every seed in use has the two equal. So SF = OF in all 91 pre-states.
+- In the run of record 61's tree x86isa took `jl` in 0 of 91 cases and `jge` in 91 of 91. Only 6 of the 32 points of (CF, PF, ZF, SF, OF) occur.
+- So the differential cannot tell `jle` from `je`, `jg` from `jne`, `jo` from `js`, `jl` from a jump that is never taken, or `jge` from one that always is. Twenty wrong formulas, at least one for each of the sixteen conditions, agree with the right one on every state.
+- One pin has a state with SF ≠ OF (`cc_table`, one point, ZF = 1). It does not refuse `le` read as ZF or `g` read as its complement.
+- **The model is not known to be wrong.** `Cc.eval` is the manual's table, read again line by line. What was missing is the evidence.
+
+**The design.**
+1. `flagStates`: 32 states, one for each point of (CF, PF, ZF, SF, OF). AF is the parity of the five and DF is clear. RAX and RCX differ at every width, so a move that is made and one that is not leave different registers.
+2. `statesFor` gives them to the vectors whose instruction is `jcc`, `setcc` or `cmov`, after the 91, as the MXCSR loads have theirs. 139 vectors. No other vector's list moves.
+3. A theorem, `cc_eval_reads_five`: two flag records that agree on CF, PF, ZF, SF and OF give every condition one value. With it, agreement at the 32 points is agreement at every flag record.
+4. A theorem that the 32 states hold the 32 points, so that a later edit of `mkPre` cannot make two of them move together again without a red build.
+
+**Predictions, sealed.**
+- **P1.** 4,448 new cases (139 × 32), 0 unexplained and none declared. The whole run goes from 182,393 to 186,841 cases, the main table from 156,003 to 160,451.
+- **P2.** Both sides' records of the 182,393 old cases are the same bytes as before.
+- **P3, the wrong models.** Each of the twenty is caught by the new cases at exactly (the points where it differs) × (the vectors of its condition), and by the old cases at 0. For `jl` read as never taken: 16 × 9 = 144. For `le` read as ZF: 8 × 8 = 64.
+- **P4.** The census, the forms page and the encodings do not move: no vector and no form is added.
+- **WRONG IF** x86isa disagrees with the model at one of the 32 points. Then the model, or x86isa, is wrong about a condition, and it is reported the same hour.
+
+**Owed before it lands.** The K, shared with T0's. The same question of every other form that reads a flag, and of every pair of state fields (paris-gemini's items 14 and 15): what they find goes into the same states, in this section.
