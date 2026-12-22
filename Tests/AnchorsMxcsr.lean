@@ -109,7 +109,7 @@ theorem d658_tiny_pins :
 
 set_option maxRecDepth 8000 in
 theorem d663_denormal_pins :
-  ([  -- all 18 of hwprobe's set CU rows: (the step, its length, MXCSR, XMM0, XMM1, XMM2, K1, does it run, XMM0 after, MXCSR after)
+  ([  -- all 19 of hwprobe's set CU rows: (the step, its length, MXCSR, XMM0, XMM1, XMM2, K1, does it run, XMM0 after, MXCSR after)
     (.varith .sub .d .x0 .x1, 4, 0x1780, 0x1, 0x0, 0x0, 0, false, 0x1, 0x1780),  -- d1_subss_den_zero_um0
     (.varith .sub .d .x0 .x1, 4, 0x1f80, 0x1, 0x0, 0x0, 0, true, 0x1, 0x1f82),  -- d1_subss_den_zero_um1
     (.varith .sub .d .x0 .x1, 4, 0x1780, 0x0, 0x1, 0x0, 0, false, 0x0, 0x1780),  -- d2_subss_zero_den_um0
@@ -127,7 +127,8 @@ theorem d663_denormal_pins :
     (.vex (.vexfmas .madd .o213 false .x0 .x1 .x2), 5, 0x1780, 0x3, 0x3f800000, 0x0, 0, false, 0x3, 0x1780),  -- d8_fma_den_zero_c_um0
     (.vex (.vexfmas .madd .o213 false .x0 .x1 .x2), 5, 0x1f80, 0x3, 0x3f800000, 0x0, 0, true, 0x3, 0x1f82),  -- d8_fma_den_zero_c_um1
     (.varith .sub .d .x0 .x1, 4, 0x1780, 0x0, 0x800000, 0x0, 0, true, 0x80800000, 0x1780),  -- g1_subss_zero_least_normal_um0
-    (.vex (.vexfmas .madd .o213 false .x0 .x1 .x2), 5, 0x1780, 0x0, 0x1, 0x800000, 0, true, 0x800000, 0x1782)  -- g2_fma_zero_den_normal_um0
+    (.vex (.vexfmas .madd .o213 false .x0 .x1 .x2), 5, 0x1780, 0x0, 0x1, 0x800000, 0, true, 0x800000, 0x1782),  -- g2_fma_zero_den_normal_um0
+    (.varith .sub .d .x0 .x1, 4, 0x1780, 0x800000, 0x0, 0x0, 0, true, 0x800000, 0x1780)  -- g3_subss_least_normal_zero_um0
   ] : List (Op × Nat × BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 64 × Bool × BitVec 128 × BitVec 32)).all
     (fun (op, n, mx, a, b, c, k, runs, w, wmx) =>
       let s : Cpu := (({ rip := 0x400000, mxcsr := mx, kmask := { k1 := k }, oracle := Oracle.zero } : Cpu).setXmm .x0 a).setXmm .x1 b |>.setXmm .x2 c

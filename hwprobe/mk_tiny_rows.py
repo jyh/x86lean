@@ -10,7 +10,7 @@ is nonzero and below 2^emin ("after rounding"). UM clear: tiny traps (#XM), the 
 TWO DERIVATIONS, and a row where they differ refuses the file: `fractions` rounds rational numbers; `integers` works on bit fields and shifts.
 
 WRONG RULES (PLANTS): each changes one clause; the rows that it must red are computed here and held against the count that the spec sealed.
-SET CU (D663) asks the same of a DENORMAL operand beside a zero, or times one: 18 rows with a list of wrong rules of their own (CU, PLANTS_CU). `--cu` prints
+SET CU (D663) asks the same of a DENORMAL operand beside a zero, or times one: 19 rows with a list of wrong rules of their own (CU, PLANTS_CU). `--cu` prints
 its tiny_rows.h; tiny_probe.c is the same. DE is raised by a denormal operand, and it is masked in every row.
 THE MODEL'S PINS (D658) are the same 28 answers: `--anchors` prints the block of Tests/AnchorsMxcsr.lean, `--check-anchors` holds the file to it.
 Usage: mk_tiny_rows.py [--cu] [--selftest | --table | --anchors | --check-anchors]   (no argument: tiny_rows.h on stdout)"""
@@ -59,14 +59,15 @@ ROWS += [
     ("h5_inexact_tiny_um0", "mulss", 0x1AC00000, 0x1A000000, 0, 0, 0x1780),
 ]
 # set CU. d1 to d6: the exits of the model's `faddsub` and `ffma` that hand a denormal through and never round (reader-gemini at 0f69e9b2, MED-1);
-# d7 and d8: a denormal through the rounding; g1 and g2: no tiny result, so no trap, with a zero beside a normal and with a denormal operand
+# d7 and d8: a denormal through the rounding; g1 to g3: no tiny result, so no trap, with a zero beside a normal and with a denormal operand
 CU = []
 for n, op, a, b, c in [("d1_subss_den_zero", "subss", 0x00000001, 0, 0), ("d2_subss_zero_den", "subss", 0, 0x00000001, 0),
                        ("d3_addsd_den_zero", "addsd", 0x000FFFFFFFFFFFFF, 0, 0), ("d4_addsd_zero_den", "addsd", 0, 0x8000000000000001, 0),
                        ("d5_fma_zero_a_den", "fma", 0, ONE32, 0x00000001), ("d6_fma_zero_b_den", "fma", ONE32, 0, 0x807FFFFF),
                        ("d7_mulss_den_one", "mulss", 0x00000001, ONE32, 0), ("d8_fma_den_zero_c", "fma", 0x00000003, ONE32, 0)]:
     CU += [(f"{n}_um0", op, a, b, c, 0, 0x1780), (f"{n}_um1", op, a, b, c, 0, 0x1F80)]
-CU += [("g1_subss_zero_least_normal_um0", "subss", 0, 0x00800000, 0, 0, 0x1780), ("g2_fma_zero_den_normal_um0", "fma", 0, 0x00000001, 0x00800000, 0, 0x1780)]
+CU += [("g1_subss_zero_least_normal_um0", "subss", 0, 0x00800000, 0, 0, 0x1780), ("g2_fma_zero_den_normal_um0", "fma", 0, 0x00000001, 0x00800000, 0, 0x1780),
+       ("g3_subss_least_normal_zero_um0", "subss", 0x00800000, 0, 0, 0, 0x1780)]  # the exit x - 0 with a normal x (reader-gemini at d76c8b75, MED-1)
 PLANTS_CU = {"zero-operand-computes": 6, "no-exact-tiny-xm": 8, "no-de": 9, "any-denormal-traps": 1, "masked-sets-ue": 8}
 DE = 0x02
 READS = {"subss": "ab", "addsd": "ab", "mulss": "ab", "divss": "ab", "fma": "abc", "cvtsd2ss": "b", "vscalefss": "bc", "vaddpd_k": "bc"}  # VREDUCEPS lists no Denormal
@@ -194,7 +195,8 @@ def want(row, derive=by_fractions, plant=None):
     if op == "vmulps_sae" and plant != "sae-still-faults": return 0, bits, mx
     if op == "vreduceps" and plant != "reduce-raises-u": return 0, bits, mx | (PE if inexact else 0)
     den = denormal(row)
-    zero = op != "mulss" and (a * b == 0 if op == "fma" else 0 in (a, b))  # the model's exits: an addend is zero, or an FMA's product is
+    none = lambda x: x & ((1 << (OPS[op][2] - 1)) - 1) == 0  # a zero of either sign
+    zero = op != "mulss" and (none(a) or none(b))  # the model's exits: an addend is zero, or an FMA's product is
     if plant == "any-denormal-traps" and den and not mx & UM: return 1, a, mx
     if not mx & UM and tiny and (inexact or plant != "no-exact-tiny-xm") and not (plant == "zero-operand-computes" and zero): return 1, a, mx
     ue = tiny and (inexact or plant == "masked-sets-ue") and bool(mx & UM)
@@ -246,17 +248,17 @@ def selftest():
         n += 1; differ += x != by_integers(op, a, b, c, rc)
     arm(f"the two derivations agree on {n} other operands (at least 5,000)", differ == 0 and n >= 5000)
     # set CU (D663)
-    cu = build(CU, 18)
+    cu = build(CU, 19)
     for p, n in PLANTS_CU.items(): arm(f"CU: the plant {p} reds {n} rows: {len(reds(p, cu))}", len(reds(p, cu)) == n)
     arm("CU: the model of D658 is wrong on the six exits that never round, and on no other", reds("zero-operand-computes", cu) == [r[0] for r, _ in cu if r[0][0] == "d" and r[0][1] in "123456" and r[0].endswith("um0")])
-    arm("CU: every row sees a NOP", blind(cu) == [])
-    arm("CU: eight rows trap, and the two guards do not", [r[0] for r, x in cu if x[0]] == [r[0] for r, _ in cu if r[0][0] == "d" and r[0].endswith("um0")])
+    arm("CU: a NOP passes g3 alone: x - 0 is x, in the register that held x", blind(cu) == ["g3_subss_least_normal_zero_um0"])
+    arm("CU: eight rows trap, and the three guards do not", [r[0] for r, x in cu if x[0]] == [r[0] for r, _ in cu if r[0][0] == "d" and r[0].endswith("um0")])
     arm("no row of set CT gains DE by CU's rule", not any(denormal(r) for r, _ in rows))
     print(f"mk_tiny_rows selftest: {'OK' if not bad else 'FAIL'}"); return 1 if bad else 0
 
 
 def header(cu=False):
-    rows = build(CU, 18) if cu else build(); names = list(PLANTS_CU if cu else PLANTS)
+    rows = build(CU, 19) if cu else build(); names = list(PLANTS_CU if cu else PLANTS)
     print("/* GENERATED by hwprobe/mk_tiny_rows.py. Do not edit. */")
     for i, (op, (text, code, _, tier)) in enumerate(OPS.items()): print(f'FN{tier}(ct_{op}, "{text}");')
     print('FN1(ct_nop1, "nop");\nFN2(ct_nop2, "nop");')
@@ -288,9 +290,9 @@ END_CU = "-- ⟦D663 SET-CU PINS END⟧"
 
 
 def anchors(cu=False):
-    name, n_rows = ("d663_denormal_pins", "18 of hwprobe's set CU") if cu else ("d658_tiny_pins", "28 of hwprobe's set CT")
+    name, n_rows = ("d663_denormal_pins", "19 of hwprobe's set CU") if cu else ("d658_tiny_pins", "28 of hwprobe's set CT")
     out = [BEGIN_CU if cu else BEGIN, "", "set_option maxRecDepth 8000 in", f"theorem {name} :", f"  ([  -- all {n_rows} rows: (the step, its length, MXCSR, XMM0, XMM1, XMM2, K1, does it run, XMM0 after, MXCSR after)"]
-    rows = build(CU, 18) if cu else build()
+    rows = build(CU, 19) if cu else build()
     for i, (r, w) in enumerate(rows):
         op, n = STEP[r[1]]
         out.append(f"    ({op}, {n}, {r[6]:#x}, {r[2]:#x}, {r[3]:#x}, {r[4]:#x}, {r[5]}, {'false' if w[0] else 'true'}, {w[1]:#x}, {w[2]:#x}){',' if i < len(rows) - 1 else ''}  -- {r[0]}")
@@ -305,7 +307,7 @@ def anchors(cu=False):
 
 def check_anchors():
     p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Tests", "AnchorsMxcsr.lean")
-    text = open(p, encoding="utf-8").read(); n = min(text.count(anchors()), text.count(anchors(True)))
+    text = open(p, encoding="utf-8").read(); n = 1 if text.count(anchors()) == 1 == text.count(anchors(True)) else 0  # each block once, and neither for the other
     print(f"mk_tiny_rows --check-anchors: {'OK, the block is the generator output, byte for byte' if n == 1 else 'FAIL: the block of Tests/AnchorsMxcsr.lean is not what the rows give'}")
     return 0 if n == 1 else 1
 
@@ -315,7 +317,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--selftest"]: sys.exit(selftest())
     if sys.argv[1:] == ["--cu"]: header(True); sys.exit(0)
     if sys.argv[1:] in (["--table"], ["--cu", "--table"]):
-        for r, w in build(CU, 18) if "--cu" in sys.argv else build(): print(f"{r[0]:28} {r[1]:11} {'TRAP' if w[0] else format(w[1], 'x'):>17} {w[2]:#06x}")
+        for r, w in build(CU, 19) if "--cu" in sys.argv else build(): print(f"{r[0]:28} {r[1]:11} {'TRAP' if w[0] else format(w[1], 'x'):>17} {w[2]:#06x}")
         sys.exit(0)
     if sys.argv[1:] in (["--anchors"], ["--cu", "--anchors"]): print(anchors("--cu" in sys.argv)); sys.exit(0)
     if sys.argv[1:] == ["--check-anchors"]: sys.exit(check_anchors())

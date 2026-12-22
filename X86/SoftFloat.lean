@@ -433,7 +433,8 @@ def faddsub (f : Fmt) (rc : Nat) (sub : Bool) (a b : BitVec 64) : BitVec 64 × B
   else if f.isInf a then (zs sa ||| infE, de)
   else if f.isInf b then (zs sb ||| infE, de)
   else if f.isZero a && f.isZero b then (zs (if sa == sb then sa else rc == 1), 0)
-  -- D663: a sum with a zero is exact and not rounded; one that hands a denormal through is tiny, and traps under a clear UM as any other
+  -- D663: a sum with a zero is exact and is not rounded, so these two exits tell of a tiny result themselves (`fTiny`): a denormal handed
+  -- through traps under a clear UM as any other tiny result, and a normal number does not
   else if f.isZero b then (a &&& lane, if f.isDenormal a then de ||| fTiny else de)
   else if f.isZero a then ((if sub then b ^^^ sbit else b) &&& lane, if f.isDenormal b then de ||| fTiny else de)
   else
@@ -520,8 +521,9 @@ def ffma (f : Fmt) (rc : Nat) (np nz : Bool) (x y z : BitVec 64) : BitVec 64 × 
     (if f.isInf z && sz != sp then (sbit ||| infE ||| quiet, fIE) else (zs sp ||| infE, de))
   else if f.isInf z then (zs sz ||| infE, de)
   else if f.isZero x || f.isZero y then
+    -- a zero product: the sum is exact and is not rounded, so this exit tells of a tiny result itself (`fTiny`, D663)
     (if f.isZero z then (zs (if sp == sz then sp else rc == 1), de)
-     else (f.mag z ||| zs sz, if f.isDenormal z then de ||| fTiny else de))  -- D663, as in `faddsub`
+     else (f.mag z ||| zs sz, if f.isDenormal z then de ||| fTiny else de))
   else
     let (mx, ex) := sig f x
     let (my, ey) := sig f y

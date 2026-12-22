@@ -49494,7 +49494,9 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 
 **The same read found two stops that no test held:** RDRAND and RDSEED at 8 bits, which D637 added after the census behind D655. `d663_random_at_8_bits` states both, for every live state. Nothing yet goes red when a new stop has no test (row 404).
 
-**CHECKED on hosted machines** (run 51196570507):
+**A nineteenth row, SEALED before it was run** (reader-gemini at d76c8b75, MED-1). The exit `x + 0` had no guard: a model that calls every `x + 0` tiny under a clear UM, a normal `x` included, agreed with all 46 rows. `g3_subss_least_normal_zero_um0` is the least normal number minus zero. **Prediction:** it runs, gives the number back and raises nothing, on every part. A NOP passes it too, since `x - 0` is `x` in the register that held `x`; that is declared, and the row is there for the model. **The plant:** that wrong model is wrong on this row alone.
+@@G3@@
+**CHECKED on hosted machines** (run 51196570507, before the nineteenth row):
 - Six planted defects over the 46 rows of sets CT and CU: each of the three exits as it was, 2 rows wrong; all three, 6; a zero product that always says tiny, 1 (the second guard); the 8-bit stop taken out, its theorem red and no row. Each on exactly the rows named in advance, and the pin's own words are the reason.
 - The whole tree builds with 0 errors and the axiom gate is CLEAN over 14771 and 10766 declarations.
 - The differential's output is the same 1,357,426,690 bytes (sha256 29dbeef58ced): no state of it unmasks an exception, so it could not have seen this.
