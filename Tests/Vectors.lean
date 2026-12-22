@@ -5116,6 +5116,27 @@ def vectors : List Vec :=
     , bytes := "f00fb013", instr := ⟨.cmpxchg .b (.mem { base := some .rbx, lock := true }) .rdx, 4⟩ }
   , { id := "lock_cmpxchg_m_w", mnemonic := "cmpxchg", asm := "lock cmpxchgw %dx, (%rbx)"
     , bytes := "66f00fb113", instr := ⟨.cmpxchg .w (.mem { base := some .rbx, lock := true }) .rdx, 5⟩ }
+  -- ⭐ D653 (row 387): a count from CL at the ten pairs of operation and width that no vector had. The roster's rows (`r,cl blqw`) named them already.
+  , { id := "shl_r_cl_w", mnemonic := "shl", asm := "shlw %cl, %ax"
+    , bytes := "66d3e0", instr := ⟨.shift .shl .w (R .rax) .cl, 3⟩ }
+  , { id := "shr_r_cl_w", mnemonic := "shr", asm := "shrw %cl, %ax"
+    , bytes := "66d3e8", instr := ⟨.shift .shr .w (R .rax) .cl, 3⟩ }
+  , { id := "sar_r_cl_w", mnemonic := "sar", asm := "sarw %cl, %ax"
+    , bytes := "66d3f8", instr := ⟨.shift .sar .w (R .rax) .cl, 3⟩ }
+  , { id := "rol_r_cl_w", mnemonic := "rol", asm := "rolw %cl, %ax"
+    , bytes := "66d3c0", instr := ⟨.rot .rol .w (R .rax) .cl, 3⟩ }
+  , { id := "ror_r_cl_w", mnemonic := "ror", asm := "rorw %cl, %ax"
+    , bytes := "66d3c8", instr := ⟨.rot .ror .w (R .rax) .cl, 3⟩ }
+  , { id := "rcl_r_cl_w", mnemonic := "rcl", asm := "rclw %cl, %ax"
+    , bytes := "66d3d0", instr := ⟨.rot .rcl .w (R .rax) .cl, 3⟩ }
+  , { id := "rcr_r_cl_w", mnemonic := "rcr", asm := "rcrw %cl, %ax"
+    , bytes := "66d3d8", instr := ⟨.rot .rcr .w (R .rax) .cl, 3⟩ }
+  , { id := "ror_r_cl_l", mnemonic := "ror", asm := "rorl %cl, %eax"
+    , bytes := "d3c8", instr := ⟨.rot .ror .d (R .rax) .cl, 2⟩ }
+  , { id := "rcl_r_cl_l", mnemonic := "rcl", asm := "rcll %cl, %eax"
+    , bytes := "d3d0", instr := ⟨.rot .rcl .d (R .rax) .cl, 2⟩ }
+  , { id := "rcr_r_cl_l", mnemonic := "rcr", asm := "rcrl %cl, %eax"
+    , bytes := "d3d8", instr := ⟨.rot .rcr .d (R .rax) .cl, 2⟩ }
   ]
 
 
@@ -6627,24 +6648,125 @@ def imageBits : List Nat := [0, 2, 4, 6, 7, 9, 10, 11, 12, 13, 14, 21]
 #guard imageBits.all fun b => [(false, true), (true, false)].all fun (p, q) => (sysStates .popfq (preStates 1 8)).any fun s =>
   (rflagsImage s.flags s.sys).getLsbD b == p && (s.mem.readSize .q (s.regs.get .rsp)).getLsbD b == q
 
+/-- ⭐ D653 (row 383): the 64-bit lane `k` of the uncoupled states' XMM registers: a positive finite number read as one binary64 or as two
+binary32, so that no square root, compare or conversion meets a sign or a NaN there. -/
+def uncoupledLane (k : Nat) : BitVec 64 := 0x3FF100003F810000 + BitVec.ofNat 64 k * 0x0001020300030405
+
+/-- D653: one uncoupled state: the registers and the three swept quadwords given one by one, XMM0-15 from lane `32 * j + 1` on, MM0-7 from
+`mm`. RBX, RSP and the segment bases stay, because the compared windows hang on them; TOP is 0 and the tag word is `mkPre`'s. -/
+def mkUncoupled (j fseed : Nat) (rax rcx rdx rsi rdi rbp r8 r9 m2000 m1fe8 m2010 mm rip : BitVec 64) : Cpu :=
+  let s := mkPre rax rcx fseed
+  let step : BitVec 64 := 0x1010101010101010
+  let mms (i : Nat) : BitVec 64 := mm + BitVec.ofNat 64 i * 0x1101110111011101
+  { s with
+    regs := { s.regs with rdx := rdx, rsi := rsi, rdi := rdi, rbp := rbp, r8 := r8, r9 := r9, r10 := r9 + step, r11 := r9 + 2 * step
+              r12 := r9 + 3 * step, r13 := r9 + 4 * step, r14 := r9 + 5 * step, r15 := r9 + 6 * step }
+    mem := ((s.mem.writeSize .q 0x2000 m2000).writeSize .q 0x1fe8 m1fe8).writeSize .q 0x2010 m2010
+    rip := rip
+    xmm := XmmReg.all.foldl (fun xs r =>
+      let k := 32 * j + 2 * r.index.val
+      xs.set r (((uncoupledLane (k + 2)).setWidth 128 <<< 64) ||| (uncoupledLane (k + 1)).setWidth 128)) s.xmm
+    mmx := { s.mmx with mm0 := mms 0, mm1 := mms 1, mm2 := mms 2, mm3 := mms 3, mm4 := mms 4, mm5 := mms 5, mm6 := mms 6, mm7 := mms 7 } }
+
+/-- ⭐⭐⭐ D653 (row 383) — THE TWO STATES IN WHICH THE INPUTS THAT MOVE TOGETHER DO NOT. In all 91 shared states RCX, the quadword at
+RBX and XMM0's low half are one value and MM0 is its complement, so a `movq %rcx, %xmm0` that wrote nothing below bit 64 agreed
+everywhere; and RIP is 0x400000 in every one, so a step that kept 32 bits of it did too. R8 is the same in both states while R9 to R15
+move; RSI and RDI each repeat a shared value beside a new one of the other. The first has SF without OF, the second OF without SF.
+RCX, RDX and the dwords in memory are non-negative at every width: a bit offset stays near the window, and an MXCSR load is legal.
+⛔ They come LAST in a vector's own list, after every designed state, and not into `preStates`: `memory_operand_mirrors_rcx` says there that
+`[0x2000]` is RCX, and every designed state would move by two. -/
+def decoupleStates (base : Nat) : List Cpu :=
+  [ mkUncoupled 0 16 0x0000123456789A21 0x0000234500000025 0x17 0x1ff0 0x2010 0x7ff0 0x0102030405060708 0x1112131415161718
+      0x00003F8000005F80 0x00004B1200002A34 0x00006C5600004D78 0x8102830485068708 0x400000
+  , mkUncoupled 1 32 0x000000003456789B 0x31 0x29 0x1fe8 0x2008 0x7ff8 0x0102030405060708 0x1A1B1C1D1E1F1011
+      0x00007F8000001F80 0x00005E1100003F22 0x00002B3300001C44 0xB405B607B809BA0B 0x00007FFF12345678 ].zipIdx.map fun (s, j) =>
+    { s with mxcsr := mxcsrFor (base + j), xmm := zmmHiPattern (ymmHiPattern s.xmm (base + j)) (base + j) }
+
+/-- D653: the values an instruction can take its operand from, in one state. -/
+def namedInputs (s : Cpu) : List (BitVec 64) :=
+  [ s.regs.rax, s.regs.rcx, s.regs.rdx, s.regs.r8, s.regs.r9, s.regs.r10, s.regs.r11, s.regs.r12, s.regs.r13, s.regs.r14, s.regs.r15
+  , s.mem.readSize .q 0x2000, s.mem.readSize .q 0x1fe8, s.mem.readSize .q 0x2010, (s.getXmm .x0).setWidth 64, (s.getXmm .x0 >>> 64).setWidth 64
+  , (s.getXmm .x1).setWidth 64, (s.getXmm .x1 >>> 64).setWidth 64, s.mmx.mm0 ]
+
+/-- D653: no two of the values are equal and none is another's complement, in the low 32 bits and at 64. -/
+def allApart (vs : List (BitVec 64)) : Bool :=
+  let ps := vs.zipIdx
+  ps.all fun (x, i) => ps.all fun (y, j) => i == j ||
+    (x != y && x != ~~~y && x.setWidth 32 != y.setWidth 32 && x.setWidth 32 != ~~~(y.setWidth 32))
+
+-- each of the two holds the nineteen named inputs apart, and no shared state does
+#guard (decoupleStates 91).all fun s => allApart (namedInputs s)
+#guard (preStates 1 8).all fun s => !allApart (namedInputs s)
+
+/-- D653: a state made of RAX, RDX and RCX (and the quadword at RBX, which is RCX's), like `mkPre`'s, with RDX given and not RAX's complement. -/
+def mkArith (a d c : BitVec 64) (fseed : Nat) : Cpu :=
+  let s := mkPre a c fseed
+  { s with regs := { s.regs with rdx := d } }
+
+/-- D653: MXCSR and the upper vector halves by index, as `preStates` gives them. -/
+def withIndex (base : Nat) (ss : List Cpu) : List Cpu :=
+  ss.zipIdx.map fun (s, j) => { s with mxcsr := mxcsrFor (base + j), xmm := zmmHiPattern (ymmHiPattern s.xmm (base + j)) (base + j) }
+
+/-- ⭐⭐ D653 (row 387) — THE EDGES OF MULTIPLY AND DIVIDE, which no shared state reaches. The seed is 33 (CF and OF set) where the product fits,
+so a form that leaves them is seen, and 0 where it does not. In order: the lowest quotient of IDIV at each width, which is IMUL's product
+of -2^(w-1) too; the highest at .b and .q; the first quotient below the range at each width, with 2^31 - 1 as IMUL's product at .d; the first above it
+(-2^(w-1) divided by -1); DIV's quotient of FFH; MUL's product of 2^32; and IMUL's product of -2^(w-1) - 1 at each width. -/
+def mulDivEdgeStates (base : Nat) : List Cpu :=
+  let n : BitVec 64 := 0xFFFFFFFFFFFFFFFF
+  let m3 : BitVec 64 := 0xFFFFFFFFFFFFFFFD
+  withIndex base
+    [ mkArith 0x80 0 1 33, mkArith 0x8000 n 1 33, mkArith 0x80000000 n 1 33, mkArith 0x8000000000000000 n 1 33
+    , mkArith 0x7F 0 1 33, mkArith 0x7FFFFFFFFFFFFFFF 0 1 33
+    , mkArith 0xFF7F 0 1 33, mkArith 0x7FFF n 1 33, mkArith 0x7FFFFFFF n 1 33, mkArith 0x7FFFFFFFFFFFFFFF n 1 33
+    , mkArith 0xFF80 0 n 0, mkArith 0x8000 n n 0, mkArith 0x80000000 n n 0, mkArith 0x8000000000000000 n n 0
+    , mkArith 0xFEFF 0 0xFF 0, mkArith 0x10000 0 0x10000 0
+    , mkArith m3 0 0x2B 0, mkArith m3 0 0x2AAB 0, mkArith m3 0 0x2AAAAAAB 0, mkArith m3 0 0x2AAAAAAAAAAAAAAB 0 ]
+
+/-- D653: the forms that run `mulDivEdgeStates`. -/
+def isMulDivEdgeVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .muldiv .. | .imulr .. => true
+  | _ => false
+
+/-- ⭐⭐ D653 (row 387) — THE COUNTS FROM CL that decide a rule and that no shared state holds: 8 with CF clear (SAR and ROR at .b), 9 with CF set (a
+whole turn of RCR at .b, which leaves CF), 32 with CF clear (the count is five bits: nothing moves), 16 with CF clear and 17 with CF set
+(the same two at .w). -/
+def shiftClEdgeStates (base : Nat) : List Cpu :=
+  withIndex base
+    [ mkPre 0x8181818181818181 8 0, mkPre 0x0101010101010101 9 1, mkPre 0x8000000180000081 0x20 0
+    , mkPre 0x8181818181818181 16 0, mkPre 0x0101010101010101 17 1 ]
+
+/-- D653: the forms that run `shiftClEdgeStates`, those that count by CL. RCL and RCR run `flagStates` before them. -/
+def isShiftClEdgeVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .shift _ _ _ .cl | .rot _ _ _ .cl | .dshift _ _ _ _ .cl => true
+  | _ => false
+
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
 `mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
 run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
 MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through FS with no displacement run `preStates` with FS's
 base moved (`fsBareBase`), and not the shared ones. ⭐ D651: the forms that read a flag run `flagStates` after them, at
-91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones, and D637's draws `envStates`. Every other vector's case list is byte-identical to what it was. -/
+91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones, and D637's draws `envStates`. ⭐ D653: every vector but those nine runs the two `decoupleStates` last;
+multiply and divide run `mulDivEdgeStates` before them, and the counts from CL `shiftClEdgeStates`. No earlier case moves: each list is the old one with states
+after it. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
-  if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
-  else if isCmpVec v then ps ++ cmpStates ps.length
-  else if isCvtps2pdVec v then ps ++ cvtps2pdStates ps.length
-  else if isMinMaxPdVec v then ps ++ minmaxStates ps.length
-  else if isFlagVec v then ps ++ flagStates ps.length
+  -- D653: the two uncoupled states, after whatever the vector runs
+  let last (ss : List Cpu) : List Cpu := ss ++ decoupleStates ss.length
+  if isMxcsrVec v then last (ps ++ mxcsrLoadStates ps.length)
+  else if isCmpVec v then last (ps ++ cmpStates ps.length)
+  else if isCvtps2pdVec v then last (ps ++ cvtps2pdStates ps.length)
+  else if isMinMaxPdVec v then last (ps ++ minmaxStates ps.length)
+  else if isMulDivEdgeVec v then last (ps ++ mulDivEdgeStates ps.length)
+  else if isFlagVec v || isShiftClEdgeVec v then
+    let ss := if isFlagVec v then ps ++ flagStates ps.length else ps
+    last (if isShiftClEdgeVec v then ss ++ shiftClEdgeStates ss.length else ss)
   else match v.instr.op with
     | .sysflag k => sysStates k ps
     | .env _ => envStates ps
     | _ => match fsBareBase v with
-      | some b => ps.map fun s => { s with fsBase := b }
-      | none => ps
+      | some b => (last ps).map fun s => { s with fsBase := b }
+      | none => last ps
 
 end X86.Tests

@@ -49209,3 +49209,7 @@ x86isa answered 260 hand-made cases (13 vectors on the 20 multiply and divide st
 ### 5. Limits that stay
 - RSP and the segment bases never pass 32 bits, because the compared windows are at fixed low addresses.
 - A flag that the manual leaves undefined is forgiven by the comparator, so OF at a count above 1 is held by `Tests/Nonvacuity.lean` and by row 386's gate, not by these states.
+
+### 6. Two points of §2 settled while the code was written, before any build or run (12-22, paris z97)
+- **The fourth arm is at byte width only.** §2.6 and P5 said "a shift count that keeps six bits below the 64-bit width". At .d the shared states tell that model apart already: an all-ones CL gives `shll` a count of 31 and not 63, so 80000000H and not 0. At .b every count of theirs with bit 5 set moves everything out either way. The arm is SHL and SHR of a byte.
+- **The check asks more than §2.5 sealed:** each of the two uncoupled states holds all nineteen named inputs apart, at 32 bits and at 64, and no shared state does.
