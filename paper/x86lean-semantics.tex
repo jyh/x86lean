@@ -619,6 +619,15 @@ boundary, both direction-flag states, counter, stack and string-pointer boundari
 of CMPXCHG8B and in-range shift counts, then a pseudo-random tail; every rounding mode is reached by
 every vector, with exceptions masked and DAZ and FZ clear. Value coverage is by construction, not
 exhaustive.
+The states also leave some inputs tied together. SF equals OF in all 88, so this run cannot tell JL
+from a jump that is never taken, JLE from JE, or JO from JS, and the same holds for SETcc and
+CMOVcc; nor can it tell an ADOX that adds OF from one that adds SF. What tells them apart is our
+reading of the manual and no second source: kernel-checked tests at two flag settings for the
+conditions, a theorem for ADOX between registers, and nothing for ADOX from memory. The low quadword
+of XMM0 equals RCX, so for MOVD and MOVQ from RCX to XMM0 the run does not test the value moved: a
+model that never read RCX would give the same low bits. There a theorem says that the register's
+value arrives, and K's rules, read and not run, agree with it (Section~\ref{sec:validation:limits}).
+\src{Tests/Vectors.lean mkPre: SF is bit 4 of the state's seed and OF bit 5, and the seeds of preStates are 0 to 8, 63, 64 and 127; xmmPattern: register i's low quadword is c xor i times 0x1111111111111111, and RCX is c; Tests/Anchors.lean cc\_table, jle\_taken\_on\_sign\_overflow\_mismatch, jg\_not\_taken\_there; X86/Theorems.lean step\_adox\_reg, vmovg\_to\_xmm\_zeroes\_upper; Main.lean knownDivergences, movd\_to\_x and movq\_to\_x, for K's rules}
 \src{Tests/Coverage.lean vectorCoverage (per table row) and silicon\_rows\_are\_not\_differential\_rows; Tests/Vectors.lean preStates and mxcsrFor, their docstrings}
 A comparator that never reports a disagreement is indistinguishable from one that cannot. The harness
 therefore runs deliberately wrong copies of x86lean against the correct one, with an empty divergence
