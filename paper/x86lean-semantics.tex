@@ -139,10 +139,9 @@ oracle, and a halt field that records why the model stopped, if it did.
 The FS and GS bases are inputs: no instruction in the model writes them, so they are left out of the
 differential record, and what is compared is the address they produce.
 \src{X86/State.lean, the fsBase/gsBase docstring}
-An instruction is an operation from the AST together with its encoded length, which the decoder
-supplies. \lean{step} is a total function from an instruction and a state to a state. When an
+An instruction is an operation from the AST together with its encoded length, which is given and not computed. \lean{step} is a total function from an instruction and a state to a state. When an
 instruction faults, or when the model declines a case, \lean{step} sets the halt field with a reason
-rather than inventing a result; Section~\ref{sec:undef:refusal} gives an example stated as a theorem. Faults on data addresses are modelled in two cases only, the alignment rules and the byte a bit-string instruction touches: any other address, non-canonical or unmapped, is read or written as ordinary memory. \lean{run} folds \lean{step} over a list of decoded instructions; the
+rather than inventing a result; Section~\ref{sec:undef:refusal} gives an example stated as a theorem. Faults on data addresses are modelled in two cases only, the alignment rules and a non-canonical address for the byte a bit-string instruction touches: otherwise a non-canonical or unmapped address is read or written as ordinary memory. \lean{run} folds \lean{step} over a list of decoded instructions; the
 model does not yet fetch and decode from memory.
 \src{X86/Syntax.lean structure Instr; X86/Semantics.lean step and run}
 
@@ -617,7 +616,7 @@ and to arbitrate a disagreement between x86lean and x86isa, as in the packed-shi
 Main.lean knownDivergences, the source field of every entry}
 The validation claims below are therefore claims of agreement with one executable model, arbitrated
 where the two disagree by the manual, by reading the other model's rules, and, for the rules behind
-declared divergences, by processors or a model synthesized on them (Section~\ref{sec:validation:limits}). In two 32-bit rules x86lean follows x86isa and K against the manual's pseudocode, CMPXCHG when the comparison fails and SHLD and SHRD at a count of zero, so agreement there is not independent evidence. K itself is not independent of the stratified-synthesis work~\cite{heule-stratified}: 2{,}922 of its 3{,}063 instruction rule files say that stratification generated them. That arbiter is fallible too: comparing K's semantics with semantics synthesized on five processors, libLISA judged K incorrect for
+declared divergences, by processors or a model synthesized on them (Section~\ref{sec:validation:limits}). In two 32-bit rules x86lean follows x86isa and K against the manual's pseudocode, CMPXCHG when the comparison fails and SHLD and SHRD at a count of zero, so agreement there is not independent evidence. K itself is not independent of the stratified-synthesis work~\cite{heule-stratified}: 2{,}922 of its 3{,}064 instruction rule files say that stratification generated them. That arbiter is fallible too: comparing K's semantics with semantics synthesized on five processors, libLISA judged K incorrect for
 between 18 and 28 instruction variants per machine~\cite{liblisa}.
 \src{docs/CLAIMS.tsv[liblisa\_k\_incorrect\_min, liblisa\_k\_incorrect\_max]; liblisa.nl/publications/liblisa-oopsla24/05-results, section 5.2.2 comparison table, row
 ``Dasgupta et al.\ incorrect'': 28 24 18 18 18, read 2026-09-12; docs/TACAS-G1-POSITIONING.md 1d}
@@ -780,7 +779,7 @@ hwprobe/; Tests/Anchors.lean, the cvtss2sd\_*\_sticky rows marked ``x86isa diffe
 \paragraph{The ceiling of the method.}
 Differential validation needs a reference model that runs the instruction, and for much of what
 x86lean does not yet cover, ours does not. We measure demand with a census of the instructions in
-ten public Debian amd64 packages; in six codec columns, counted apart from three columns of ordinary compiled programs, at least 309{,}975 instructions are of forms the model does not differentially validate. The count is static and matches by mnemonic, so a form the model lacks under a mnemonic it has is counted as validated. It includes the demand for the mnemonics it implements and referees only on processors.
+ten public Debian amd64 packages; in six codec columns, counted apart from three columns of ordinary compiled programs, 309{,}975 instructions are of forms the model does not differentially validate. The count is static and matches by mnemonic, so a form the model lacks under a mnemonic it has is counted as validated. It includes the demand for the mnemonics it implements and referees only on processors.
 \src{docs/DEMAND-CENSUS.md, the corpus recipe; docs/P2-ROSTER.md header; docs/CLAIMS.tsv[p2\_gap\_total]}
 Most of those are vector instructions; the scalar remainder includes the BMI2 forms (400). Two scalar parts of the
 earlier count, the LOCK vocabulary and ENDBR64, have since landed and left it.
@@ -988,8 +987,7 @@ Other formal x86-64 models exist outside this comparison, and the largest change
 means. libLISA discovers instructions and synthesizes their semantics by executing them on a CPU,
 producing ``the most extensive formal x86-64 model to date, with over 118 000 different instruction
 groups'', compares models across five machines, and reports exposing bugs in handwritten
-models~\cite{liblisa}. Where x86lean asks whether a model built from the manual agrees with another
-model, libLISA takes the processor as ground truth.
+models~\cite{liblisa}. Where x86lean asks whether a model built mainly from the manual agrees with another model, libLISA takes the processor as ground truth.
 We have used libLISA's models for two of the rules on which x86lean and the reference model part
 (Section~\ref{sec:validation:limits}); a fuller comparison against them is the most direct second source this work
 still lacks.
