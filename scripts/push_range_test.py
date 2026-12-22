@@ -28,9 +28,7 @@ usage: python3 scripts/push_range_test.py [workflow]   (rc 0 all pass, 1 a case 
 """
 import argparse, hashlib, os, re, shutil, subprocess, sys, tempfile
 
-_ap = argparse.ArgumentParser(description="drive scrub.yml's \"Scan the pushed delta\" step on scratch repos")
-_ap.add_argument("workflow", nargs="?", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "workflows", "scrub.yml"))
-WF = _ap.parse_args().workflow   # an unknown flag refuses here, before any scratch repo is made
+WF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".github", "workflows", "scrub.yml")   # main() takes another path
 STEP = "- name: Scan the pushed delta"
 PP, PD = "scripts/check_private_paths.py", "scripts/check_pr_descriptions.py"
 
@@ -44,6 +42,8 @@ def blocks(path, D):
             j = i + 1
             while j < len(lines) and not lines[j].strip().startswith("run: |"):
                 j += 1
+            if j == len(lines):
+                continue   # the step has no `run: |`: no block, and scenario() refuses on the count
             run_ind = len(lines[j]) - len(lines[j].lstrip())
             body, k = [], j + 1
             while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > run_ind):
@@ -207,6 +207,10 @@ def digest(d):
 def main():
     """Every case for a default branch named main and one named master: this repository's own is master, and a step that hardcodes
     either name is the same bytes to the other's run (paris's read of #287)."""
+    global WF
+    ap = argparse.ArgumentParser(description="drive scrub.yml's \"Scan the pushed delta\" step on scratch repos")
+    ap.add_argument("workflow", nargs="?", default=WF)
+    WF = ap.parse_args().workflow   # an unknown flag refuses here, before any scratch repo is made; an import parses nothing
     # git hands a hook GIT_DIR and GIT_INDEX_FILE, and any caller can export them; a git call here that inherits them builds these
     #   scratch repositories inside the CALLER's. So a repository is planted under those two names, and it must not change.
     #   The victim's own build could write there as well, so a second repository, `outer`, stands under the two names while it is built.
@@ -237,6 +241,8 @@ def planted(td):
         print("FAIL: building the victim WROTE to the repository the caller's GIT_DIR named")
         return 1
     os.environ.update(GIT_DIR=os.path.join(v, ".git"), GIT_INDEX_FILE=os.path.join(v, ".git", "index"))
+    for k in [k for k in os.environ if k.startswith("GIT_")]:   # THE DROP: every case below sets the GIT_* it needs itself
+        del os.environ[k]
     try:
         rcs = [scenario(D) for D in ("main", "master")]
     except subprocess.CalledProcessError as e:
