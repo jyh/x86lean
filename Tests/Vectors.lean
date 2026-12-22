@@ -163,7 +163,7 @@ def vectors : List Vec :=
   -- `andb $0x5a, %al` (opcode 24 ib) and `andb $0x5a, %cl` (opcode 80 /4 ib)
   -- decode to the SAME AST: this model is post-decode, so it cannot tell them
   -- apart and should not try.  They are separate vectors because the bytes
-  -- differ, and the bytes are the half of the pair that XED is trusted for
+  -- differ, and the bytes are the half of the pair under decode trust
   -- (TRUSTBASE.md).  A form whose only distinction is its encoding is exactly
   -- the form a decode bug hides in.
   , { id := "and_rr_b",     mnemonic := "and",   asm := "andb %cl, %al"
@@ -893,7 +893,7 @@ def vectors : List Vec :=
   -- not try; it is covered by identity, like the `jcc` synonyms of batch 5.
   -- And `,one` is an ENCODING distinction: `D1` carries the count in the
   -- opcode, `C1 ib` in a byte, and both decode to `.imm8 1`.  Separate vectors
-  -- because the BYTES differ and the bytes are what XED is trusted for.
+  -- because the BYTES differ and the bytes are the half under decode trust.
   --
   -- ⭐ SAR IS THE ONE REAL ADDITION, AND ITS CF IS DEFINED WHERE SHL's AND
   -- SHR's IS NOT.  The SDM's undefined clause names "SHL and SHR instructions
@@ -1145,13 +1145,10 @@ def vectors : List Vec :=
   -- at `r,imm`, `r,r` and `m,imm`, widths w/l/q (there is no 8-bit form).
   -- **12 of the group's 16 forms.**
   --
-  -- ⛔ THE FOUR `m,r` FORMS ARE DELIBERATELY NOT HERE, and the reason is not
-  -- time.  With a MEMORY destination and a REGISTER offset the operand is not a
-  -- word with a bit selected in it — it is the base of a BIT STRING, the offset
-  -- is SIGNED and may reach far outside the addressed operand, and the
-  -- effective address moves with it.  That is a different addressing mode
-  -- wearing the same mnemonic.  Guessing at it would be worse than declining,
-  -- so it is declined and named (docs/DECISIONS.md D23).
+  -- ⛔ THE FOUR `m,r` FORMS WERE ORIGINALLY DECLINED HERE (docs/DECISIONS.md D23):
+  -- with a MEMORY destination and a REGISTER offset the operand is the base of a
+  -- BIT STRING whose SIGNED offset moves the effective address. They were later
+  -- modelled and vectored separately in batch 40 (D331; see below).
   --
   -- ⭐ `bt` IS TO THIS GROUP WHAT `cmp` IS TO THE ALU: the test happens, CF
   -- takes the selected bit, and the destination is NOT written.  The other
@@ -5772,8 +5769,8 @@ def mmxTwinVectors : List Vec :=
 
 /-! ⭐ D409's `xmmGateVectors` (`paddusb %xmm1, %xmm0` and `packsswb (%rbx), %xmm2`, both refused by x86isa and by the
 model) were RETIRED at D419 §8: D419 gave both kinds an XMM meaning on a processor's word, so the model now computes them
-while x86isa still refuses, and "a refusal both sides agree on" was no longer true of either case. No kind is refused at
-`%xmm` today (`VBinKind.xmmTaken` is exhaustive), so the gate has no member to arm a vector with. -/
+while x86isa still refuses, and "a refusal both sides agree on" was no longer true of either case. Later batches added five
+kinds refused at `%xmm` (`.shufb` D423, `.permilps` D431, `.cmpgtq`/`.maxsb`/`.cmpeqq` D441), carried by `step_vbin_not_xmm_taken`. -/
 
 /-- Every differential vector: the main table's, then the VEX twins', then their VEX.256 twins', then the VEX memory twins' (V9a), then the VEX move memory forms' (V9b). What `emit`, `emit-acl2`
 and the encoding checks walk. -/

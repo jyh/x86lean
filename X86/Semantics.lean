@@ -1746,6 +1746,25 @@ def gatherRule (dataQ idxQ l256 : Bool) (dst mask idx : BitVec 256) (rd : BitVec
     else acc) keep
   (out, 0)
 
+/-- D654 (row 388): why a kind that `xmmTaken` does not name stops at `%xmm`. PCMPGTQ, PMAXSB and PCMPEQQ are instructions, and this model does not
+have them. For the other two there is no instruction that this tree could mean: `vpermilps` has no legacy form, and `pshufb` is `Op.vshufb`. -/
+def VBinKind.xmmStop (k : VBinKind) : MsErr :=
+  match k with
+  | .cmpgtq | .maxsb | .cmpeqq => .unimplemented s!"xmm {k.mnemonic}"
+  | _ => .illegalOperands s!"xmm {k.mnemonic}"
+
+/-- D654: the same for `mmxTaken`. The eight named are MMX instructions that this model does not have; `pshufb` is `Op.mmpshufb`, and no other
+kind that `mmxTaken` leaves out has an MMX encoding. -/
+def VBinKind.mmxStop (k : VBinKind) : MsErr :=
+  match k with
+  | .addq | .subq | .muludq | .signb | .signd | .haddw | .haddd | .haddsw => .unimplemented s!"mmx {k.mnemonic}"
+  | _ => .illegalOperands s!"mmx {k.mnemonic}"
+
+/-- D654: why an EVEX shift that `vshiftEncodable` leaves out stops. There is no packed byte shift; VPSRAQ is an instruction, class C of D487 §2.2,
+and this model does not have it. -/
+def evexShiftStop (w : VShiftW) : MsErr :=
+  if w == .w8 then .illegalOperands "there is no packed byte shift" else .unimplemented "VPSRAQ is class C (D487 §2.2), not modelled"
+
 /-- ⭐ D438 F2 — ONE GATHER's effect on the state: #UD (`illegalOperands`) unless the destination, the mask and the index
 are three distinct registers; else `gatherRule` over the three whole YMM registers, `readMem` (4 or 8 bytes) for `rd` and
 the base register's value for `base`, and the destination and the mask written whole through `setYmm`.  VEX.128's zeroing
@@ -2339,20 +2358,20 @@ AT (silicon); x86isa refuses every EVEX encoding (D483 P1). `@[simp]` for `stepV
   -- `vshiftvApply`, `vshiftdqApply`) on all len/128 lanes; the setter zeroes bits 511:len. The xmm/m128 count is ONE count,
   -- bits 63:0, for every lane (16 bytes read at every width). VPSRAQ (`vshiftEncodable` false) halts: it is class C.
   | .shifti op w len dst src imm =>
-      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      if !(vshiftEncodable op w) then s.halt (evexShiftStop w) else
       let a := s.getZmm src
       (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
   | .shiftim op w len dst ea imm =>
-      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      if !(vshiftEncodable op w) then s.halt (evexShiftStop w) else
       let a := s.readEvex len (ea.addr s nr)
       (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) imm.toNat)).setRip nr
   | .shiftx op w len dst src1 cnt =>
-      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      if !(vshiftEncodable op w) then s.halt (evexShiftStop w) else
       let a := s.getZmm src1
       let c := ((s.getZmm cnt).setWidth 64).toNat
       (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) c)).setRip nr
   | .shiftxm op w len dst src1 ea =>
-      if !(vshiftEncodable op w) then s.halt (.illegalOperands "no EVEX byte shift is modelled, and VPSRAQ is class C (D487 §2.2)") else
+      if !(vshiftEncodable op w) then s.halt (evexShiftStop w) else
       let a := s.getZmm src1
       let c := ((s.readMem128 (ea.addr s nr)).setWidth 64).toNat
       (s.setZmmEvex len dst (zlanesTo len fun i => vshiftApply op w (zlane a i) c)).setRip nr
@@ -3225,7 +3244,7 @@ def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
   | some _, .k0 => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)")
   | some w, _ =>
       if e.mxcsr then
-        let no := s.halt (.unimplemented s!"{e.mnemonic}: an MXCSR form under an opmask is not modelled (Z2-3c, D571)")
+        let no := s.halt (.unimplemented s!"{e.mnemonic}: this MXCSR form under an opmask is not modelled (D571; D594 models vadd/vsub/vmul only)")
         match e with
         | .parith op dbl len dst a b =>
             if op.silentOnZeros then stepEvexFpMask op dbl len dst (s.getZmm a) (s.getZmm b) z (s.getK k) s nr else no
@@ -3912,9 +3931,9 @@ def step (i : Instr) (s : Cpu) : Cpu :=
 
   -- PADD* / PSUB* / PXOR / PAND / POR (SDM Vol. 2B).  DEST := DEST op SRC, and
   -- "Flags Affected: None" — the flags are not read and not written.
-  -- ⭐ D409: a kind `xmmTaken` does not name has no XMM meaning here (x86isa refuses D409's five at `66 0F`), so it halts.
+  -- ⭐ D409 (updated D419/D423/D431/D441): a kind `xmmTaken` does not name has no XMM meaning here (currently `.shufb`, `.permilps`, `.cmpgtq`, `.maxsb`, `.cmpeqq`), so it halts.
   | .vbin k dst src =>
-      if !k.xmmTaken then s.halt (.illegalOperands s!"xmm {k.mnemonic}")
+      if !k.xmmTaken then s.halt k.xmmStop
       else
       let go := fun (s : Cpu) => (s.setXmm dst (vbinApply k (s.getXmm dst) (s.getXmm src))).setRip nr
       -- ⭐ D432 §12: ONLY THE FLOAT KINDS (min/max) ENTER `withSimd`, whose DAZ/FTZ refusal (F3 (B)) is for an arm that
@@ -4373,7 +4392,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- ⭐⭐ D402 — THE MMX MOVES. Every MMX write goes through `setMm`, which applies the x87 side
   -- effect (tag := 0, TOP := 0), so no form here can forget it. The STORES write no MMX register and
   -- still apply it (`mmxTouch`): that is x86isa's own documented rule ("all MMX instructions except
-  -- EMMS"), which its two store `def-inst`s do not follow. Silicon decides (D402 §2.2).
+  -- EMMS"), which its two store `def-inst`s do not follow. Silicon decided in favor of `mmxTouch` (D403).
   --   * into MMX, `.d` ZEROES bits 63:32 (SDM Vol. 2B MOVD), which `setWidth 64` of a 32-bit
   --     value is; out of MMX, the GPR write is the ordinary one (`.d` zero-extends to 64).
   | .mmovg toMm sz m r =>
@@ -4431,14 +4450,14 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       (s.setXmm dst (if scalar then Bound.boundScalar rsq (s.getXmm dst) (s.getXmm src)
                      else Bound.boundPacked rsq (s.getXmm src))).setRip nr
 
-  -- ⭐⭐ D404 d1 — PACKED MMX BINARY OPERATIONS, by D404 §1's rule: the XMM function on ZERO-EXTENDED operands, low 64
-  -- bits kept. That rule is exact for the kinds `mmxTaken` names (no lane crosses bit 64; the low unpack's output pairs
-  -- all lie in bits 63:0) and WRONG for `punpckh*`/`pack*`, which are therefore refused here, not computed.
+  -- ⭐⭐ D404 d1 (extended D404 d2 / D405–D414) — PACKED MMX BINARY OPERATIONS via `mmxApply`: low 64 bits of the
+  -- zero-extended XMM function for lane-wise kinds and low unpacks, and 64-bit lane placement for `punpckh*`/`pack*`.
+  -- Every kind `mmxTaken` does not name halts.
   | .mmbin k dst src =>
-      if !k.mmxTaken then s.halt (.illegalOperands s!"mmx {k.mnemonic}")
+      if !k.mmxTaken then s.halt k.mmxStop
       else (s.setMm dst (mmxApply k (s.getMm dst) (s.getMm src))).setRip nr
   | .mmbinm k dst ea =>
-      if !k.mmxTaken then s.halt (.illegalOperands s!"mmx {k.mnemonic}")
+      if !k.mmxTaken then s.halt k.mmxStop
       else
         let a := ea.addr s nr
         (s.setMm dst (mmxApply k (s.getMm dst) (s.readMem .q a))).setRip nr
@@ -4678,11 +4697,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- the first such branch in this repository that a RUN can check: x86isa
   -- implements the rule for `pand`/`por`/`pxor` (`logical.lisp`), so at those
   -- three an unaligned address makes BOTH models refuse and `bothRefused` reports
-  -- agreement.  At the other sixteen the oracle still executes, and the rule is
-  -- theorem-only exactly as D91 described.
+  -- agreement.  At the remaining kinds here the oracle still executes (D478 later
+  -- added six FP memory forms where x86isa also refuses unaligned).
   | .vbinm k dst ea =>
       let a := ea.addr s nr
-      if !k.xmmTaken then s.halt (.illegalOperands s!"xmm {k.mnemonic}")
+      if !k.xmmTaken then s.halt k.xmmStop
       else if !aligned16 a then
         s.halt (.byDesign
           "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))")
@@ -4993,9 +5012,9 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- verified.  ⛔ The distinction that matters: the model no longer says
   -- "I cannot describe this instruction"; it says "here is the instruction, and
   -- here is the property of it I am not checking."  Two DIFFERENT roster rows
-  -- (`xchg m,r` and `xchg r,m`) come back, and no others — the four `bt`-family
-  -- `m,r` rows beside them are declined for signed BIT-STRING addressing (D23),
-  -- which this addition does not touch.  D76.
+  -- (`xchg m,r` and `xchg r,m`) came back in D76, and no others — the four `bt`-family
+  -- `m,r` rows beside them had been declined for signed BIT-STRING addressing (D23)
+  -- and were later modelled separately in D331.
   --
   -- ⚠️ NO `lock` FLAG IS REQUIRED ON THE `Ea`.  With a memory operand `xchg`
   -- asserts LOCK whether or not the prefix is written (SDM Vol. 2A, XCHG), so

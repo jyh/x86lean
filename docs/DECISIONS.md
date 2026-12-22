@@ -49175,3 +49175,28 @@ x86isa was asked with thirteen hand-made cases, every register the forms name lo
 - **P4 HELD:** six pins in `Tests/Nonvacuity.lean`, each with two opposite oracles.
 - **P6, the differential's two: HELD** (record 64 §3), on states that §7 had to add. **The pins' three: HELD.** Asked the pins' questions in the kernel, `step` answers true and the wrong model false: `rdrand` that leaves its destination alone when CF is 0, `xgetbv` at ECX = 1 answered as at 0, and `xgetbv` that tests the whole of RCX. The two that the seal left to silicon, OF after `rdrand` and RCX after `rdtscp`, wait for P2. The axiom gate is CLEAN over 14,750 and 10,655 declarations.
 - **P2 OWED:** `hwprobe/t2_probe.c`, twelve rows, and three steps in `hwprobe.yml`. **P5 OWED:** the K, with T1's.
+
+## D654 — Rows 377, 386, 388, 389 and 391 (O4): what a stop says, when a flag is undefined, the edition behind the manual's numbers, and comments that a later batch overtook (12-22, paris z97)
+All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 34, 35, 37, 38 and 40). They touch `step` or a comment in a `.lean` file, so they ride T1 and T2's measurement and share math's one read of the four sentences that rest on `step`.
+
+1. **A stop that said "no such instruction" for one that exists (row 388).** `illegalOperands` means that no encoding expresses the operands; `unimplemented` means a form outside the roster. Twelve cases said the first and meant the second: eight kinds in the MMX file (`paddq`, `psubq`, `pmuludq`, `psignb`, `psignd`, `phaddw`, `phaddd`, `phaddsw`), three in the XMM file (`pcmpgtq`, `pmaxsb`, `pcmpeqq`), and the EVEX VPSRAQ. The guards are unchanged; three small functions give the reason (`VBinKind.mmxStop`, `VBinKind.xmmStop`, `evexShiftStop`), and `vbinm_not_taken_other_reason` names it.
+   - **Two of the draft's fourteen are not taken.** It also moved `pshufb` in both files. That instruction is modelled, as `Op.vshufb` and `Op.mmpshufb`, so "outside the roster" would be false; the unused spelling stays "no instruction that this tree could mean".
+   - **The gathers stay as they are.** The draft moved two of their refusals to `byDesign`, because the manual gives them a meaning, #UD. That holds of 23 kinds of refusal in `X86/Semantics.lean`, the EVEX forms' with `(#UD)` at the end of the message, and moving two would split the class. The docstring of `illegalOperands` says what it covers now.
+   - No verdict of any run moves: a record carries that a step stopped, never why.
+2. **The manual's numbers (row 389).** Of 58 citations checked against 325462-093US, five numbers had moved. The model, its tests and its generators cite the new ones, and `PROVENANCE.md` names the edition once. ⛔ Decision notes and run records keep the numbers of their day; this table reads them:
+
+   | cited until now | 093US |
+   |---|---|
+   | Vol. 2A Table 3-1, the comparison predicates | Table 1-2 |
+   | Vol. 1 Table 4-7, the NaN rule | Table 4-8 |
+   | Vol. 3A §3.4.4, segmentation in 64-bit mode | §3.2.4 |
+   | Vol. 1 §4.8.4, the ordering of the scalar compares | §10.4.2.1 |
+   | Vol. 2A Table 2-2, the register numbers | Tables 2-2, 2-4 and 3-1 |
+
+3. **Comments that a later batch overtook (row 391):** 26 lines in `X86/` and a few beside them, each read against the code next to it. TRUSTBASE gains three limits that `step` has and no front page named: an MXCSR load whose only reserved bit is 17, a modifier with an opmask on a form without a vector destination, and VFPCLASS with an embedded broadcast.
+4. **The label (row 377).** The decode column printed `XED (trusted)` for a decoder that was never used (D639). It prints `hand-written (trusted)`. The constructor keeps its name, so the theorem and the read that name it stand.
+
+5. **When a flag is undefined (row 386).** Nine rows of the coverage table said `OF (count ≠ 1)`, which is true at a count of 0, where no flag changes. They say `OF (count > 1)`. The gate compared the flag's name and not its condition. It now asks the condition in every case of the vectors, and then at every masked count and width of the nine mnemonics, because the vectors held no count at which `≥ width` and `> width` part. Two red arms, each in 34 pairs of mnemonic and width: a step that draws OF at a count of 1, and the old condition.
+6. **The volume of the manual (found while reading row 386's diff).** 103 of the table's sources named the wrong volume: Vol. 2A holds A to L, 2B M to U, 2C V, 2D W to Z. The letter was checked against the page footers of 325462-093US for 470 of the 489 instruction names, 0 against the rule; the other 19 have no heading of their own (`Jcc`, `CMOVcc`, one member of a pair) and follow the letter.
+
+**Predictions, before any build:** no covered figure, no census figure and no case of the differential moves; `docs/COVERAGE.md` changes in its label column, the numbers, the volume letters, nine conditions and a few notes, and in nothing else; the kernel's cost of `X86.Coverage` moves by less than 0.3 % in ku, because the 128 changed numbers have the length of the old ones.

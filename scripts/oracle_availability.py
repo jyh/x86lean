@@ -321,7 +321,7 @@ FORMS = [
     ("V8c:vpackssdw256m", "vpackssdw (%rbx), %ymm2, %ymm0", "c5ed6b03", "refuses"),
     # The #UD encodings: a two-operand form with VEX.vvvv != 1111b (clang's c5f96fc1 / c5fb12c1 with vvvv rewritten
     # to 0010b — no assembler emits them), and a legacy 66 / REX prefix before VEX (clang's c5e9fec1 with the byte
-    # prepended). x86isa REFUSES all four at 88/88, agreeing with SDM Vol. 2A §2.3.2 / §2.3.6.
+    # prepended). x86isa REFUSES all four at 88/88, agreeing with SDM Vol. 2A §2.3.1 / §2.3.2 / §2.3.5 / §2.3.6.
     ("UD:vmovdqa_vvvv",     ".byte 0xc5,0xe9,0x6f,0xc1",      "c5e96fc1",       "refuses"),
     ("UD:vmovddup_vvvv",    ".byte 0xc5,0xeb,0x12,0xc1",      "c5eb12c1",       "refuses"),
     ("UD:66_vpaddd",        ".byte 0x66,0xc5,0xe9,0xfe,0xc1", "66c5e9fec1",     "refuses"),
@@ -3331,12 +3331,10 @@ P2_FORMS = [
     #    tell from one that runs; a form that RUNS WRONG is not, so the values were
     #    checked against IEEE-754 by hand rather than assumed from a clean exit.
     #
-    #    ⛔ "EXECUTES" HERE IS NOT "BUILDABLE THIS WEEK".  `X86/State.lean` has no
-    #    MXCSR (absent on purpose, D2) and Lean's own `Float` is an opaque extern
-    #    type the kernel cannot reduce, so these six need a soft-float IEEE-754
-    #    layer over `BitVec` plus a new state field — and a state field costs every
-    #    record proof ([[feedback-a-state-field-costs-every-record-proof]]).  That
-    #    is a DESIGN BLOCK, priced in D118, not the next vector batch.
+    #    ⛔ HISTORICAL NOTE (at D118): `X86/State.lean` then had no MXCSR (D2)
+    #    and Lean's own `Float` is an opaque extern type the kernel cannot reduce.
+    #    Both were later built in B0 (D266, D267: `Cpu.mxcsr` in `X86/State.lean`
+    #    and `X86/SoftFloat.lean`), and these forms were subsequently modelled.
     ("mulss",      "mulss %xmm1, %xmm0",          "f30f59c1",     "refuses", "executes"),
     ("mulsd",      "mulsd %xmm1, %xmm0",          "f20f59c1",     "refuses", "executes"),
     ("addss",      "addss %xmm1, %xmm0",          "f30f58c1",     "refuses", "executes"),
