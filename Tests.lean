@@ -137,3 +137,4 @@ import Tests.AnchorsX87State
 import Tests.AnchorsX87X1
 import Tests.AnchorsX87X1Cmov
 import Tests.AnchorsX87X2
+import Tests.AnchorsX87Guards
