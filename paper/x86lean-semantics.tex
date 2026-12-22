@@ -1002,7 +1002,7 @@ Against these, x86lean tests 199 mnemonics differentially where K reports 774; x
 mnemonics~\cite{x86isa-catalogue}, in generated documentation whose total we have not built, and Sail's model publishes no count.
 \src{docs/CLAIMS.tsv[coverage\_mnemonics, k\_mnemonics]; docs/TACAS-G1-POSITIONING.md, the scale row and 1d; x86isa machine/catalogue-doc.lisp at acl2 c8897a34;
 199 is derived by scripts/claimed\_forms.py into COVERAGE.md, and this copy is checked against the row (D231); docs/DECISIONS.md D220}
-Other formal x86-64 models exist outside this comparison, and the largest changes what validation
+Other formal x86-64 models exist outside this comparison, and the largest in our survey changes what validation
 means. libLISA discovers instructions and synthesizes their semantics by executing them on a CPU,
 producing ``the most extensive formal x86-64 model to date, with over 118 000 different instruction
 groups'', compares models across five machines, and reports exposing bugs in handwritten
@@ -1137,7 +1137,7 @@ The model, its proofs, the differential harness and every record cited here are 
 \url{https://github.com/jyh/x86lean} under the Apache-2.0 licence, and archived on Zenodo at
 \url{https://doi.org/10.5281/zenodo.23105272}. Every figure this paper quotes from
 the manifest \texttt{docs/CLAIMS.tsv} names the commit it is pinned at and the command that re-derives
-it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v3} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
+it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v4} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
 x86isa at ACL2 commit \texttt{c8897a34}, pinned by \texttt{scripts/oracle\_revision.txt} and fetched
 by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the image at that commit was built
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
