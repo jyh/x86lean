@@ -1241,7 +1241,7 @@ EXACT = {
     "ud2":"ud2", "int3":"int3", "ud1l":"ud1", "ud1q":"ud1", "ud1w":"ud1", "ud1":"ud1", "nop":"nop", "nopw":"nop", "nopl":"nop", "nopq":"nop",
     "cltq":"cltq", "cwtl":"cwtl", "cbtw":"cbtw", "cqto":"cqto",
     "cltd":"cltd", "cwtd":"cwtd",
-    "clc":"clc", "stc":"stc", "cmc":"cmc", "cld":"cld", "std":"std",
+    "clc":"clc", "stc":"stc", "cmc":"cmc", "cld":"cld", "std":"std", "pushfq":"pushfq", "popfq":"popfq", "cli":"cli", "sti":"sti",
     "jmp":"jmp", "jmpq":"jmp", "call":"call", "callq":"call",
     "loop":"loop", "loope":"loope", "loopz":"loope",
     "loopne":"loopne", "loopnz":"loopne",

@@ -803,7 +803,8 @@ register file, so a row for it would claim a form the model cannot execute. -/
 --   `lfence`, `pause` (`.hintop`). `mfence` is `siliconTable`'s row (x86isa refuses it).
 -- ⭐ D441 §13 adds 2: `sqrtps` (`.vsqrtps`, since D295) and `sqrtpd` (`.vsqrtpd`), register forms.
 -- ⭐ D635 (T0 of system mode) adds 2: `int3` (a trap) and `ud1` (a fault), `ud2`'s class.
-theorem roster_size_is_246 : rosterSize = 246 := by decide
+-- ⭐ D636 (T1 of system mode) adds 4: `pushfq`, `popfq`, `cli` and `sti`.
+theorem roster_size_is_250 : rosterSize = 250 := by decide
 
 /-- ⭐⭐ P1 BATCH 20 — THE VECTOR COUNT, PINNED IN THE KERNEL, so that
 `scripts/kernel_cost.py` can divide by it.
@@ -889,7 +890,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D619 adds 31: the locked forms of the corpus that only an unlocked vector had, 15 of user space and 16 of the kernel. Runs, no new coverage ROW.
 -- ⭐ D635 adds 3: `int3` and `ud1` at a register and a memory form. Both models refuse each, so they say "it stops";
 --   the kind and the RIP are silicon's (`hwprobe/t0_probe.c`).
-theorem vector_count_is_1679 : vectorCount = 1679 := by decide
+-- ⭐ D636 adds 4, one for each of the four forms, on states of their own at CPL 0.
+theorem vector_count_is_1683 : vectorCount = 1683 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -2137,6 +2139,8 @@ def isMemDestVector (v : Vec) : Bool :=
     | .call .. => false
     | .loop .. => false
     | .flagop _ => false
+    -- ⭐ D636, in the same commit as the constructor: the four name no operand; `pushfq` writes the stack, as `push` does.
+    | .sysflag _ => false
     | .nop _ => false
     | .endbr64 => false
     | .ud2 => false
@@ -2847,6 +2851,13 @@ theorem every_flag_single_has_a_vector :
         | .flagop k' => k' == k
         | _ => false))) = true := by decide
 
+/-- D636: each of the four forms of the flags image has a vector. -/
+theorem every_sysflag_has_a_vector :
+    ([SysFlagOp.pushfq, .popfq, .cli, .sti].all (fun k =>
+      vectors.any (fun v => match v.instr.op with
+        | .sysflag k' => k' == k
+        | _ => false))) = true := by decide
+
 /-! ## ⭐⭐ P2 ITEM 1 (BATCH 22) — the named gap, made unreachable rather than hoped for
 
 `X86/Semantics.lean`'s note on `Ea.addr` records a DEPARTURE from ACL2 x86isa:
@@ -2925,18 +2936,20 @@ def stackAddrs (i : Instr) (s : Cpu) : List Val :=
   | .call _ => [sp - 8]
   | .ret => [sp]
   | .leave => [s.regs.get .rbp]
+  | .sysflag .pushfq => [sp - 8]
+  | .sysflag .popfq => [sp]
   | _ => []
 
 /-- The forms that touch the stack without naming it. -/
 def touchesStack : Op → Bool
-  | .push .. | .pop .. | .call .. | .ret | .leave => true
+  | .push .. | .pop .. | .call .. | .ret | .leave | .sysflag .pushfq | .sysflag .popfq => true
   | _ => false
 
 def stackVectors : List Vec := vectors.filter (fun v => touchesStack v.instr.op)
 
 /-- And there are some, so the sweep below is not vacuous (counted from the AST: push 7, pop 5,
-call 3, ret 2 (D600: one with a `rep` prefix), leave 1). -/
-theorem some_vectors_touch_the_stack : stackVectors.length = 18 := by decide
+call 3, ret 2 (D600: one with a `rep` prefix), leave 1, and D636's pushfq and popfq). -/
+theorem some_vectors_touch_the_stack : stackVectors.length = 20 := by decide
 
 /-- ⭐⭐ EVERY IMPLICIT STACK ADDRESS IS CANONICAL, over every pre-state, so the departure named
 in `X86/Semantics.lean` (`Ea.addr`'s note) stays unreachable through the stack as well. A state

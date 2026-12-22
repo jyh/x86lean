@@ -26,6 +26,7 @@ LANE. Personal lane, public sources only.
 import X86.Memory
 import X86.Oracle
 import X86.Opmask
+import X86.Sys
 
 namespace X86
 
@@ -120,6 +121,9 @@ structure Cpu where
   forms, the compares into a mask and the gathers and scatters; read by those and by every form under a write mask.  No record channel watches it: x86isa implements no K entry (D566 §2), so silicon's pins are its
   referee, not the differential. -/
   kmask : KMasks := {}
+  /-- ⭐ T1 of system mode (D636): the privilege level, IOPL, IF, NT and ID (`X86/Sys.lean`). Beside `flags` and not in it, so
+  that no arithmetic form can move them. Written by `popfq`, `cli` and `sti`; no form here writes the privilege level. -/
+  sys : Sys := {}
   oracle : Oracle := Oracle.zero
   ms : Option MsErr := none
 

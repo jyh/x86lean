@@ -80,7 +80,14 @@
     " zf=" (x86l-bit (flgi :zf x86))
     " sf=" (x86l-bit (flgi :sf x86))
     " of=" (x86l-bit (flgi :of x86))
-    " df=" (x86l-bit (flgi :df x86))))
+    " df=" (x86l-bit (flgi :df x86))
+    ;; T1 of system mode (D636): the fields of RFLAGS outside the status flags, on EVERY case. The Lean side prints the same
+    ;; four after its flags (`Sys.render`); a key missing on one side is the class `harness`, a red. The privilege level is
+    ;; not here: no form writes it on either side, so a printed one would agree for ever.
+    " if=" (x86l-bit (flgi :if x86))
+    " iopl=" (x86l-hex (flgi :iopl x86) 1)
+    " nt=" (x86l-bit (flgi :nt x86))
+    " id=" (x86l-bit (flgi :id x86))))
 
 ; ⭐⭐⭐ THE VECTOR REGISTERS (P2 vector wave, batch 0 — THE HARNESS).
 ;

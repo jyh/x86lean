@@ -2444,6 +2444,40 @@ jobs:
           test "$rc" = 0
           test "$(grep -c '^OK' t0.out)" = 4
 
+      # ⭐ D636, T1 of system mode, at ring 3 with IOPL 0: PUSHFQ's image; POPFQ, which loads the seven flags, NT and ID and keeps
+      # IF and IOPL without an exception; CLI and STI, which are a FAULT with RIP at the instruction. x86isa answers all four as
+      # ring 0 does, so this is the only referee of the ring-3 rules. The plant reds every row; a wrong declared byte refuses.
+      - name: T1 flags image (D636); build the probe and its plant-op
+        working-directory: hwprobe
+        run: |
+          gcc -O1 -Wall -o t1_probe t1_probe.c
+          gcc -O1 -Wall -DPLANT_OP -o t1_probe_op t1_probe.c
+
+      - name: T1 controls (a plant in each row's place reds all fifteen; a wrong declared byte refuses the run)
+        working-directory: hwprobe
+        run: |
+          ./t1_probe --cpuid
+          set +e
+          ./t1_probe --plant > t1_plant.out; prc=$?
+          ./t1_probe_op > t1_op.out; orc=$?
+          set -e
+          cat t1_plant.out; tail -1 t1_op.out
+          echo "t1 plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' t1_plant.out) (want 15) · op-plant rc=$orc (want 2)"
+          test "$prc" = 1
+          test "$(grep -c '^DIFF' t1_plant.out)" = 15
+          test "$orc" = 2
+
+      - name: T1 referee (D636 P3)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./t1_probe > t1.out; rc=$?
+          set -e
+          cat t1.out
+          echo "t1 probe rc=$rc (want 0) · OK $(grep -c '^OK' t1.out) (want 15)"
+          test "$rc" = 0
+          test "$(grep -c '^OK' t1.out)" = 15
+
       # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
       # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
       # processor's brand and CPUID CET_SS. rc 0 means every row was read; no expectation is compared yet.

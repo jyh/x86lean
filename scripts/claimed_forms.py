@@ -855,6 +855,12 @@ CLAIMS_NO_ROW = {
     "int3":  "T0: K's tree has no int3 rule (it has ud2.k), so the P1 roster derived from it has no row",
     "ud1_r": "T0: K's tree has no ud1 rule (it has ud2.k), so the P1 roster derived from it has no row",
     "ud1_m": "T0: K's tree has no ud1 rule (it has ud2.k), so the P1 roster derived from it has no row",
+    # ⭐ D636 (T1 of system mode): the flags image. The same reason, measured the same way (2026-12-22) at the roster's commit:
+    # `grep -rl -i -w -E 'pushfq?|popfq?|cli|sti' semantics` returns 0 files, against ud2's and mulx's, so no row to claim.
+    "pushfq": "T1: K's tree has no pushf rule, so the P1 roster derived from it has no row",
+    "popfq":  "T1: K's tree has no popf rule, so the P1 roster derived from it has no row",
+    "cli":    "T1: K's tree has no cli rule, so the P1 roster derived from it has no row",
+    "sti":    "T1: K's tree has no sti rule, so the P1 roster derived from it has no row",
     # ⭐ D330 (W1b): ADCX and ADOX.  A FOURTH reason, stated per member and true of
     # each: K's tree (the commit `p1/roster.tsv` is generated from) carries NO
     # adcx or adox rule at all — `find semantics -iname '*adcx*' -o -iname

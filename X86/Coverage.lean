@@ -420,6 +420,16 @@ acc,imm · rh"
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A INT n/INTO/INT3/INT1" }
   , { mnemonic := "ud1", shapes := "r, m (0F B9 /r; the operand is never read)", note := "#UD by definition",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UD" }
+  -- T1 of system mode (D636). At CPL 0 the referee is x86isa, which answers these four as ring 0 does; at CPL 3 it is silicon
+  -- (`hwprobe/t1_probe.c`). CPL 3 with IOPL 3 has no referee: the manual and pins alone.
+  , { mnemonic := "pushfq", shapes := "no operands (9C)", note := "pushes the image: bit 1, the seven flags, IF, IOPL, NT, ID; TF, AC, VIF, VIP read 0",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PUSHF/PUSHFD/PUSHFQ" }
+  , { mnemonic := "popfq", shapes := "no operands (9D)", note := "the seven flags, NT and ID; IF if CPL ≤ IOPL; IOPL at CPL 0; a value that sets TF or AC is refused",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B POPF/POPFD/POPFQ" }
+  , { mnemonic := "cli", shapes := "no operands (FA)", note := "IF := 0 if CPL ≤ IOPL, else #GP(0), a fault: RIP stays and nothing changes",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CLI" }
+  , { mnemonic := "sti", shapes := "no operands (FB)", note := "IF := 1 if CPL ≤ IOPL, else #GP(0), a fault: RIP stays and nothing changes",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B STI" }
   , { mnemonic := "retq", shapes := "no operands", note := "near return, pops rip",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A RET" }
   , { mnemonic := "leaveq", shapes := "no operands", note := "rsp := rbp; pop rbp",
@@ -2635,7 +2645,7 @@ def siliconTable : List Row :=
   , { mnemonic := "xlatb", shapes := "—", note := "AL := the byte at RBX + zero-extended AL; RAX 63:8 and the flags kept · x86isa refuses it (D441)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B XLAT/XLATB" }
   -- ⭐ D444: HLT at CPL 3, refereed by silicon (set AO): a fault with the state unchanged.
-  , { mnemonic := "hlt", shapes := "no operands", note := "#GP(0) at CPL 3, a FAULT: RIP stays at the HLT and no register, flag or byte changes · x86isa refuses it (D444)",
+  , { mnemonic := "hlt", shapes := "no operands", note := "#GP(0) outside CPL 0, a FAULT: RIP stays at the HLT and no register, flag or byte changes · at CPL 0 it waits, and the model stops with RIP past it (D636) · x86isa refuses it (D444)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A HLT" }
   -- ⭐ D448: the CET pair, under the DECLARED environment (shadow stacks off for the process), refereed by silicon (set AQ).
   , { mnemonic := "rdsspq", shapes := "r", note := "ENVIRONMENT: shadow stacks off for the process · a NOP, the destination unchanged (the hint-NOP space) · x86isa refuses it (D448)",

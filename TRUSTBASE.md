@@ -67,6 +67,20 @@ memory ordering, for interleaving with another thread, or for anything a memory 
 to say. Multi-threading and memory ordering are v0.x non-goals (plan v1 §1), and this field does
 not quietly change that.
 
+## Which referee reads which privilege level (T1 of system mode, D636)
+
+`pushfq`, `popfq`, `cli`, `sti` and `hlt` depend on the privilege level, and no one referee reads all of it:
+
+- **Ring 0** is x86isa's, through the differential, for the first four. It answers them as ring 0 does and never reads the level.
+  `hlt` at ring 0 rests on the manual: both models stop there, and the comparator compares nothing after a stop.
+- **Ring 3 with IOPL 0**, where every user process runs, is the processors' (`hwprobe/t1_probe.c`, and `hwprobe/hlt_probe.c`).
+- ⛔ **Ring 3 with IOPL 3, and rings 1 and 2, have no referee.** x86isa writes IOPL whatever the ring, and Linux has given no
+  process a real IOPL since 5.5. The model's rules there are the manual's, held by pins alone.
+
+Three things are taken as given or left out: CR4.PVI is 0 (with it, `cli` and `sti` at ring 3 write VIF in place of the fault);
+STI's inhibition of interrupts for one instruction is not represented; and `popfq` of a value that sets TF or AC is refused,
+because the model has neither the trap nor the alignment check that would follow.
+
 ## SSE availability is ASSUMED, never modelled (P2 vector wave, batch 1)
 
 Real hardware raises `#UD` on every SSE instruction when `CR4.OSFXSR` is 0 — the bit by which an

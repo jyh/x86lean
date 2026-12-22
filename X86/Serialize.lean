@@ -64,6 +64,12 @@ def Flags.render (f : Flags) : String :=
   let b (x : Bool) : String := if x then "1" else "0"
   String.intercalate " " (flagFields.map (fun r => s!"{r.name}={b (r.get f)}"))
 
+/-- ⭐ T1 (D636): IF, IOPL, NT and ID, the fields of RFLAGS outside `Flags`, on every case from both sides. The privilege level is
+not here: no form writes it on either side, so a printed one would agree for ever (D27). -/
+def Sys.render (y : Sys) : String :=
+  let b (x : Bool) : String := if x then "1" else "0"
+  s!"if={b y.if_} iopl={y.iopl.toNat} nt={b y.nt} id={b y.id}"
+
 def Cpu.renderRegs (s : Cpu) : String :=
   String.intercalate " "
     (GPR.all.map (fun r => s!"{r.name .q}={hex64 (s.regs.get r)}"))
@@ -163,7 +169,7 @@ is what the record carries; the reason stays in `Cpu.ms` for a human reading a
 single case. -/
 def Cpu.render (s : Cpu) (ws : List Window) : String :=
   String.intercalate " "
-    ([s.renderRegs, s.renderXmms, s.renderYmmHis, s.renderZmmHis, s!"rip={hex64 s.rip}", s.flags.render, s.renderMxcsr, s.renderMmx,
+    ([s.renderRegs, s.renderXmms, s.renderYmmHis, s.renderZmmHis, s!"rip={hex64 s.rip}", s.flags.render, s.sys.render, s.renderMxcsr, s.renderMmx,
       s!"refused={if s.ms.isSome then "1" else "0"}"]
       ++ ws.map (renderWindow s.mem))
 
@@ -301,6 +307,7 @@ def undefinedLeakedBy (stepFn : Instr → Cpu → Cpu) (i : Instr) (s : Cpu)
   !(a.xmm == b.xmm
     && a.mxcsr == b.mxcsr
     && a.mmx == b.mmx
+    && a.sys == b.sys
     && movedRegs a b == declaredUndefRegs i s
     && a.rip == b.rip
     && a.oracle.cursor == b.oracle.cursor

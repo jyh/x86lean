@@ -218,6 +218,26 @@ def popValue (s : Cpu) (sz : Size) : Val × Cpu :=
 
 end Cpu
 
+/-- ⭐ T1 of system mode (D636): PUSHFQ, POPFQ, CLI and STI (SDM Vol. 2A CLI; Vol. 2B POPF, PUSHF, STI).
+* `pushfq` pushes the image, at every privilege level (outside virtual-8086 mode, which 64-bit mode does not have).
+* `popfq` loads the seven flags and what `Sys.popf` says may be loaded. ⚠️ A value with TF (bit 8) or AC (bit 18) set is
+  REFUSED and nothing moves: TF traps after the next instruction, and AC at ring 3 turns on alignment checks that no form
+  here makes, so to go on would be wrong about every later step. x86isa goes on.
+* `cli` and `sti` write IF when CPL ≤ IOPL, and are #GP(0), a fault, when not. LIMITS: CR4.PVI is taken as 0, and STI's
+  inhibition of interrupts for one instruction is not represented, because this model has no interrupts. -/
+def stepSysFlag (s : Cpu) (nr : BitVec 64) : SysFlagOp → Cpu
+  | .pushfq => (s.push .q (rflagsImage s.flags s.sys)).setRip nr
+  | .popfq =>
+      let (v, s') := s.popValue .q
+      if v.getLsbD 8 || v.getLsbD 18 then s.halt (.unimplemented "popfq: a value that sets TF or AC")
+      else ({ s' with flags := Flags.ofImage v, sys := s.sys.popf v }).setRip nr
+  | .cli =>
+      if s.sys.cpl ≤ s.sys.iopl then ({ s with sys := { s.sys with if_ := false } }).setRip nr
+      else s.halt (.byDesign "CLI at CPL > IOPL (#GP(0))")
+  | .sti =>
+      if s.sys.cpl ≤ s.sys.iopl then ({ s with sys := { s.sys with if_ := true } }).setRip nr
+      else s.halt (.byDesign "STI at CPL > IOPL (#GP(0))")
+
 /-- ⭐⭐ D331: THE BYTE A BIT-STRING BT/BTS/BTR/BTC ADDRESSES — a memory bit base `ea`
 with the register offset `r` at operand size `sz`.  The offset is SIGNED at `sz`, and the
 byte is `EA + (offset SAR 3)` (SDM Vol. 2A §3.1.1.9, Table 3-2: `BitBase + offset DIV 8`,
@@ -4400,8 +4420,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
   -- first read the EMMS page, which names no TOP, the same way.
   | .emms =>
       ({ s with mmx := { s.mmx with fpTag := 0xFFFF, fpTop := 0 } }).setRip nr
-  -- ⭐ D444 — HLT at CPL 3: #GP(0), a FAULT (RIP stays, nothing changes); refereed by silicon (set AO).
-  | .hlt => s.halt (.byDesign "HLT at CPL 3 (#GP(0))")
+  -- ⭐ D444 — HLT at CPL 3: #GP(0), a FAULT (RIP stays, nothing changes); refereed by silicon (set AO). It asks for CPL 0
+  -- and not for CPL ≤ IOPL. At CPL 0 the processor waits, with RIP past the HLT (D636 §3; the manual, and x86isa's text).
+  | .hlt =>
+      if s.sys.cpl = 0 then (s.setRip nr).halt (.byDesign "HLT at CPL 0: the processor waits for an interrupt")
+      else s.halt (.byDesign "HLT outside CPL 0 (#GP(0))")
   -- ⭐ D448 — the CET pair with shadow stacks OFF (the declared environment), refereed by silicon (set AQ).
   | .rdssp _ => s.setRip nr
   | .incssp _ => s.halt (.byDesign "INCSSP with shadow stacks off (#UD)")
@@ -5020,6 +5043,7 @@ def step (i : Instr) (s : Cpu) : Cpu :=
         | .cld => { f with df := false }
         | .std => { f with df := true }
       (s.setFlags f).setRip nr
+  | .sysflag k => stepSysFlag s nr k
 
   -- ── P1 BATCH 12 ───────────────────────────────────────────────────────────
   -- NOP (SDM Vol. 2A).  "Flags Affected: None", no register altered, and — for

@@ -721,12 +721,20 @@ theorem vbinm_not_xmm_taken (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s) (
     (step ⟨.vbinm k d ea, len⟩ s).stopped = true := by
   simp [step, h, hl, hx, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
-/-- ⭐ D444 — HLT at CPL 3, set AO's three claims in one equation: from a live state `step` HALTS by design with the #GP(0)
+/-- ⭐ D444 — HLT outside CPL 0 (a user process is at CPL 3), set AO's three claims in one equation: from a live state `step` HALTS by design with the #GP(0)
 reason and changes nothing else, so (a) it faults, (b) RIP stays at the HLT, (c) every register, flag and byte is the
 pre-state's. -/
-theorem step_hlt_faults (h : Live s) :
-    step ⟨.hlt, len⟩ s = { s with ms := some (.byDesign "HLT at CPL 3 (#GP(0))") } := by
-  simp [step, h, Cpu.halt]
+theorem step_hlt_faults (h : Live s) (hc : s.sys.cpl ≠ 0) :
+    step ⟨.hlt, len⟩ s = { s with ms := some (.byDesign "HLT outside CPL 0 (#GP(0))") } := by
+  have hc' : ¬ s.sys.cpl = 0#2 := hc
+  simp [step, h, hc', Cpu.halt]
+
+/-- D636: at CPL 0 HLT is not a fault. The processor waits for an interrupt, so the model stops, with RIP past the HLT. -/
+theorem step_hlt_waits (h : Live s) (hc : s.sys.cpl = 0) :
+    step ⟨.hlt, len⟩ s =
+      { s with rip := s.rip + BitVec.ofNat 64 len,
+               ms := some (.byDesign "HLT at CPL 0: the processor waits for an interrupt") } := by
+  simp [step, h, hc, Cpu.halt, Cpu.setRip]
 
 /-- ⭐ D448 — the CET pair with shadow stacks OFF (set AQ's two readings): RDSSPQ advances RIP and changes nothing else; INCSSPQ
 halts by design (#UD) and changes nothing else. -/
@@ -1350,6 +1358,101 @@ theorem step_cmc_cmc_restores_cf (len2 : Nat) (h : Live s)
 @[simp] theorem step_flagop_oracle (k : FlagOp) (h : Live s) :
     (step ⟨.flagop k, len⟩ s).oracle = s.oracle := by
   cases k <;> simp [step, h, Cpu.setFlags, Cpu.setRip]
+
+/-! ## T1 of system mode (D636) — the flags image, and the interrupt flag -/
+
+/-- One bit of `bitAt`. -/
+theorem getElem_bitAt (b : Bool) (n i : Nat) (hi : i < 64) : (bitAt b n)[i] = (b && decide (i = n)) := by
+  have h1 : (BitVec.ofBool b).getLsbD (i - n) = (b && decide (i - n = 0)) := by
+    cases b
+    · simp
+    · by_cases h : i - n = 0
+      · simp [h]
+      · simp [h, BitVec.getLsbD_of_ge, Nat.one_le_iff_ne_zero.mpr h]
+  rw [← BitVec.getLsbD_eq_getElem, bitAt, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth, h1]
+  rcases Nat.lt_trichotomy i n with h | h | h
+  · simp [h, Nat.ne_of_lt h]
+  · subst h; simp [hi]
+  · have h2 : i - n ≠ 0 := by omega
+    have h3 : i ≠ n := by omega
+    simp [h2, h3]
+
+/-- ⭐ The flags that an image holds are the flags it was made from, whatever the rest of the record is: the positions that
+`popfq` reads (`Flags.ofImage`) are the ones that `pushfq` writes (`flagFields`). -/
+theorem Flags.ofImage_rflagsImage (f : Flags) (y : Sys) : Flags.ofImage (rflagsImage f y) = f := by
+  obtain ⟨cf, pf, af, zf, sf, of, df⟩ := f
+  simp [Flags.ofImage, rflagsImage, flagFields, getElem_bitAt]
+
+/-- At CPL 0 a `popfq` of an image restores the record it was made from. -/
+theorem Sys.popf_rflagsImage (f : Flags) (y z : Sys) (h0 : z.cpl = 0) (hc : y.cpl = 0) :
+    z.popf (rflagsImage f y) = y := by
+  obtain ⟨cpl, iopl, if_, nt, id⟩ := y
+  simp only at hc
+  subst hc
+  have hi : (rflagsImage f ⟨0, iopl, if_, nt, id⟩).extractLsb' 12 2 = iopl := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    have : i = 0 ∨ i = 1 := by omega
+    rcases this with rfl | rfl <;> simp [rflagsImage, flagFields, getElem_bitAt]
+  have hle : (0 : BitVec 2) ≤ z.iopl := by simp [BitVec.le_def]
+  simp only [Sys.popf, h0, hi, if_true, hle]
+  simp [rflagsImage, flagFields, getElem_bitAt]
+
+/-- ⭐ Outside CPL 0 IOPL is never loaded, and above IOPL neither is IF: `popfq` keeps them, without an exception. -/
+theorem Sys.popf_keeps (y : Sys) (v : BitVec 64) (h0 : y.cpl ≠ 0) :
+    (y.popf v).iopl = y.iopl ∧ (¬ y.cpl ≤ y.iopl → (y.popf v).if_ = y.if_) :=
+  ⟨if_neg h0, fun h => if_neg h⟩
+
+/-- PUSHFQ pushes the image of the flags, IF, IOPL, NT and ID, at every privilege level, and changes no flag. -/
+theorem step_pushfq (h : Live s) :
+    step ⟨.sysflag .pushfq, len⟩ s =
+      { s with mem := s.mem.writeSize .q (s.regs.get .rsp - 8) (rflagsImage s.flags s.sys),
+               regs := s.regs.set .rsp (s.regs.get .rsp - 8),
+               rip := s.rip + BitVec.ofNat 64 len } := by
+  simp [step, h, stepSysFlag]
+
+/-- POPFQ of a value with TF and AC clear: the seven flags are the value's, and the rest is what `Sys.popf` says. -/
+theorem step_popfq (h : Live s)
+    (ht : (s.mem.readSize .q (s.regs.get .rsp)).getLsbD 8 = false)
+    (ha : (s.mem.readSize .q (s.regs.get .rsp)).getLsbD 18 = false) :
+    step ⟨.sysflag .popfq, len⟩ s =
+      { s with flags := Flags.ofImage (s.mem.readSize .q (s.regs.get .rsp)),
+               sys := s.sys.popf (s.mem.readSize .q (s.regs.get .rsp)),
+               regs := s.regs.set .rsp (s.regs.get .rsp + 8),
+               rip := s.rip + BitVec.ofNat 64 len } := by
+  have ht' : (s.mem.readSize .q (s.regs.get .rsp))[8] = false := ht
+  have ha' : (s.mem.readSize .q (s.regs.get .rsp))[18] = false := ha
+  simp [step, h, stepSysFlag, Cpu.popValue, Cpu.readMem, ht', ha']
+
+/-- POPFQ of a value that sets TF or AC is refused with nothing moved: a limit of the model, and not the machine's answer. -/
+theorem step_popfq_refuses (h : Live s)
+    (ht : (s.mem.readSize .q (s.regs.get .rsp)).getLsbD 8 = true ∨
+          (s.mem.readSize .q (s.regs.get .rsp)).getLsbD 18 = true) :
+    step ⟨.sysflag .popfq, len⟩ s =
+      { s with ms := some (.unimplemented "popfq: a value that sets TF or AC") } := by
+  rcases ht with ht | ht <;> simp [step, h, stepSysFlag, Cpu.popValue, Cpu.readMem, ht, Cpu.halt]
+
+/-- CLI where the ring may (CPL ≤ IOPL): IF is cleared and nothing else moves. -/
+theorem step_cli (h : Live s) (hp : s.sys.cpl ≤ s.sys.iopl) :
+    step ⟨.sysflag .cli, len⟩ s =
+      { s with sys := { s.sys with if_ := false }, rip := s.rip + BitVec.ofNat 64 len } := by
+  simp [step, h, stepSysFlag, hp, Cpu.setRip]
+
+/-- STI where the ring may: IF is set and nothing else moves. -/
+theorem step_sti (h : Live s) (hp : s.sys.cpl ≤ s.sys.iopl) :
+    step ⟨.sysflag .sti, len⟩ s =
+      { s with sys := { s.sys with if_ := true }, rip := s.rip + BitVec.ofNat 64 len } := by
+  simp [step, h, stepSysFlag, hp, Cpu.setRip]
+
+/-- ⭐ CLI and STI where the ring may not are a FAULT: #GP(0), RIP at the instruction, nothing changed. This is every state of
+a user process, whose IOPL is 0. -/
+theorem step_cli_faults (h : Live s) (hp : ¬ s.sys.cpl ≤ s.sys.iopl) :
+    step ⟨.sysflag .cli, len⟩ s = { s with ms := some (.byDesign "CLI at CPL > IOPL (#GP(0))") } := by
+  simp [step, h, stepSysFlag, hp, Cpu.halt]
+
+theorem step_sti_faults (h : Live s) (hp : ¬ s.sys.cpl ≤ s.sys.iopl) :
+    step ⟨.sysflag .sti, len⟩ s = { s with ms := some (.byDesign "STI at CPL > IOPL (#GP(0))") } := by
+  simp [step, h, stepSysFlag, hp, Cpu.halt]
 
 /-! ## P1 BATCH 12 — the near-free four -/
 

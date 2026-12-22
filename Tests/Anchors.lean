@@ -1406,6 +1406,67 @@ theorem t0_int3_traps_ud1_faults :
     (a.ms.isSome, a.rip, b.ms.isSome, b.rip, c.ms.isSome, c.rip, c.mem.read 0x7ff0)
       = (true, 0x400001, true, 0x400000, true, 0x400000, 0) := by decide
 
+/-! ### T1 of system mode (D636). Expected values from the manual: Vol. 1 Figure 3-8, Vol. 2B POPF Table 1-12, Vol. 2A CLI, HLT. -/
+
+/-- A state at the given privilege level and IOPL, with the quadword `v` at RSP. -/
+def sysMk (cpl iopl : BitVec 2) (v : BitVec 64 := 0) (f : Flags := {}) (if_ : Bool := true) : Cpu :=
+  { mk { rsp := 0x8000 } f (Mem.empty.writeSize .q 0x8000 v) 0x400000 with sys := { cpl, iopl, if_ } }
+
+/-- The image: bit 1 alone and IF in a new process; every field set; and one state in which SF ≠ OF and IOPL is 1. -/
+theorem t1_pushfq_image :
+    let run (f : Flags) (y : Sys) :=
+      (step ⟨.sysflag .pushfq, 1⟩ { mk { rsp := 0x8000 } f with sys := y }).mem.readSize .q 0x7FF8
+    (run {} {}, run ⟨true, true, true, true, true, true, true⟩ ⟨0, 3, true, true, true⟩, run { sf := true } { iopl := 1, if_ := false })
+      = (0x202, 0x207ED7, 0x1082) := by decide
+
+/-- What `popfq` of `v` leaves, from ZF set: the flags, the record, RIP, RSP and the stop. -/
+def popfRun (cpl iopl : BitVec 2) (v : BitVec 64) : Flags × Sys × BitVec 64 × BitVec 64 × Option MsErr :=
+  let t := step ⟨.sysflag .popfq, 1⟩ (sysMk cpl iopl v { zf := true })
+  (t.flags, t.sys, t.rip, t.regs.rsp, t.ms)
+
+/-- ⭐ `popfq` at ring 0 loads everything. The value asks for IF = 0, IOPL = 3, NT, ID, CF and SF (0x207081). -/
+theorem t1_popfq_ring0 : popfRun 0 0 0x207081 =
+    ({ cf := true, sf := true }, ⟨0, 3, false, true, true⟩, 0x400001, 0x8008, none) := by decide
+
+/-- ⭐ The same value at ring 3 with IOPL 0: IF and IOPL are kept, without an exception, and the rest is loaded. -/
+theorem t1_popfq_ring3 : popfRun 3 0 0x207081 =
+    ({ cf := true, sf := true }, ⟨3, 0, true, true, true⟩, 0x400001, 0x8008, none) := by decide
+
+/-- ⭐ Ring 3 with IOPL 3, which no referee reaches (D636 §2): IF is loaded, and IOPL, for which the value asks 1, is kept. -/
+theorem t1_popfq_ring3_iopl3 : popfRun 3 3 0x205081 =
+    ({ cf := true, sf := true }, ⟨3, 3, false, true, true⟩, 0x400001, 0x8008, none) := by decide
+
+/-- A value that sets TF or AC is refused before anything moves. x86isa goes on, so no differential case holds one. -/
+theorem t1_popfq_refuses_tf : popfRun 0 0 0x100 =
+    ({ zf := true }, ⟨0, 0, true, false, false⟩, 0x400000, 0x8000,
+      some (.unimplemented "popfq: a value that sets TF or AC")) := by decide
+theorem t1_popfq_refuses_ac : popfRun 0 0 0x40000 =
+    ({ zf := true }, ⟨0, 0, true, false, false⟩, 0x400000, 0x8000,
+      some (.unimplemented "popfq: a value that sets TF or AC")) := by decide
+
+/-- What `cli` or `sti` leaves, from IF = `i`: IF, RIP and the stop. -/
+def ifRun (k : SysFlagOp) (cpl iopl : BitVec 2) (i : Bool) : Bool × BitVec 64 × Option MsErr :=
+  let t := step ⟨.sysflag k, 1⟩ (sysMk cpl iopl 0 {} i)
+  (t.sys.if_, t.rip, t.ms)
+
+/-- ⭐ `cli` and `sti` where CPL ≤ IOPL, at ring 0 and at ring 3 with IOPL 3: IF moves and RIP is past the instruction. -/
+theorem t1_cli_sti_write :
+    (ifRun .cli 0 0 true, ifRun .cli 3 3 true) = ((false, 0x400001, none), (false, 0x400001, none))
+      ∧ (ifRun .sti 0 0 false, ifRun .sti 3 3 false) = ((true, 0x400001, none), (true, 0x400001, none)) := by decide
+
+/-- ⭐ At ring 3 with IOPL 0, where a user process is, both are a fault: RIP at the instruction and IF as it was. -/
+theorem t1_cli_ring3_faults : ifRun .cli 3 0 true = (true, 0x400000, some (.byDesign "CLI at CPL > IOPL (#GP(0))")) := by
+  decide
+theorem t1_sti_ring3_faults : ifRun .sti 3 0 false = (false, 0x400000, some (.byDesign "STI at CPL > IOPL (#GP(0))")) := by
+  decide
+
+/-- `hlt` asks for CPL 0 and not for CPL ≤ IOPL: at ring 3 with IOPL 3 it is still a fault. At ring 0 it waits, RIP past it. -/
+theorem t1_hlt_by_ring :
+    let run (cpl iopl : BitVec 2) := let t := step ⟨.hlt, 1⟩ (sysMk cpl iopl); (t.rip, t.ms)
+    run 0 0 = (0x400001, some (.byDesign "HLT at CPL 0: the processor waits for an interrupt"))
+      ∧ run 3 3 = (0x400000, some (.byDesign "HLT outside CPL 0 (#GP(0))"))
+      ∧ run 3 0 = (0x400000, some (.byDesign "HLT outside CPL 0 (#GP(0))")) := by decide
+
 /-- RET near: RIP comes off the stack and RSP moves up by eight
 (SDM Vol. 2A, RET). -/
 theorem retq_pops_the_return_address :

@@ -10054,8 +10054,8 @@
  },
  "vmlinux-kernel": {
   "total": 2781898,
-  "covered": 2778424,
-  "pct": 99.87512123018169,
+  "covered": 2779779,
+  "pct": 99.92382898294618,
   "silicon": 82,
   "silicon_pct": 0.0029476278425736675,
   "silicon_all": {
@@ -10088,18 +10088,6 @@
    "vprord": 8
   },
   "miss": [
-   [
-    "pushfq",
-    476
-   ],
-   [
-    "sti",
-    454
-   ],
-   [
-    "cli",
-    411
-   ],
    [
     "outb",
     394
@@ -10189,10 +10177,6 @@
     16
    ],
    [
-    "popfq",
-    14
-   ],
-   [
     "inw",
     14
    ],
@@ -10247,6 +10231,22 @@
    [
     "xrstors64",
     8
+   ],
+   [
+    "clflush",
+    8
+   ],
+   [
+    "rdrandq",
+    7
+   ],
+   [
+    "serialize",
+    7
+   ],
+   [
+    "vpshufd",
+    6
    ]
   ],
   "miss_all": {
@@ -10271,8 +10271,6 @@
    "lgdtq": 6,
    "cpuid": 41,
    "rdmsr": 43,
-   "popfq": 14,
-   "pushfq": 476,
    "rdrandq": 7,
    "iretq": 12,
    "lidtq": 4,
@@ -10325,7 +10323,6 @@
    "cmpxchg16b": 13,
    "rdseedq": 2,
    "sidtq": 2,
-   "cli": 411,
    "tpause": 1,
    "monitorx": 1,
    "mwaitx": 1,
@@ -10334,7 +10331,6 @@
    "wrgsbaseq": 4,
    "rdgsbaseq": 2,
    "tilerelease": 1,
-   "sti": 454,
    "sysretq": 1,
    "lslq": 1,
    "sysretl": 1,
@@ -10363,14 +10359,14 @@
     "-": 2781898
    },
    "cells_covered": {
-    "-": 2778424
+    "-": 2779779
    },
    "name_route_asm": 0,
    "body_route_asm": 0,
    "total": 2781898
   },
   "ext": {
-   "GPR/other (unclassified)": 2787,
+   "GPR/other (unclassified)": 1432,
    "system register operand": 345,
    "CPUID": 41,
    "RDRAND": 7,
@@ -10391,7 +10387,7 @@
    "segment base %fs:/%gs: (P2 addition 1)": 7
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 2727776,
+   "GPR/other (unclassified)": 2729131,
    "mov imm64 / movabs (P2 addition 3)": 6281,
    "segment base %fs:/%gs: (P2 addition 1)": 33463,
    "LOCK prefix (P2 addition 2)": 9023,
@@ -10427,12 +10423,6 @@
    },
    "rdmsr": {
     "GPR/other (unclassified)": 43
-   },
-   "popfq": {
-    "GPR/other (unclassified)": 14
-   },
-   "pushfq": {
-    "GPR/other (unclassified)": 476
    },
    "rdrandq": {
     "RDRAND": 7
@@ -10641,9 +10631,6 @@
    "sidtq": {
     "GPR/other (unclassified)": 2
    },
-   "cli": {
-    "GPR/other (unclassified)": 411
-   },
    "movnti": {
     "SSE2 (nt store)": 16
    },
@@ -10670,9 +10657,6 @@
    },
    "tilerelease": {
     "GPR/other (unclassified)": 1
-   },
-   "sti": {
-    "GPR/other (unclassified)": 454
    },
    "sysretq": {
     "GPR/other (unclassified)": 1

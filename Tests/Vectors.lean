@@ -1457,6 +1457,17 @@ def vectors : List Vec :=
     , instr := ⟨.ud1 (R .rax), 3⟩ }
   , { id := "ud1_m", mnemonic := "ud1", asm := "ud1l 0x10(%rax,%rcx,4), %edx", bytes := "0fb9548810"
     , instr := ⟨.ud1 (.mem { base := some .rax, index := some .rcx, scale := .s4, disp := 0x10 }), 5⟩ }
+  -- T1 of system mode (D636): the four run at CPL 0 on states of their own (`sysStates`), because x86isa answers them as
+  -- ring 0 does and never reads the privilege level. Ring 3 is silicon's (`hwprobe/t1_probe.c`). HLT has no vector: at ring 0
+  -- both models would stop, and `bothRefused` compares nothing after that.
+  , { id := "pushfq", mnemonic := "pushfq", asm := "pushfq", bytes := "9c"
+    , instr := ⟨.sysflag .pushfq, 1⟩ }
+  , { id := "popfq", mnemonic := "popfq", asm := "popfq", bytes := "9d"
+    , instr := ⟨.sysflag .popfq, 1⟩ }
+  , { id := "cli", mnemonic := "cli", asm := "cli", bytes := "fa"
+    , instr := ⟨.sysflag .cli, 1⟩ }
+  , { id := "sti", mnemonic := "sti", asm := "sti", bytes := "fb"
+    , instr := ⟨.sysflag .sti, 1⟩ }
   , { id := "retq", mnemonic := "retq", asm := "retq", bytes := "c3"
     , instr := ⟨.ret, 1⟩ }
   , { id := "leaveq", mnemonic := "leaveq", asm := "leaveq", bytes := "c9"
@@ -6551,12 +6562,55 @@ def isFlagVec (v : Vec) : Bool :=
   | .loop .loope .. | .loop .loopne .. => true
   | _ => false
 
+/-- ⭐ T1 (D636): IF, IOPL, NT and ID of state `i`, from the bits of `(i + 9) mod 32`, at CPL 0, the only ring that x86isa
+answers for. The offset is chosen so that, with the states' own flags, every two of `pushfq`'s twelve bits meet in all four
+combinations: the guard below. -/
+def sysPattern (i : Nat) : Sys :=
+  let k := (i + 9) % 32
+  { cpl := 0, if_ := k.testBit 0, iopl := BitVec.ofNat 2 (k / 2), nt := k.testBit 3, id := k.testBit 4 }
+
+/-- ⭐ T1 (D636): the quadword `popfq` finds at RSP in state `i`: a multiple of an odd constant, with TF (bit 8) and AC (bit 18)
+cleared, because the model refuses a value that sets either and x86isa goes on. Every other bit moves over the states, the
+reserved ones and bits 63:32 included. -/
+def popfValue (i : Nat) : BitVec 64 := (0x9E3779B97F4A7C15 * BitVec.ofNat 64 (i + 1)) &&& ~~~0x40100#64
+
+/-- ⭐ T1 (D636): the states of the four forms, IN PLACE of the shared ones and not after them: the shared states with
+`sysPattern`; for `popfq` the designed quadword at RSP besides; for `pushfq`, which reads the seven flags, `flagStates` too,
+because SF = OF in every shared state (D651). -/
+def sysStates (k : SysFlagOp) (ps : List Cpu) : List Cpu :=
+  let qs := match k with
+    | .pushfq => ps ++ flagStates ps.length
+    | _ => ps
+  qs.zipIdx.map fun (s, i) =>
+    let s := { s with sys := sysPattern i }
+    match k with
+    | .popfq => { s with mem := s.mem.writeSize .q (s.regs.get .rsp) (popfValue i) }
+    | _ => s
+
+/-- Do the values hold every two of the named bits in all four combinations? -/
+def pairsCovered (bits : List Nat) (vs : List (BitVec 64)) : Bool :=
+  bits.all fun a => bits.all fun b => b ≤ a ||
+    [(false, false), (false, true), (true, false), (true, true)].all fun (p, q) =>
+      vs.any fun v => v.getLsbD a == p && v.getLsbD b == q
+
+/-- The bits of the image that a form can move: the seven flags, IF, IOPL's two, NT and ID. -/
+def imageBits : List Nat := [0, 2, 4, 6, 7, 9, 10, 11, 12, 13, 14, 21]
+
+-- what `pushfq` pushes and what `popfq` loads each hold every pair of those bits in all four combinations, so a form that
+-- reads one bit for another is seen; and the shared states alone do not (SF = OF, D651)
+#guard pairsCovered imageBits ((sysStates .pushfq (preStates 1 8)).map fun s => rflagsImage s.flags s.sys)
+#guard pairsCovered imageBits ((sysStates .popfq (preStates 1 8)).map fun s => s.mem.readSize .q (s.regs.get .rsp))
+#guard !pairsCovered imageBits ((preStates 1 8).map fun s => rflagsImage s.flags s.sys)
+-- and each loaded bit meets a pre-state that differs from it both ways, so a bit that `popfq` keeps is seen
+#guard imageBits.all fun b => [(false, true), (true, false)].all fun (p, q) => (sysStates .popfq (preStates 1 8)).any fun s =>
+  (rflagsImage s.flags s.sys).getLsbD b == p && (s.mem.readSize .q (s.regs.get .rsp)).getLsbD b == q
+
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
 `mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
 run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
 MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through FS with no displacement run `preStates` with FS's
 base moved (`fsBareBase`), and not the shared ones. ⭐ D651: the forms that read a flag run `flagStates` after them, at
-91-122. Every other vector's case list is byte-identical to what it was. -/
+91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones. Every other vector's case list is byte-identical to what it was. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
@@ -6564,8 +6618,10 @@ def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   else if isCvtps2pdVec v then ps ++ cvtps2pdStates ps.length
   else if isMinMaxPdVec v then ps ++ minmaxStates ps.length
   else if isFlagVec v then ps ++ flagStates ps.length
-  else match fsBareBase v with
-    | some b => ps.map fun s => { s with fsBase := b }
-    | none => ps
+  else match v.instr.op with
+    | .sysflag k => sysStates k ps
+    | _ => match fsBareBase v with
+      | some b => ps.map fun s => { s with fsBase := b }
+      | none => ps
 
 end X86.Tests

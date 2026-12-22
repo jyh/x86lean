@@ -1391,6 +1391,15 @@ inductive FlagOp where
   | clc | stc | cmc | cld | std
   deriving DecidableEq, Repr, Inhabited, BEq
 
+/-- ⭐ T1 of system mode (D636): the four forms that read or write RFLAGS outside the status flags (SDM Vol. 2A CLI; Vol. 2B
+POPF, PUSHF and STI). 64-bit operand size only: `pushfw` and `popfw` have no demand and are not modelled. -/
+inductive SysFlagOp where
+  | pushfq | popfq | cli | sti
+  deriving DecidableEq, Repr, Inhabited, BEq
+
+def SysFlagOp.mnemonic : SysFlagOp → String
+  | .pushfq => "pushfq" | .popfq => "popfq" | .cli => "cli" | .sti => "sti"
+
 def FlagOp.mnemonic : FlagOp → String
   | .clc => "clc" | .stc => "stc" | .cmc => "cmc"
   | .cld => "cld" | .std => "std"
@@ -3303,6 +3312,8 @@ inductive Op where
   | loop  (k : LoopKind) (addr32 : Bool) (d : Val)
   /-- P1 BATCH 10: CLC/STC/CMC/CLD/STD.  See `FlagOp`. -/
   | flagop (k : FlagOp)
+  /-- ⭐ T1 of system mode (D636): PUSHFQ/POPFQ/CLI/STI.  See `SysFlagOp`. -/
+  | sysflag (k : SysFlagOp)
   /-- P1 BATCH 12: NOP (SDM Vol. 2A).  The operand is `some` for the multi-byte
   form `0F 1F /0`, which carries a ModR/M byte purely to be long — and which the
   SDM says "does not alter the content of a register and does not issue a memory
@@ -4105,7 +4116,8 @@ inductive Op where
   x86isa's handler, which keeps TOP and stalls; the processor referees it (`hwprobe/mmx87_probe.c`). -/
   | emms
   /-- ⭐ D444 — HLT (`F4`) at CPL 3 is #GP(0) (SDM Vol. 2A HLT: "#GP(0) If the current privilege level is not 0"), and a
-  user-level model runs at CPL 3: a FAULT, so no register, flag or byte changes and RIP stays at the HLT. x86isa refuses
+  user process runs at CPL 3: a FAULT, so no register, flag or byte changes and RIP stays at the HLT. At CPL 0 it waits for
+  an interrupt, and the model stops with RIP past it (D636 §3). x86isa refuses
   it under both CR4 arms (D444 §1); the processor referees it (set AO, `hwprobe/hlt_probe.c`). -/
   | hlt
   /-- ⭐ D448 — RDSSPQ (`F3 REX.W 0F 1E /1`) with CET SHADOW STACKS OFF for the process, the environment this model DECLARES:
@@ -4804,6 +4816,7 @@ def opOperands : Op → List Operand
   | .bswap _ _ => []
   | .loop _ _ _ => []
   | .flagop _ => []
+  | .sysflag _ => []
   | .nop dst => dst.toList
   | .endbr64 => []
   | .ud2 => []
@@ -5027,6 +5040,7 @@ def Op.anyLocked : Op → Bool
   | .bswap _ _ => false
   | .loop _ _ _ => false
   | .flagop _ => false
+  | .sysflag _ => false
   | .nop dst => (dst.map Operand.locked).getD false
   | .endbr64 => false
   | .ud2 => false
@@ -5372,6 +5386,7 @@ def Op.mnemonic : Op → String
   | .loop k .. => match k with
     | .loop => "loop" | .loope => "loope" | .loopne => "loopne"
   | .flagop k => k.mnemonic
+  | .sysflag k => k.mnemonic
   -- AT&T prints the near return and LEAVE with the operand-size suffix even
   -- though neither has an operand; the roster files them under those names.
   | .nop _ => "nop"
@@ -5466,6 +5481,8 @@ def rosterP0 : List String :=
    "ud2", "retq", "leaveq",
    -- T0 of system mode (D635): the trap and the second #UD.
    "int3", "ud1",
+   -- T1 of system mode (D636): the flags image, and the interrupt flag.
+   "pushfq", "popfq", "cli", "sti",
    -- P1 BATCH 13: the flagless shifts and the byte-swapping move.  `sarx`,
    -- `shlx` and `shrx` are three names for ONE constructor (`.shiftx`, keyed by
    -- `ShiftKind`), as `shl`/`shr`/`sar` are for `.shift`; `movbe` is its own.

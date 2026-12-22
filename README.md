@@ -32,9 +32,9 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **86 of the 171**
+total function `step`. Theorems in `X86/` apply `step` to **87 of the 172**
 constructors of the instruction syntax `Op`, each for at least one form: they
-state the whole post-state as an equation for 46, so what those forms do not
+state the whole post-state as an equation for 47, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; only whether the
 step halts for 13; and for 2 only that the step equals another form's, with no
 post-state stated. One of those 2 is `vex`, the constructor that carries the
@@ -71,7 +71,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 246 mnemonics in 1679 differentially tested forms, covering
+- **Instructions.** 250 mnemonics in 1683 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
   forms, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -110,7 +110,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 165123 generated cases
+- **Validation.** Every form is run against ACL2 x86isa on 165519 generated cases
   with zero unexplained disagreements. A disagreement is one field of one case
   (a register, a flag, RIP, a memory window). Two classes are explained:
   disagreements inside SDM-undefined regions, recorded as such per form; and
@@ -150,8 +150,10 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   masked stores of D579.
 - **Whole classes that are out:** x87; AMD's FMA4 and XOP; the SHA-1
   instructions; paging, and segmentation beyond the FS and GS bases; privileged
-  and system instructions; interrupts and exceptions beyond the faults named
-  below; memory ordering and multi-threading; 32-bit and 16-bit modes.
+  and system instructions, but for `cli`, `sti`, `pushfq` and `popfq`, whose
+  rules by privilege level are modelled (D636), and `hlt`; the delivery of
+  interrupts, and exceptions beyond the faults named below; memory ordering and
+  multi-threading; 32-bit and 16-bit modes.
 - **How much of real code that leaves out** is counted in
   [`docs/DEMAND-CENSUS.md`](docs/DEMAND-CENSUS.md), over compiled user-space
   programs and the Linux kernel: how many instructions no row of the model
@@ -197,7 +199,9 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   delivery: division by zero and quotient overflow; `ud1` and `ud2`; `int3`, a
   trap, so RIP is past it; a misaligned operand where the form demands
   alignment; a LOCK prefix where none is allowed; a reserved bit loaded into
-  MXCSR; `hlt` and `incssp` as a user process meets them; a branch or return to a
+  MXCSR; `hlt`, `cli`, `sti` and `incssp` as a user process meets them; `hlt` at
+  ring 0, where the processor waits; a `popfq` of a value that sets TF or AC,
+  which is a limit of the model and not a fault; a branch or return to a
   non-canonical address; and a non-canonical address for the byte that a
   bit-string instruction touches.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
@@ -348,7 +352,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 62 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 63 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding, is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
 recorded decision. The roster stands at
@@ -359,7 +363,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1679 vectors · 91 pre-states · 165123 cases · 0 unexplained · 2173 declared oracle divergences · 0 oracle leaks
+1683 vectors · 91 pre-states · 165519 cases · 0 unexplained · 2173 declared oracle divergences · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**
