@@ -105,13 +105,18 @@ theorem memSame_sees_a_stray_write :
     (emMem t (emBuf + 2048) == emMem s (emBuf + 2048) && t.readMem128 (emBuf + 2032) == 0 && t.readMem128 (emBuf + 2112) == 0) = true
       ∧ memSame t s = false := by decide
 
-/-- D483's agreement, as the module docstring states it; `memSame` for the window where nothing is stored (D623). `dst` is `none` for a store. -/
+/-- The one #GP of the EVEX moves: `X86/Semantics.lean`'s reason for an aligned kind at a misaligned address. -/
+def emGp : MsErr := .byDesign "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))"
+
+/-- D483's agreement, as the module docstring states it; `memSame` for the window where nothing is stored (D623). `dst` is `none` for a store.
+On a row where the processor faults the model must stop FOR THE REASON `why` (D638 §3). Until then any stop passed, so a form the model
+had not covered at all agreed with a fault. A set whose fault is not the misaligned #GP names its own reason. -/
 def emAgrees (t s : Cpu) (n : Nat) (len : EvexLen) (dst : Option ZReg) (off : Nat) (w : BitVec 512)
-    (flt : Bool) : Bool :=
+    (flt : Bool) (why : MsErr := emGp) : Bool :=
   let a := emBuf + 2048 + BitVec.ofNat 64 off
   let same := fun (r : ZReg) => emZ t r == emZ s r
   if flt then
-    t.ms.isSome && t.rip == s.rip && emRegs.all same && memSame t s
+    t.ms == some why && t.rip == s.rip && emRegs.all same && memSame t s
   else
     t.ms.isNone && t.rip == s.rip + BitVec.ofNat 64 n && t.flags == s.flags && t.getReg .q .rbx == a &&
     match dst with
