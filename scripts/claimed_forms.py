@@ -2338,7 +2338,7 @@ def main():
                   "checked against the derivation")
             sys.exit(2)
         pats = [
-            ("residual rows", r'\*\*Rows of the roster not modelled, with the reason\*\* — (\d+) of (\d+)',
+            ("residual rows", r'\*\*Rows of the roster with no differential evidence, with the reason\*\* — (\d+) of (\d+)',
              (len(unc_r), len(rows))),
             ("oracle-unavailable rows", r'\n\s*- (\d+) rows the oracle does not implement', (len(bmi_r),)),
             ("no-encoding rows", r'\n\s*- (\d+) rows that describe no encoding at all', (len(nof_r),)),

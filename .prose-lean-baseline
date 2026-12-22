@@ -4,8 +4,6 @@
 8ed322743cc7	CLAUDE.md	shape
 37c9b492334a	README.md	predates
 38d48e8ef5e2	README.md	predates
-459a4eb3d3c8	README.md	predates
-9fdb391603a3	README.md	predates
 2a2e64f7990b	docs/DECISIONS.md	shape
 45fbcc0084d1	docs/DECISIONS.md	shape
 4e4e420ecc7d	docs/DECISIONS.md	shape
@@ -16,7 +14,6 @@ b033d581a393	docs/DECISIONS.md	shape
 3c18c7d2f076	docs/TACAS-G3-TIMING-CLAIMS.md	shape
 44335b414252	paper/x86lean-semantics.tex	predates
 # lexicon epoch 2 (R5, council 2026-10-22 item 3): sentences the epoch-1 lexicon did not see, accepted as debt by the WIDENING arm; each exists at the same path in the base tree.
-22fce6e3cc1b	README.md	lexicon-e2
 246f5a8f0bb9	README.md	lexicon-e2
 4af72819f413	README.md	lexicon-e2
 566a968aa47e	docs/DECISIONS.md	lexicon-e2
