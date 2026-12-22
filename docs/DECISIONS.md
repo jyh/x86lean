@@ -48381,6 +48381,7 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
   - The generator leaves such an element unselected now (`denormal`). The shipped rows are the same bytes, and so are draws 7, 8 and 11; draws 10 and 12 change in two rows each. No other set clears the masks on a form that obeys them.
   - It is the case that D628 declares for the model (`withSimd` computes it), so this is the first processor's reading of that limit: one vendor, one form, one value.
   - Still owed: an Intel part with AVX-512 at a draw that is not 0.
+- **Draw 11 (run 51148911925 at 6b78cdda, read 12-22): the Intel half is HELD, and nothing is owed.** Sixteen Linux machines were asked at once, and only those with an Intel part that has AVX-512 went on: four did, an Intel Xeon Platinum 8573C, a Xeon 6973P-C and two Xeon 6975P-C. Each gives 118 readings over 43,634 rows, and the four agree in every count. 108 readings, over 38,801 rows, have 0 disagreements: draw 7's 38,773 and the 28 of set CT (D657). The other ten are the plants of draw 7, nine of one row and the alignment set's, 29 rows here and 26 on an AMD part, which does not fault on three of the forms (D462).
 
 ## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
 
@@ -49307,3 +49308,22 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 - **So the model is wrong at D628 on both vendors**, for every kind of instruction that rounds, and its own test for tininess (after rounding, no lower bound on the exponent) is the right one: what is missing is only that an exact tiny result has to be told to `withSimd` when UM is clear.
 - **Printed and not predicted: MXCSR at the trap.** UE is set in it, and PE only where the result is inexact even with an unbounded exponent (`h2b` downwards, 37b0): 2^-126 - 2^-150 and 1.5 * 2^-149, inexact as binary32 results, leave PE clear. The signal's code is 5 (underflow) in all of them. The model stops at a trap and has no such state.
 - **NEXT:** the model's change (two designs in the row), which touches every floating-point arm and needs a kernel-cost run. Until then TRUSTBASE says what is missed.
+
+## D658 — Row 394 (O4): an exact tiny result traps when MXCSR.UM is clear; the model follows the processors, SEALED before the first build (12-22, paris z99)
+**The change** (paris-gemini's design). `roundPack` tells of an exact tiny result by one internal bit, 16 (`SoftFloat.fTiny`), which `|||` carries through every lane as it carries the flags. `Cpu.withSimd` alone reads it: laid on UE for the test against the masks, and cut off before anything is written, so MXCSR never holds it. No arm of `step` changes its text, and no function its type.
+
+**Predictions.**
+1. **The 28 rows of set CT are the model's answers** (`d658_tiny_pins`, generated from the probe's own rows). `d628_exact_tiny_unmasked_computes`, which pinned the limit, goes.
+2. **No other pin turns round**, and no statement of `X86/Theorems.lean` changes: the flags of a minimum, a maximum or a compare are read off the operands and never hold the bit (`preFlags_sticky`, `vbinFlags_sticky`).
+3. **The differential's output is the same bytes.** No pre-state unmasks an exception, and the bit is never written.
+4. **Five planted defects, each red on its own rows and no other:** `roundPack` silent on an exact tiny result, 9 rows; the bit written into MXCSR, 8; UE written in its place, 8; the bit raised for a normal result, 1; tininess taken before rounding, 3.
+5. **Kernel cost:** `withSimd` is unfolded by every floating-point pin, for one shift and two ANDs more. No unit is expected to leave its budget; the delta run says.
+
+**Not covered.** A trap is a refusal here, as for every unmasked exception: no handler, no MXCSR at the trap. VSCALEFSS is not modelled, and its rows are pinned on the packed form.
+
+**READ, 12-22 (hosted runs 51147011899 and 51148088761): predictions 1 to 4 held.**
+1. All 28 answers were the model's at its first build.
+2. No other pin turned round, no statement of `X86/Theorems.lean` changed, and the whole test tree builds.
+3. The differential's emission, 1,357,426,690 bytes, has the same sha256 before and after (29dbeef58ced).
+4. The five planted defects are wrong on 9, 8, 8, 1 and 3 rows, and on exactly the rows that the generator names. In the first of the two runs the pin itself had stopped at its recursion depth, on the clean model and on two planted ones, so there its red said nothing; the second run asks for the pin's own reason, and all five have it.
+5. **Kernel cost is not measured yet.** It is owed with the branch's delta run.
