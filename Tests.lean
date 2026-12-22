@@ -134,3 +134,4 @@ import Tests.LogicMemRel
 import Tests.AlignProbeTheorems
 import Tests.AnchorsBitstr
 import Tests.AnchorsStops
+import Tests.FlagsKept
