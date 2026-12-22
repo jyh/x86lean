@@ -49473,3 +49473,17 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 - **A first reader found two faults in the first form** (reader-gemini at 0f69e9b2). Two commits without any number passed, although no line could apply to them. And the preflight's failure line held backticks in double quotes, so the shell ran `.lean` and the word was missing: only the green side of that line had been driven. Both sides are driven now.
 - Its base is the forge's master. `kernel_delta.resolve_base` prefers a local `master`, and a stale one puts landed commits into the window (it was two merges behind here).
 - **Not covered:** a number that is wrong (`window_batches` believes the subject), and a `.lean` edit made in a merge commit, which the ledger does not count either. A `Revert "..."` is refused, and rightly: the ledger cannot count it. A branch stacked on one that has not landed asks with `--base` at that branch.
+
+## D663 — Row 403 (O4): does a denormal plus zero trap when MXCSR.UM is clear? 18 rows, SEALED before any was run (12-22, paris z101)
+**The question** (reader-gemini at 0f69e9b2, MED-1). D658 says that an exact tiny result traps. The model says it of every result that `roundPack` rounds, and three exits return a denormal without rounding: `faddsub` with one operand zero (two exits) and `ffma` with a zero product and a denormal addend. There the step computes. D657 had named denormal operands as not covered.
+
+**The rule under test** is D657's: with UM clear, a result that is tiny after rounding traps, exact or not (325462-093US, Vol. 1, 4.9.1.5 and 11.5.2.5). No sentence there excepts an operation with a zero. A denormal operand raises DE, which is masked in every row.
+
+**Set CU, 18 rows** (`hwprobe/mk_tiny_rows.py --cu`; the C program is D657's, unchanged): d1 to d6, the three exits, each operand order, in binary32 and binary64; d7 and d8, a denormal that goes through the rounding; each with UM clear and set. Two guards do not trap: zero minus the least normal number, and zero times a denormal plus the least normal number. All 18 need FMA3 and no AVX-512.
+
+**Predictions.**
+1. All eight `um0` rows of d1 to d8 trap, at the instruction, with the destination unwritten. All eight `um1` rows run, exact, with DE alone. The guards run, and the second raises DE.
+2. Five wrong rules are each wrong on exactly the rows computed for them: an operation with a zero addend, or an FMA with a zero product, computes (the model today) 6, no exact tiny result traps 8, no DE 9, every denormal operand traps 1, UE set under the mask 8. A NOP is wrong on all 18.
+3. **WRONG IF** a part of either vendor computes one of d1 to d6 with UM clear. Then the rule has an exception, the model is right on that part, and the vendors may differ.
+
+**What follows.** If the predictions hold, the three exits tell of a tiny result too, the 18 rows are pinned in the kernel (red on the model of today at six), and D658's sentence is true. If not, TRUSTBASE.md says what the processors do.
