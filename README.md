@@ -31,12 +31,14 @@ will land here and in SaltBench together.
 
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
-and one instruction, what is the state afterwards. Every instruction form is a
+and one instruction, what is the state afterwards; what an instruction reads from
+outside that state (a clock, a random source) is drawn from an oracle that the
+state carries. Every instruction form is a
 total function `step`. Theorems in `X86/` apply `step` to **89 of the 173**
 constructors of the instruction syntax `Op`, each for at least one form: they
-state the whole post-state as an equation for 48, so what those forms do not
+state the whole post-state as an equation for 47, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; the case in which
-the step halts, with its reason and nothing else changed, for 14; and for 2 only
+the step halts, with its reason and nothing else changed, for 15; and for 2 only
 that the step equals another form's, with no post-state stated. One of those 2
 is `vex`, the constructor that carries the VEX-encoded vector forms (the
 VEX-encoded BMI instructions have constructors of their own), named by 2 theorems. The other constructors' forms are
@@ -71,7 +73,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 253 mnemonics in 1688 differentially tested forms, covering
+- **Instructions.** 253 mnemonics in 1698 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
   forms, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -110,11 +112,11 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 165974 generated cases
+- **Validation.** Every form is run against ACL2 x86isa on 171620 generated cases
   with zero unexplained disagreements. A disagreement is one field of one case
   (a register, a flag, RIP, a memory window). Two classes are explained:
   disagreements inside SDM-undefined regions, recorded as such per form; and
-  2173 disagreements on a defined value, declared by vector and field, each with
+  2189 disagreements on a defined value, declared by vector and field, each with
   the independent source that agrees with this model (the SDM's text, a
   processor, or another public model). Agreement is evidence
   gathered by execution, never a theorem about the other model.
@@ -356,7 +358,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 64 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 65 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding, is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
 recorded decision. The roster stands at
@@ -367,7 +369,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1688 vectors · 91 pre-states · 165974 cases · 0 unexplained · 2173 declared oracle divergences · 0 oracle leaks
+1698 vectors · 91 pre-states · 171620 cases · 0 unexplained · 2189 declared oracle divergences · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**

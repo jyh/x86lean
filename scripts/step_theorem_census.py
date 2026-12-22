@@ -10,7 +10,8 @@ a constructor or a theorem is added, so the README's numbers are read from this 
 THE CLASSES, per constructor, the strongest any theorem's TYPE gives it:
   EQ     `step ⟨.c …⟩ s = …`                      the whole post-state, as an equation
   FIELD  `(step ⟨.c …⟩ s).f = …`, f not `stopped`  part of the post-state (one or several components)
-  HALT   `step ⟨.c …⟩ s = s.halt …` only           the whole post-state, but only of a case in which the step halts (D638 §5)
+  HALT   `step ⟨.c …⟩ s = s.halt …` only           the whole post-state, but only of a case in which the step halts (D638 §5);
+         or `= { s with ms := some … }`, the same thing written out (math's read, 12-22: a refused division had put `muldiv` in EQ)
   STOP   `(step ⟨.c …⟩ s).stopped = …` only        whether the step halts, nothing about values
   ALIAS  `step ⟨.c …⟩ s = step ⟨.d …⟩ s` only      the step equals another form's; no post-state is stated
   NONE   no theorem has `step ⟨.c …⟩` on the LEFT of an equation in its type
@@ -18,6 +19,7 @@ Only the left side of an equation classifies: an application on an alias's right
 HALT stands BELOW FIELD: an equation for the state in which a form faults says nothing about what the form does when it runs. Until
 D638 there was no such class. Row 373 restated the alignment faults from STOP to `= s.halt (…)`, and 15 constructors rose to EQ by
 that alone; the README's "so what those forms do not change is proved unchanged" would have been said of them.
+Five constructors halt in EVERY case (`ALWAYS`), so an equation of the halt is all that they do, and they stay EQ.
 A constructor counts once its FIRST theorem lands: a theorem may fix an operand shape (`step_mov_reg_reg`) or a
 kind, or assume a hypothesis, so a class says "for at least one form of the constructor", never "for every form".
 `vex` carries the VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of their own),
@@ -54,6 +56,8 @@ LIMIT = ("LIMIT: a parse of each theorem's type in X86/*.lean (comments masked, 
          "conclusion; a class means at least one form of the constructor, not every form")
 RANK = {"EQ": 5, "FIELD": 4, "HALT": 3, "STOP": 2, "ALIAS": 1}
 HALTS = re.compile(r"\s*=\s*\(*\s*[\w.{}]+(?:\s*:\s*Cpu\s*\))?\.halt\b")
+STOPS = re.compile(r"\s*=\s*\{\s*\w+\s+with\s+(?:[^{}]*,\s*)?ms\s*:=\s*some\b")
+ALWAYS = ("hlt", "incssp", "ud1", "ud2", "int3")     # no case of these runs on: D635, D636 §3.4, D448
 APP = re.compile(r"step\s*⟨\s*\.([A-Za-z_][A-Za-z0-9_']*)((?:[^⟨⟩]|⟨[^⟨⟩]*⟩)*)⟩\s*(\w+)\s*(\)?)")
 
 
@@ -126,8 +130,8 @@ def classify(texts):
                         cls = "STOP" if fm.group(1) == "stopped" else "FIELD"
                 elif re.match(r"\s*=\s*\(?\s*step\s*⟨", rest):
                     cls = "ALIAS"       # kent's MED on D504: `step ⟨.c …⟩ s = step ⟨.d …⟩ s` states no post-state
-                elif HALTS.match(rest):
-                    cls = "HALT"
+                elif HALTS.match(rest) or STOPS.match(rest):
+                    cls = "EQ" if c in ALWAYS else "HALT"
                 elif re.match(r"\s*=", rest):
                     cls = "EQ"
                 best[c] = max(best.get(c, 0), RANK.get(cls, 0))
@@ -151,7 +155,7 @@ def census(root=ROOT):
 
 def selftest():
     """Each class reached by a planted statement, and the always-wrong arm: a plant the census must NOT count."""
-    syn = ("inductive Op where\n  | a (x : Nat)\n  | b\n  | c\n  | d\n  | e\n  | f\n  | g\n  | h\n  | i\n  | j\n  | k\n  | l\n  | m\n  | n\n"
+    syn = ("inductive Op where\n  | a (x : Nat)\n  | b\n  | c\n  | d\n  | e\n  | f\n  | g\n  | h\n  | i\n  | j\n  | k\n  | l\n  | m\n  | n\n  | o\n  | ud2\n"
            "deriving Repr\n")
     lean = "\n".join([
         "theorem t1 (h : Live s) : step ⟨.a x, len⟩ s = { s with rip := 0 } := by simp",
@@ -173,13 +177,16 @@ def selftest():
         "theorem t14 : (step ⟨.m, len⟩ s).flags = s.flags := by simp",
         'theorem t15 (h : Live s) : step ⟨.n, len⟩ s = s.halt (.byDesign "why") := by simp',
         "theorem t16 : step ⟨.n, len⟩ s = { s with rip := 0 } := by simp",
+        # the halt written out: of a form that also runs, and of one that never does
+        'theorem t17 (h : Live s) : step ⟨.o, len⟩ s = { s with ms := some (.byDesign "why") } := by simp',
+        'theorem t18 (h : Live s) : step ⟨.ud2, len⟩ s = { s with ms := some (.byDesign "why") } := by simp',
     ])
     ctors = op_constructors(syn)
     best, nthm, _ = classify([lean])
     inv = {v: k for k, v in RANK.items()}
     got = {c: inv.get(best.get(c, 0), "NONE") for c in ctors}
     want = {"a": "EQ", "b": "FIELD", "c": "STOP", "d": "NONE", "e": "NONE", "f": "ALIAS", "g": "NONE",
-            "h": "FIELD", "i": "FIELD", "j": "NONE", "k": "NONE", "l": "HALT", "m": "FIELD", "n": "EQ"}
+            "h": "FIELD", "i": "FIELD", "j": "NONE", "k": "NONE", "l": "HALT", "m": "FIELD", "n": "EQ", "o": "HALT", "ud2": "EQ"}
     ok = True
     for c in ctors:
         good = got[c] == want[c]
