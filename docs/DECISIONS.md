@@ -48868,3 +48868,21 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **Intel Xeon 6973P-C (ubuntu-latest, Linux) and Intel Core i7-8700B (macos-15-intel, macOS), each:** `int3` SIGTRAP with RIP start + 1; `ud1_r`, `ud1_m_sib` and `ud1_m_page0` SIGILL with RIP at the start. The page-0 row is an operand address no process maps, so a UD1 that read its operand would have raised SIGSEGV. Neither part did. 4 of 4 rows agree on each leg, and the NOP plant reds 4 of 4 on each.
 - **Owed:** an AMD part. Both legs of this push drew Intel. The next hwprobe run that draws an AMD leg reads it, with no change.
 - The prediction's macOS half was a guess written as fact ("SIGTRAP with the saved RIP one byte on"). It is a reading now, on one part.
+
+## D639 — "Intel XED decodes" was false in seven public places; what is trusted is said as it is (O38; the paper seat's fresh reader)
+
+**The find.** README.md (twice), TRUSTBASE.md, the header of `docs/COVERAGE.md`, `X86/Coverage.lean`'s docstring, PROVENANCE.md and the paper said that the AST comes from Intel XED's structured output. **No output of XED was ever used here.** The AST beside each vector is written by hand; its bytes and length are clang's.
+
+**It was on record three times and stayed public.** D241 counted "zero word-bounded script mentions and no vendored artifact". D276 found that `/usr/bin/xed` is Xcode's editor. D341 wrote "there is no XED on this box ... no script runs Intel XED". None of the three changed a public sentence.
+
+**Why no gate saw it.** `check_source_roles.py` had a row for XED whose claim was "the coverage table records the trust". It asked whether `docs/COVERAGE.md` prints the label `XED (trusted)`, and `Main.lean` prints that label by itself. A claim checked against a label that this repository writes is true whatever the world is.
+
+**What changed.** Every sentence above but the docstring. The fifth row of `docs/source-roles.tsv` names clang, and its claim is asked of the tree: `check_encodings.py` runs that assembler on every vector, and `ci.yml` runs that script. The old row is an arm of the self-test, and it reds.
+
+**What is trusted, stated once** (TRUSTBASE.md, "Decode trust"): that clang's bytes are the instruction the text names, and that the hand-written AST is that instruction. The second is tested wherever x86isa or a processor runs the bytes, because each decodes them itself.
+
+**More copies, found within hours by the same reader and a search for the old sentence.** Eight in four pages of `docs/` (TACAS-G1-POSITIONING, five; TACAS-G6-RELATED-WORK; TACAS-PRICING; DIFFERENTIAL-P1-BATCH7) and one in CLAUDE.md. All are corrected here, and the pages that compare models keep the old words beside the new. One of them had concluded that "both models reach for XED": only x86isa does.
+
+**The first version of this correction did not build.** `Main.lean`'s sentence and `scripts/primitive_census.py`'s carried bare quotation marks inside a string. `docs/COVERAGE.md` had been edited by hand to the right text, so every gate that reads the page was green. The page is now compared with what the binary prints.
+
+**Owed.** The label `XED (trusted)`, the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.

@@ -104,7 +104,7 @@ CRC-32 pilot has run, its records public; nothing in this paper depends on it.
 \src{README.md, the section "Part of SaltBench"; saltbench harness/systems-x86/RESULT-x86-crc32-*.md (four files, 2026-09-26 and 2026-09-29)}
 
 \paragraph{Scope.}
-Against its neighbours, x86lean is smaller. At the commits its manifest names, it tests 200 mnemonics differentially, where K reports 774, and the proof support reported here is a safety theorem for each of
+Against its neighbours, x86lean is smaller. At the commits its manifest names, it tests 200 mnemonics differentially, where K reports 774 (x86lean counts each condition-code family as one mnemonic), and the proof support reported here is a safety theorem for each of
 six small routines, where x86isa proves full functional correctness of a copy loop of any length below
 $2^{14}$. One more x86 model underlies a proof about real libraries' compiled x86 code~\cite{anthropic-fv}
 (Section~\ref{sec:related}).
@@ -112,7 +112,7 @@ Other formal x86-64 models exist beyond the three we compare against, and one of
 describes itself as the most extensive to date, with over 118{,}000 instruction groups enumerated on a
 processor~\cite{liblisa}; Section~\ref{sec:related} says what we have and have not read.
 \src{docs/CLAIMS.tsv[coverage\_mnemonics, k\_mnemonics, proof\_sample\_routines, liblisa\_groups]; docs/TACAS-G1-POSITIONING.md, the scale and proof-support rows and 1d; docs/DECISIONS.md D220}
-x86lean's decoding is trusted to Intel XED, and its differential validation is against one executable model.
+x86lean's decoding is trusted, not proved, and its differential validation is against one executable model.
 
 % ---------------------------------------------------------------------------------------------
 \section{Architecture}
@@ -125,8 +125,7 @@ AST and \lean{step}. The \emph{coverage table} is a Lean value that states what 
 mnemonic, and the published coverage document is generated from it. The \emph{differential harness} runs the model
 and a reference model on the same states and classifies every disagreement. The \emph{proof interface} is the
 characterization equations, a program-level step function and a small program logic. The \emph{gates} are CI checks
-that re-derive the published figures from the artifact or from the manifest's recorded commands. Decoding is outside the library: the AST is produced from
-Intel XED, and that trust is recorded in the table.
+that re-derive the published figures from the artifact or from the manifest's recorded commands. Decoding is outside the library: the AST is written by hand beside the bytes clang gives, and that trust is recorded in the table.
 \src{X86/State.lean structure Cpu; X86/Syntax.lean structure Instr; X86/Semantics.lean step; X86/Coverage.lean;
 Main.lean, the comparator; X86/Theorems.lean; X86/Program.lean stepP; X86/Logic.lean Spec; .github/workflows/ci.yml;
 TRUSTBASE.md, Decode trust}
@@ -140,11 +139,9 @@ oracle, and a halt field that records why the model stopped, if it did.
 The FS and GS bases are inputs: no instruction in the model writes them, so they are left out of the
 differential record, and what is compared is the address they produce.
 \src{X86/State.lean, the fsBase/gsBase docstring}
-An instruction is an operation from the AST together with its encoded length, which the decoder
-supplies. \lean{step} is a total function from an instruction and a state to a state. When an
+An instruction is an operation from the AST together with its encoded length, which is given and not computed. \lean{step} is a total function from an instruction and a state to a state. When an
 instruction faults, or when the model declines a case, \lean{step} sets the halt field with a reason
-rather than inventing a result; Section~\ref{sec:undef:refusal} gives an
-example stated as a theorem. \lean{run} folds \lean{step} over a list of decoded instructions; the
+rather than inventing a result; Section~\ref{sec:undef:refusal} gives an example stated as a theorem. Faults on data addresses are modelled in two cases only, the alignment rules and a non-canonical address for the byte a bit-string instruction touches: otherwise a non-canonical or unmapped address is read or written as ordinary memory. \lean{run} folds \lean{step} over a list of decoded instructions; the
 model does not yet fetch and decode from memory.
 \src{X86/Syntax.lean structure Instr; X86/Semantics.lean step and run}
 
@@ -168,8 +165,7 @@ lists; refused forms inside non-absent rows: docs/COVERAGE.md bswap, shld, bt (D
 tier\_absent, silicon\_mnemonics]}
 
 \paragraph{Trust.}
-Decoding is trusted, not proved. The AST is produced from Intel XED's structured output, and every one
-of the 374 rows (the roster, its VEX.128 register twins and MMX forms, and the processor-refereed forms) records its decoding as trusted to XED; a Lean decoder for the covered subset is later
+Decoding is trusted, not proved. No decoder is run: the AST of each test is written by hand, and its bytes and length are clang's. A wrong AST shows as a disagreement wherever a referee runs and the two instructions differ on a tested state, because x86isa and a processor each decode the bytes themselves. Every one of the 374 rows (the roster, its VEX.128 register twins and MMX forms, and the processor-refereed forms) records its decoding as trusted, under a label that names Intel XED, the decoder the design planned; no output of it is used; a Lean decoder for the covered subset is later
 work.
 \src{TRUSTBASE.md, Decode trust; X86/Coverage.lean DecodeTrust; docs/CLAIMS.tsv[decode\_xed\_rows]}
 Every theorem outside the test tree and a separately compiled native library depends on at most
@@ -615,13 +611,12 @@ with it would test the translation, not supply an independent semantics.
 \src{docs/TACAS-G1-POSITIONING.md 1c.5 and 1c.7}
 Our use of the two origins is also unequal, and we state it. Every differential run in this paper is
 against x86isa alone. K has never been executed by this project: its rule files are read, for coverage
-and to arbitrate a disagreement between x86lean and x86isa, as in the packed-shift, MOVD/MOVQ and bit-string cases of Section~\ref{sec:validation:limits}: each of those 39 divergence entries cites the K rule that agrees with x86lean, and the 18 floating-point entries cite the manual, the reference model's source and a processor run instead. Sail has not been used in any differential record.
+and to arbitrate a disagreement between x86lean and x86isa, as in the packed-shift, MOVD/MOVQ and bit-string cases of Section~\ref{sec:validation:limits}: ten of those 39 divergence entries, the MOVD/MOVQ and packed-shift ones, cite the K rule that agrees with x86lean. The 29 bit-string ones cite K for the bit number only: at the negative offsets they cover, K's byte address is not x86lean's, and the manual and the processor probe decide. The 18 floating-point entries cite the manual, the reference model's source and a processor run instead. Sail has not been used in any differential record.
 \src{PROVENANCE.md, the K and Sail rows; docs/TACAS-G1-POSITIONING.md, the executable row and 1c.7;
 Main.lean knownDivergences, the source field of every entry}
 The validation claims below are therefore claims of agreement with one executable model, arbitrated
 where the two disagree by the manual, by reading the other model's rules, and, for the rules behind
-declared divergences, by processors or a model synthesized on them (Section~\ref{sec:validation:limits}). That arbiter is fallible
-too: comparing K's semantics with semantics synthesized on five processors, libLISA judged K incorrect for
+declared divergences, by processors or a model synthesized on them (Section~\ref{sec:validation:limits}). In two 32-bit rules x86lean follows x86isa and K against the manual's pseudocode, CMPXCHG when the comparison fails and SHLD and SHRD at a count of zero, so agreement there is not independent evidence. K itself is not independent of the stratified-synthesis work~\cite{heule-stratified}: 2{,}922 of its 3{,}064 instruction rule files say that stratification generated them. That arbiter is fallible too: comparing K's semantics with semantics synthesized on five processors, libLISA judged K incorrect for
 between 18 and 28 instruction variants per machine~\cite{liblisa}.
 \src{docs/CLAIMS.tsv[liblisa\_k\_incorrect\_min, liblisa\_k\_incorrect\_max]; liblisa.nl/publications/liblisa-oopsla24/05-results, section 5.2.2 comparison table, row
 ``Dasgupta et al.\ incorrect'': 28 24 18 18 18, read 2026-09-12; docs/TACAS-G1-POSITIONING.md 1d}
@@ -784,8 +779,7 @@ hwprobe/; Tests/Anchors.lean, the cvtss2sd\_*\_sticky rows marked ``x86isa diffe
 \paragraph{The ceiling of the method.}
 Differential validation needs a reference model that runs the instruction, and for much of what
 x86lean does not yet cover, ours does not. We measure demand with a census of the instructions in
-ten public Debian amd64 packages; in its assembly class, six codec columns counted apart from compiler output,
-309{,}975 instructions are of forms the model does not differentially validate, a count that includes the demand for the mnemonics it implements and referees only on processors.
+ten public Debian amd64 packages; in six codec columns, counted apart from three columns of ordinary compiled programs, 309{,}975 instructions are of forms the model does not differentially validate. The count is static and matches by mnemonic, so a form the model lacks under a mnemonic it has is counted as validated. It includes the demand for the mnemonics it implements and referees only on processors.
 \src{docs/DEMAND-CENSUS.md, the corpus recipe; docs/P2-ROSTER.md header; docs/CLAIMS.tsv[p2\_gap\_total]}
 Most of those are vector instructions; the scalar remainder includes the BMI2 forms (400). Two scalar parts of the
 earlier count, the LOCK vocabulary and ENDBR64, have since landed and left it.
@@ -801,8 +795,7 @@ semantic rules for many of the refused mnemonics, but it executes assembly sourc
 bytes and this project has never run it, so whether it can serve as the second source there is open.
 \src{docs/DECISIONS.md D115 3 for the finding (its table is dated; the live figures are the roster's);
 docs/P2-ROSTER.md, the K operand shapes column; docs/TACAS-G1-POSITIONING.md 1c.8 and its executable row}
-For those instructions a model built from the manual has, for now, no second source, and a paper about
-validation has to say so.
+x86lean implements some of the refused mnemonics and checks them on processors, as above. For the others a model built from the manual has, for now, no second source, and a paper about validation has to say so.
 
 % ---------------------------------------------------------------------------------------------
 \section{Gated Claims}
@@ -914,7 +907,7 @@ the countdown loop and on a four-instruction scan, each such theorem is 14 lines
 is a fixed base of about eleven lines plus about one line per instruction.
 \src{docs/P2-PROOF-INTERFACE.md, problem 3 section 1; the equal counts are a coincidence of line
 wrapping; counted by scripts/proof\_lines.py; docs/CLAIMS.tsv[proof\_lines\_countdown, proof\_lines\_scan]}
-A property that depends on position, such as ``every store lands inside the destination buffer'', needs
+A property that depends on position, such as ``no byte outside the destination buffer changes'', needs
 an invariant indexed by label, one per instruction. These theorems are stated from an entry state whose pointer registers
 are universally quantified (in the prologue, a stack pointer of at least 8) and whose other registers are fixed (defaults, and in one routine a count of
 four), over every amount of fuel and every initial memory; fill and copy write a constant four
@@ -994,8 +987,7 @@ Other formal x86-64 models exist outside this comparison, and the largest change
 means. libLISA discovers instructions and synthesizes their semantics by executing them on a CPU,
 producing ``the most extensive formal x86-64 model to date, with over 118 000 different instruction
 groups'', compares models across five machines, and reports exposing bugs in handwritten
-models~\cite{liblisa}. Where x86lean asks whether a model built from the manual agrees with another
-model, libLISA takes the processor as ground truth.
+models~\cite{liblisa}. Where x86lean asks whether a model built mainly from the manual agrees with another model, libLISA takes the processor as ground truth.
 We have used libLISA's models for two of the rules on which x86lean and the reference model part
 (Section~\ref{sec:validation:limits}); a fuller comparison against them is the most direct second source this work
 still lacks.
@@ -1032,8 +1024,7 @@ divergences that fail when stale, and fault-injection controls. We cite both for
 README and .github/workflows/differential.yml at 80644390de3a, 2026-10-09; scripts/tests/test\_differential\_ci.py there, read 2026-10-14}
 Validation by differential testing against executable models and hardware is established practice:
 K was tested against more than 7{,}000 instruction-level cases~\cite{dasgupta-k-x86}, x86isa is
-co-simulated against a processor~\cite{goel-x86isa}, and stratified synthesis learned the x86-64
-instruction set automatically~\cite{heule-stratified}.
+co-simulated against a processor~\cite{goel-x86isa}, and stratified synthesis learned the semantics of part of the x86-64 instruction set automatically~\cite{heule-stratified}.
 \src{docs/CLAIMS.tsv[k\_tests]; docs/TACAS-G6-RELATED-WORK.md 4, the differential and co-simulation rows;
 each attribution re-read at its source 2026-09-13 (D236): the PLDI 2019 abstract via api.semanticscholar.org for DOI
 10.1145/3314221.3314601, ``has been tested against more than 7,000 instruction-level test cases''; arXiv:1705.01225's
