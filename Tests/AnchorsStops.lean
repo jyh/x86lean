@@ -1,0 +1,131 @@
+/-
+# Tests.AnchorsStops — D655 (row 395): one witness for each stop of `step` that no other theorem holds
+
+`step` stops with a reason: `.illegalOperands` (no encoding, or one that is #UD in every state), `.unimplemented` (an
+instruction that this model does not have) or `.byDesign` (the instruction's meaning is to fault). A stop that nothing
+states can be turned into a step, or lose its reason, and every gate stays green. paris-gemini's census (its items 28
+and 33) found 59 of them: 57 can be reached, and the two others stand behind a condition that all 87 kinds meet
+(`vexbin_every_kind_taken`, D638 §4).
+
+Each row is an instruction and the reason. The claim is of EVERY live state, and of the whole of it: the step leaves it
+as it was and halts it, so a stop that has already written a register or moved RIP is refused too. (A pin at one state
+would not do: in the default state a stop that first writes a zero looks like one that writes nothing.) One stop does
+move RIP first, and has a theorem of its own below; the unmasked exception depends on the operands, and is one state.
+
+LANE. Personal lane, public sources only.
+-/
+import X86
+
+set_option maxRecDepth 100000
+
+namespace X86.Tests.Stops
+open X86
+
+/-- Every instruction of the list leaves `s` as it was, but for the halt with the reason beside it. -/
+def StopAt (s : Cpu) : List (Instr × MsErr) → Prop
+  | [] => True
+  | (i, e) :: r => step i s = s.halt e ∧ StopAt s r
+
+/-- 9 instructions that exist and that the model does not have. -/
+theorem d655_not_modelled (s : Cpu) (h : s.ms = none) : StopAt s
+  [ (⟨.vex (.vexparithm .div false .x0 .x1 { base := some .rbx }), 5⟩,
+      .unimplemented "vdivps/vdivpd m128: a VEX memory twin not taken (D361, D434)"),
+    (⟨.vex (.vexparithm256 .div false .x0 .x1 { base := some .rbx }), 5⟩,
+      .unimplemented "vdivps/vdivpd m256: a VEX.256 memory twin not taken (D361, D434)"),
+    (⟨.vex (.vexbinm .minps .x0 .x1 { base := some .rbx }), 5⟩, .unimplemented "vminps m128: a VEX memory twin not taken (D342)"),
+    (⟨.vex (.vexbinm256 .maxps .x0 .x1 { base := some .rbx }), 5⟩, .unimplemented "vmaxps m256: a VEX.256 memory twin not taken (D350)"),
+    (⟨.evex (.bin .xor .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩, .unimplemented "vpxor: no EVEX register-file form modelled (D485 §3.2)"),
+    (⟨.evexkm .k1 false .bcst (.ext32x4m .l512 { base := some .rbx } (.lo .x1) 0), 7⟩,
+      .unimplemented "vextracti32x4: a modifier and an opmask on a form with no vector-register destination (D589)"),
+    (⟨.evexk .k1 false (.ext32x4m .l512 { base := some .rbx } (.lo .x1) 0), 7⟩,
+      .unimplemented "vextracti32x4: an opmask on a form with no vector-register destination is not modelled (D579)"),
+    (⟨.pcmpstr .istri 0xFF .x0 .x1, 6⟩, .unimplemented "pcmpistri imm8 255: outside D438 F3 (A)'s demanded subset"),
+    (⟨.evex (.shifti .sra .w64 .l512 (.lo .x0) (.lo .x1) 3), 7⟩, .unimplemented "VPSRAQ is class C (D487 §2.2), not modelled") ] := by
+  cases s; cases h
+  simp only [StopAt]
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
+
+/-- 26 operand combinations with no encoding, outside the EVEX forms. -/
+theorem d655_no_encoding (s : Cpu) (h : s.ms = none) : StopAt s
+  [ (⟨.vex (.vgather256 false false false .x2 .x1 { base := .rbx, index := .x1, scale := .s4 }), 5⟩,
+      .illegalOperands "a gather's destination, mask and index must be three distinct registers (#UD)"),
+    (⟨.bextr .w .rax (.reg .rbx false) .rcx, 5⟩, .illegalOperands "bextr at an 8- or 16-bit operand size (no encoding)"),
+    (⟨.blsx false .w .rax (.reg .rbx false), 5⟩, .illegalOperands "blsmsk/blsr at an 8- or 16-bit operand size (no encoding)"),
+    (⟨.bzhi .w .rax (.reg .rbx false) .rcx, 5⟩, .illegalOperands "bzhi at an 8- or 16-bit operand size (no encoding)"),
+    (⟨.cmpxchg8b (.reg .rax false), 4⟩, .illegalOperands "cmpxchg8b: memory destination required"),
+    (⟨.cmpxchg .q (.imm 0) .rbx, 4⟩, .illegalOperands "cmpxchg: immediate destination"),
+    (⟨.movnti .w (.mem { base := some .rbx }) .rax, 4⟩, .illegalOperands "movnti at an 8- or 16-bit operand size (no encoding)"),
+    (⟨.pbits false .w .rax .rbx (.reg .rcx false), 5⟩, .illegalOperands "pdep/pext at an 8- or 16-bit operand size (no encoding)"),
+    (⟨.vextr false .b (.imm 0) .x0 1, 6⟩, .illegalOperands "pextr* with an immediate destination"),
+    (⟨.vextr false .b (.reg .rax true) .x0 1, 6⟩,
+      .illegalOperands "pextr*'s destination is r32/r64 or memory, never a high-byte register"),
+    (⟨.vinsr .b .x0 (.imm 0) 1, 6⟩, .illegalOperands "pinsr* with an immediate source"),
+    (⟨.vinsr .b .x0 (.reg .rax true) 1, 6⟩, .illegalOperands "pinsr*'s source is r32/r64 or memory, never a high-byte register"),
+    (⟨.mmpinsrw .m0 (.imm 0) 1, 5⟩, .illegalOperands "pinsrw with an immediate source"),
+    (⟨.mmpinsrw .m0 (.reg .rax true) 1, 5⟩, .illegalOperands "pinsrw's source is r32 or m16, never a high-byte register"),
+    (⟨.dshift .shld .q (.imm 0) .rax (.imm8 1), 5⟩, .illegalOperands "shld/shrd: immediate destination"),
+    (⟨.bitcnt .bsf .b .rax (.reg .rbx false), 4⟩,
+      .illegalOperands "the bit-counting group has no 8-bit form, and blsi has no 16-bit form"),
+    (⟨.vex (.vexshiftx .sll .w8 .x0 .x1 .x2), 5⟩, .illegalOperands "there is no packed byte shift, and no psraq outside AVX-512"),
+    (⟨.bin .add .q (.mem { base := some .rbx }) (.mem { base := some .rbx }), 4⟩, .illegalOperands "two memory operands"),
+    (⟨.vex (.vexfmas .maddsub .o213 false .x0 .x1 .x2), 5⟩, .illegalOperands "vfmaddsub/vfmsubadd have no scalar form (D435 F2)"),
+    (⟨.vex (.vexload .ntdq .x0 { base := some .rbx }), 5⟩, .illegalOperands "vmovntdq has no load form"),
+    (⟨.vex (.vexmov .ntdq .x0 .x1), 5⟩, .illegalOperands "vmovntdq has no register form"),
+    (⟨.vex (.vexstore .lddqu { base := some .rbx } .x0), 5⟩, .illegalOperands "vlddqu has no store form"),
+    (⟨.xadd .q (.imm 0) .rax, 4⟩, .illegalOperands "xadd: immediate destination"),
+    (⟨.xchg .q (.imm 0) (.reg .rax false), 4⟩, .illegalOperands "xchg: immediate operand"),
+    (⟨.xchg .q (.mem { base := some .rbx }) (.mem { base := some .rbx }), 4⟩, .illegalOperands "xchg: two memory operands"),
+    (⟨.vstore .lddqu { base := some .rbx } .x0, 4⟩, .illegalOperands "lddqu has no store form") ] := by
+  cases s; cases h
+  simp only [StopAt]
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, trivial⟩
+
+/-- 19 EVEX operand combinations with no encoding, or #UD in every state. -/
+theorem d655_no_evex_encoding (s : Cpu) (h : s.ms = none) : StopAt s
+  [ (⟨.evex (.shifti .sll .w8 .l512 (.lo .x0) (.lo .x1) 1), 7⟩, .illegalOperands "there is no packed byte shift"),
+    (⟨.evex (.bcast true .q .l128 (.lo .x0) (.lo .x1)), 6⟩, .illegalOperands "no such EVEX broadcast (D489 §2.2)"),
+    (⟨.evex (.bcast32x4 .l128 (.lo .x0) { base := some .rbx }), 6⟩, .illegalOperands "vbroadcasti32x4 has no EVEX.128 form (#UD)"),
+    (⟨.evex (.bcast128 .f32x4 .l128 (.lo .x0) { base := some .rbx }), 6⟩, .illegalOperands "vbroadcastf32x4 has no EVEX.128 form (#UD)"),
+    (⟨.evex (.ext32x4 .l128 (.lo .x0) (.lo .x1) 0), 7⟩, .illegalOperands "vextracti32x4 has no EVEX.128 form (#UD)"),
+    (⟨.evex (.ext128 .f32x4 .l128 (.lo .x0) (.lo .x1) 0), 7⟩, .illegalOperands "vextractf32x4 has no EVEX.128 form (#UD)"),
+    (⟨.evex (.ins32x4 .l128 (.lo .x0) (.lo .x1) (.lo .x2) 0), 7⟩, .illegalOperands "vinserti32x4 has no EVEX.128 form (#UD)"),
+    (⟨.evex (.ins128 .f32x4 .l128 (.lo .x0) (.lo .x1) (.lo .x2) 0), 7⟩, .illegalOperands "vinsertf32x4 has no EVEX.128 form (#UD)"),
+    (⟨.evex (.extr false .b (.imm 0) (.lo .x0) 1), 7⟩, .illegalOperands "vpextr* with an immediate destination"),
+    (⟨.evex (.extr false .b (.reg .rax true) (.lo .x0) 1), 7⟩,
+      .illegalOperands "vpextr*'s destination is r32/r64 or memory, never a high-byte register"),
+    (⟨.evex (.insr .b (.lo .x0) (.lo .x1) (.imm 0) 1), 7⟩, .illegalOperands "vpinsr* with an immediate source"),
+    (⟨.evex (.insr .b (.lo .x0) (.lo .x1) (.reg .rax true) 1), 7⟩,
+      .illegalOperands "vpinsr*'s source is r32/r64 or memory, never a high-byte register"),
+    (⟨.evex (.shuf128 .i32x4 .l128 (.lo .x0) (.lo .x1) (.lo .x2) 0), 7⟩, .illegalOperands "vshufi32x4 has no EVEX.128 form (#UD)"),
+    (⟨.kbcst (.cmp .k0 (.pcmp .eq false .d .l512 .k1 (.lo .x1) (.lo .x2))), 7⟩,
+      .illegalOperands "vpcmpeqd: EVEX.b on a form with no broadcast or no memory source (#UD)"),
+    (⟨.ksel .k0 true (.blendm .d .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩,
+      .illegalOperands "vpblendmd: EVEX.z with EVEX.aaa = 0 is not an encoding (#UD, XED BAD_EVEX_Z_NO_MASKING)"),
+    (⟨.kcmp .k1 (.pmov2m .d .l512 .k2 (.lo .x1)), 6⟩, .illegalOperands "vpmovd2m: an opmask on a form that takes none (#UD)"),
+    (⟨.evexb (.bin .addd .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩,
+      .illegalOperands "vpaddd: EVEX.b on a form with no broadcast or no memory source (#UD)"),
+    (⟨.evexr 0 (.bin .addd .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩,
+      .illegalOperands "vpaddd: EVEX.b on a register form that takes no embedded rounding (#UD)"),
+    (⟨.evexk .k1 false (.shiftdq false .l512 (.lo .x0) (.lo .x1) 1), 7⟩,
+      .illegalOperands "vpsrldq: an opmask on a form that takes none (#UD)") ] := by
+  cases s; cases h
+  simp only [StopAt]
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
+
+/-- MXCSR with the underflow exception unmasked, and two normal factors whose product, `2^-149`, is a denormal. -/
+def underflows : Cpu := (({ mxcsr := 0x1780 } : Cpu).setXmm .x1 0x1AC00000).setXmm .x2 0x1A000000
+
+/-- An unmasked SIMD exception stops the instruction before it writes. -/
+theorem d655_unmasked_simd : StopAt underflows
+  [ (⟨.evex (.parith .mul false .l128 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩, .byDesign "unmasked SIMD floating-point exception (#XM)") ] := by
+  simp only [StopAt]
+  exact ⟨rfl, trivial⟩
+
+/-- The one stop of these that has moved RIP: a `mov` to an immediate is refused by the write, after the fetch. No
+instruction has this form, so no program can tell. -/
+theorem d655_mov_to_an_immediate (s : Cpu) (h : s.ms = none) : step ⟨.mov .q (.imm 0) (.reg .rbx false), 4⟩ s
+    = { s with rip := s.rip + 4 }.halt (.illegalOperands "immediate destination") := by
+  cases s; cases h; rfl
+
+end X86.Tests.Stops
