@@ -48329,7 +48329,7 @@ The last four miss 142 rows of BT, BTS and BTR, whose answer is CF = 0 and an un
 - **P3 HELD on the machine of record, and missed by 0.6 s on the other:** 15.1 and 16.3 s on katmai, two passes, uncontended; 14.4 s on yukon, loaded. The seal said 15 to 45 s and named no machine, which is its fault.
 - **P4 HELD.** propext and Quot.sound for each of the twelve, beside an imported control that prints `Lean.trustCompiler`.
 - The generator's self-test holds §2's table: five wrong rules, each red on every function, and the SDM's rule red on no row.
-- **Owed:** its runner-pool and ku lines, from its own first CI run, and its place in a K after the Z2 stack's. `X86/Syntax.lean`'s comment on `Op.bit` still says this shape is not modelled, which D331 made false; it is a comment, and changing it compiles the whole tree again, so it goes with the next change to that file.
+- **Owed:** its runner-pool and ku lines, from its own first CI run, and its place in a K after the Z2 stack's. (Both done: D631 §4 reads it at 8.4 s with D624 in the tree.) `X86/Syntax.lean`'s comment on `Op.bit` still says this shape is not modelled, which D331 made false; it is a comment, and changing it compiles the whole tree again, so it goes with the next change to that file.
 
 ## D616 — Row 331 (O4): the rows a sealed set is blind to by a DESIGNED value, in sets AF, AG and BW-L; PREDICTIONS SEALED before any processor is read
 
@@ -48360,6 +48360,7 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 - **P1 HELD for AF and AG, on two vendors:** 24 rows and 960 rows, 0 disagreements, on both legs, an Intel Core i7-8700B (macOS) and an AMD EPYC 9V45 (Linux).
 - **P1 HELD for BW-L on ONE vendor:** 12 rows, 0 disagreements, on the AMD EPYC 9V45. The Intel leg has no AVX-512 and printed "NOT RUN". The two-vendor clause is OWED for BW-L: an Intel part with AVX-512 has not been drawn.
 - **P2 HELD on every leg that ran:** each plant reads rc 1, and the step asserts exactly one `DIFF` line, naming the plant (vaddpd128_r_d0, vfmadd132ps128_r_d0, k_vpaddd_x_18_17_19_k1_m_high_d0).
+- **§4, BW-L's second vendor, MET (hwprobe 50580112330, a push of paris/r324-t0 at 36a421e8, which carries this decision unchanged; draw 0; read 12-19):** its Linux leg drew an Intel Xeon 6973P-C, which has AVX-512. On it, BW-L read 12 rows with 0 disagreements and its plant (k_vpaddd_x_18_17_19_k1_m_high_d0) was caught. AF read 24 and AG 960, each with 0 disagreements. P1 now holds for all three sets on two vendors.
 
 ## D617 — Row 332 (O4): the probe workflow reads every set at another draw, by one dispatch
 
@@ -48373,6 +48374,7 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 - ⚠️ A reading at another draw is of the RULES. The pins hold the shipped rows alone (D611 §5). The designed rows of D616 do not move with a draw.
 - **Owed:** one dispatch at a draw that is not 0, green on both legs.
 - **Draw 5 (dispatch 50533064514 at dc459947, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so the nine AVX-512 sets were not read at draw 5, and their nine `-ran` jobs are red, as they are built to be when no leg reads a set. The owed reading at a draw that is not 0 is HELD for every set those two parts run, and still OWED for the AVX-512 sets. Draw 6 was dispatched for them (50562643299).
+- **Draw 6 (dispatch 50562643299 at f4805937, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so it reads as draw 5 does: the nine `-ran` jobs are red as built. Still owed: an AVX-512 part on each vendor at a draw that is not 0.
 
 ## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
 
@@ -48498,8 +48500,10 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 ### 3. RUN on the development box, and what it says of §2 (12-19 02:1x PST). The K is owed
 - **P1 HELD.** The 47 modules that use the frame build, 0 errors, and no pin's text moved. So no modelled load, compare or fault touches the memory list.
 - **In ku, which does not depend on the box's load, the eight largest modules fall from 548.7 to 268.6 million, 0.49 together:** `EvexRs` 0.21, `EvexA` 0.31, `EvexKb` 0.31, `EvexBlk` 0.47, `EvexKm` 0.50, `EvexDown` 0.72, `EvexGf` 0.85, `Kstore` 0.89. `Tests.AnchorsKcmp`, smaller, reads 0.16.
+- **§1.3 holds for the mask-destination frame through its pre-state** (the review of #286). The old `kbAgreesK` compared the window with the row's own bytes and the guards with zero. Equal memory gives that because `kbPre` writes those bytes into fresh memory, and not by `memSame_reads` alone. All 179 calls pass the pre-state and the bytes that belong together, so no pin is weaker.
 - ⛔ **P3's reason is wrong.** It says that 44 of the 45 theorems of `Tests.AnchorsKstore` store. Some of them are the aligned loads. The sealed range is judged by the K as it stands.
 - P2 to P6 wait for the K, which D624 will share: its figures are read against both notes' ranges, and neither can be separated from the other by it. D623's own ku above is what separates them.
+- **The K, KZ14 (D631 §4), with D624, D626 and D629 in its head too.** P2 held for the 30 modules (287 s) and missed low for the five (56 s, 130 sealed as the least). P3 missed low (115 s, 280 sealed as the least), and `Tests.AnchorsKstore`, sealed inside ±10 %, reads 0.26. P4 missed low (723 s). P5: no module of the frame rises. P6 waits for a K whose two sides both have this change; a head pass took 0.41 of a base pass.
 
 ## D624 — Row 348 (O4), PREDICTIONS SEALED before the model is changed: a memory read compares addresses as numbers
 
@@ -48531,6 +48535,7 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - **P2 HELD.** The model's side of all 182,120 cases is byte for byte what it was: 1,236,865,806 bytes, the binary before and the binary after. So the oracle's records stand and nothing was asked of x86isa again.
 - **P4 REFUTED, in the good direction.** Its first sentence expected less in ku than in ms. Against D623's tree, in ku: `EvexKb` 0.45, `EvexDown` 0.39, `Kstore` 0.38, `Kcmp` 0.88. Against the tree before both: 0.14, 0.28, 0.33 and 0.14.
 - P3 waits for the K.
+- **The K (D631 §4) cannot read P3,** which is against D623's tree: its base has neither change. Against the tree before both, `EvexKb` reads 0.11, `EvexDown` 0.22, `Kstore` 0.26 and `Kcmp` 0.15 in ms, where ku said 0.14, 0.28, 0.33 and 0.14.
 
 ## D625 — Row 349 (O4): the axiom gate reads the test modules too, in one walk
 
@@ -48566,6 +48571,7 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - **P1 HELD.** 120 of 120 statements of the module are the same bytes, by script. The gate reads its 288 declarations on the three standard axioms.
 - **P3 HELD.** Three plants, a silicon row named `add`, a list with a name twice, and a name that the roster does not have: each is refused, and the proposition is printed. Two names with different strings answer by their strings.
 - The module read 117 s on this box with D623 and D624 in neither, and reads 53 s with all three. P2 is judged on katmai.
+- ⛔ **P2 MISSED on katmai (KZ14, D631 §4): 113 s to 55.2,** where 30 to 45 was sealed. The eight changed theorems fall by 63.0 s; the seal had counted the other twelve as falling too.
 - ⛔ **§1 covered too much.** It said that all twenty theorems would change. Numbering the 612 names costs about 0.6 s a theorem, so a theorem that looks up few names got slower: `d531_every_arm_is_a_row` went from 1.26 s to 1.55. Eight are changed, the four over whole tables and the four arms that look up the most (`d525`, `d527`, `d532`, `d534`); twelve stay as they were.
 
 ## D627 — Row 345 (O4): `decide +kernel` for the generated pins, priced and not built
@@ -48583,7 +48589,7 @@ Four items from the non-author read of #285, and one found beside them. None cha
 3. **An exact tiny result with MXCSR.UM clear is computed, where a processor takes #XM.** With the mask clear, underflow is signalled on tininess alone (SDM Vol. 1 §4.9.1.5), and `roundPack` raises UE only when the result is also inexact, which is the rule for a set mask. TRUSTBASE said that a form that would raise an unmasked exception refuses. It names this exception now, and a pin holds the limit, so the sentence cannot outlive it.
    **Not repaired, and why:** the repair is a seventh flag out of `roundPack`, read by `withSimd` and by every place that compares a flag value. All of it would serve a state that no pre-state and no processor row has, and TRUSTBASE gives no promise there. It is worth building if #XM is ever modelled.
 4. **Comments that were no longer true:** `div` halts (it computes since D597); only `KOp` touches the opmask registers; the masked spellings are still to come.
-5. **Beside item 3, the next bullet of TRUSTBASE was false too.** It said that no form reads DAZ or FTZ, and that a program that sets one gets the answer of a machine where they are clear. Since D432 every SIMD floating-point form refuses under either bit, and since D588 VFPCLASS reads DAZ as its rule says.
+5. **Beside item 3, the next bullet of TRUSTBASE was false too.** It said that no form reads DAZ or FTZ, and that a program that sets one gets the answer of a machine where they are clear. Since D432 every SIMD floating-point form refuses under either bit, and since D588 VFPCLASS reads DAZ as its rule says. (Corrected 12-21, the review of #286: the approximate reciprocals of D449 do not refuse. They read neither bit and compute.)
 
 ### Predictions
 - **P1.** No statement of a theorem moves and no pin's text moves. At most two proofs are written again.
@@ -48637,6 +48643,7 @@ The frame is 1 to 2 % and the operation is the rest, for two reasons.
 - **So item 2 is kept for the rule and not for the time.** The manual's loops run over the elements of the length and then write zero above it, and the model does that now.
 - ⛔ **§0 and §1 miscounted: 41 arms, not 42.** The other match is a helper inside an operation. The script that made the change asked for the count and refused.
 - P4 waits for the K. On this box the new proofs took 0.2 s of kernel time.
+- **P4 HELD (KZ14, D631 §4):** `X86.Theorems` rises by 0.245 s, D628's two theorems among it.
 
 ## D630 — The review of #285 at 315ca889: two modifiers that compute were listed as not modelled, and the seal was not in the repository
 
@@ -48697,6 +48704,85 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **P5.** On rc 0, `kernel_drift.py --record` (D251, no window row on a clean verdict); `--gap` rc 0 at the PR's head.
 - **WRONG IF** a group's members differ at the head, a row of the table is outside its range, anything but X86.Theorems is over, or the exit is neither 0 nor 1.
 
+### 4. The K, KZ14, against its seal (12-20 PST)
+- **The run.** katmai, base bda481a4 → head d772dbd2, 4 repeats, 8 passes alternated, one unbroken run of 8 h 30 min, `kernel_delta.py` exit 0. The base is master with #285 merged and the head this branch with that master merged, the sealed subjects. At the launch: k = 8 over 9 `.lean` commits, none unlabelled, and the three groups came back with the sealed members.
+- 159 existing units and one NEW one read ok. The first base pass took 6,634 s where the other three took 5,054 to 5,096, and the first head pass, started at a load of 14, 2,469 s where the other three took 2,076 to 2,108. With the first pass of each side left out, no unit's verdict changes (0 of 160).
+- **The tree's kernel time falls from 3,175 s to 723 s, 0.23 of what it was.** REGISTER 1,732 → 287 s, MASK 436 → 56, STORE 575 → 115, `Tests.Coverage` 113 → 55.
+- **P1 HELD.** Exit 0, no unit over, undecided or refused.
+- **P2 MISSED, in the cheap direction.** `Tests.AnchorsBitstr` is NEW ok at 8,370 ms, and 13,855 to 18,745 was sealed. The range stood on a registration pass of 12-18, before D624 made its memory reads cheaper; the seal used that figure for a tree which has D624 in it.
+- ⛔ **P3 MISSED on 8 rows of 25.** The other 17 are inside, the nine anchor modules given one by one among them.
+  - *Cheaper than sealed:* STORE, 115 s against 150 to 450; the whole tree, 723 against 900 to 2,000; `X86.Semantics` −12.5 ms against −10 to +25; `Tests.Vectors` +1.0 against +3 to +30; `Tests.AnchorsMxcsr` −1,735 against +10 to +400; `X86.Program` −3.0 with a band of 1.4.
+  - *Dearer than sealed:* `Tests.Coverage`, 55.2 s against 30 to 45; `X86Native` +1.1 ms with a band of 0.6.
+- **P4 HELD.** Every unit outside the table and the groups reads ok; 58 of them fall past their band and 2 rise past it (`Tests.AnchorsAesY` +3.0 ms, band 1.4; `Tests.Coverage`'s `memDestSweep` +130, band 93). With the first passes left out, 57 and 2, and the second of the two is then `X86.Bound14`, not the sweep. In ku `AnchorsAesY` does not move at all.
+- **P5 HELD.** `kernel_drift.py --record` on the ms verdict, no window row; `--gap` reads 0 unrecorded `.lean` steps.
+- **What the misses say.**
+  - *`Tests.Coverage` could have been sealed right.* D626 §3 had read 53 s on the development box and had written that twelve of its twenty theorems stay as they were, and this seal still carried D626 P2's 30 to 45. By declaration: the eight that changed fall by 63.0 s, the new lemma `eraseDups_of_distinctNames` costs 1.5, and the arms that stay cost what they did. `roster_size_matches`, whose text did not move, reads 1.0 s in the head and under the profiler's 0.1 in the base; why is not read.
+  - *`Tests.AnchorsMxcsr` was sealed as one added pin, and D624 was left out of it.* Each of its 620 rows writes memory and reads it back. It falls to 0.61 of its base in ms and to 0.64 in ku, so it is no accident of the box. `X86.Program`, two of whose proofs D624 wrote again, is the same omission.
+  - *A vector costs the kernel nothing that this reading sees.* `Tests.Vectors` has 31 more and its ku is unchanged. The 0.37 ms a vector that I took from KZ13 is not a price.
+  - `X86.Semantics` and `X86Native` move in ku too (−496 and +37). Which declarations carry it is not read.
+- **The pull request's own CI, run 50612709748 at the same head.** ku-delta is clean per batch, with no line of `scripts/delta_accept.txt` needed. **kernel-delta gave no verdict:** its drift-ledger step was red, for want of this K's row, and the steps after it, the verdict among them, were skipped.
+  - ⛔ The first text of this section said that the verdict step had passed. The review of the pull request found that it had not run.
+  - Replayed on that run's own eight shards at the pair they measured (bda481a4, facec681; `kernel_delta.py --sharded-verdict`): exit 3. No unit is over. 152 of 160 read ok, the NEW one among them, and eight are UNMEASURABLE, `Tests.AnchorsTail` (+280 ms, band 4,476) the widest. All eight were read by shard 1, on a runner whose kernel times doubled in several of its passes. So the hosted reading decides nothing on those eight, and katmai's decides them: all ok.
+
+## D632 — #285's two red delta jobs: per-batch reds accepted unit by unit at the window, by a line the gates read (`scripts/delta_accept.txt`), never by word
+
+### 1. The finding
+- CI run 50535819002 at 04801e56 ended with two failed jobs; the other 75 succeeded.
+  - `ku-delta` (A′, Δku): Tests.AnchorsKlogic +52,666 against 50,941; X86.Kop +29 against 11; X86.Semantics +3,192 against 1,666; X86.Theorems +85,937 against 76,673.
+  - `kernel-delta` (ms): Tests.AnchorsKlogic +270.0 against 237.7, X86.EvexElem +16.2 against 6.0 and X86.Semantics +97.5 against 40.2 are OVER; X86.Syntax +710 ± 422 against 872.4 is UNMEASURABLE.
+  - The three ms units over are the three KZ13 read over on katmai (D613 §3). Syntax read ok there (+330).
+- Every landing since D473 merged with these two jobs red, judged by the window, because neither is a required check (D473 F1; Z3's two PRs, D539 and D552). The helm ended that on 2026-12-19 (bus @144,199,711): no merge over a red job by word; the accepted cost goes into the files the gate reads, one line per unit, saying what added it and why.
+
+### 2. The forks (bus @144,353,316; the helm's CONCUR @144,363,937)
+- (a) A cheaper head: refused. One batch's allowance would need EvexElem's +16.2 ms under 4.3, Semantics' +97.5 under 14.5 and Syntax's +710 under about 450, a 20-decision PR inside one decision's allowance. Any `.lean` change also voids KZ13 (10 h 10 min, sealed).
+- (b) as first written, a change to the allowance ku-delta reads: refused. ku-delta's allowance for a module the base has is its relative ms budget in `scripts/kernel_delta_budget.txt` times its base ku. That file is derived (ci.yml checks it), and it and `kernel_delta.py` are reading inputs of the drift ledger (`PROFILER_PATHS`). Editing either moves the reading digest, and KZ13's row stops pricing this step (D372).
+- (S) Twenty PRs of one decision each: refused, weeks of CI and K.
+- (b) in a form that fits, TAKEN: the file below, outside the reading inputs.
+
+### 3. The rule (`scripts/delta_accept.py`; its docstring is the full statement)
+- `scripts/delta_accept.txt` holds one line per (arm, base, unit): `<ms|ku> <base> <decisions> <unit> -- <why>`.
+- A line licenses its unit, in its arm, at its base, up to D475's window: k / 1.185 times the unit's per-batch allowance in that run. The line holds no number.
+- k is derived by `kernel_drift.window_batches`, as the ledger derives it. An unlabelled `.lean` commit, or k < 2, and no line applies.
+- The line's decisions must all be in the window, and must include every decision whose commits changed the unit's own file.
+- A unit over its window stays red; a red unit with no line stays red; a line at another base is inert; a NEW unit is never accepted (its ceiling judges it); a refusal and a planted reading are never accepted.
+- **ku:** a line for a unit that is not red per batch is a finding, and the job is red. Δku is exact (D187), so such a line is a mistake or a line written ahead of its growth.
+- **ms: the same case is printed, NOT red.** ⚠️ This departs from the rule as the helm restated it (arm 2 of @144,363,937). The master-push run after the merge re-measures the same trees against the same base (`resolve_base` takes `HEAD^` on master), and a unit near its budget can read either side of it between two runs: Tests.AnchorsKlogic reads 1.14 times its per-batch allowance here. A red push run on master over a line that a noisier PR run needed would be a red on master with nothing wrong.
+- Both jobs print the per-batch verdict first, unchanged, then each accepted unit with its window share. ku-delta calls the rule in-process (`ku_delta.verdict` gains `scale`, which only `apply_ku` passes); kernel-delta's verdict step runs `delta_accept.py --arm ms` after `kernel_delta.py`, whose code and budget file are not touched.
+- `kernel_drift.EXEMPT_RULES` names the two new files with their own argument, ahead of the `scripts/` rule, whose text warns that it does not cover a file that decides a verdict.
+- Where the steps sit: the self-test and `--check` in the ku-delta job, because kernel-delta's step timeouts already sum to its 350 minutes (`check_ci_shards.py` refused 365 on the first draft). `preflight.sh` runs the self-test by name, beside ku_delta's: its reader of ci.yml takes `--selftest` lines from the build job alone, and the first local pool ran `--check` and not the self-test.
+
+### 4. The lines, written by script from the derivation, and replayed on run 50535819002's own shards
+- Eight lines at base 502f36361: ku for Tests.AnchorsKlogic, X86.Kop, X86.Semantics, X86.Theorems; ms for Tests.AnchorsKlogic, X86.EvexElem, X86.Semantics, X86.Syntax. Each decision list is the derived own-file set (D590 alone for the two Klogic lines and Kop; 16 decisions for Semantics; 8 for Theorems; 9 for EvexElem; 15 for Syntax), copied by a script that calls `delta_accept.file_decisions`, never retyped.
+- The replay: the run's 4 ku shards and 16 ms shards, downloaded, judged at base 502f3636 and head c110db34 (the run's own merge commit) by this branch's code.
+  - ku: per-batch FAILED with the same 4 findings; then k = 20, the window 16.88 times; shares Klogic 0.061, Kop 0.157, Semantics 0.114, Theorems 0.066; `ku-delta ACCEPTED`, rc 1 → 0.
+  - ms: per-batch rc 1 with the same rows; shares Klogic 0.067, EvexElem 0.159, Semantics 0.144, Syntax 0.048 (its median is under its per-batch allowance, printed); `kernel-delta ACCEPTED`, rc 1 → 0.
+  - k = 20 over 37 `.lean` commits, none unlabelled, the same 20 decisions as KZ13's ledger row.
+
+### 5. Red first
+- `delta_accept.py --selftest`: 35 arms over fixtures and a throwaway repository whose four labelled commits carry three decisions, so a count of commits differs from k.
+- 15 mutants of the shipped code, each in its own copy, the unedited control green:
+  - red at the arm that names it, alone: the base ignored; no cap (ms); every unit scaled (ms); k for k / 1.185; an unlabelled commit admitted; the stored rc trusted; an unneeded ku line admitted; the arm ignored; an own-file decision omitted; `scale` ignored in `ku_delta`; k typed as 20; k counted as commits; an empty why read; the decisions made optional.
+  - ⚠️ "a refusal (rc 2) accepted" survives ALONE: the re-derivation guard also holds that path (a refusal re-derives as a refusal). With both guards removed, both arms red. Two guards on one path, stated.
+  - The first pass found the why check dead: the pattern itself could not match an empty why, so the check could never fire. The pattern now admits it and the check refuses it in words; its mutant reds.
+- The helm's five arms (@144,363,937): a line at another base (1), an unneeded ku line (2; ms as §3 says), a unit over the window (3), a line without decisions or reason (4), k typed or counted another way (5). Each is an arm above, and each has a mutant that reds it.
+
+### 6. What it is not
+- It moves no reading and no ledger allowance. KZ13's row stands; `kernel_delta.py` and `kernel_delta_budget.txt` are unchanged.
+- The cap inherits D475's limits: the flat spelling under-states the window's true sum in 30.8 % of the walk's cases and over-states it in 12.3 %; a decision counts once whatever its size.
+- ⚖️ The precedent, in the helm's words: from this PR on, a landing may accept a red per-batch unit only by such a line, capped by the window and read by kent; nothing merges over a red job by word.
+
+### 7. A ninth line, from CI 50565541103 (the run at d1df7eb8, read 12-19)
+- **The run.** Every job but `kernel-delta` is green. `kernel-delta` reds at its step "Kernel-time DELTA against this change's base", per-batch rc 1. The eight lines accept their units as section 4 said: Klogic, EvexElem and Semantics within the window, and Syntax printed under its allowance by its median. One unit no line names is left red: `X86.Coverage`, +7.5 ms against a per-batch 11.0 with its band 18.7, UNMEASURABLE. In run 50535819002 it read ok. Its band straddles its budget, and a different draw read it on the other side.
+- **The line.** `X86/Coverage.lean` is changed by 14 of the window's decisions (D573 to D609), derived by `file_decisions` and never typed. An `ms` line for `X86.Coverage` at base 502f36361 is written by script beside the other four `ms` lines. ku is unchanged.
+- **Replayed on this run's own 16 shards,** at the pull request's merge ref dbe7c5c17, which is the pair the shards measured. Without the line: per-batch rc 1, delta-accept rc 1, `X86.Coverage` still red. That is CI's reading, reproduced. With it: rc 0. `X86.Coverage` reads share 0.040 of a 185.1 ms window, printed under its allowance by its median.
+- ⚠️ **The rule's gap, stated:** the lines were derived from the units one run read red. A unit whose band straddles its budget can read red in one draw and ok in another. The window's touched units that are not lined are each `ok` in both runs at a margin (Tests.Vectors +78 against 159.4, X86.Theorems +95 against 1,361.5), so I write no line for them. A unit that reds in a later draw gets its line the same way, by script.
+
+### 8. The first push to master after the merge (row 361, read 12-21)
+- Run 50611343954 at bda481a4, base 502f36361: both delta jobs green by the same nine lines, on fresh draws. §3 had said that this run measures the pull request's trees a second time.
+- ku: the same four units and the same figures to the unfolding, shares 0.061, 0.157, 0.114 and 0.066.
+- ms: Klogic, EvexElem and Semantics red per batch and inside the window (shares 0.062, 0.104, 0.154). X86.Coverage and X86.Syntax are under their per-batch allowance by their medians, and their lines are printed, not red.
+- No unit without a line was red.
+
 ## D633 — Row 351 (O4): the shard plans for the tree the chain leaves, derived from its own run: kernel-delta 16 → 8, ku-delta 4 → 2, the self-tests unchanged
 
 - **Why.** D614's plans were derived for #285's tree. Rows 344, 348 and 350 roughly halved the kernel time, so those plans hold twice the slots the work needs. On 12-19 this repository held all of its hosted slots while another repository's merge waited.
@@ -48708,6 +48794,15 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **Slots held at once by these three jobs: 25 before, 15 after** (16 + 4 + 5 → 8 + 2 + 5).
 - `check_ci_shards.py` reads 1..8 with `/8` and `@shards 8` for kernel-delta, and 1..2 with `/2` and `@shards 2` for ku. Its self-test has 70 arms, all green. `ku_delta.py --selftest` passes 130 of 130.
 - **WRONG IF** a kernel-delta shard of the chain's pull request run passes 300 minutes, or a ku shard passes 250.
+
+### 2. ⛔ WRONG, on two shards of eight: the plan again, at 10 (12-21 PST)
+- **The reading.** In the chain's pull request run (50612709748, base bda481a4) the eight kernel-delta shards took 168 to 323 minutes; shards 4 and 6 took 313 and 323, over the 300 above, and 323 is 98 % of the step's 330. The two ku shards took 148 and 114, inside 250.
+- **Not a slow draw.** Those two shards drew 1.04 and 1.01. **The base was the wrong tree.** The plan weighed a base pass of 502f3636, the only base the dispatch had; the pull request's base is #285's tree, whose kernel time is 1.60 times that (3,175 s to 1,983, by the ledger's rows for KZ14 and KZ13). One base pass and one head pass carry 9,015 s at draw 1.0, and the plan had counted 6,496. At the largest draw seen, 1.41, a shard would have passed the step's cap.
+- **The draws have a control now.** KZ14 read both of this run's trees on one machine, so each job's draw is read twice, from the base side and from the head side. They agree within 7 %.
+- **D614's fit holds on seven of the eight:** the measured minutes are 0.99 to 1.02 times what it says, and 1.16 times on shard 1.
+- **kernel-delta, n = 10.** 902 s a shard at draw 1.0: 198 minutes, and 280 at 1.41. ku-delta stays at 2. The three jobs hold 17 slots at once.
+- **It is the plan for this landing**, whose pull request and whose first push to master both weigh #285's tree against the chain's. After it both sides are the chain's tree, 3,495 s in all, and 10 shards are twice too many: the plan is owed once more then.
+- **WRONG IF** a kernel-delta shard passes 300 minutes.
 
 ## D634 — Row 362 (O4): the census's "What is NOT covered" tables split each bucket into the part a labelled line credits and the part no row credits
 

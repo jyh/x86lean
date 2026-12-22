@@ -513,6 +513,10 @@ for a in --selftest --check-registry; do
   if python3 scripts/ku_delta.py $a >/dev/null 2>&1; then printf "  ok   ku_delta %s\n" "$a"
   else printf "  ⛔ FAIL ku_delta %s\n" "$a"; rc=1; fi
 done
+# ⚖️ D632: the per-unit window acceptance that ku_delta now calls. Its self-test sits in ci.yml's ku-delta job, which the
+#   build-job reader below does not read, so it is run here by name (its `--check` is read from ci.yml with the others).
+if python3 scripts/delta_accept.py --selftest >/dev/null 2>&1; then printf "  ok   delta_accept --selftest\n"
+else printf "  ⛔ FAIL delta_accept --selftest\n"; rc=1; fi
 
 echo "── master's LAST CI VERDICT (the half my loop never asked) ───"
 if ! command -v gh >/dev/null 2>&1; then
