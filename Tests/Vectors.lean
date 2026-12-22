@@ -163,8 +163,8 @@ def vectors : List Vec :=
   -- `andb $0x5a, %al` (opcode 24 ib) and `andb $0x5a, %cl` (opcode 80 /4 ib)
   -- decode to the SAME AST: this model is post-decode, so it cannot tell them
   -- apart and should not try.  They are separate vectors because the bytes
-  -- differ, and the bytes are the half of the pair that XED is trusted for
-  -- (TRUSTBASE.md).  A form whose only distinction is its encoding is exactly
+  -- differ, and the bytes are the half of the pair that clang gives (TRUSTBASE.md,
+  -- "Decode trust").  A form whose only distinction is its encoding is exactly
   -- the form a decode bug hides in.
   , { id := "and_rr_b",     mnemonic := "and",   asm := "andb %cl, %al"
     , bytes := "20c8", instr := ⟨.bin .and .b (R .rax) (R .rcx), 2⟩ }
@@ -893,7 +893,7 @@ def vectors : List Vec :=
   -- not try; it is covered by identity, like the `jcc` synonyms of batch 5.
   -- And `,one` is an ENCODING distinction: `D1` carries the count in the
   -- opcode, `C1 ib` in a byte, and both decode to `.imm8 1`.  Separate vectors
-  -- because the BYTES differ and the bytes are what XED is trusted for.
+  -- because the BYTES differ, and the bytes are clang's.
   --
   -- ⭐ SAR IS THE ONE REAL ADDITION, AND ITS CF IS DEFINED WHERE SHL's AND
   -- SHR's IS NOT.  The SDM's undefined clause names "SHL and SHR instructions
