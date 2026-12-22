@@ -626,6 +626,17 @@ def selftest():
     runs = [o for o in OPS if o[1] == "run"]
     cnt = {v: sum(1 for r in ROWS if r[5] == v) for v in (RUN, UD, PF, RES)}
     tag = {r[0]: r[0].rsplit("_", 1)[1] for r in ROWS}
+    # reader-gemini on 7e913242 (LOW-4): `why` refused two things and no arm asked it
+    def refuses(op, verdicts):
+        try:
+            why(op, [(None,) * 5 + (v,) for v in verdicts])
+            return False
+        except SystemExit:
+            return True
+    z = next(o for o in OPS if (o[2], o[1]) == ("g", "z"))
+    arm(why(z, [(None,) * 5 + (UD,)]) == ' (.illegalOperands "%s")' % WHY["g", "z"] and why(runs[0], [(None,) * 5 + (RUN,)]) == "",
+        "a function's fault rows name its class's reason, and one that runs names none")
+    arm(refuses(z, [RUN, UD]) and refuses(runs[0], [UD]), "a function with rows of both kinds refuses, and so does a fault of a class with no reason")
     arm(len(OPS) == len({o[0] for o in OPS}) == 112 and len(ROWS) == len(tag) == NROWS,
         "112 functions and %d rows, names distinct (%d, %d)" % (NROWS, len(OPS), len(ROWS)))
     arm(sum(cnt.values()) == len(ROWS) and (cnt[UD], cnt[PF], cnt[RES]) == (64, 16, 16),

@@ -2466,6 +2466,7 @@ jobs:
           test "$prc" = 1
           test "$(grep -c '^DIFF' t1_plant.out)" = 15
           test "$orc" = 2
+          grep -q '^REFUSED cli: the byte at its label' t1_op.out
 
       - name: T1 referee (D636 P3)
         working-directory: hwprobe
