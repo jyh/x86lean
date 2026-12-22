@@ -1,0 +1,17 @@
+name = "price"
+defaultTargets = ["drive"]
+
+[[require]]
+name = "x86"
+path = "../rattle/x86-model/x86/lean"
+
+[[lean_exe]]
+name = "drive"
+root = "Drive"
+
+[[lean_lib]]
+name = "OneStep"
+
+[[lean_lib]]
+name = "Kernel"
+roots = ["Kernel"]
