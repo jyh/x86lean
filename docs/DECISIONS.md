@@ -49293,3 +49293,17 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 **What each would mean.** If 1 fails, D628's sentence in TRUSTBASE is wrong and the model stays. If the three rows of 2 trap that should not, the model's test for tininess has to be taken before rounding. MXCSR and the signal's code at a trap are printed and not compared: the model has no state there, because it stops.
 
 **Not covered:** other precisions than binary32 and binary64, DAZ or FTZ set, a subnormal input, a packed form in which one element traps and another does not.
+
+**READ, 12-22 (run 51145481254, nine hosted machines, each row once on each): every prediction held.**
+
+| processor | rows read | disagreements | controls not exact, of 8 |
+|---|---|---|---|
+| Intel Xeon 6975P-C | 28 | 0 | 0 |
+| AMD EPYC 9V45 (two machines), AMD EPYC 9V74 (two) | 28 each | 0 | 0 |
+| AMD EPYC 7763 (three) | 22 each, no AVX-512 | 0 | 0 |
+| Intel Core i7-8700B (macOS) | 22, no AVX-512 | 0 | 0 |
+
+- On a part without AVX-512 three of the seven wrong rules have no row to red (`sae-still-faults`, `mask-still-faults`, `reduce-raises-u`): there they say nothing. The five parts with it hold all eight controls.
+- **So the model is wrong at D628 on both vendors**, for every kind of instruction that rounds, and its own test for tininess (after rounding, no lower bound on the exponent) is the right one: what is missing is only that an exact tiny result has to be told to `withSimd` when UM is clear.
+- **Printed and not predicted: MXCSR at the trap.** UE is set in it, and PE only where the result is inexact even with an unbounded exponent (`h2b` downwards, 37b0): 2^-126 - 2^-150 and 1.5 * 2^-149, inexact as binary32 results, leave PE clear. The signal's code is 5 (underflow) in all of them. The model stops at a trap and has no such state.
+- **NEXT:** the model's change (two designs in the row), which touches every floating-point arm and needs a kernel-cost run. Until then TRUSTBASE says what is missed.
