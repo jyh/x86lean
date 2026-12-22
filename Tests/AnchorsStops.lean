@@ -172,7 +172,14 @@ theorem d655_same_reason_elsewhere_evex (s : Cpu) : StopAt { s with ms := none }
   simp only [StopAt]
   repeat' constructor
 
-/-- MXCSR with the underflow exception unmasked, and two normal factors whose product, `2^-149`, is a denormal. -/
+/-- T2's two stops at 8 bits, which came after the census of 59 (reader-gemini at 0f69e9b2): RDRAND and RDSEED have no 8-bit form. -/
+theorem d663_random_at_8_bits (s : Cpu) : StopAt { s with ms := none }
+  [ (⟨.env (.rdrand .b .rax), 3⟩, .illegalOperands "rdrand or rdseed at 8 bits"),
+    (⟨.env (.rdseed .b .rax), 3⟩, .illegalOperands "rdrand or rdseed at 8 bits") ] := by
+  simp only [StopAt]
+  repeat' constructor
+
+/-- MXCSR with the underflow exception unmasked, and two normal factors whose product, `1.5 * 2^-149`, is tiny and not exact. -/
 def underflows : Cpu := (({ mxcsr := 0x1780 } : Cpu).setXmm .x1 0x1AC00000).setXmm .x2 0x1A000000
 
 /-- An unmasked SIMD exception stops the instruction before it writes. -/
