@@ -111,9 +111,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
 - **Validation.** Every form is run against ACL2 x86isa on 156003 generated cases
-  with zero unexplained disagreements; disagreements inside SDM-undefined
-  regions are recorded as such per form. Agreement is evidence gathered by
-  execution, never a theorem about the other model.
+  with zero unexplained disagreements. Two classes are explained:
+  disagreements inside SDM-undefined regions, recorded as such per form; and
+  2173 cases where the two models differ on a defined value, declared by vector
+  and field, each with the independent source that agrees with this model (the
+  SDM's text, a processor, or another public model). Agreement is evidence
+  gathered by execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
   612 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
@@ -128,8 +131,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to most of those rows by `decide` (four
   EVEX sets have no pin; `TRUSTBASE.md` names them). The rows
-  are chosen, not swept over the pre-states, and none is counted in the 202
-  above; `docs/COVERAGE.md` lists every one in its own table, and both counts
+  are chosen, not swept over the pre-states, and none is in the count of
+  instructions above; `docs/COVERAGE.md` lists every one in its own table, and both counts
   here are read from it by `scripts/check_readme_snapshot.py`.
 
 ### What it does not cover — yet
@@ -173,7 +176,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   - 2 rows that describe no encoding at all — `jecxz rel32` and `jrcxz rel32`,
     which the assembler refuses because those instructions have only an 8-bit
     displacement.
-  - 0 rows declined on record. ⭐ It was **6** until P2 batch 23: `xchg` at a
+  - 1 rows declined on record. ⭐ It was **6** until P2 batch 23: `xchg` at a
     memory operand was declined because its implicit LOCK is an atomicity claim
     a model with no LOCK vocabulary could neither make nor break (D25), and the
     LOCK vocabulary is what that addition added. It was **4** until D331: the
@@ -351,7 +354,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1679 vectors · 91 pre-states · 156003 cases · 0 unexplained · 0 oracle leaks
+1679 vectors · 91 pre-states · 156003 cases · 0 unexplained · 2173 declared oracle divergences · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**
