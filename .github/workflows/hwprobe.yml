@@ -2481,7 +2481,8 @@ jobs:
       # ⭐ D637, T2 of system mode: RDTSC, RDTSCP, CPUID, XGETBV, RDRAND and RDSEED at ring 3. Their results are draws, so the probe
       # reads the frame and compares no value: which registers move and at what width, the zeroed upper halves, the flags, and that
       # CF = 0 comes with 0. x86isa refuses three of the six and writes the wrong register for RDRAND (D637 §5). A row whose
-      # feature the part lacks is UNREAD, and the count below reds on it.
+      # feature the part lacks is UNREAD. One absence is known and allowed by name: the macOS runner hides RDTSCP (CPUID
+      # 80000001H EDX bit 27 reads 0 there, run 51101578836). Any other UNREAD row is red.
       - name: T2 draws (D637); build the probe
         working-directory: hwprobe
         run: gcc -O1 -Wall -o t2_probe t2_probe.c
@@ -2494,9 +2495,12 @@ jobs:
           ./t2_probe --plant > t2_plant.out; prc=$?
           set -e
           cat t2_plant.out
-          echo "t2 plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' t2_plant.out) (want 12)"
+          un=$(awk '$1 == "UNREAD" {printf "%s ", $2}' t2_plant.out); want=12
+          if [ "$RUNNER_OS" = macOS ] && [ "$un" = "rdtscp " ]; then want=11; un=""; fi
+          echo "t2 plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' t2_plant.out) (want $want) · UNREAD and not allowed: ${un:-none}"
           test "$prc" = 1
-          test "$(grep -c '^DIFF' t2_plant.out)" = 12
+          test -z "$un"
+          test "$(grep -c '^DIFF' t2_plant.out)" = $want
 
       - name: T2 referee (D637 P2)
         working-directory: hwprobe
@@ -2505,9 +2509,12 @@ jobs:
           ./t2_probe > t2.out; rc=$?
           set -e
           cat t2.out
-          echo "t2 probe rc=$rc (want 0) · OK $(grep -c '^OK' t2.out) (want 12)"
-          test "$rc" = 0
-          test "$(grep -c '^OK' t2.out)" = 12
+          un=$(awk '$1 == "UNREAD" {printf "%s ", $2}' t2.out); want=12; wrc=0
+          if [ "$RUNNER_OS" = macOS ] && [ "$un" = "rdtscp " ]; then want=11; wrc=2; un=""; fi
+          echo "t2 probe rc=$rc (want $wrc) · OK $(grep -c '^OK' t2.out) (want $want) · UNREAD and not allowed: ${un:-none}"
+          test "$rc" = $wrc
+          test -z "$un"
+          test "$(grep -c '^OK' t2.out)" = $want
 
       # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
       # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
