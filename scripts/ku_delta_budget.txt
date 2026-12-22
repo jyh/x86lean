@@ -365,6 +365,6 @@ X86.Vsib @ku 1088
 # D615 (row 337): the NEW module's ku, from CI run 50536075073 (a dispatch at ad06b2d6), the count its ku-delta verdict printed
 Tests.AnchorsBitstr @ku 4146028
 # D636, D655 and D656 (T1, rows 395 and 381 c): the three NEW modules' ku, from CI run 51154662979 (a dispatch at 4b8978de), the counts its ku-delta verdict printed
-Tests.AnchorsStops @ku 166465
+Tests.AnchorsStops @ku 166561
 Tests.FlagsKept @ku 18204
 X86.Sys @ku 46

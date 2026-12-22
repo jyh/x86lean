@@ -49331,7 +49331,7 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 
 **What each would mean.** If 1 fails, D628's sentence in TRUSTBASE is wrong and the model stays. If the three rows of 2 trap that should not, the model's test for tininess has to be taken before rounding. MXCSR and the signal's code at a trap are printed and not compared: the model has no state there, because it stops.
 
-**Not covered:** other precisions than binary32 and binary64, DAZ or FTZ set, a subnormal input, a packed form in which one element traps and another does not.
+**Not covered:** other precisions than binary32 and binary64, DAZ or FTZ set, a subnormal input to a form that rounds (D663 asks it), a packed form in which one element traps and another does not.
 
 **READ, 12-22 (run 51145481254, nine hosted machines, each row once on each): every prediction held.**
 
@@ -49487,3 +49487,15 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 3. **WRONG IF** a part of either vendor computes one of d1 to d6 with UM clear. Then the rule has an exception, the model is right on that part, and the vendors may differ.
 
 **What follows.** If the predictions hold, the three exits tell of a tiny result too, the 18 rows are pinned in the kernel (red on the model of today at six), and D658's sentence is true. If not, TRUSTBASE.md says what the processors do.
+
+**READ, 12-22 (hosted run 51196102227): every prediction held.** Nine machines, seven processor models: Intel Xeon Platinum 8573C, 8370C (twice), Xeon 6975P-C, 6973P-C and Core i7-8700B; AMD EPYC 9V74 (twice) and 9V45. On each, 18 of 18 rows as sealed, and the six controls exact. At each of the 72 traps MXCSR reads 1792H: UE and DE are set there. The model leaves MXCSR as it was, which D658 already names as not covered.
+
+**The model was wrong on six rows,** and three lines of `X86/SoftFloat.lean` mend it: where `faddsub` or `ffma` hands a denormal through, it raises `fTiny` as `roundPack` does. A zero product beside a NORMAL addend does not, although the other factor may be a denormal; the second guard holds that. Set CU is pinned as `d663_denormal_pins`.
+
+**The same read found two stops that no test held:** RDRAND and RDSEED at 8 bits, which D637 added after the census behind D655. `d663_random_at_8_bits` states both, for every live state. Nothing yet goes red when a new stop has no test (row 404).
+
+**CHECKED on hosted machines** (run 51196570507):
+- Six planted defects over the 46 rows of sets CT and CU: each of the three exits as it was, 2 rows wrong; all three, 6; a zero product that always says tiny, 1 (the second guard); the 8-bit stop taken out, its theorem red and no row. Each on exactly the rows named in advance, and the pin's own words are the reason.
+- The whole tree builds with 0 errors and the axiom gate is CLEAN over 14771 and 10766 declarations.
+- The differential's output is the same 1,357,426,690 bytes (sha256 29dbeef58ced): no state of it unmasks an exception, so it could not have seen this.
+- **Cost, in ku, every module read:** 13 modules move, by 28,270 together; `Tests.AnchorsMxcsr` takes 19,639 for the 18 pins. No unit joins or leaves section 4 of D661. That window holds ten decisions with this one, and the shares there fall by a tenth. `Tests.AnchorsStops` is registered again, 166,561.
