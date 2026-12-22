@@ -773,8 +773,13 @@ def measure(base_rev, head_rev, keep=None, plant=None, base_from=None, subject=N
 # ────────────────────────────────────────────────────────────────────────────
 # THE VERDICT
 # ────────────────────────────────────────────────────────────────────────────
-def verdict(data, arm, quiet=False, ceilings=None):
+def verdict(data, arm, quiet=False, ceilings=None, scale=None):
     """(rc, findings). `arm` is "a" (Δku only) or "a-prime" (Δku + the ceilings).
+
+    `scale`, when given, multiplies the named modules' per-batch allowances. Its one caller is
+    `delta_accept.apply_ku` (D632), which passes k / 1.185 for the units a line at this base accepts;
+    scaling the allowance after `effective` scales the floor with it, exactly as `kernel_drift.scale_budgets`.
+    The gate path never passes it.
 
     `ceilings`, when given, REPLACES the registry's ms ceilings for this call. It
     exists for exactly one caller, the measured red-first arm, whose ceilings are
@@ -831,7 +836,7 @@ def verdict(data, arm, quiet=False, ceilings=None):
             print(f"⛔ {m} has neither a registered budget nor a @default in "
                   f"{kd.BUDGET_FILE}.")
             sys.exit(2)
-        allow = kd.effective(budget, base, floor)
+        allow = kd.effective(budget, base, floor) * (scale or {}).get(m, 1.0)
         over = d > allow
         rows.append((m, base, head, d, allow, over))
         if over:
@@ -1895,10 +1900,14 @@ def main():
         return 0
     data = merged_from(merge_dir, brev, hrev) if merge_dir else measure(base, head, keep=kd.arg("--keep"))
     rc, findings = verdict(data, arm)
+    # D632: the per-batch verdict above is printed and kept whole; a line in scripts/delta_accept.txt at this
+    # base may then accept a red unit at the window (k / 1.185 x its allowance). `final` is the job's rc.
+    import delta_accept
+    final, accept_lines = delta_accept.apply_ku(data, arm, rc, findings, brev, hrev)
     out = kd.arg("--json")
     if out:
         with open(out, "w", encoding="utf-8") as fh:
-            json.dump({**data, "arm": arm, "rc": rc, "findings": findings}, fh, indent=1)
+            json.dump({**data, "arm": arm, "rc": rc, "findings": findings, "final_rc": final}, fh, indent=1)
     md = kd.arg("--summary")
     if md:
         # Written only once a verdict exists: a refusal (rc 2) exits inside `verdict`, and
@@ -1906,7 +1915,11 @@ def main():
         with open(md, "w", encoding="utf-8") as fh:
             fh.write(summary_md(readings(data, judged_ceilings(data, read_registry()[1])),
                                 arm, rc, findings))
-    return report(rc, findings, arm)
+            fh.write("\n```\n" + "\n".join(accept_lines) + "\n```\n")
+    report(rc, findings, arm)
+    for s in accept_lines:
+        print(s)
+    return final
 
 
 if __name__ == "__main__":

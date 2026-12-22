@@ -93,8 +93,10 @@ exception flags they raise into it (`Cpu.withSimd`), and the differential compar
   the underflow mask clear, a processor takes `#XM` on a tiny result even when it is exact, and this
   model computes it (`d628_exact_tiny_unmasked_computes`, D628).
 - **DAZ and FTZ are clear.** A SIMD floating-point form refuses (`byDesign`) when either bit is set,
-  because no flush rule is modelled (D432). The one form that reads a flush bit is VFPCLASS, which
-  obeys DAZ (D588).
+  because no flush rule is modelled (D432). Two families do not refuse. VFPCLASS reads DAZ and obeys it
+  (D588). The approximate reciprocals RCPPS, RCPSS, RSQRTPS and RSQRTSS, with the packed forms' VEX twins, read
+  neither bit and compute: their rule takes a denormal source as zero in every case (D449). No processor row of theirs was
+  read with either bit set.
 
 **RC is READ, since sub-group B1 (D268):** `mulss`/`mulsd`, and since B2 (D271) `addss`/`addsd`/`subss`/`subsd`/
 `divss`/`divsd`, round under MXCSR bits 13–14, and every
