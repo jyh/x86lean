@@ -186,8 +186,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
     cannot be a deletion nobody checked.
   - 0 rows of available work. This is what the number means: the residue is
     fully accounted for, and the partition is checked rather than asserted.
-- **Faults** are modelled as refusals of `step`, not as exception delivery:
-  division by zero and quotient overflow, `ud2`, non-canonical addresses.
+- **Faults and traps** are modelled as refusals of `step`, not as exception
+  delivery: division by zero and quotient overflow; `ud1` and `ud2`; `int3`, a
+  trap, so RIP is past it; a misaligned operand where the form demands
+  alignment; a LOCK prefix where none is allowed; a reserved bit loaded into
+  MXCSR; `hlt` and `incssp` as a user process meets them; and a non-canonical
+  branch target.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
   yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
   cannot carry are refereed against processors instead (`hwprobe/`).
