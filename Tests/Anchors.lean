@@ -496,6 +496,12 @@ theorem cc_table :
           true,  false ]  -- le g
       := by decide
 
+/-- ⭐⭐ D651: a condition reads CF, PF, ZF, SF and OF and nothing else. The differential runs every conditional form at each
+of the 32 points of those five (`flagStates`), so by this theorem its agreement there is agreement at every flag record. -/
+theorem cc_eval_reads_five (c : Cc) (f g : Flags) (hc : f.cf = g.cf) (hp : f.pf = g.pf) (hz : f.zf = g.zf)
+    (hs : f.sf = g.sf) (ho : f.of = g.of) : c.eval f = c.eval g := by
+  cases c <;> simp only [Cc.eval, hc, hp, hz, hs, ho]
+
 theorem call_pushes_return_address :
     ((step ⟨.call (.rel 0x100), 5⟩ (mk { rsp := 0x8000 } (rip := 0x1000))).mem.readSize .q 0x7FF8)
       = 0x1005 := by decide

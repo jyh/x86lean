@@ -1789,6 +1789,24 @@ def wrongT0Executes (i : Instr) (s : Cpu) : Cpu :=
   | .int3 | .ud1 _ => s.setRip (s.rip + BitVec.ofNat 64 i.len)
   | _ => step i s
 
+/-- ⭐⭐⭐ D651 — THE CONDITIONS READ AS THEIR NEIGHBOURS ON THE 91. `jl` never taken and `jge` always, `le` as `e`, `g` as `ne`,
+`o` as `s` and `s` as `o`, each with its negation; the other eight are right. No state of `preStates` can tell this model from
+`step`, because SF = OF in all of them; `flagStates` can, at the 8 or 16 points where each pair parts. The arm's field is
+`rip`, which only the conditional jumps of these move apart. ADOX adds SF in it, which the 91 cannot see either. -/
+def wrongCcNeighbours (i : Instr) (s : Cpu) : Cpu :=
+  let f := { s.flags with sf := s.flags.of }
+  let g := { s.flags with of := s.flags.sf }
+  let wrong (c : Cc) : Flags := match c with
+    | .s | .ns => f
+    | .o | .no | .l | .ge | .le | .g => g
+    | _ => s.flags
+  match i.op with
+  | .jcc c _ | .setcc c _ | .cmov c _ _ _ =>
+      let r := step i { s with flags := wrong c }
+      { r with flags := s.flags }
+  | .adx true .. => step i { s with flags := g }
+  | _ => step i s
+
 /-- ⭐⭐ THE HARD HALF OF THE BATCH, AND THE ARM THAT PRICES `frameStates`.
 
 This `retq` jumps to the return address WITHOUT POPPING IT — RSP is left where it
@@ -5841,6 +5859,7 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("every nop advances RIP by one byte", wrongNopFixedLength, "rip")
   , ("ud2 executes instead of faulting", wrongUd2Executes, "refused")
   , ("int3 and ud1 execute instead of stopping (D635)", wrongT0Executes, "refused")
+  , ("the signed conditions read as their neighbours, SF for OF (D651)", wrongCcNeighbours, "rip")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
   -- P1 BATCH 13.  ⚠️ `wrongMovbeNoReversal`'s field is the DATA WINDOW and not
@@ -6395,7 +6414,7 @@ def main (args : List String) : IO UInt32 := do
       writeLines out (emitAll step n)
       IO.println s!"emitted {allVectors.length} vectors × {(preStates 1 n).length} pre-states \
 + {caseCount n - allVectors.length * (preStates 1 n).length} designed cases (`statesFor`: the MXCSR loads, the compares, \
-CVTPS2PD, MINPD/MAXPD) = {caseCount n} cases → {out}"
+CVTPS2PD, MINPD/MAXPD, the forms that read a flag) = {caseCount n} cases → {out}"
       return 0
   | ["emit-acl2", out] =>
       let n := 8

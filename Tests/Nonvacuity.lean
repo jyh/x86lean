@@ -670,4 +670,8 @@ theorem rsqrt14Canon64_within_witness : rsqrt14Within64 0x3FF0000000000000 (rsqr
 
 end Z3Witness
 
+/-- D651: two flag records that differ in AF and DF alone give every condition one value. -/
+theorem cc_eval_reads_five_witness (c : Cc) (f : Flags) : c.eval f = c.eval { f with af := !f.af, df := !f.df } :=
+  cc_eval_reads_five c f _ rfl rfl rfl rfl rfl
+
 end X86.Tests
