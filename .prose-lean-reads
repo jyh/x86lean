@@ -149,3 +149,4 @@ o88-2026-12-07-006	README.md	1575cf0e1115	Tests/Nonvacuity.lean::and_af_undefine
 o88-2026-12-07-007	README.md	1a8dc50dfa76	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	kent	math	2026-12-07
 o88-2026-12-22-101	README.md	c1bf4d65e2f6	X86/Bound.lean::rcpCanon_within	86c15cd337f9	paper	paris	2026-12-22
 o88-2026-12-22-102	README.md	fcedc287fdc4	X86/Theorems.lean::step_shift_reg_nonzero	3e8f76cb6676	paper	paris	2026-12-22
+o88-2026-12-22-103	README.md	32db478b54c2	X86/Semantics.lean::step	96ae583cd9db	paris	math	2026-12-22
