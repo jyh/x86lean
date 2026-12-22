@@ -101,7 +101,7 @@ exception flags they raise into it (`Cpu.withSimd`), and the differential compar
   answer for a machine where they are clear.
 
 **RC is READ, since sub-group B1 (D268):** `mulss`/`mulsd`, and since B2 (D271) `addss`/`addsd`/`subss`/`subsd`/
-`divss`/`divsd`, round under MXCSR bits 13–14, and every
+`divss`/`divsd`, round under MXCSR bits 13–14, as do the later forms that round (conversions, square roots, packed arithmetic), and every
 pre-state index meets all four modes. Tininess is detected AFTER rounding, the rule x86isa and both
 processors below follow.
 
@@ -127,12 +127,14 @@ another, so the processor belongs to a RUN, not to the runner label. B4's 127 in
 byte-identical outputs on the EPYC and the i7-8700B (D274). The 155 rows the differential cannot carry are kernel
 pins in `Tests/Anchors.lean` (D267 §2, D268, D271, D273), so for those rows the model is checked against rules
 processors confirmed (two for B0–B2's rows, three for B3's). That is still not a co-simulation of `step`.
+These counts are as of B4. The later sets are in `hwprobe/README.md`, and their pins in the `Tests/Anchors*.lean` files.
 
 ## Kernel cost
-Kernel time is measured in CI and gated at a registered ceiling; a blowup on a composite is a stop
-condition, posted, never worked around by defeq.
+Kernel time is measured, and CI gates the change that a commit makes to it (`scripts/kernel_delta.py`). A blowup on a composite is
+a stop condition, posted, never worked around by defeq. The absolute ceilings of `scripts/kernel_ceilings.txt` were a gate until
+2026-09-04. `scripts/kernel_cost.py` still prints them, and its line `kernel-cost gate FAILED` is a reading, not a verdict.
 
 P0 MEASUREMENT (`scripts/kernel_cost.py`, the §3.3 measurement): **606 ms of kernel (type-checking)
 time across the whole development**, 18 modules, on the three-axiom route. The measurement is
-reported, not obeyed — the axiom base was fixed by ruling, not by this number. Ceilings are
+reported, not obeyed — the axiom base was fixed by ruling, not by this number. The ceilings were
 registered per module at 3x baseline with a 50 ms floor (docs/DECISIONS.md D8).

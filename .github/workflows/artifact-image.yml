@@ -17,11 +17,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0     # check_claims re-derives each figure at the commit it names
+          persist-credentials: false   # the Dockerfile copies the whole tree, .git/config with it: every image built before 2026-12-21 carries its job's (expired) token there
       - name: Build the image (no credentials; public downloads only)
         run: |
           start=$(date +%s)
           docker build --progress=plain --platform linux/amd64 -f artifact/Dockerfile -t x86lean-artifact:stage1 . 2>&1 | tee /tmp/dbuild.log; test ${PIPESTATUS[0]} -eq 0
           echo "MEASURE docker-build secs=$(( $(date +%s) - start ))"
+      - name: The image carries no credential
+        run: |
+          docker run --rm x86lean-artifact:stage1 git config --local --list --name-only > /tmp/keys.txt
+          grep -qx 'remote.origin.url' /tmp/keys.txt    # the control: the image's own .git/config was read
+          if grep -iE 'extraheader|credential|token|password' /tmp/keys.txt; then echo "the image carries a credential"; exit 1; fi
+          echo "MEASURE image-credentials none in $(wc -l < /tmp/keys.txt) keys"
       - name: Cold Lean build inside the image, timed, at LEAN_NUM_THREADS=2 (a laptop-shaped setting)
         run: |
           echo "MEASURE runner nproc=$(nproc) mem_kb=$(awk '/MemTotal/{print $2}' /proc/meminfo)"
@@ -57,7 +64,7 @@ jobs:
           echo "MEASURE docker-load rc=$r secs=$(( $(date +%s) - start ))"; cat /tmp/load.log
           docker run --rm x86lean-artifact bash -c 'lean --version && test -x vendor/acl2/saved_acl2 && echo oracle-present'
       # Kept 7 days as this run's artifact: the copy a pre-deposit read fetches. The archival copy is the Zenodo
-      # record (the Captain's deposit); the README names whichever exists, with this sha256.
+      # record (the Captain's deposit); that record's page gives this sha256.
       - name: Keep the tarball as this run's artifact (7 days)
         uses: actions/upload-artifact@v4
         with:
@@ -72,6 +79,8 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: docker/setup-qemu-action@v3
         with:
           platforms: amd64

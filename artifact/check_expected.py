@@ -5,14 +5,15 @@ Why it exists: the image of run 45587612290 was built, run and measured, and the
 before it: another case count for both tables, another declaration count, another job count. Every step of the workflow was green,
 because no step read the README.
 
-Four figures are read out of the README and out of the logs, each by a pattern of its own. A pattern must match at least once on each
+Five figures are read out of the README and out of the logs, each by a pattern of its own. A pattern must match at least once on each
 side, and every match on one side must give the same value:
   jobs          "Build completed successfully (N jobs)"
   declarations  the axiom gate's CLEAN line, "every one of the N declarations"
   suite         the whole suite's case count, `cases=N` on the comparer's own line
   main          the main table's line, every field of it
+  absent        the declared divergences that belong to the further tables and so do not occur in the main one
 
-usage: python3 artifact/check_expected.py README LOG [LOG ...]     rc 0 all four agree, 1 a figure differs, 2 a figure could not be read
+usage: python3 artifact/check_expected.py README LOG [LOG ...]     rc 0 all five agree, 1 a figure differs, 2 a figure could not be read
 It does not read the README's times, sizes or hashes.
 """
 import argparse
@@ -24,6 +25,7 @@ WANT = {   # name: (the README's pattern, the logs' pattern)
     "jobs": (r"Build completed successfully \((\d+) jobs\)", r"^Build completed successfully \((\d+) jobs\)"),
     "declarations": (r"declaration count it read \(([\d,]+) at the pin", r"^axiom-gate: CLEAN\b.*?every one of the (\d+) declarations"),
     "suite": (r"the whole suite, which has ([\d,]+) cases", r"^cases=(\d+) " + FIELDS),
+    "absent": (r"reason: (\d+) declared divergences", r"^MEASURE main-table divergences-not-in-it=(\d+)$"),
     "main": (r"^(cases=\d+ " + FIELDS + r")$", r"^MEASURE main-table compare rc=\d+ (cases=\d+ " + FIELDS + r")"),
 }
 
