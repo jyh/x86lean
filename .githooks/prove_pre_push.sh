@@ -809,13 +809,6 @@ else
   bad "mutation-tag: the bypassed push did not land the tag"
 fi
 
-# The victim planted beside the sandbox must be untouched (see "the prover's git environment").
-[ "$(victim_sum)" = "$VICTIM_BEFORE" ] \
-  || bad "the prover WROTE to the repository GIT_DIR named (the planted victim changed): a git call inherited the caller's GIT_* variables"
-[ "$(outer_sum)" = "$OUTER_BEFORE" ] \
-  || bad "the prover WROTE to the OUTER repository planted before the first drop: a git call before the victim's export inherited GIT_*"
-
-
 # ── ARM MI ── row 297 (saltbench #535's ARM 23, row 298 there: the pre-push twin of Scrub's row 280): a push that MERGES the default
 #   branch into an older branch. The first arm scanned remote..local, which then holds the mainline's own commits; a line the mainline
 #   carries as accepted residue (here a private path that reached main past this hook, as residue predating a gate does) refused a
@@ -835,24 +828,61 @@ git -C "$W" merge -q --no-edit main
 run_push 0 green-mi-merge-in origin oldmi
 expect_out green-mi-merge-in "pre-push OK"
 expect_out green-mi-merge-in "brought"
+# the same merge-in read through refs/remotes/origin/HEAD: the default branch's FULL name is what the receipt gives
+git -C "$W" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+git -C "$W" push -q --no-verify origin +oldmi~1:refs/heads/oldmi 2>/dev/null || bad "ARM MI fixture: oldmi did not go back one commit"
+run_push 0 green-mi-symref origin oldmi
+expect_out green-mi-symref "brought refs/remotes/origin/main in"
+git -C "$W" symbolic-ref --delete refs/remotes/origin/HEAD
 note "ARM MIb the next ordinary push on that branch (control)        expect 0"
 commit_file featmib.txt "another clean line" "oldmi: one more commit"
 run_push 0 green-mib-next origin oldmi
 expect_out green-mib-next "delta against the remote tip"
 git -C "$W" checkout -q main
-# ARM MIc -- a branch FAST-FORWARDED along main (its new tip IS on main, so the merge-base is the tip): the remote tip stays the range,
-#   never the empty tip..tip (the `MB != local` clause; without it the hook refused a clean push for scanning zero commits).
-note "ARM MIc a branch fast-forwarded along main (control)          expect 0"
+# ARM MIc -- a branch FAST-FORWARDED along main: its new tip IS on main, so every commit it gains is public already and nothing is scanned.
+#   (The remote tip stayed the range before; MIe is the case that made that wrong.)
+note "ARM MIc a branch fast-forwarded along main                    expect 0"
 commit_file mainmic1.txt "a clean mainline line" "main: clean 1"
 run_push 0 green-mic-main1 origin main
 git -C "$W" branch ffmi main
 run_push 0 green-mic-new origin ffmi
+git -C "$W" branch ffmie main
+run_push 0 green-mie-new origin ffmie
 commit_file mainmic2.txt "another clean mainline line" "main: clean 2"
 run_push 0 green-mic-main2 origin main
 git -C "$W" fetch -q origin
 git -C "$W" branch -f ffmi main
 run_push 0 green-mic-ff origin ffmi
-expect_out green-mic-ff "delta against the remote tip"
+expect_out green-mic-ff "adds NO commit that origin does not already have"
+# ARM MIe -- the same fast-forward over a mainline commit that carries residue (a first reader of #290): remote..local held that commit and
+#   refused a push that publishes nothing, while a NEW branch at the same commit passed.
+note "ARM MIe a branch fast-forwarded over main's residue            expect 0"
+commit_file residuemie.txt "the record is at $PRIVATE_PATH" "main: more residue"
+git -C "$W" push -q --no-verify origin main 2>/dev/null || bad "ARM MIe fixture: main's residue commit did not reach the remote"
+git -C "$W" fetch -q origin
+git -C "$W" branch -f ffmie main
+run_push 0 green-mie-ff origin ffmie
+expect_out green-mie-ff "adds NO commit that origin does not already have"
+[ "$(remote_tip ffmie)" = "$(git -C "$W" rev-parse main)" ] && printf '       +   green-mie-ff: the remote ref moved to main\n' || bad "green-mie-ff: the remote ref did not move"
+# ARM MIf -- the same fast-forward with ONE commit of the branch's own on top, which leaks: read, and refused.
+note "ARM MIf fast-forwarded over residue, then a leak of its own    expect 1"
+git -C "$W" checkout -q ffmie
+commit_file mainmif0.txt "a clean line of the branch's own" "ffmie: clean"
+commit_file leakmif.txt "the record is at $PRIVATE_PATH" "ffmie: a leak of its own"
+TIPMIF=$(remote_tip ffmie)
+run_push 1 red-mif-own-leak origin ffmie
+expect_out red-mif-own-leak "leakmif.txt"
+[ "$(remote_tip ffmie)" = "$TIPMIF" ] && printf '       +   red-mif-own-leak: the remote ref did not move\n' || bad "red-mif-own-leak: THE REMOTE REF MOVED"
+git -C "$W" checkout -q main
+# ARM MIg -- the remote's DEFAULT branch was taken back past a leaking commit (a purge) and this clone has not fetched since: its
+#   refs/remotes/origin/main still holds the commit. A push of main would publish it again, so main's own push is always read.
+note "ARM MIg the remote's main was rewound; a stale clone pushes it  expect 1"
+MAINMIG=$(git -C "$W" rev-parse main)
+git --git-dir="$REMOTE" update-ref refs/heads/main "$(git -C "$W" rev-parse main~1)"
+[ "$(git -C "$W" rev-parse refs/remotes/origin/main)" = "$MAINMIG" ] || bad "ARM MIg fixture: the tracking ref is not stale"
+run_push 1 red-mig-rewound origin main
+expect_out red-mig-rewound "residuemie.txt"
+git --git-dir="$REMOTE" update-ref refs/heads/main "$MAINMIG"
 # ARM MId -- a TAG NAMED origin/main on the push's first new commit, which carries a private path: the merge-in test reads the
 #   default branch by its full name (default_remote_branch), so the tag cannot make the range start after the leak.
 note "ARM MId a tag named origin/main on a pushed commit that leaks  expect 1"
@@ -880,6 +910,15 @@ mm_nohead() {
   git -C "$W" symbolic-ref -q refs/remotes/origin/HEAD >/dev/null 2>&1 && bad "ARM MM fixture: origin/HEAD is still set, so the loop is not reached"
   return 0
 }
+note "ARM MN  origin/HEAD names a branch that is gone: main is found  expect 0"
+git -C "$W" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/gone
+git -C "$W" checkout -q -b danglemn main
+commit_file featmn.txt "nothing wrong with this line" "danglemn: the branch's first commit"
+run_push 0 green-mn-dangling origin danglemn
+expect_out green-mn-dangling "merge-base with refs/remotes/origin/main"
+git -C "$W" symbolic-ref --delete refs/remotes/origin/HEAD
+git -C "$W" checkout -q main
+
 note "ARM MM  a master-default remote: a new branch, then a merge-in  expect 0"
 SAVEDHEADMM=$(git -C "$W" symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null) || SAVEDHEADMM=
 SAVEDMM=$(git -C "$W" rev-parse refs/remotes/origin/main)
@@ -909,6 +948,12 @@ mm_nohead
 [ -n "$SAVEDHEADMM" ] && git -C "$W" symbolic-ref refs/remotes/origin/HEAD "$SAVEDHEADMM"
 [ -z "$(git -C "$W" for-each-ref refs/remotes/origin/master)" ] && [ "$(git -C "$W" rev-parse refs/remotes/origin/main)" = "$SAVEDMM" ] \
   || bad "ARM MM: the sandbox was not restored (refs/remotes/origin/main back, master gone)"
+
+# The victim planted beside the sandbox must be untouched (see "the prover's git environment").
+[ "$(victim_sum)" = "$VICTIM_BEFORE" ] \
+  || bad "the prover WROTE to the repository GIT_DIR named (the planted victim changed): a git call inherited the caller's GIT_* variables"
+[ "$(outer_sum)" = "$OUTER_BEFORE" ] \
+  || bad "the prover WROTE to the OUTER repository planted before the first drop: a git call before the victim's export inherited GIT_*"
 
 note ""
 if [ "$fail" -eq 0 ]; then
