@@ -49228,6 +49228,13 @@ x86isa answered 260 hand-made cases (13 vectors on the 20 multiply and divide st
 - **The state was wrong for them, and the kernel said so too:** `segmentedAddressesLandInAWatchedWindow` is false there, because the operand has left the region that is compared, where a wrong store would not be seen either. The eight vectors with a memory operand relative to RIP keep RIP at 0x400000 in both uncoupled states. LEA through RIP keeps the high one, and it is the form that shows the address itself.
 - **One sentence of §1 is false, and P5's third arm with it.** RIP is 0x400000 *before* every step of the old run, but not after: 38 cases of six indirect jumps, calls and returns end above 2^32. So a step that cuts the RIP it writes to 32 bits was caught already, and §1 says that it passes. What passed is a step that READS 32 bits of RIP: the next instruction, a relative target, an address relative to RIP. The arm is that one now. The first arm's count gave it away: 1,993 disagreements over 1,979 vectors.
 
+### 8. BUILT AND RUN (record 65): what the predictions read (12-22, paris z97)
+- **P1 HELD:** 198,590 cases, 6,226 of them new. **P2 HELD:** the 192,364 old ones are the same bytes on this side and in the file that x86isa reads.
+- **P3 HELD at the second run: 0 unexplained,** and its count needs its unit. The twelve entries at named states are the sealed ones. By field, the declared differences grow by 40, because three families are declared at every state and the two new states repeat them (28).
+- **P4 HELD:** no row of the roster is newly claimed, and the coverage page's vector count is all of D653 that it shows.
+- **P5 HELD for three arms, and the fourth was the wrong arm** (§7). Each of the four is caught in the field it names: 12, 2, 4 and the RIP arm's count in record 65 §4. On the old cases, counted from the records: 0, 0, 0; and RIP is 0x400000 before every old step.
+- The whole tree builds with 0 errors; the axiom gate is CLEAN over 14,764 and 10,718 declarations. **P6 OWED:** the K, with T1's and T2's.
+
 ## D654 — Rows 377, 386, 388, 389 and 391 (O4): what a stop says, when a flag is undefined, the edition behind the manual's numbers, and comments that a later batch overtook (12-22, paris z97)
 All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 34, 35, 37, 38 and 40). They touch `step` or a comment in a `.lean` file, so they ride T1 and T2's measurement and share math's one read of the four sentences that rest on `step`.
 
