@@ -48,7 +48,7 @@ not differentially"). `scripts/step_theorem_census.py` derives these numbers, an
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
 as the executable oracle every differential run is checked against, the K
 semantics of x86-64 read mechanically as a coverage source, Sail as a planned
-third reference, and clang for the bytes of every test.
+third reference, and clang for the bytes of every differential vector.
 
 Where the SDM leaves a bit undefined the model does not pick a value: it draws
 one from an oracle carried in the state, so no theorem can depend on it.
@@ -159,8 +159,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   programs none of them is an SSE, AVX or AVX2 instruction, and most are x87.
   *(Until 2026-12-21 a list written by hand stood here. It still said "no FMA,
   no gather, no cross-lane permute" after all three had been modelled.)*
-- **No decoder.** The syntax tree beside each test is written by hand and its
-  bytes come from clang, so "these bytes mean this instruction" is trusted, not
+- **No decoder.** The syntax tree beside each differential vector is written by
+  hand and its bytes come from clang, so "these bytes mean this instruction" is trusted, not
   proved. It is tested wherever a referee runs, because x86isa and a processor
   each decode the bytes themselves. A Lean decoder for the covered subset is a
   later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No
@@ -194,7 +194,9 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   - 0 rows of available work. This is what the number means: the residue is
     fully accounted for, and the partition is checked rather than asserted.
 - **Faults** are modelled as refusals of `step`, not as exception delivery:
-  division by zero and quotient overflow, `ud2`, non-canonical addresses.
+  division by zero and quotient overflow, `ud2`, a misaligned operand where the
+  instruction requires alignment, a branch or return to a non-canonical address,
+  and a non-canonical address for the byte that a bit-string instruction touches.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
   yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
   cannot carry are refereed against processors instead (`hwprobe/`).

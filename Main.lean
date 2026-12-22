@@ -7222,7 +7222,7 @@ Tiers: T-exact " ++ toString e ++ " · T-frame " ++ toString f ++ " · T-absent 
 to use, and no output of XED is used (D639). The AST of each vector is written by hand, and nothing in this \
 repository proves that it is the instruction its bytes encode. The bytes and the length are clang's, assembled \
 again in CI from the vector's `asm` string, and x86isa and a processor each decode the bytes themselves \
-(TRUSTBASE.md, "Decode trust"). A Lean decoder with a proof is P4.\n"
+(TRUSTBASE.md, \"Decode trust\"). A Lean decoder with a proof is P4.\n"
       -- ⭐ D330 (W1b): the forms `step` implements that the differential CANNOT test,
       -- published beside the table rather than in it (`tableP0`'s rows are exactly the
       -- differentially tested ones, and `Tests/Coverage.lean` proves it).

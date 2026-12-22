@@ -48845,4 +48845,8 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 
 **What is trusted, stated once** (TRUSTBASE.md, "Decode trust"): that clang's bytes are the instruction the text names, and that the hand-written AST is that instruction. The second is tested wherever x86isa or a processor runs the bytes, because each decodes them itself.
 
-**Owed.** The label `XED (trusted)` and the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.
+**More copies, found within hours by the same reader and a search for the old sentence.** Eight in four pages of `docs/` (TACAS-G1-POSITIONING, five; TACAS-G6-RELATED-WORK; TACAS-PRICING; DIFFERENTIAL-P1-BATCH7) and one in CLAUDE.md. All are corrected here, and the pages that compare models keep the old words beside the new. One of them had concluded that "both models reach for XED": only x86isa does.
+
+**The first version of this correction did not build.** `Main.lean`'s sentence and `scripts/primitive_census.py`'s carried bare quotation marks inside a string. `docs/COVERAGE.md` had been edited by hand to the right text, so every gate that reads the page was green. The page is now compared with what the binary prints.
+
+**Owed.** The label `XED (trusted)` the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.

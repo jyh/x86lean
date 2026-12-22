@@ -48,4 +48,4 @@ Intel SDM	DOCUMENT	NONE	none	the Intel SDM for the intent
 ACL2 x86isa	SEMANTICS	EXECUTED	harness_invokes	ACL2 x86isa as the executable oracle every differential run is checked against
 K x86-64	SEMANTICS	READ-MECHANICALLY	artifact_read	the K semantics of x86-64 read mechanically as a coverage source
 Sail	SEMANTICS	NAMED-AS-INTENT	no_code_path	Sail as a planned third reference
-clang	ASSEMBLER	BYTES-REASSEMBLED	assembler_reruns	clang for the bytes of every test
+clang	ASSEMBLER	BYTES-REASSEMBLED	assembler_reruns	clang for the bytes of every differential vector
