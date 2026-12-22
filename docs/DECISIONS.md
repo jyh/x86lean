@@ -48862,3 +48862,41 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **The find** (reader-gemini, MED 2). `check_source_roles.py` holds clang's row to a command that `check_encodings.py` runs. It read every line that is not a comment, so the old XED row would have passed on a docstring. It reads the first argument of each call that runs a command now. Three arms were red on the old code: a docstring, a message, an assigned string.
 - **The other half had no arm:** that `ci.yml` runs the script. Three now: no such step, the step commented out, only its self-test. The reader's mutant reds all three.
 - **Copies.** `docs/TACAS-PRICING.md` still said "we are second of three" at decoding, two lines under "no decoder"; of the three only x86isa decodes. `scripts/form_sweep.py` and `hwprobe/mk_ksel_rows.py` gave XED an answer and a verdict that nobody runs. A fourth is in the docstring of `Op.ksel`'s step, `X86/Semantics.lean`: it joins the owed list above and rides the next K.
+
+## D650 — Row 380 (O4): the plant of the delta gate's red arm had aged until it could not be decided (12-22, paris z94)
+
+**The find** (kent's note on #286, @148,046,656). `kernel-delta-redfirst` proves that the kernel-delta gate sees a planted cost. On #286 it read NEUTRAL: arm 2 could not decide its own plant at `--repeats 4`.
+
+**What was read.** The arm's reading in the 42 of the last 60 CI runs whose log has one (2026-12-17 to 12-22).
+- The plant is a fixed 512 constructors in `X86.Syntax`. The budget it has to clear is 18.7 % of that module's own cost, and the module grows. When the plant was sized it stood at 18 times its budget. Over the 42 runs it stood at 1.02 to 2.02 times, median 1.67.
+- The run's own band was up to 0.75 of a budget wide. So a plant at 1.7 is decided on a quiet runner and not on a loud one: arm 2 was undecided in five runs, four of them since 12-20. Two more read UNMEASURED by arm 1's rule, which expects about one in twenty.
+- So the plant was too small, and the rule stays as it is.
+- ⛔ **Every PASS printed the reading beside the budget, and nobody divided them.** The code's own comment still said "18x".
+
+**The change.**
+1. **The plant has two parts.** The 512 constructors stay, and beside them, in the same file, stands one theorem of 48,000 steps of kernel evaluation (`plant_work`), each step forced before the next, so its cost is linear.
+   - ⛔ **More constructors was the first plan, and it could not be sized.** The same file with 1,024 of them read 6,640 ms at a load of 16 and 30,800 at 118, and 512 read 11,600 at 65: the kernel's milliseconds are wall time. 1,536 do not elaborate.
+   - The theorem's reading holds: 32,000 steps took 2.9, 3.4 and 4.1 s at loads of 25 to 47. The whole plant, as arm 2 profiles it, read 7,420 ms beside a base of 3,580 (loads 25 and 19): +3,840 where the budget is 670, so 5.7 times.
+2. The verdict line, which CI publishes, says how many times its budget the plant stood at. Under `PLANT_MARGIN_FLOOR` (3.0) it adds that the plant is AGEING. It does not red: the plant was still convicted, and the cure is a larger number.
+3. The reading is printed against the budget the verdict used. It quoted arm 1's (885.4 ms on #286, where the verdict applied 980.8, off arm 2's own base).
+4. `bias_detectable` is cached. Its draws are seeded, so it is a function of its arguments; eight values are equal with and without the cache. The two self-tests that call it went from 225 s to 142 on the same loaded box.
+
+**Checked.** Five arms. Three are red on the old code and green now: a plant at 2.4 times its budget is named AGEING and passes, one at 4.5 times is not, and the printed budget is arm 2's. Two hold the new part: the planted file has a theorem of the steps asked for, and arm 2's plant carries the registered number. A plant without the theorem reds both, and an arm 2 that uses the old plant reds the second.
+
+**WRONG IF** two CI runs at the new size leave arm 2 undecided, or read the plant under 3.0 times its budget.
+
+### 2. Row 390: a change that no profiled unit reads is not measured (12-22, paris z95)
+- **The find.** #292's only Lean change is one string in `Main.lean`. Nothing imports `Main`, and no unit of either delta gate reads it. The two jobs measured it anyway. ku-delta read +0 on every unit. kernel-delta's ten shards took 13 runner-hours, and the job ended red, UNMEASURABLE (run 51033467011): `Tests.AnchorsVexSilO` +335 ms ± 347 and `X86.Coverage` +11.8 ± 10.1. One runner, shard 6, had read both; its readings spread by 0.42 of their median, and the other nine shards' by 0.06 to 0.36. Their Δku is +0.
+- **The rule was already written,** for the ledger (`kernel_drift.unprofiled_root_reason`, on #176): a `[[lean_exe]]` root at both revisions, that the profiler does not list and no `.lean` imports, at either. Its comment said that the delta job goes on measuring such a pair, "a free null-model control". It is not free, and on a loud runner the control is a red that somebody has to explain.
+- **The change.** `null_pair_reason` and `identity_reason` ask that predicate. `ku_delta.py` takes its skip from the same function. Nothing else moves: an unreadable lakefile, an import of the root, or one library `.lean` beside it, and the range is measured.
+- **Checked.** Eight arms, red first on the old logic (three red there and green now; the five controls, each a range that must be measured, are green on both). On real ranges: #292's 25 paths SKIP; this branch and #286 MEASURE.
+- **What it gives up:** the null-model reading that such a change bought. The band's own calibration does not use it.
+- **WRONG IF** a range that this rule skips has a unit whose Δku is not 0.
+
+### 3. Row 365: the shard plan for the lighter tree, eight and not fewer (12-22, paris z95)
+- **What the row asked.** #286 cut the kernel's time to under a quarter, so ten shards are "twice too wide". It asked for fewer.
+- **What the run says** (51033467011, #292 at f5c2cea8, both sides #286's tree). Ten jobs of 52 to 115 minutes. The plan's weights were for a heavier base, so the shards hold 269 to 471 s of the new tree. The price of D614 (draw × (18 + 0.2 × load)) read 3 to 10 minutes high on the ten.
+- **Fewer shards do not pay.** A shard's fixed cost is about 18 minutes of a job of 90. Four balanced shards would take 202 minutes for 13.5 runner-hours; ten take 92 for 15.3.
+- **The plan: n = 8, balanced** at 460 s a shard: 110 minutes at draw 1.0 and 139 at this run's slowest (1.26). That is the wait of today's ten (112 and 141), with two runners fewer.
+- **What a pull request waits for is not this job.** kernel-delta's last shard ended at minute 135. The self-tests, five at a time by the helm's word of 10-13, end near minute 220. The helm agreed to SEVEN at a time (bus @149,023,310): the two runners that kernel-delta gives up, so a run holds the same fifteen, and it ends near minute 170.
+- **WRONG IF** a shard of the first run at n = 8 passes 160 minutes at a draw under 1.41, or the last self-test of that run ends after minute 200 with no wait for a runner.
