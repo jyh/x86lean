@@ -2715,4 +2715,54 @@ theorem step_fld0_fstp1 (len1 len2 : Nat) (s : Cpu)
       unfold X87Op.getReg80
       simp only [hget_fpTop]
 
+/-- Stage 3a read note N7 (manual's rule, SDM Vol. 1 §8.6 / D640 Fork 2; not silicon-refereed on X1
+because all 420 D640 X1 rows start with no unmasked exception pending): every waiting x87 form run
+from a live, non-locked state with a pending unmasked exception halts with `X87Op.errPending`. -/
+theorem step_x87_pending_halts (k : X87Op) (len : Nat) (s : Cpu)
+    (hLive : s.ms = none)
+    (hNoLock : k.anyLocked = false)
+    (hPend : X87Op.hasPendingUnmasked s.x87 = true) :
+    step ⟨.x87 k, len⟩ s = s.halt X87Op.errPending := by
+  simp [step, Cpu.stopped, hLive, Op.lockIllegal, Op.anyLocked, hNoLock, Op.lockable,
+    X87Op.stepX87, hPend]
+
+/-- Witness for `step_x87_pending_halts` (non-vacuity of the hypotheses): a concrete live,
+non-locked state with `fcw = 0x037E` (IM=0) and `fsw = 0x0001` (IE=1) halts with `errPending`. -/
+theorem step_x87_pending_halts_witness :
+    let pre : Cpu := { x87 := { fcw := 0x037E, fsw := 0x0001 } }
+    pre.ms = none ∧ X87Op.hasPendingUnmasked pre.x87 = true ∧
+    (step ⟨.x87 (.fldConst .one), 2⟩ pre).ms = some X87Op.errPending ∧
+    step ⟨.x87 (.fldConst .one), 2⟩ pre = pre.halt X87Op.errPending := by
+  refine ⟨rfl, by decide, by decide, ?_⟩
+  exact step_x87_pending_halts (.fldConst .one) 2 _ rfl rfl (by decide)
+
+/-- Stage 3a read note N8 (manual's rule, SDM Vol. 1 §8.5.1 / D640 Fork 2; not silicon-refereed on
+X1 because all 420 D640 X1 rows have `IM = 1`): with `fcw = 0x037E` (`IM = 0`) and nothing pending,
+all 7 empty-stack underflow forms and all 6 full-stack overflow forms halt with `X87Op.errRaised`
+leaving all registers, tags, TOP, `x87`, `rip`, and memory unchanged. -/
+theorem d642_n8_unmasked_stack_fault :
+    let preEmpty := x1PreMem
+      0x1111222233334444 0x2222333344445555 0x3333444455556666 0x4444555566667777
+      0x5555666677778888 0x6666777788889999 0x777788889999aaaa 0x88889999aaaabbbb
+      0x3fff 0x4000 0x4001 0x4002 0x4003 0x4004 0x4005 0x4006
+      0xffff 0 0x037e 0x0000 0x000 0x0 0x0 0x3ff0000000000000 0x3fff 0xa5a5
+    let preFull := x1PreMem
+      0x1111222233334444 0x2222333344445555 0x3333444455556666 0x4444555566667777
+      0x5555666677778888 0x6666777788889999 0x777788889999aaaa 0x88889999aaaabbbb
+      0x3fff 0x4000 0x4001 0x4002 0x4003 0x4004 0x4005 0x4006
+      0x0000 0 0x037e 0x0000 0x000 0x0 0x0 0x3ff0000000000000 0x3fff 0xa5a5
+    let ea : Ea := { base := some .rbx }
+    let emptyForms : List X87Op :=
+      [.fldSt 0, .fstpSt 0, .fstpMem80 ea, .fxch 1, .fcmov .b 1, .fabs, .fchs]
+    let fullForms : List X87Op :=
+      [.fldSt 1, .fldMem .f32 ea, .fldMem .f64 ea, .fldMem .f80 ea, .fild .i32 ea, .fldConst .one]
+    let check (pre : Cpu) (k : X87Op) : Bool :=
+      let t := step ⟨.x87 k, 2⟩ pre
+      x1Halts t pre X87Op.errRaised
+        && t.readMem .q x1Base == pre.readMem .q x1Base
+        && (t.readMem .w (x1Base + 8)).setWidth 16 == (pre.readMem .w (x1Base + 8)).setWidth 16
+        && (t.readMem .w (x1Base + 10)).setWidth 16 == (pre.readMem .w (x1Base + 10)).setWidth 16
+    (emptyForms.all (check preEmpty) && fullForms.all (check preFull)) = true := by
+  decide
+
 end X86.Tests.X87X1
