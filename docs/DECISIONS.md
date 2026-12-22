@@ -49343,6 +49343,8 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 
 **One of the two is read (math, the same day), and its pointer was wrong:** README's first sentence sent the reader to D615 for the forms that rest on a theorem and have no pin. That table is D612 §5; D615 pins twelve of its rows. The number had been changed with D637 and no reason was given. It is D612 again.
 
+**The other is read too (bench, whose referee it is), and is true:** the theorem that SaltBench asks for is stated over `runP` (`X86/Program.lean`) and not over `Spec`, and the referee has the kernel replay the compiled proof.
+
 ## D640 — Row 309 (O4), SEALED BEFORE ANY SILICON OR LEAN: x87 X1 and X2 (moves, constants, exchanges and control words)
 
 **Why and scope.** The corpus holds 15,693 userland x87 instructions (glibc 13,773, coreutils 1,897, ffmpeg 19, vpx 4) and 18 in the kernel, over 186 printed forms. Scope for this wave is X1 (moves, constants, exchanges) and X2 (control, environment, status, classify): NO floating-point arithmetic, NO narrowing store (X3, 143), NO floating-point compare (X4, 3,864). `ffreep` (3 userland instances) has no page in Intel SDM `325462-093US` and stays out. Target: **11,683** of 15,693 userland instances (residue 4,010) and **14** of 18 kernel instances (X1 3, X2 11).
