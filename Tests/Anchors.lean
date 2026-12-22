@@ -3428,8 +3428,8 @@ theorem w1b_mulxl_same_pins :
 /-- D654 (row 388): a stop says whether there is an instruction. PADDQ at `%mm`, PCMPGTQ at `%xmm` and VPSRAQ are instructions that this model
 does not have; for `pshufb` spelled as a `vbin` or `mmbin` kind, and for a packed byte shift, there is none that the tree could mean. -/
 theorem d654_stops_say_whether_there_is_an_instruction :
-    let why (o : Op) : Option MsErr := (step ⟨o, 4⟩ (mkPre 0 0 0)).ms
-    (why (.mmbin .addq .mm0 .mm1), why (.vbin .cmpgtq .x0 .x1), why (.mmbin .shufb .mm0 .mm1), why (.vbin .shufb .x0 .x1),
+    let why (o : Op) : Option MsErr := (step ⟨o, 4⟩ {}).ms
+    (why (.mmbin .addq .m0 .m1), why (.vbin .cmpgtq .x0 .x1), why (.mmbin .shufb .m0 .m1), why (.vbin .shufb .x0 .x1),
       why (.vbin .permilps .x0 .x1))
       = (some (.unimplemented "mmx paddq"), some (.unimplemented "xmm pcmpgtq"), some (.illegalOperands "mmx pshufb"),
          some (.illegalOperands "xmm pshufb"), some (.illegalOperands "xmm permilps")) := by decide

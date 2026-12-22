@@ -895,7 +895,8 @@ def vectorCount : Nat := vectors.length
 --   the kind and the RIP are silicon's (`hwprobe/t0_probe.c`).
 -- ⭐ D636 adds 4, one for each of the four forms, on states of their own at CPL 0.
 -- ⭐ D637 adds 5: `rdtsc`, `cpuid`, and `rdrand` of `%si`, `%esi` and `%rsi`.
-theorem vector_count_is_1688 : vectorCount = 1688 := by decide
+-- ⭐ D653 adds 10: a count from CL at the ten pairs of operation and width that had none. Runs, no new coverage ROW.
+theorem vector_count_is_1698 : vectorCount = 1698 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.

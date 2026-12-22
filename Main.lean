@@ -208,12 +208,7 @@ def memToLisp (v : Vec) (s : Cpu) (ws : List Window) : String :=
         let ba := bitStringByte s sz ea r h8 nr
         if canonical ba && !inWin ba then [s!"(#x{hex64 ba} . #x{hex8 (s.mem.read ba)})"]
         else []
-    -- ⭐ D653 §7: and the sixteen bytes a RIP-relative operand names, for the same reason: at the uncoupled state's RIP they lie outside the
-    -- windows, and `incw %gs:…(%rip)` read there what an earlier `decl` had stored. At RIP 0x400000 all of them are in a window.
-    | op => ((opOperands op).flatMap fun
-        | .mem ea => if ea.ripRel then (List.range 16).map fun i => ea.addr s nr + BitVec.ofNat 64 i else []
-        | _ => []).filterMap fun a =>
-          if canonical a && !inWin a then some s!"(#x{hex64 a} . #x{hex8 (s.mem.read a)})" else none
+    | _ => []
   "(" ++ String.intercalate " " (insn ++ win ++ extra) ++ ")"
 
 /-- ⭐⭐ P2 ITEM 1: THE SEGMENT BASES TRAVEL AS VALUES AND THE *INDICES* STAY IN

@@ -6679,6 +6679,11 @@ def decoupleStates (base : Nat) : List Cpu :=
       0x00007F8000001F80 0x00005E1100003F22 0x00002B3300001C44 0xB405B607B809BA0B 0x00007FFF12345678 ].zipIdx.map fun (s, j) =>
     { s with mxcsr := mxcsrFor (base + j), xmm := zmmHiPattern (ymmHiPattern s.xmm (base + j)) (base + j) }
 
+/-- D653: does the instruction read or write memory at an address relative to RIP? LEA does neither. -/
+def ripOperand (v : Vec) : Bool := (opOperands v.instr.op).any fun
+  | .mem e => e.ripRel
+  | _ => false
+
 /-- D653: the values an instruction can take its operand from, in one state. -/
 def namedInputs (s : Cpu) : List (BitVec 64) :=
   [ s.regs.rax, s.regs.rcx, s.regs.rdx, s.regs.r8, s.regs.r9, s.regs.r10, s.regs.r11, s.regs.r12, s.regs.r13, s.regs.r14, s.regs.r15
@@ -6749,8 +6754,10 @@ multiply and divide run `mulDivEdgeStates` before them, and the counts from CL `
 after it. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
-  -- D653: the two uncoupled states, after whatever the vector runs
-  let last (ss : List Cpu) : List Cpu := ss ++ decoupleStates ss.length
+  -- D653: the two uncoupled states, after whatever the vector runs. A form whose memory operand is relative to RIP keeps the shared RIP in them: at
+  -- 0x7FFF12345678 the operand would leave the watched windows, where a store is not compared and lasts into the next case (D653 §7)
+  let atRip (s : Cpu) : Cpu := if ripOperand v then { s with rip := 0x400000 } else s
+  let last (ss : List Cpu) : List Cpu := ss ++ (decoupleStates ss.length).map atRip
   if isMxcsrVec v then last (ps ++ mxcsrLoadStates ps.length)
   else if isCmpVec v then last (ps ++ cmpStates ps.length)
   else if isCvtps2pdVec v then last (ps ++ cvtps2pdStates ps.length)

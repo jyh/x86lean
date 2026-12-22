@@ -52,13 +52,13 @@ def Tier.toString : Tier → String
   | .absent => "T-absent"
   | .bound => "T-bound"
 
-/-- How this model came to trust the DECODING of a form.  Every row is currently
-trusted rather than proved-decoded: the AST beside each test is written by hand,
-its bytes and length are assembled by clang (checked in CI), and x86isa or a
-processor decodes those bytes when the test runs (D639, TRUSTBASE.md).  Nothing
-in this repository proves that the AST matches the bytes.  The constructor name
-`xed` is kept from the first plan (which named Intel XED; no output of XED is
-used).  P4's Lean decoder is what moves rows to `proved`. -/
+/-- How this model came to trust the DECODING of a form.  Every row is trusted:
+the AST beside each test is written by hand, its bytes and length are assembled
+by clang (checked in CI), and x86isa or a processor decodes those bytes when the
+test runs (D639, TRUSTBASE.md).  Whether the AST is what the bytes encode rests
+on that alone.  The constructor name `xed` is kept from the first plan, which
+named Intel XED; no output of XED is used.  A Lean decoder (P4) is what would
+move a row to `proved`. -/
 inductive DecodeTrust where
   /-- Hand-written AST paired with clang-assembled bytes; trusted, not proved (D639). -/
   | xed
