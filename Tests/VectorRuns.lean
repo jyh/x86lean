@@ -10,7 +10,7 @@ namespace X86.Tests
 differential vector table, in the vector table's own order.  A
 CERTIFICATE, not a claim: `X86.Tests.vectorCoverage` checks it against
 both tables and every coverage fact published about the vectors is read
-off that check.  552 runs over 1645 vectors and 244 rows. -/
+off that check.  577 runs over 1676 vectors and 244 rows. -/
 def vectorRunIdx : List Nat :=
   [0, 1, 2, 10, 11, 10, 11, 21, 24, 25, 26, 27, 28, 34, 3, 4,
    5, 7, 8, 6, 9, 3, 4, 5, 22, 23, 29, 28, 30, 31, 32, 33,
@@ -46,6 +46,8 @@ def vectorRunIdx : List Nat :=
    9, 77, 6, 0, 24, 25, 76, 78, 79, 24, 25, 76, 78, 79, 10, 11,
    12, 10, 11, 12, 10, 11, 12, 10, 11, 12, 32, 29, 0, 21, 0, 36,
    35, 10, 11, 12, 17, 18, 9, 3, 4, 5, 6, 1, 2, 24, 25, 23,
-   43, 77, 79, 78, 33, 160, 56, 0]
+   43, 77, 79, 78, 33, 160, 56, 0, 80, 81, 1, 2, 1, 4, 2, 3,
+   4, 1, 4, 1, 2, 14, 4, 3, 14, 15, 22, 23, 15, 2, 3, 5,
+   80]
 
 end X86.Tests

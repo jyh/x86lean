@@ -1053,7 +1053,8 @@ def profile_module(f, decls=False):
         tail = "\n".join(blob.strip().splitlines()[-12:])
         sys.stderr.write(f"⛔ {f}: {cpu['unread']}. The profiler output's last lines:\n{tail}\n")
     if decls:
-        cpu["decls"] = {name: ms for _l, name, ms in parse_per_declaration(r.stdout, src, f)}
+        cpu["decl_rows"] = parse_per_declaration(r.stdout, src, f)      # with their lines, for `main()` (row 335)
+        cpu["decls"] = {name: ms for _l, name, ms in cpu["decl_rows"]}
     return cpu
 
 
@@ -1098,13 +1099,18 @@ def parse_type_checking_ms(blob, src):
     return 0.0 if reexport_only(src) else None
 
 
-def kernel_ms(f):
-    """The gated quantity, unchanged: the profiler's cumulative `type checking`. No reading REFUSES (row 61)."""
-    ms = profile_module(f)["ms"]
-    if ms is None:
+def read_or_refuse(f, decls=False):
+    """`profile_module`'s reading, or a refusal, rc 2, when the pass gave no total (row 61)."""
+    r = profile_module(f, decls=decls)
+    if r["ms"] is None:
         print(f"⛔ {f}: no `type checking` reading on this pass (see stderr). A missing reading is not a zero.")
         sys.exit(2)
-    return ms
+    return r
+
+
+def kernel_ms(f):
+    """The gated quantity, unchanged: the profiler's cumulative `type checking`. No reading REFUSES (row 61)."""
+    return read_or_refuse(f)["ms"]
 
 # ⭐ THE DENOMINATOR FOR A TABLE-DRIVEN MODULE, AND WHY IT CAN BE TRUSTED.
 #
@@ -2317,28 +2323,53 @@ def conditions_selftest():
                 f"and never the root `Tests` (D614)"))
     out.append((read_targets(["Tests.lean"]) == [] and "Tests.Vectors" in read_targets([CEIL_ARM_SUBJECT]),
                 "an import-only root needs nothing built, since it is not read; `Tests/Coverage.lean` needs what it imports (D614)"))
-    ran, real, argv, env = [], lean_route.run, sys.argv, os.environ.get("X86LEAN_ONLY_MODULES")
     class _R:
-        returncode, stdout, stderr = 1, "stub: did not build", ""
-    lean_route.run = lambda what, args, **kw: (ran.append((what, list(args))), _R())[1]
-    sys.argv, os.environ["X86LEAN_ONLY_MODULES"] = ["kernel_cost.py"], LOAD_ARM_SUBJECT
-    said, so = [], sys.stdout
-    try:
+        def __init__(self, rc, stdout="", stderr=""):
+            self.returncode, self.stdout, self.stderr = rc, stdout, stderr
+
+    def _drive(reply, **env):
+        """`main()` in process with every Lean call answered by `reply(what, args)`: (rc, what it printed, the calls it made)."""
         import io
-        sys.stdout = io.StringIO()
+        ran, real, argv, so = [], lean_route.run, sys.argv, sys.stdout
+        kept = {k: os.environ.get(k) for k in env}
+        lean_route.run = lambda what, args, **kw: (ran.append((what, list(args))), reply(what, list(args)))[1]
+        sys.argv, sys.stdout = ["kernel_cost.py"], io.StringIO()
+        os.environ.update(env)
         try:
-            rc = main()
-        except SystemExit as e:
-            rc = e.code
-        said = sys.stdout.getvalue()
-    finally:
-        sys.stdout, lean_route.run, sys.argv = so, real, argv
-        if env is None:
-            os.environ.pop("X86LEAN_ONLY_MODULES", None)
-        else:
-            os.environ["X86LEAN_ONLY_MODULES"] = env
+            try:
+                rc = main()
+            except SystemExit as e:
+                rc = e.code
+            return rc, sys.stdout.getvalue(), ran
+        finally:
+            sys.stdout, lean_route.run, sys.argv = so, real, argv
+            for k, v in kept.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    rc, said, ran = _drive(lambda what, args: _R(1, "stub: did not build"), X86LEAN_ONLY_MODULES=LOAD_ARM_SUBJECT)
     out.append((rc == 2 and ran == [("build", read_targets([LOAD_ARM_SUBJECT]))] and "REFUSED" in said and "stub: did not build" in said,
                 "a build that fails REFUSES, rc 2, with its output, before any file is read; its return code was dropped until D614"))
+
+    # ⭐ ROW 335 (D622) — ONE ELABORATION OF A GATED MODULE. `main()` read `Tests/Coverage.lean` three times in every run: its total, its gated
+    # declarations, and the growth law's. The stub answers a read with a run whose one message per gated declaration is worth 1,000 ms and whose
+    # total is 9,000, so the verdict, the tail and the growth law are all derived from that one answer and can be checked by hand.
+    subj = CEIL_ARM_SUBJECT
+    gated = sorted(read_ceilings()[1].get(mod_name(subj), {}))
+    with open(subj, encoding="utf-8") as fh:
+        at = {m.group(1): i for i, l in enumerate(fh, 1) for m in [re.match(r"theorem (\S+)", l)] if m}
+    msgs = "\n".join(json.dumps({"pos": {"line": at.get(g, 1)}, "data": f"type checking took {i}.00s"}) for i, g in enumerate(gated, 1))
+    rc, said, ran = _drive(lambda what, args: _R(0, msgs, "cumulative profiling times\n\ttype checking 9.00s\n"),
+                           X86LEAN_ONLY_MODULES=subj, X86LEAN_FAKE_LOADAVG="1.00")
+    reads = [a for w, a in ran if w == "lean"]
+    top = f"({gated[-1]}) is {100.0 * len(gated) / 9:.0f}% of the module" if gated else "no gated declaration"
+    tail = re.search(r"everything else in the module\)\s+(\d+)", said)
+    one_ok = (len(gated) >= 2 and len(reads) == 1 and reads[0][-1] == subj and rc in (1, 4) and "NOT FOUND" not in said and top in said
+              and tail is not None and int(tail.group(1)) == 9000 - sum(range(1, len(gated) + 1)) * 1000)
+    out.append((one_ok, f"one run reads `{subj}` ONCE: its total, its {len(gated)} gated declarations, its tail and the growth law come from one "
+                        f"elaboration (row 335)" + ("" if one_ok else f" — {len(reads)} read(s), rc {rc}")))
 
     # ⚠️ ARM 6 — A MODULE NAME IS LOGICAL AND CARRIES NO PLATFORM SEPARATOR.
     # `glob` returns `os.sep`-joined paths, so before 2026-09-09 every module on
@@ -2588,9 +2619,25 @@ def main():
     nrows = roster_size()
     nvecs = vector_count()
     rows, total, fail = [], 0.0, False
+    # ⭐ Row 335 (D622): a gated module is elaborated ONCE, as `--emit-json` has done since D550. Its total, its declarations and the growth law
+    # below come from this one run; until then each was a run of its own, three of the longest module in the tree, in every run of this gate.
+    decl_rows = {}                       # module -> [(line, name, ms)], largest first
+
+    def decls_of(f):
+        n = mod_name(f)
+        if n not in decl_rows:           # a module with no gated declaration of its own: read when asked for, and once
+            decl_rows[n] = per_declaration(f)
+        return decl_rows[n]
+
     for f in files:
         n = mod_name(f)
-        ms = 0.0 if import_only_file(f) else kernel_ms(f)   # an import-only root type-checks nothing, and reading it needs the whole tree
+        if import_only_file(f):
+            ms = 0.0                     # an import-only root type-checks nothing, and reading it needs the whole tree
+        else:
+            r = read_or_refuse(f, decls=n in decl_ceils)
+            ms = r["ms"]
+            if n in decl_ceils:
+                decl_rows[n] = r["decl_rows"]
         total += ms
         rows.append((n, ms))
     if register:
@@ -2751,7 +2798,7 @@ def main():
             print(f"⛔ {mod} has per-declaration ceilings but no source file.")
             fail = True
             continue
-        got = {name: ms for _l, name, ms in per_declaration(f[0])}
+        got = {name: ms for _l, name, ms in decls_of(f[0])}
         total = dict(rows).get(mod)
         print(f"--- {mod}: per-declaration ceilings (ABSOLUTE ms, no denominator)")
         named = 0.0
@@ -2799,7 +2846,7 @@ def main():
             # ungated claim this repository keeps paying for (D65, D94, D102).
             # ⇒ The share and the name are DERIVED from the profile now, so the
             # warning cannot describe a distribution the tool is not seeing.
-            decls = per_declaration("Tests/Coverage.lean")
+            decls = decls_of("Tests/Coverage.lean")
             top_ms, top_name = (decls[0][2], decls[0][1]) if decls else (0.0, "?")
             print(f"  ⚠️  NEITHER unit is flat: the largest single declaration "
                   f"({top_name}) is {100.0*top_ms/cov:.0f}% of the module on its "

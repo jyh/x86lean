@@ -3165,7 +3165,73 @@ theorem gfAffine_identity (x : BitVec 8) : gfAffineByte 0x0102040810204080#64 x 
   rcases h with h | h | h | h | h | h | h | h <;> subst h <;>
     simp [gfAffineByte, gfParity8, List.range, List.range.loop]
 
+/-! ⭐ D629: THE QUADWORD RULE IS THE MANUAL'S. The model computes the eight bytes together; `gfAffineLane_byte` states each of them as the SDM's `affine_byte`. -/
+
+private theorem lt8 {k : Nat} (h : k < 8) : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 := by omega
+
+theorem gfRep8_bit (b : BitVec 8) (j k : Nat) (hj : j < 8) (hk : k < 8) : (gfRep8 b).getLsbD (8 * j + k) = b.getLsbD k := by
+  rcases lt8 hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases lt8 hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gfRep8]
+
+private theorem ones_bit : ∀ t < 64, (0x0101010101010101#64).getLsbD t = decide (t % 8 = 0) := by decide
+
+private theorem xor_order : ∀ p0 p1 p2 p3 p4 p5 p6 p7 : Bool,
+    (((p0 ^^ p4) ^^ (p2 ^^ p6)) ^^ ((p1 ^^ p5) ^^ (p3 ^^ p7))) = (((((((((false ^^ p0) ^^ p1) ^^ p2) ^^ p3) ^^ p4) ^^ p5) ^^ p6) ^^ p7)) := by
+  decide
+
+/-- Bit 8j of `gfPar8 y` is the parity of byte j, and no other bit is set. -/
+theorem gfPar8_bit (y : BitVec 64) (t : Nat) (ht : t < 64) : (gfPar8 y).getLsbD t
+    = (decide (t % 8 = 0) && (((((((((false ^^ y.getLsbD t) ^^ y.getLsbD (t + 1)) ^^ y.getLsbD (t + 2)) ^^ y.getLsbD (t + 3))
+        ^^ y.getLsbD (t + 4)) ^^ y.getLsbD (t + 5)) ^^ y.getLsbD (t + 6)) ^^ y.getLsbD (t + 7)))) := by
+  rw [← xor_order, ← ones_bit t ht, Bool.and_comm]
+  simp only [gfPar8, BitVec.getLsbD_and, BitVec.getLsbD_xor, BitVec.getLsbD_ushiftRight]
+  simp only [show 4 + t = t + 4 by omega, show 2 + t = t + 2 by omega, show 4 + (t + 2) = t + 6 by omega, show 1 + t = t + 1 by omega,
+    show 4 + (t + 1) = t + 5 by omega, show 2 + (t + 1) = t + 3 by omega, show 4 + (t + 3) = t + 7 by omega]
+
+/-- One term of the fold: row `r` against every byte of `x`, shifted to bit i of each byte. -/
+theorem term_bit (r : BitVec 8) (x : BitVec 64) (i j k : Nat) (hi : i < 8) (hj : j < 8) (hk : k < 8) :
+    (gfPar8 (gfRep8 r &&& x) <<< i).getLsbD (8 * j + k) = (decide (k = i) && gfParity8 (r &&& (x >>> (8 * j)).setWidth 8)) := by
+  rw [BitVec.getLsbD_shiftLeft]
+  by_cases h : k = i
+  · subst h
+    rw [show 8 * j + k - k = 8 * j by omega, gfPar8_bit _ _ (by omega)]
+    have hr := fun m (hm : m < 8) => gfRep8_bit r j m hj hm
+    have h0 := hr 0 (by omega)
+    rw [Nat.add_zero] at h0
+    simp [gfParity8, List.range, List.range.loop, h0, hr 1 (by omega), hr 2 (by omega), hr 3 (by omega), hr 4 (by omega),
+      hr 5 (by omega), hr 6 (by omega), hr 7 (by omega), show 8 * j + k < 64 by omega, BitVec.getLsbD_setWidth]
+  · by_cases hlt : 8 * j + k < i
+    · simp [hlt, h]
+    · rw [gfPar8_bit _ _ (by omega)]
+      simp [h, show (8 * j + k - i) % 8 ≠ 0 by omega]
+
+/-- Byte j of the value is the manual's `affine_byte` of byte j of the source. -/
+theorem gfAffineLane_byte (imm : BitVec 8) (x a : BitVec 64) (j : Nat) (hj : j < 8) :
+    (gfAffineLane imm x a >>> (8 * j)).setWidth 8 = gfAffineByte a ((x >>> (8 * j)).setWidth 8) imm := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro k hk
+  rw [BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight, gfAffineLane, BitVec.getLsbD_xor, gfRep8_bit imm j k hj hk]
+  simp only [List.range, List.range.loop, List.foldl, BitVec.getLsbD_or, gfAffineByte, term_bit _ x _ j k (by omega : 0 < 8) hj hk,
+    term_bit _ x 1 j k (by omega) hj hk, term_bit _ x 2 j k (by omega) hj hk, term_bit _ x 3 j k (by omega) hj hk,
+    term_bit _ x 4 j k (by omega) hj hk, term_bit _ x 5 j k (by omega) hj hk, term_bit _ x 6 j k (by omega) hj hk,
+    term_bit _ x 7 j k (by omega) hj hk]
+  rcases lt8 hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+
 end C11b
+
+/-- ⭐ D629: an EVEX write of the length's lanes is the write of all four: what is above the length is dropped either way. -/
+theorem setZmmEvex_zlanesTo (s : Cpu) (len : EvexLen) (r : ZReg) (f : Nat → BitVec 128) :
+    s.setZmmEvex len r (zlanesTo len f) = s.setZmmEvex len r (zlanes f) := by
+  have h1 : (zlanesTo .l128 f).extractLsb' 0 128 = (zlanes f).extractLsb' 0 128 := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp only [zlanesTo, zlanes, BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    simp only [hi, show 0 + i < 512 by omega, show 0 + i < 128 + 128 by omega, show 0 + i < 128 by omega, ↓reduceIte, decide_true, Bool.true_and]
+  have h2 : ∀ n w, n + w ≤ 256 → (zlanesTo .l256 f).extractLsb' n w = (zlanes f).extractLsb' n w := by
+    intro n w h; apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp only [zlanesTo, zlanes, BitVec.getLsbD_extractLsb', BitVec.getLsbD_setWidth, BitVec.getLsbD_append]
+    simp only [hi, show n + i < 512 by omega, show n + i < 128 + 128 by omega, ↓reduceIte, decide_true, Bool.true_and]
+  cases len <;> cases r <;>
+    simp [Cpu.setZmmEvex, h1, h2 0 128 (by omega), h2 128 128 (by omega), h2 0 256 (by omega), show zlanesTo .l512 f = zlanes f from rfl]
 
 /-! ⭐ Z3-C11c (D538) P4 — THE CONFLICT OF DISTINCT DWORDS AND THE COUNT OF A POWER OF TWO. `conflictVec_distinct`: when
 no dword below k equals an earlier one, every conflict mask is 0 (for every k and every vector, by induction over the
@@ -3417,6 +3483,17 @@ theorem fcmp_sae_short_halts (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : 
   · exact C10a.stopped_halt _ _
   · exact C10a.stopped_halt _ _
   · exact absurd rfl h
+
+/-- D628: VPCMPGT is the signed compare alone. Read unsigned it names no instruction, and stops, under every mask, width and length. -/
+theorem pcmp_gt_unsigned_halts (wm : KReg) (ew : Size) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.pcmp .gt true ew len dst a b) s nr).stopped = true := by
+  simp only [stepKCmp, and_self, if_true]
+  exact C10a.stopped_halt _ _
+
+theorem pcmpm_gt_unsigned_halts (wm : KReg) (ew : Size) (len : EvexLen) (dst : KReg) (a : ZReg) (ea : Ea) (s : Cpu) (nr : BitVec 64) :
+    (stepKCmp wm (.pcmpm .gt true ew len dst a ea) s nr).stopped = true := by
+  simp only [stepKCmp, and_self, if_true]
+  exact C10a.stopped_halt _ _
 
 theorem fcmp_sae_mxcsr (wm : KReg) (dbl : Bool) (p : BitVec 5) (len : EvexLen) (dst : KReg) (a b : ZReg) (s : Cpu)
     (nr : BitVec 64) : (stepKCmp wm (.fcmp dbl p true len dst a b) s nr).mxcsr = s.mxcsr := by

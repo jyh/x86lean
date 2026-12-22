@@ -254,7 +254,16 @@ _FAMILY_RE = [f + r"(?:-[A-Za-z0-9_.]+)*" for f in _FAMILY]
 #   segment is KEPT: history still carries it and a scrub gate must see the past too.
 #   ⛔ Assembled from parts, like every other root here: this file must not match its own patterns.
 _CFG_SEGS = ["acc" + "ount", "ac" + "ct", _SEAT]
-_CFGDIR = r"\.claude-(?:" + "|".join(_CFG_SEGS) + r")-[A-Za-z0-9_-]+"
+# ⛔ DESK AKY (d), ruled 2026-12-17: THE SEGMENT IS STRUCTURAL, any lower-case word, `bench` excepted (the public benchmark's own
+#   cell config dir, public since September). A list names only the segments someone thought of, so a segment born later passed this
+#   gate and no list can be complete without writing a private word into a public tree. `_CFG_SEGS` above is the second half of
+#   the pattern: its words are refused whatever stands before them. KNOWN LIMITS: a segment holding a digit, a capital, `_` or `.` passes,
+#   and the cut pattern `_CUT_CFG`, in the copies that have one, still lists the account forms only. THE FOLLOW-UP (kent's #1006 read, MED-1): not after the word `anthropic`, so a
+#   public Bedrock model id (`us.anthropic.claude-<family>-...`) passes. THE WORD WHOLE: a letter, digit, `_` or `-` before it makes it another word
+#   (arms p-cfg-phil and p-cfg-hyphen; until 2026-12-21 any word that ended so passed). Other
+#   ordinary names of the same shape (a third-party tool's home dir, a CSS class) are refused too: reword or except one when met,
+#   never list them in advance.
+_CFGDIR = (r"(?:(?<!(?<![A-Za-z0-9_-])anthropic)\.claude-(?!bench-)[a-z]+|\.claude-(?:" + "|".join(_CFG_SEGS) + r"))-[A-Za-z0-9_-]+")
 _KIT_RE = "Documents" + r"[/" + chr(92)*2 + r"]+" + _SEAT   # separator-agnostic
 _KIT = "Documents/" + _SEAT                                      # display form only
 _BUS = "FLEET" + r"\.md"
@@ -843,8 +852,10 @@ def _git_free_self_test(body):
         os.makedirs(victim)
         with open(os.path.join(victim, "precious.txt"), "w", encoding="utf-8") as fh:
             fh.write("the victim's one file\n")
+        # gc.auto / maintenance.auto OFF: a commit otherwise starts `git maintenance run --auto --detach`, whose
+        # objects/maintenance.lock can outlive the commit and be read by `before` (a false victim red, 2026-12-04).
         g = ["git", "-C", victim, "-c", "user.name=victim", "-c", "user.email=victim@example.invalid",
-             "-c", "commit.gpgsign=false"]
+             "-c", "commit.gpgsign=false", "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
         for a in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "the victim's only commit"]):
             r = subprocess.run(g + a, env=clean, capture_output=True)
             if r.returncode != 0:
@@ -950,6 +961,22 @@ def _self_test_inner() -> int:
         ("p-cfg", "config lives in ~/.claude-" + "ac" + "count" + "-EXAMPLE/settings.json"),
         ("p-cfg-short", "config lives in ~/.claude-" + "a" + "cct" + "-EXAMPLE/settings.json"),
         ("p-cfg-old", "config lives in ~/.claude-" + "se" + "at" + "-EXAMPLE/settings.json"),
+        # DESK AKY (d): the segment is STRUCTURAL, so any lower-case word must be caught, never only the words a list names. The
+        #   words are NEUTRAL, chosen for no lane; the second only BEGINS with the excepted segment, so the exception must end at its `-`.
+        ("p-cfg-any", "config lives in ~/.claude-" + "quar" + "tz" + "-EXAMPLE/settings.json"),
+        ("p-cfg-prefix", "config lives in /Users/x/.claude-" + "bench" + "mark" + "-EXAMPLE/projects/x.jsonl"),
+        # The follow-up (kent's #1006 read, MED-1 and LOW-2): the Bedrock exception is `anthropic` exactly, so a dir name merely
+        #   ENDING in letters is still caught; and the segment has no length bound, one letter or thirteen.
+        ("p-cfg-topic", "config lives in ~/topic.claude-" + "quar" + "tz" + "-EXAMPLE/settings.json"),
+        # A word that only ENDS in the excepted one is not it, and a listed segment is caught whatever stands before it (a non-author read of
+        #   saltbench #539, 2026-12-21: all five passed, and the three with a listed segment were caught before the exception was added).
+        ("p-cfg-phil", "config lives in ~/phil" + "anthropic.claude-" + "quar" + "tz" + "-EXAMPLE/settings.json"),
+        ("p-cfg-phil-listed", "config lives in ~/phil" + "anthropic.claude-" + "ac" + "count" + "-EXAMPLE/settings.json"),
+        ("p-cfg-hyphen", "config lives in ~/my-anthropic.claude-" + "quar" + "tz" + "-EXAMPLE/settings.json"),
+        ("p-cfg-word-listed", "config lives in ~/anthropic.claude-" + "ac" + "count" + "-EXAMPLE/settings.json"),
+        ("p-cfg-word-short", "config lives in ~/anthropic.claude-" + "a" + "cct" + "-EXAMPLE/settings.json"),
+        ("p-cfg-one", "config lives in ~/.claude-" + "q" + "-EXAMPLE/settings.json"),
+        ("p-cfg-long", "config lives in ~/.claude-" + "constel" + "lation" + "-EXAMPLE/settings.json"),
         # The bus-citation arm needs A line number, never THAT line number --
         # the anchor below is synthetic for the same reason as ee5a84a's.
         ("p-bus", "as minuted at " + _BUS.replace(chr(92), "") + ":99999"),
@@ -1063,6 +1090,13 @@ def _self_test_inner() -> int:
         ("c-word", "the evidence " + _SEAT + " and the silicon " + _SEAT + " agree"),
         ("c-winpub", "C:" + chr(92) + "src" + chr(92) + "saltworks" + chr(92) + "docs"),
         ("c-plural-bs", "the clone at " + _SEAT + "s" + chr(92) + "evidence"),
+        # DESK AKY (d), the two compliant shapes the structural rule must keep passing: the public benchmark's cell config dir (the one
+        #   excepted segment) and a plugin manifest path (no `-` after the word).
+        ("c-cfg-bench", "the S2-Rust cell runs on ~/.claude-" + "bench" + "-rust"),
+        ("c-cfg-plugin", "the manifest is .claude-" + "plugin" + "/plugin.json"),
+        # The follow-up (kent's #1006 read, MED-1): a public Bedrock model id names `anthropic.claude-<family>-...`, any region prefix.
+        ("c-cfg-bedrock", "the model id is us.anthropic.claude-" + "son" + "net" + "-4-5-v1:0"),
+        ("c-cfg-bedrock-bare", "the model id is anthropic.claude-" + "hai" + "ku" + "-4-5-v1:0"),
         # THE DECLARED HOLE, KEPT AS A CONTROL: the ordinary word must never
         # fire, or one sibling repo reds on eight pre-existing occurrences.
         ("c-usr", "installed to /usr/" + _LOCALWORD + "/bin"),
@@ -1444,13 +1478,13 @@ def _self_test_inner() -> int:
         rc, out = _tree_run([])
         if rc != 0:
             failures.append(f"tree_mode, MISSING baseline over a clean tree, must be rc 0 (got {rc}, {out[:80]!r})")
-        open(BASELINE, "w", encoding="utf-8").close()
+        open(BASELINE, "w", encoding="utf-8", newline="").close()
         rc, out = _tree_run(one)
         if rc != 1 or "TREE RATCHET" not in out or "NO BASELINE" in out:
             failures.append("tree_mode, EMPTY baseline and one finding, must red it as NEW, never as NO BASELINE "
                             f"(its remedy would accept the finding), rc 1 (got {rc}, {out[:80]!r})")
         two = one + [("other.md", "some shape", "another planted line")]
-        with open(BASELINE, "w", encoding="utf-8") as fh:
+        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
             fh.write("# a comment\n" + "".join(f"{f}\t{line_sha(l)}\t{w}\n" for f, w, l in two))
         rc, out = _tree_run(two)
         if rc != 0 or "0 NEW residue" not in out:
@@ -1461,6 +1495,11 @@ def _self_test_inner() -> int:
             rc, out = _tree_run(two + [("other.md", "some shape", line)])
             if rc != 1 or "TREE RATCHET: 1 " not in out:
                 failures.append(f"tree_mode, two ACCEPTED rows and {what}, must red that one, rc 1 (got {rc}, {out[:80]!r})")
+        # an accepted line REPLACED by another leaves its file's COUNT as it was, so a match that counts per file passes
+        rc, out = _tree_run([("planted.md", "some shape", "a swapped line"), two[1]])
+        if rc != 1 or "TREE RATCHET: 1 " not in out:
+            failures.append("tree_mode, an accepted line REPLACED by another in its file, must red the new one, "
+                            f"rc 1 (got {rc}, {out[:80]!r})")
         rc, out = _tree_run(two + [("other.md", "a second shape", two[1][2])])
         if rc != 0 or "0 NEW residue" not in out:
             failures.append(f"tree_mode, one accepted line that holds TWO shapes stands once, rc 0 (got {rc}, {out[:80]!r})")
@@ -1480,6 +1519,24 @@ def _self_test_inner() -> int:
             if len(live) != rowsn or rc != 0 or rc2 != 1 or "TREE RATCHET: 1 " not in out2:
                 failures.append(f"--tree --write-baseline over a line that stands {stand} time(s) must hold {rowsn} row(s) for it, "
                                 f"accept them and red one more (rows {len(live)}, rc {rc}, then {rc2})")
+        # THREE rows, two of them in one file, and a new line in EACH file: both are counted, and the report names those
+        # two and no accepted one. The runs above read the count alone, and never had two new lines or two accepted lines in a file.
+        three = two + [("planted.md", "some shape", "a second planted line")]
+        fresh = [("planted.md", "some shape", "a first new line"), ("other.md", "some shape", "a second new line")]
+        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
+            fh.write("".join(f"{f}\t{line_sha(l)}\t{w}\n" for f, w, l in three))
+        rc, out = _tree_run(three + fresh)
+        if (rc != 1 or "TREE RATCHET: 2 " not in out or "\n".join(finding_lines(fresh)) not in out
+                or any(line_sha(l) in out for _, _, l in three)):
+            failures.append("tree_mode, three ACCEPTED rows and a new line in each file, must red the two new ones and "
+                            f"name no accepted one, rc 1 (got {rc}, {out[:80]!r})")
+        # and a baseline of exactly ONE row, the smallest that can be mistaken for a switch
+        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
+            fh.write(f"planted.md\t{line_sha(one[0][2])}\tsome shape\n")
+        rc, out = _tree_run(two)
+        if rc != 1 or "TREE RATCHET: 1 " not in out:
+            failures.append("tree_mode, ONE accepted row and a second finding, must red the second, "
+                            f"rc 1 (got {rc}, {out[:80]!r})")
     finally:
         globals()["BASELINE"], globals()["tree_findings"] = _saved_baseline, _saved_findings
         shutil.rmtree(_tb, ignore_errors=True)
@@ -1515,6 +1572,47 @@ def _self_test_inner() -> int:
     if len(finding_lines([("x", "w", "")])) != 1:
         failures.append("an empty excerpt prints identity+shape alone, never a blank")
 
+
+    # 8b. A PATH IS READ ONCE, WHATEVER STAGES THE INDEX HOLDS. In the middle of a conflicted merge `git ls-files` names the
+    #     path once for each stage, and the working file was read that many times: every line in it then stood two or three times.
+    #     A copy of this gate that COUNTS its baseline rows called the extra ones new and refused the merge (x86lean's); one that tests membership
+    #     printed a count too high. Driven on a real conflicted merge.
+    #     A line that truly stands twice in the file must still count twice: it is the PATH that is taken once, not the row.
+    tmp8 = tempfile.mkdtemp(prefix="x86lean-ppstage-selftest-")
+    here8 = os.getcwd()
+    try:
+        def s8(*a):
+            return subprocess.run(["git", "-C", tmp8, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+        def w8(name, text):
+            with open(os.path.join(tmp8, name), "w", encoding="utf-8", newline="") as fh:
+                fh.write(text)
+        s8("init", "-q", "-b", "trunk")
+        s8("config", "user.email", "selftest@example.invalid")
+        s8("config", "user.name", "selftest")
+        s8("config", "commit.gpgsign", "false")
+        w8("both.md", "base\n")
+        w8("calm.md", "calm\n")
+        s8("add", "-A"); s8("commit", "-qm", "base")
+        s8("checkout", "-qb", "side")
+        w8("both.md", "side\n")
+        s8("commit", "-qam", "side")
+        s8("checkout", "-q", "trunk")
+        w8("both.md", "trunk\n")
+        s8("commit", "-qam", "trunk")
+        s8("merge", "-q", "side")
+        w8("both.md", "once\ntwice\ntwice\n")
+        stages = s8("ls-files", "-z").stdout.split("\0").count("both.md")
+        if stages != 3:
+            failures.append(f"tree_rows selftest: the fixture must hold a conflicted path in 3 stages (it holds {stages})")
+        os.chdir(tmp8)
+        got = sorted(tree_rows())
+        if got != [("both.md", "once"), ("both.md", "twice"), ("both.md", "twice"), ("calm.md", "calm")]:
+            failures.append("tree_rows must read a conflicted path ONCE and keep a line's own standings "
+                            f"(rows read: {got})")
+    finally:
+        os.chdir(here8)
+        shutil.rmtree(tmp8, ignore_errors=True)
 
     # 9. THE HISTORY RATCHET, DRIVEN ON A REAL THROWAWAY REPOSITORY -- and the
     #    two arms that matter are DIFFERENTIAL: they assert that the two-dot
@@ -1787,6 +1885,98 @@ def _self_test_inner() -> int:
                 elif not after.startswith(before):
                     failures.append(f"--{kind} --write-baseline must be APPEND-ONLY: the old file must be a byte "
                                     "prefix of the new one (this list does not shrink)")
+        # 12b. WHAT A REFUSAL PRINTS MUST NOT DEPEND ON THE TEXT IT REFUSED (2026-12-18): these logs are public. A list of needles was
+        #      beaten twice (by the gate's own match, a slice, upper case), so nothing here says what a leak looks like. Every mode runs for
+        #      real over TWO repositories whose private lines have one shape and one length and no word in common, and the two reports must
+        #      be the same lines once commit ids and line digests are masked. Each run must also refuse (rc 1) and NAME what it found: the
+        #      tree its files, a ratchet its commits, the delta both. Each list is MISSING, then EMPTY, then ACCEPTS the first finding
+        #      (the gate writes that list itself, one commit back); the delta goes through main. The second finding has another shape,
+        #      over 120 characters and letters outside ASCII. A failure names the mode and never the output. NOT SEEN: a write that goes
+        #      round sys.stdout and sys.stderr, a single character that both lines hold, what a run prints when it refuses nothing,
+        #      what a caller of finding_lines adds for a third finding or a third shape, the printer alone over a SHORT or ASCII line
+        #      (it compares the second text of each pair only), and a report that prints a list's size (in the state 'accepts one'
+        #      one list file serves both repositories: after the second write a history or message list holds both repositories'
+        #      rows, the tree list only the second's).
+        long12 = [["see projects/claude/" + "saltbench-sys" + "tems" + "/tasks/a.md",
+                   "\u00e9t\u00e9 " + "bri" + "efs/" + "abc-def-ghi" + ".md " + "lmn opq rst-" * 9],
+                  ["QF GIX WZ 012345678 ./" + "ver" + "so" + "/QZ/GGXW_WVKZQ/F0.TXT",
+                   "\u00dcX\u00d8  " + "fle" + "et/" + "QZ_WVK_GYXJ" + ".TSV" + "0123 456 789" * 9]]
+        repos12 = [os.path.join(tmp12, d) for d in ("p", "q")]
+        for repo12, texts in zip(repos12, long12):
+            os.makedirs(repo12)
+            os.chdir(repo12)
+            subprocess.run(["git", "init", "-q"], check=True)
+            for i, text in enumerate(texts):
+                with open(f"f{i}.md", "w", encoding="utf-8", newline="") as fh:
+                    fh.write(text + "\n")
+                subprocess.run(["git", "add", f"f{i}.md"], check=True)
+                subprocess.run(g12 + ["commit", "-q", "-m", f"c{i} " + text], check=True)
+        kinds12 = [[(len(t), [w for _, w, _ in scan([("x", t)])]) for t in texts] for texts in long12]
+        if (kinds12[0] != kinds12[1] or kinds12[0][0][1] == kinds12[0][1][1] or not all(w for _, w in kinds12[0]) or kinds12[0][1][0] <= 120
+                or any(texts[1].isascii() for texts in long12)):
+            failures.append("the planted pairs must agree in length and shape, and the second be long, of another shape and outside ASCII, "
+                            "or the comparison tests nothing")
+        # The printer by itself, over EVERY shape this gate can name: a shape added later is driven with no new plant.
+        every12 = [[l.replace(line_sha(t), "#") for l in finding_lines([("x", w, t) for w in [w for _, w in FORBIDDEN] + [WRAPPED]])] for _, t in long12]
+        if every12[0] != every12[1] or len(every12[0]) != 2 * len(FORBIDDEN) + 2:
+            failures.append("finding_lines must NOT print anything of the text it matched, whatever the shape")
+        ran12 = []
+        modes12 = {"BASELINE": "tree_mode", "HISTORY_BASELINE": "history_mode", "HIST_BASELINE": "history_mode", "MSG_BASELINE": "messages_mode"}
+        for name in sorted(n for n in globals() if n.endswith("_mode") and n not in [modes12.get(v) for v in saved12]):
+            failures.append(f"{name} is a mode this arm does not run: give it a planted finding here")
+        for var, name, how in [(v, modes12[v], h) for v in sorted(saved12) for h in ("missing", "empty", "accepts one")] + [("", "main", "--range")]:
+            reports12 = []
+            for repo12, texts in zip(repos12, long12):
+                os.chdir(repo12)
+                ran12.append((var, how, os.path.basename(repo12)))
+                ids12 = subprocess.run(["git", "rev-list", "HEAD"], capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
+                if var:
+                    globals()[var] = os.path.join(tmp12, f"{var}-{how}.tsv")
+                    if how == "empty":
+                        open(globals()[var], "w", encoding="utf-8", newline="").close()
+                    if how == "accepts one":
+                        subprocess.run(["git", "checkout", "-q", "--detach", "HEAD~1"], check=True)
+                        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                            wrc12 = globals()[name](True)
+                        subprocess.run(["git", "checkout", "-q", "-"], check=True)
+                        try:
+                            with open(globals()[var], encoding="utf-8") as fh:
+                                acc12 = [l for l in fh if l.strip() and not l.startswith("#")]
+                        except OSError:
+                            acc12 = []
+                        # The row must name THIS repository's first finding: the list file is shared, so after the first
+                        # repository's write any row at all would pass here (the tree row by its line digest, a ratchet's by c0).
+                        mine12 = line_sha(texts[0]) if name == "tree_mode" else ids12[1]
+                        if wrc12 != 0 or not [l for l in acc12 if mine12 in l]:
+                            failures.append(f"{name} --write-baseline one commit back must succeed and write a row (rc {wrc12}, "
+                                            f"{len(acc12)} row(s), none naming {os.path.basename(repo12)}'s first finding), "
+                                            "or the state 'accepts one' is the state 'missing'")
+                argv12, buf12 = sys.argv, io.StringIO()
+                sys.argv = ["check_private_paths.py", "--range", "HEAD~1..HEAD"]
+                try:
+                    with contextlib.redirect_stdout(buf12), contextlib.redirect_stderr(buf12):
+                        rc12 = globals()[name](False) if var else main()
+                finally:
+                    sys.argv = argv12
+                out12 = buf12.getvalue()
+                need12 = {"tree_mode": ["f0.md", "f1.md"], "main": ["f1.md", ids12[0][:8]]}.get(name, [c[:8] for c in ids12])
+                if how == "accepts one":
+                    need12 = need12[1:] if name == "tree_mode" else need12[:1]
+                    if ("f0.md" if name == "tree_mode" else ids12[1][:8]) in out12:
+                        failures.append(f"{name} (accepts one) must NOT refuse the finding its list accepts")
+                if rc12 != 1 or [w for w in need12 if w not in out12]:
+                    failures.append(f"{name} ({how}) over a planted finding must refuse it and NAME it (rc {rc12})")
+                mask12 = [c[:n] for c in ids12 for n in range(len(c), 6, -1)] + [line_sha(p + t) for i, t in enumerate(texts) for p in ("", f"c{i} ")]
+                reports12.append(sorted(re.sub("|".join(mask12), "#", out12).splitlines()))
+            if reports12[0] != reports12[1]:
+                failures.append(f"{name} ({how}) must NOT print anything of the text it matched: its report changed with the text")
+        # Which runs, not how many (idiom law 5): a list that repeats a mode or a state and drops another has the same length.
+        want12 = sorted({(v, h, r) for v in saved12 for h in ("missing", "empty", "accepts one") for r in ("p", "q")}
+                        | {("", "--range", r) for r in ("p", "q")})
+        if sorted(ran12) != want12:
+            failures.append(f"the report comparison ran {len(ran12)} runs, not each list in each state and the delta, over both repositories, once each")
+        receipt12 = (f"arm 12b: {len(ran12)} runs ({len(saved12)} lists x missing/empty/accepts one, and the delta through main, "
+                     f"each over two repositories), the printer alone over {len(every12[0])} shape lines")
     finally:
         os.chdir(here12)
         globals().update(saved12)
@@ -1821,7 +2011,7 @@ def _self_test_inner() -> int:
           f"directions, local-only disclosure; every FAIL path NAMES findings; "
           f"{hist_arms} history-ratchet arms driven on a real scratch repo — "
           f"TWO of them DIFFERENTIAL against the two-dot form's measured "
-          f"blindness, merge double-charging refused, evil merge charged; {mem_receipt})")
+          f"blindness, merge double-charging refused, evil merge charged; {receipt12}; {mem_receipt})")
     return 0
 
 
@@ -1919,7 +2109,8 @@ def tree_rows(exclude_self: bool = True) -> list[tuple[str, str]]:
         # Windows: the cwd is on another drive (a self-test scratch repo under C:\\ beside a checkout on D:\\), so this
         #   file cannot be in the scanned tree and there is nothing to exclude (systems, 2026-10-17, measured on jas #503).
         own = None
-    for path in out.split("\0"):
+    # each path ONCE: a conflicted index names it once per stage
+    for path in dict.fromkeys(out.split("\0")):
         if not path or (exclude_self and path == own):
             continue
         try:

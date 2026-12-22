@@ -56,6 +56,20 @@ theorem d432_withSimd_refuses_under_flush (s : Cpu) (fl : BitVec 32) (k : Cpu �
       = s.halt (.byDesign "a SIMD floating-point operation under MXCSR.DAZ or MXCSR.FTZ (a flush mode, not modelled)") := by
   simp [Cpu.withSimd, h]
 
+/-! ### D628: the one unmasked exception that the model misses
+
+A processor with MXCSR.UM clear signals underflow on a tiny result even when it is exact; the model raises UE for an inexact one
+only, so here it computes. This pins the LIMIT that `TRUSTBASE.md` states, not a rule of the processor: the product of two powers
+of two, 2^-75 and 2^-74, is 2^-149 exactly, the least denormal. The second line is the control: 3 · 2^-75 times 2^-75 is inexact
+and tiny, and the step refuses. The third is the control's control, the same operands with every exception masked. -/
+
+theorem d628_exact_tiny_unmasked_computes :
+    ([(0x1780, 0x1A000000, 0x1A800000, true), (0x1780, 0x1AC00000, 0x1A000000, false), (0x1F80, 0x1AC00000, 0x1A000000, true)] :
+        List (BitVec 32 × BitVec 128 × BitVec 128 × Bool)).all (fun (mx, a, b, runs) =>
+      let s : Cpu := ({ rip := 0x400000, mxcsr := mx, oracle := Oracle.zero } : Cpu)
+      (step ⟨.evex (.parith .mul false .l128 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩ ((s.setXmm .x1 a).setXmm .x2 b)).ms.isNone == runs)
+      = true := by decide
+
 theorem d432_minps_refuses_under_daz_and_ftz :
     ([(0x1FC0, false), (0x9F80, false), (0x1F80, true)] : List (BitVec 32 × Bool)).all (fun (mx, runs) =>
       (step ⟨.vbin .minps .x0 .x1, 3⟩ ({ rip := 0x400000, mxcsr := mx, oracle := Oracle.zero } : Cpu)).ms.isNone

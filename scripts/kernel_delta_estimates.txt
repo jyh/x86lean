@@ -52,3 +52,5 @@ Tests.AnchorsMmxSilD 1.9
 X86.SoftFloat 0.4
 X86.Vsib 0.4
 X86.Flags 0.4
+# D615 (row 337): the bit-string pins, katmai kernel seconds (the larger of two passes) x 2.94, D503's factor for an anchor module.
+Tests.AnchorsBitstr 47.9

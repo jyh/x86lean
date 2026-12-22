@@ -13,6 +13,8 @@
   denylist of `Lean.ofReduceBool`: since Lean 4.29.0 each native computation is represented as its own
   auto-generated axiom, so a name-based denylist misses them. The gate is driven red-first with a
   deliberate `native_decide` before it is trusted.
+- Since D625 the gate holds every module under `Tests/` to the same three axioms as well. The policy's permission for test executables stands, and no test module
+  uses it: the processor pins are in those modules, and "kernel-pinned" says something only if no native axiom is under it.
 - ✅ DRIVEN AT P0, and the trap is now MEASURED rather than inherited: on Lean 4.32.0-rc1 the
   `native_decide` in `X86Native.addByteZf_native` introduces the axiom
   `X86Native.addByteZf_native._native.native_decide.ax_1_1` — a per-computation name, NOT
@@ -87,9 +89,14 @@ exception flags they raise into it (`Cpu.withSimd`), and the differential compar
 **Two things are assumed, not modelled:**
 - **Every exception is masked.** An instruction that would raise an UNMASKED exception refuses
   (`byDesign`) instead of delivering `#XM`. x86isa halts there too, so the two agree on the refusal,
-  and no pre-state unmasks one, so the refusal path is never compared.
-- **DAZ and FZ are clear.** No form reads either bit. A program that sets them gets this model's
-  answer for a machine where they are clear.
+  and no pre-state unmasks one, so the refusal path is never compared. **One case is missed:** with
+  the underflow mask clear, a processor takes `#XM` on a tiny result even when it is exact, and this
+  model computes it (`d628_exact_tiny_unmasked_computes`, D628).
+- **DAZ and FTZ are clear.** A SIMD floating-point form refuses (`byDesign`) when either bit is set,
+  because no flush rule is modelled (D432). Two families do not refuse. VFPCLASS reads DAZ and obeys it
+  (D588). The approximate reciprocals RCPPS, RCPSS, RSQRTPS and RSQRTSS, with the packed forms' VEX twins, read
+  neither bit and compute: their rule takes a denormal source as zero in every case (D449). No processor row of theirs was
+  read with either bit set.
 
 **RC is READ, since sub-group B1 (D268):** `mulss`/`mulsd`, and since B2 (D271) `addss`/`addsd`/`subss`/`subsd`/
 `divss`/`divsd`, round under MXCSR bits 13–14, and every
@@ -198,6 +205,9 @@ floating-point compares `vcmpps`/`vcmppd` at all 32 predicates, the VEX rows' la
 length, plain and with `{sae}` (no flag written, no #XM), a write mask HALTING (`X86.Z29.fcmp_masked_halts`), set CE, 444 rows on
 three Intel and two AMD models; since Z2-11, D588, the bit shuffle `vpshufbitqmb` and the FP classes `vfpclassps`/`vfpclasspd`, plain and under a write mask,
 VFPCLASS reading MXCSR.DAZ where every arithmetic form halts on it, set CG, 368 rows on two Intel and one AMD model; since Z2-13, D592, an integer compare or test of doublewords or quadwords and such a blend with an embedded broadcast (`Op.kbcst`, the form's own step on a memory view holding the one element replicated, as `Op.evexb`'s; a floating-point compare with one HALTS, `X86.Z32.kbcst_fcmp_halts`), set CJ, 465 rows, and, D593, the compressions `vpcompressd/q` and `vcompressps/pd` to a register, set CK, 152 rows, both on two Intel and two AMD models; since Z2-5a, D574, the selects, the blends `vpblendm{b,w,d,q}`/`vblendmp{s,d}` (element j from the second source where the write mask's bit j is set, every element without one, else from the first source or zero under `{z}`) and the masks into a vector `vpmovm2*`/`vpbroadcastm*`, `stepKSel`, refereed by silicon alone, set BY, 56 rows on an Intel Xeon 6975P-C and an AMD EPYC 9V45 and 9V74, a broadcast blend excepted; since Z2-3b, D579, the masked stores of the eight EVEX moves that take an opmask, element i of memory written where bit i is set and left as it was where it is clear, `stepEvexMask`'s `.store` branch, and the alignment rule of every masked move, `EvexOp.maskAlign`: an aligned kind at a misaligned address is #GP exactly when its mask selects an element; refereed by silicon alone, set CA; since Z2-7, D581, the eight EVEX gathers and the eight scatters, which exist only under an opmask: each selected element at an address of its own, a gather's unselected elements kept and its destination zeroed above them, a scatter's elements written from the lowest up, the whole opmask register zero at the end, `stepEvexGather` and `stepEvexScatter`, refereed by silicon alone, set CC, 416 rows on an Intel Xeon 6975P-C and an AMD EPYC 9V45 and 9V74; every other masked form but Z2-3a's is wave Z2's).
+⛔ *This read "but the moves, logic and flags and the results into a mask" until Z2-5a.* ⛔ *This read "but the moves, logic and flags" and "every masked form but Z2-3a's" until Z2-4a.* ⛔ *This read "every masked spelling, `{sae}` alone" and "every masked form is wave Z2's" until Z2-3a.* ⛔ *This read "but the four moves … every other k form is wave Z2's" until Z2-2.* ⛔ *This read "and the opmask register (k0-7 is wave Z2's)" until Z2-0.* ⛔ *This read "no EVEX-encoded form …
+and no form that reads or writes ZMM16-31" until Z1-2.* The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the
+record; `vzeroall` and `vzeroupper` keeping them is a theorem (`z1_vzeroall_keeps_zext`, `z1_vzeroupper_keeps_zext`).
 **Stepped on more forms than a processor has read: embedded rounding and broadcast.** `Op.evexr` (D557: the unbroadcast register arm at
 EVEX.512 run under the instruction's rounding control on an MXCSR view with every exception masked, the input's MXCSR then restored,
 so no flag is written) steps `{er}` on every form `EvexOp.erOk` admits, 49 mnemonics. Processors have read 24: the 20 of Z4-R
@@ -209,9 +219,6 @@ mnemonics of `evexBcstTable`; on every other, `vaddps` and `vporq` among them, n
 steps some of these under a write mask too.
 ⛔ *Until the review of #285 (D630), the list above named `{er}` "on any mnemonic but the 20 of Z4-R and D597's four" and `{1toN}`
 "on any mnemonic but the 19 of Z4-B and D595's `vpmaxud`" as declared and not modelled. Both compute on more forms than that.*
-⛔ *This read "but the moves, logic and flags and the results into a mask" until Z2-5a.* ⛔ *This read "but the moves, logic and flags" and "every masked form but Z2-3a's" until Z2-4a.* ⛔ *This read "every masked spelling, `{sae}` alone" and "every masked form is wave Z2's" until Z2-3a.* ⛔ *This read "but the four moves … every other k form is wave Z2's" until Z2-2.* ⛔ *This read "and the opmask register (k0-7 is wave Z2's)" until Z2-0.* ⛔ *This read "no EVEX-encoded form …
-and no form that reads or writes ZMM16-31" until Z1-2.* The differential compares bits 511:256 of ZMM0-15 on both sides (`zmmhiN=`). ZMM16-31 are not in the
-record; `vzeroall` and `vzeroupper` keeping them is a theorem (`z1_vzeroall_keeps_zext`, `z1_vzeroupper_keeps_zext`).
 
 ## What is validated, not proven
 Agreement with ACL2 x86isa is EVIDENCE gathered by execution (the differential runs recorded in
