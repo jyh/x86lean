@@ -43,23 +43,45 @@ namespace Mem
 /-- The empty memory: all bytes read as zero. -/
 def empty : Mem := {}
 
+/-- The newest byte written at address `n`, or 0. The addresses are compared as numbers: the kernel decides `Nat.beq` in one step, and an
+entry costs it a fifth of what `BitVec`'s `==` did (D624). -/
+def lookup : List (BitVec 64 × BitVec 8) → Nat → BitVec 8
+  | [], _ => 0
+  | p :: t, n => bif Nat.beq p.1.toNat n then p.2 else lookup t n
+
 /-- TOTAL read.  Every address is defined. -/
-def read (m : Mem) (a : BitVec 64) : BitVec 8 :=
-  match m.bytes.find? (fun p => p.1 == a) with
-  | some p => p.2
-  | none => 0
+def read (m : Mem) (a : BitVec 64) : BitVec 8 := lookup m.bytes a.toNat
+
+theorem lookup_cons_same (t : List (BitVec 64 × BitVec 8)) (a : BitVec 64) (v : BitVec 8) :
+    lookup ((a, v) :: t) a.toNat = v := by simp [lookup]
+
+theorem lookup_cons_ne (t : List (BitVec 64 × BitVec 8)) {a b : BitVec 64} (v : BitVec 8) (h : b ≠ a) :
+    lookup ((b, v) :: t) a.toNat = lookup t a.toNat := by
+  have hn : Nat.beq b.toNat a.toNat = false :=
+    Bool.eq_false_iff.mpr fun e => h (BitVec.eq_of_toNat_eq (Nat.eq_of_beq_eq_true e))
+  simp [lookup, hn]
+
+/-- `read` is the definition this file had until D624: the first entry whose address is `a`, at every memory and every address. -/
+theorem read_eq_find (m : Mem) (a : BitVec 64) :
+    m.read a = match m.bytes.find? (fun p => p.1 == a) with | some p => p.2 | none => 0 := by
+  unfold read
+  induction m.bytes with
+  | nil => rfl
+  | cons p t ih =>
+    obtain ⟨b, v⟩ := p
+    by_cases h : b = a
+    · subst h; simp [lookup_cons_same]
+    · rw [lookup_cons_ne t v h, ih]; simp [h]
 
 /-- Write one byte. -/
 def write (m : Mem) (a : BitVec 64) (v : BitVec 8) : Mem :=
   { bytes := (a, v) :: m.bytes }
 
 @[simp] theorem read_write_same (m : Mem) (a : BitVec 64) (v : BitVec 8) :
-    (m.write a v).read a = v := by
-  simp [read, write]
+    (m.write a v).read a = v := lookup_cons_same _ _ _
 
 @[simp] theorem read_write_ne (m : Mem) (a a' : BitVec 64) (v : BitVec 8) (h : a' ≠ a) :
-    (m.write a v).read a' = m.read a' := by
-  simp [read, write, h.symm]
+    (m.write a v).read a' = m.read a' := lookup_cons_ne _ _ h.symm
 
 /-! ### Little-endian multi-byte access
 

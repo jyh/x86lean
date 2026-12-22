@@ -867,3 +867,8 @@ Tests.AnchorsKsel 36450 @on runner-pool
 Tests.AnchorsKstore 421500 @on runner-pool
 Tests.AnchorsVexSilBM 19500 @on runner-pool
 X86.Vsib 50 @on runner-pool
+# D615 (row 337): the NEW unit's katmai ceiling, from a9dc4962 (katmai, `kernel_cost.py --emit-json --only-files`, 2 passes, 15,100 and 16,300 ms,
+# uncontended), copied by script, not retyped; it is max(round(the larger pass x 3), 50).
+Tests.AnchorsBitstr 48900 @on katmai
+# D615 (row 337): the NEW unit's runner-pool ceiling, from CI run 50536075073 (a dispatch at ad06b2d6), head 11350.0 ms x 3, the line its kernel-delta verdict printed
+Tests.AnchorsBitstr 34050 @on runner-pool

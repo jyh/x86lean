@@ -30,10 +30,11 @@ ones, so a write that kept a bit would fail. -/
 def kbPre (z1 z2 z3 z17 z18 z19 : BitVec 512) (f : BitVec 64) (off : Nat) (k : KMasks) (mi : BitVec 512) : Cpu :=
   { efPre z1 z2 z3 z17 z18 z19 f off .l512 mi 0x1F80 with kmask := k }
 
-/-- The agreement of a k destination: no vector register moves, the 64 bytes at RBX are still `mi` and those about them unchanged, the flags, RBX and MXCSR
-as they were, RIP advanced, no halt, and the k registers are the seeds with the destination's want `w` written by `d`. -/
-def kbAgreesK (t s : Cpu) (n : Nat) (d : KMasks → KMasks) (off : Nat) (mi : BitVec 512) : Bool :=
-  emAgrees t s n .l512 none off mi false && t.mxcsr == s.mxcsr && t.kmask == d s.kmask
+/-- The agreement of a k destination: no vector register moves, the memory is unchanged (`memSame`, D623; the 64 bytes at RBX are the `mi` that `kbPre` wrote),
+the flags, RBX and MXCSR as they were, RIP advanced, no halt, and the k registers are the seeds with the destination's want `w` written by `d`. -/
+def kbAgreesK (t s : Cpu) (n : Nat) (d : KMasks → KMasks) (off : Nat) (_mi : BitVec 512) : Bool :=
+  t.ms.isNone && t.rip == s.rip + BitVec.ofNat 64 n && t.flags == s.flags && t.getReg .q .rbx == emBuf + 2048 + BitVec.ofNat 64 off &&
+    emRegs.all (fun r => emZ t r == emZ s r) && memSame t s && t.mxcsr == s.mxcsr && t.kmask == d s.kmask
 
 /-- The agreement of a vector destination: it equals `w`, every other frame register, the memory, the flags, MXCSR and k0-k7 unchanged. -/
 def kbAgreesZ (t s : Cpu) (n : Nat) (d : ZReg) (off : Nat) (w : BitVec 512) : Bool :=

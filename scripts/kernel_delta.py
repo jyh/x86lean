@@ -889,12 +889,16 @@ def load_passes(d, key, repeats):
             got, r = rec["key"], rec["reading"]
         except (OSError, ValueError, KeyError, TypeError) as e:
             no(f"{name} is not a saved pass ({type(e).__name__}: {e})")
+        if not isinstance(got, dict) or not isinstance(r, dict):
+            no(f"{name} is not a saved pass (its key or its reading is no object)")
         if got != key:
             no(f"{name} was taken by another run: "
                + "; ".join(f"{k} {str(got.get(k))[:60]!r}, this run {str(key.get(k))[:60]!r}"
                            for k in sorted(set(got) | set(key)) if got.get(k) != key.get(k)))
         if n in out or not 1 <= n <= len(sides) or sides[n - 1] != side or (r.get("pass"), r.get("side")) != (n, side):
             no(f"{name} is not pass {n} of a {repeats}-repeat run ({len(sides)} passes, ABBA)")
+        if not isinstance(r.get("modules"), dict):
+            no(f"{name} is not a saved pass (its reading holds no modules)")
         out[n] = r
     if sorted(out) != list(range(1, len(out) + 1)):
         no(f"the saved passes {sorted(out)} are not the first {len(out)} of the run, so one is missing")
@@ -1020,7 +1024,12 @@ def measure(base_rev, head_rev, repeats, keep=None, plant=None, shard=None, only
                 r["side"] = side
                 readings[side].append(r)
                 if passes:
-                    save_pass(passes, key, r)
+                    now = pass_key(key["base"], key["head"], repeats, decl_mods, shard, only)
+                    if now == key:
+                        save_pass(passes, key, r)
+                    else:
+                        print(f"  ⚠️ pass {n} ({side}) was NOT saved: {', '.join(k for k in key if now[k] != key[k])} changed while the run was on; "
+                              f"the run goes on holding it", flush=True)
                 _read = set(r["modules"]) | set(r.get("unread") or [])
                 # D474: a module another shard reads prints `other shard`, never 0; D511: one outside `only` prints
                 # `outside only`, never 0
@@ -2821,6 +2830,22 @@ def passes_arms():
             f"{taken(d)}; {out.strip()[:160]}")
         os.remove(extra)
 
+        # A TOOL EDITED WHILE THE RUN IS ON: what is read after it is not this key's, and is not saved under it.
+        def edits(wt, decl_mods, shard=None, only=None):
+            if len(calls) == 1:
+                os.environ["LAKE_PLANTED"] = "1"
+            return stub_prof(wt, decl_mods, shard, only)
+        stub_prof = stub()
+        profile = edits
+        os.environ.pop("LAKE_PLANTED", None)
+        try:
+            d, out = run("edited")
+        finally:
+            os.environ.pop("LAKE_PLANTED", None)
+        arm("what is read after a field of the key has changed is NOT saved under it; the run still returns every pass",
+            taken(d) == want and on_disk("edited") == ["pass-01-base.json"] and out.count("was NOT saved: env changed") == 3, f"{taken(d)}; {on_disk('edited')}")
+        profile = stub()
+
         # THE KEY, FIELD BY FIELD (D583 §6): each thing that changes a reading, changed ALONE, moves its own field and no other.
         tools, wrap = os.path.join(top, "tools"), os.path.join(top, "saltbuild.sh")
         shards = os.path.basename(kernel_cost.SHARD_FILE)
@@ -2902,6 +2927,20 @@ def passes_arms():
         d, out = run("noretry")
         arm("a saved pass that does not parse REFUSES", d == 2 and calls == [] and "is not a saved pass" in out,
             f"{taken(d)}; {out.strip()[:160]}")
+        # D618 (gemini's note on #283): JSON that parses and is no pass. The first two ended in a traceback; the third was LOADED.
+        os.remove(os.path.join(nd, "pass-02-head.json"))
+        with open(os.path.join(nd, "pass-01-base.json"), encoding="utf-8") as f:
+            whole = f.read()
+        for what, edit in (("a key that is no object", lambda r: r.update(key=5)), ("a reading that is no object", lambda r: r.update(reading=7)),
+                           ("a reading that holds no modules", lambda r: r["reading"].pop("modules"))):
+            rec = json.loads(whole)
+            edit(rec)
+            with open(os.path.join(nd, "pass-01-base.json"), "w", encoding="utf-8") as f:
+                json.dump(rec, f)
+            d, out = run("noretry")
+            arm(f"a saved pass with {what} REFUSES", d == 2 and calls == [] and "is not a saved pass (its" in out, f"{taken(d)}; {out.strip()[:160]}")
+        with open(os.path.join(nd, "pass-01-base.json"), "w", encoding="utf-8") as f:
+            f.write(whole)
         open(os.path.join(top, "afile"), "w", encoding="utf-8").close()
         d, out = run("afile")
         arm("a --passes that cannot hold a file REFUSES before any pass, not after one",
