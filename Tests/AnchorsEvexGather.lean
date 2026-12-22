@@ -42,9 +42,9 @@ def vsPre (z1 z2 z3 z17 z18 z19 : BitVec 512) (f : BitVec 64) (ks : KMasks) (sz 
 the instruction's length `n`, the flags, RBX and MXCSR unchanged, the eight opmasks exactly `kw`, `dst`'s register at its value
 and the other registers unchanged (all six where `dst` is `none`), and each listed (offset, value) the 8 bytes there. -/
 def vsAgrees (t s : Cpu) (n : Nat) (kw : KMasks) (dst : Option (ZReg × BitVec 512)) (out : List (Nat × BitVec 64))
-    (flt : Bool) : Bool :=
+    (flt : Bool) (why : MsErr := .unimplemented "a fault row whose theorem names no reason") : Bool :=
   let same := fun (r : ZReg) => emZ t r == emZ s r
-  if flt then t.ms.isSome && t.rip == s.rip && emRegs.all same && t.kmask == s.kmask
+  if flt then t.ms == some why && t.rip == s.rip && emRegs.all same && t.kmask == s.kmask
   else
     t.ms.isNone && t.rip == s.rip + BitVec.ofNat 64 n && t.flags == s.flags && t.getReg .q .rbx == emBuf + 2048 &&
     t.mxcsr == s.mxcsr && t.kmask == kw &&
@@ -432,7 +432,7 @@ theorem d581_vg_dd_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k7 false (.gather false false false .l512 (.hi .x1) { base := .rbx, index := .hi .x1, scale := .s1, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dq_di_pins :
@@ -443,7 +443,7 @@ theorem d581_vg_dq_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k1 false (.gather false false true .l512 (.lo .x2) { base := .rbx, index := .lo .x2, scale := .s2, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k1 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k1 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qd_di_pins :
@@ -454,7 +454,7 @@ theorem d581_vg_qd_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k2 false (.gather false true false .l512 (.hi .x1) { base := .rbx, index := .hi .x1, scale := .s4, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qq_di_pins :
@@ -465,7 +465,7 @@ theorem d581_vg_qq_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k3 false (.gather false true true .l512 (.lo .x2) { base := .rbx, index := .lo .x2, scale := .s8, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k3 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k3 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dps_di_pins :
@@ -476,7 +476,7 @@ theorem d581_vg_dps_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k4 false (.gather true false false .l512 (.hi .x1) { base := .rbx, index := .hi .x1, scale := .s1, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dpd_di_pins :
@@ -487,7 +487,7 @@ theorem d581_vg_dpd_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k5 false (.gather true false true .l512 (.lo .x2) { base := .rbx, index := .lo .x2, scale := .s2, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k5 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k5 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qps_di_pins :
@@ -498,7 +498,7 @@ theorem d581_vg_qps_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k6 false (.gather true true false .l512 (.hi .x1) { base := .rbx, index := .hi .x1, scale := .s4, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k6 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k6 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qpd_di_pins :
@@ -509,7 +509,7 @@ theorem d581_vg_qpd_di_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k7 false (.gather true true true .l512 (.lo .x2) { base := .rbx, index := .lo .x2, scale := .s8, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather whose destination is its index register (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dd_z_pins :
@@ -519,7 +519,7 @@ theorem d581_vg_dd_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k2 true (.gather false false false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s1, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dq_z_pins :
@@ -529,7 +529,7 @@ theorem d581_vg_dq_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k3 true (.gather false false true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s2, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k3 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k3 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qd_z_pins :
@@ -539,7 +539,7 @@ theorem d581_vg_qd_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k4 true (.gather false true false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s4, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qq_z_pins :
@@ -549,7 +549,7 @@ theorem d581_vg_qq_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k5 true (.gather false true true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s8, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k5 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k5 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dps_z_pins :
@@ -559,7 +559,7 @@ theorem d581_vg_dps_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k6 true (.gather true false false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s1, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k6 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k6 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dpd_z_pins :
@@ -569,7 +569,7 @@ theorem d581_vg_dpd_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k7 true (.gather true false true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s2, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qps_z_pins :
@@ -579,7 +579,7 @@ theorem d581_vg_qps_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evexk .k1 true (.gather true true false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s4, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k1 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k1 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qpd_z_pins :
@@ -589,7 +589,7 @@ theorem d581_vg_qpd_z_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evexk .k2 true (.gather true true true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s8, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather with zeroing-masking (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dd_k0_pins :
@@ -599,7 +599,7 @@ theorem d581_vg_dd_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evex (.gather false false false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s1, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dq_k0_pins :
@@ -609,7 +609,7 @@ theorem d581_vg_dq_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evex (.gather false false true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s2, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k5 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k5 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qd_k0_pins :
@@ -619,7 +619,7 @@ theorem d581_vg_qd_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evex (.gather false true false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s4, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k6 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k6 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qq_k0_pins :
@@ -629,7 +629,7 @@ theorem d581_vg_qq_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evex (.gather false true true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s8, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k7 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dps_k0_pins :
@@ -639,7 +639,7 @@ theorem d581_vg_dps_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evex (.gather true false false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s1, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k1 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k1 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_dpd_k0_pins :
@@ -649,7 +649,7 @@ theorem d581_vg_dpd_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evex (.gather true false true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s2, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k2 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qps_k0_pins :
@@ -659,7 +659,7 @@ theorem d581_vg_qps_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .d ml
       let t := step ⟨.evex (.gather true true false .l512 (.hi .x1) { base := .rbx, index := .lo .x1, scale := .s4, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k3 := 0 } (some (.hi .x1, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k3 := 0 } (some (.hi .x1, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 set_option maxRecDepth 8000 in
 theorem d581_vg_qpd_k0_pins :
@@ -669,7 +669,7 @@ theorem d581_vg_qpd_k0_pins :
     (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, ml, w, flt) =>
       let s := vsPre z1 z2 z3 z17 z18 z19 f ⟨k0, k1, k2, k3, k4, k5, k6, k7⟩ .q ml
       let t := step ⟨.evex (.gather true true true .l512 (.lo .x2) { base := .rbx, index := .hi .x2, scale := .s8, disp := 0x0000000000000000 }), 7⟩ s
-      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.lo .x2, w)) [] flt) = true := by decide
+      vsAgrees t s 7 { s.kmask with k4 := 0 } (some (.lo .x2, w)) [] flt (.illegalOperands "an EVEX gather or scatter with no opmask, EVEX.aaa = 0 (#UD)")) = true := by decide
 
 -- ⟦D581 SET-CC PINS END⟧
 

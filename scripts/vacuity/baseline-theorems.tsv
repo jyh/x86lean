@@ -134,7 +134,6 @@ tyHash	name
 2591067489	X86.Tests.EvexFp.d494_every_arith_kind_has_its_row
 2125613587	X86.Tests.Mxcsr.d432_withSimd_refuses_under_flush
 1443344880	X86.Tests.Vex.step_vexbin
-1486918589	X86.Tests.Vex.step_vexbin_not_taken
 2712410095	X86.Tests.Vex.step_vexddup
 3937740231	X86.Tests.Vex.step_vexmov
 4108002148	X86.Tests.Vex.vbin_preserves_upper

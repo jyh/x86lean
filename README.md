@@ -32,14 +32,14 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **88 of the 173**
+total function `step`. Theorems in `X86/` apply `step` to **89 of the 173**
 constructors of the instruction syntax `Op`, each for at least one form: they
 state the whole post-state as an equation for 48, so what those forms do not
-change is **proved** unchanged, not assumed; part of it for 25; only whether the
-step halts for 13; and for 2 only that the step equals another form's, with no
-post-state stated. One of those 2 is `vex`, the constructor that carries the
-VEX-encoded vector forms (the VEX-encoded BMI instructions have constructors of
-their own), named by 2 theorems. The other constructors' forms are
+change is **proved** unchanged, not assumed; part of it for 25; the case in which
+the step halts, with its reason and nothing else changed, for 14; and for 2 only
+that the step equals another form's, with no post-state stated. One of those 2
+is `vex`, the constructor that carries the VEX-encoded vector forms (the
+VEX-encoded BMI instructions have constructors of their own), named by 2 theorems. The other constructors' forms are
 characterized by SDM anchor examples, differential runs against x86isa and
 processor probes; not every form has all three (see "Refereed by a processor,
 not differentially"). `scripts/step_theorem_census.py` derives these numbers, and

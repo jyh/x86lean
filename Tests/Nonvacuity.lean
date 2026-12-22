@@ -709,4 +709,83 @@ end Z3Witness
 theorem cc_eval_reads_five_witness (c : Cc) (f : Flags) : c.eval f = c.eval { f with af := !f.af, df := !f.df } :=
   cc_eval_reads_five c f _ rfl rfl rfl rfl rfl
 
+/-! ### D638 — the alignment statements that no set AS row applies: a state where every hypothesis of each holds. -/
+
+/-- RBX is 0 in the default state, so `[RBX + 8]` is unaligned at every EVEX length. -/
+private def ea8 : Ea := { base := some .rbx, disp := 8 }
+
+theorem evexload_unaligned_faults_witness :
+    step ⟨.evex (.load .dqa64 .l512 (.hi .x1) ea8), 7⟩ {} = ({} : Cpu).halt (.byDesign
+      "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))") :=
+  evexload_unaligned_faults .dqa64 .l512 (.hi .x1) ea8 rfl rfl rfl rfl (by decide)
+
+theorem evexstore_unaligned_faults_witness :
+    step ⟨.evex (.store .ntdq .l128 ea8 (.hi .x1)), 7⟩ {} = ({} : Cpu).halt (.byDesign
+      "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))") :=
+  evexstore_unaligned_faults .ntdq .l128 (.hi .x1) ea8 rfl rfl rfl (by decide)
+
+theorem vload_store_only_other_reason_witness :
+    step ⟨.vload .ntdq .x1 ea8, 5⟩ {} = ({} : Cpu).halt (.illegalOperands s!"{VMovKind.ntdq.mnemonic} has no load form") :=
+  vload_store_only_other_reason .x1 ea8 rfl rfl
+
+theorem vbinm_not_taken_other_reason_witness :
+    step ⟨.vbinm .shufb .x1 ea8, 5⟩ {} = ({} : Cpu).halt (.illegalOperands s!"xmm {VBinKind.shufb.mnemonic}") :=
+  Batch15.vbinm_not_taken_other_reason .shufb .x1 ea8 rfl rfl rfl
+
+/-! ### T1 and T2 of system mode, and row 384 (D636, D637, D652): each general theorem applied at a state that meets its hypotheses. -/
+
+/-- T1: a user process (`{}`), and the same at ring 0. -/
+theorem system_mode_witnesses :
+    (step ⟨.sysflag .pushfq, 1⟩ {}).flags = {}
+      ∧ (step ⟨.sysflag .popfq, 1⟩ {}).rip = 1
+      ∧ (step ⟨.sysflag .popfq, 1⟩ { mem := Mem.empty.writeSize .q 0 0x100 }).rip = 0
+      ∧ (step ⟨.sysflag .cli, 1⟩ { sys := { cpl := 0 } }).sys.if_ = false
+      ∧ (step ⟨.sysflag .sti, 1⟩ { sys := { cpl := 0, if_ := false } }).sys.if_ = true
+      ∧ (step ⟨.sysflag .cli, 1⟩ {}).rip = 0
+      ∧ (step ⟨.sysflag .sti, 1⟩ {}).rip = 0
+      ∧ (step ⟨.hlt, 1⟩ {}).rip = 0
+      ∧ (step ⟨.hlt, 1⟩ { sys := { cpl := 0 } }).rip = 1 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [step_pushfq rfl]
+  · rw [step_popfq rfl (by decide) (by decide)]; rfl
+  · rw [step_popfq_refuses rfl (Or.inl (by decide))]
+  · rw [step_cli rfl (by decide)]
+  · rw [step_sti rfl (by decide)]
+  · rw [step_cli_faults rfl (by decide)]
+  · rw [step_sti_faults rfl (by decide)]
+  · rw [step_hlt_faults rfl (by decide)]
+  · rw [step_hlt_waits rfl rfl]; rfl
+
+/-- The image and the record: the round trips, and what ring 3 keeps. -/
+theorem flags_image_witnesses (v : BitVec 64) :
+    Flags.ofImage (rflagsImage { cf := true, of := true } {}) = { cf := true, of := true }
+      ∧ ({ cpl := 0 } : Sys).popf (rflagsImage {} ⟨0, 2, false, true, false⟩) = ⟨0, 2, false, true, false⟩
+      ∧ (({} : Sys).popf v).if_ = true :=
+  ⟨Flags.ofImage_rflagsImage _ _, Sys.popf_rflagsImage _ _ _ rfl rfl, (Sys.popf_keeps {} v (by decide)).2 (by decide)⟩
+
+/-- T2: no draw moves a flag but `rdrand`'s and `rdseed`'s, and those leave DF. -/
+theorem draw_witnesses :
+    (step ⟨.env .rdtsc, 2⟩ {}).flags = {}
+      ∧ (step ⟨.env .rdtscp, 3⟩ {}).flags = {}
+      ∧ (step ⟨.env .cpuid, 2⟩ {}).flags = {}
+      ∧ (step ⟨.env .xgetbv, 3⟩ {}).flags = {}
+      ∧ (step ⟨.env (.rdrand .q .rax), 4⟩ { flags := { df := true } }).flags.df = true
+      ∧ (step ⟨.env (.rdseed .q .rax), 4⟩ { flags := { df := true } }).flags.df = true := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [step_rdtsc rfl]; rfl
+  · rw [step_rdtscp rfl]; rfl
+  · rw [step_cpuid rfl]; rfl
+  · rw [step_xgetbv rfl (by decide)]; rfl
+  · rw [step_rdrand .q .rax rfl (by decide)]; rfl
+  · rw [step_rdseed .q .rax rfl (by decide)]; rfl
+
+theorem draw32_witnesses (s : Cpu) :
+    (s.draw32 .rax).mem = s.mem ∧ ((s.draw32 .rax).regs.get .rax).getLsbD 40 = false
+      ∧ (s.draw32 .rax).regs.get .rbx = s.regs.get .rbx
+      ∧ (({} : Cpu).drawFlagged .w .rsi).regs = ({} : Cpu).regs.set .rsi (Value.writeView .w 0 0) :=
+  ⟨by rw [draw32_frame], draw32_high s .rax 40 (by decide), draw32_other s (by decide), drawFlagged_no_carry {} .w .rsi rfl⟩
+
+theorem mm_writes_touch_x87_witness : (step ⟨.mmabs .m0 .m1, 3⟩ {}).mmx.fpTag = 0 :=
+  (mm_writes_touch_x87 .m0 .m1 .rax { base := some .rbx } 0 rfl rfl _ (by simp)).1
+
 end X86.Tests

@@ -935,6 +935,18 @@ theorem mmpextrw_touches_x87 (r : GPR) (m : MmReg) (imm : BitVec 8) (h : Live s)
     (step ⟨.mmpextrw r m imm, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨.mmpextrw r m imm, len⟩ s).mmx.fpTop = 0 := by
   simp [step, h, Cpu.mmxTouch, Cpu.setRip, Cpu.setReg, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
+/-- ⭐ Row 384 — THE NINE CONSTRUCTORS THAT ONLY A PROCESSOR REFEREES AND THAT WRITE AN MMX REGISTER leave the tag word all-valid
+and TOP at 0, as every MMX write does. x86isa refuses these forms and no pin's helper compares the two fields, so nothing
+else says it. (`pmovmskb`, `pextrw` and `movntq`, which only read one, have theorems of their own.) -/
+theorem mm_writes_touch_x87 (d m : MmReg) (r : GPR) (ea : Ea) (imm : BitVec 8) (h : Live s) (hl : ea.lock = false) :
+    ∀ op ∈ [Op.mmpshufw d m imm, .mmpshufwm d ea imm, .mmabs d m, .mmabsm d ea, .mmpshufb d m, .mmpshufbm d ea,
+            .mmpalignr d m imm, .mmpalignrm d ea imm, .mmpinsrw d (.reg r) imm, .mmpinsrw d (.mem ea) imm],
+      (step ⟨op, len⟩ s).mmx.fpTag = 0 ∧ (step ⟨op, len⟩ s).mmx.fpTop = 0 := by
+  intro op hop
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hop
+  rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [step, h, hl, Cpu.setMm, Cpu.setRip, Mmxs.touch, Op.lockIllegal, Op.anyLocked, Op.lockable, Operand.isImm]
+
 /-- ⭐ D357 — `withSimd` leaves the general registers alone whenever its continuation does, on both of
 its branches (the #XM halt and the continuation). -/
 theorem withSimd_regs (s : Cpu) (fl : BitVec 32) (k : Cpu → Cpu) (hk : ∀ t, (k t).regs = t.regs) :
@@ -1009,20 +1021,24 @@ generalised it was the one telling the next reader not to look.
 memory operand, where the oracle does check — and that is a priced next batch
 rather than a wish. D91, amended by D110. -/
 theorem vload_unaligned_faults (k : VMovKind) (d : XmmReg) (ea : Ea) (h : Live s)
-    (hl : ea.lock = false) (hk : k.aligned = true)
+    (hl : ea.lock = false) (hk : k.aligned = true) (hso : k.storeOnly = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vload k d ea, len⟩ s).stopped = true := by
-  -- ⭐ D421: a store-only kind (aligned) halts one test earlier, at the store-only gate; the claim holds of it too.
-  revert hk
-  cases k <;> simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable, VMovKind.aligned, VMovKind.storeOnly]
+    step ⟨.vload k d ea, len⟩ s = s.halt (.byDesign
+      "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hk, hso, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vstore_unaligned_faults (k : VMovKind) (r : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.aligned = true)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vstore k ea r, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, hk, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable]
+    step ⟨.vstore k ea r, len⟩ s = s.halt (.byDesign
+      "an aligned 128-bit move at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hk, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- ⭐ D638: WHY `vload_unaligned_faults` ASKS `storeOnly = false`. MOVNTDQ is an aligned kind and has no load form, so the
+model stops at that gate first, at ANY address, and the reason is not `#GP(0)`. -/
+theorem vload_store_only_other_reason (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false) :
+    step ⟨.vload .ntdq d ea, len⟩ s = s.halt (.illegalOperands s!"{VMovKind.ntdq.mnemonic} has no load form") := by
+  simp [step, h, hl, VMovKind.storeOnly, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 /-- ⭐ AND `movdqu` DOES NOT FAULT AT THE SAME ADDRESS — the other half of the
 claim, and the one that says `aligned` is doing the discriminating rather than
@@ -2151,9 +2167,9 @@ variable {s : Cpu} {len : Nat}
 theorem vshufm_unaligned_faults (k : VShufKind) (d : XmmReg) (ea : Ea) (sel : BitVec 8)
     (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vshufm k d ea sel, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable]
+    step ⟨.vshufm k d ea sel, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 /-- ⭐ AND IT RUNS AT AN ALIGNED ONE — the other half, without which "it faults"
 is indistinguishable from "it always faults". -/
@@ -2169,15 +2185,15 @@ that would have failed before this batch**, because `Op.vshiftm` had no `#GP`
 branch and a comment saying its absence was the rule.
 
 ⚠️ The `vshiftEncodable` hypothesis is not decoration: at an unencodable pair the
-arm halts for a DIFFERENT reason (`illegalOperands`), so a theorem without it
-would be true for the wrong reason on two of its twelve cases and would go on
-holding if the alignment branch were deleted. -/
+arm halts for a DIFFERENT reason (`illegalOperands`), so without it the
+statement is false on two of its twelve cases. (Until D638 the conclusion was
+`stopped = true`, and it was then true there for the wrong reason.) -/
 theorem vshiftm_unaligned_faults (op : VShiftOp) (w : VShiftW) (d : XmmReg) (ea : Ea)
     (h : Live s) (hl : ea.lock = false) (he : vshiftEncodable op w = true)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vshiftm op w d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, he, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable]
+    step ⟨.vshiftm op w d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, he, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vshiftm_aligned_runs (op : VShiftOp) (w : VShiftW) (d : XmmReg) (ea : Ea)
     (h : Live s) (hl : ea.lock = false) (he : vshiftEncodable op w = true)
@@ -2236,21 +2252,23 @@ is the mandatory prefix — hence one prefixed and one bare.
 🔑 A justification for an exclusion outlives the condition that made it true.
 [[feedback-a-justification-outlives-its-condition]]
 
-⚠️ ROW 207 (math's LOW, 2026-12-03): at the five kinds `VBinKind.xmmTaken` does not name —
-`.shufb` and `.permilps`, which have no legacy encoding, and `.cmpgtq`, `.maxsb` and
-`.cmpeqq`, legacy SSE4 forms this model does not take (D441) — the step halts at ANY
-address by the XMM gate (`illegalOperands`, `vbinm_not_xmm_taken`), so for them this
-theorem holds by the gate, not by the 16-byte rule: the proof's second branch never uses
-`hU`. None of the five is among the kinds this docstring's history counts. -/
+⚠️ ROW 207 (math's LOW, 2026-12-03), CLOSED BY D638: at the five kinds `VBinKind.xmmTaken` does not name —
+`.shufb` and `.permilps`, which have no legacy encoding, and `.cmpgtq`, `.maxsb` and `.cmpeqq`, legacy SSE4 forms this
+model does not take (D441) — the step halts at ANY address by the XMM gate (`illegalOperands`), not by the 16-byte rule.
+The conclusion names the reason now, so `hx` leaves the five out; `vbinm_not_taken_other_reason` states theirs. -/
 theorem vbinm_unaligned_faults (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s)
-    (hl : ea.lock = false)
+    (hl : ea.lock = false) (hx : k.xmmTaken = true)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vbinm k d ea, len⟩ s).stopped = true := by
-  by_cases hx : k.xmmTaken = true
-  · simp [step, h, hl, hU, hx, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable]
-  · simp [step, h, hl, hx, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked,
-        Op.lockable]
+    step ⟨.vbinm k d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hx, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-- ⭐ D638: WHY `vbinm_unaligned_faults` ASKS `xmmTaken = true`: a kind that the model does not take at `%xmm` (each of the five) stops
+at the XMM gate, at ANY address, and the reason is not `#GP(0)`. -/
+theorem vbinm_not_taken_other_reason (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
+    (hx : k.xmmTaken = false) :
+    step ⟨.vbinm k d ea, len⟩ s = s.halt (.illegalOperands s!"xmm {k.mnemonic}") := by
+  simp [step, h, hl, hx, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vbinm_aligned_runs (k : VBinKind) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.isMinMax = false) (hx : k.xmmTaken = true)
@@ -2642,8 +2660,9 @@ theorem vshufb_all_high (a : BitVec 128) :
 /-- ⛔⭐ AN UNALIGNED PSHUFB m128 FAULTS (Exception Type 4, D110). -/
 theorem vshufbm_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vshufbm d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vshufbm d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 /-- PALIGNR between registers. -/
 theorem step_valignr (h : Live s) (d x : XmmReg) (imm : BitVec 8) :
@@ -2666,8 +2685,9 @@ theorem valignr_zero (a b : BitVec 128) : valignrApply a b 0 = b := by
 /-- ⛔⭐ AN UNALIGNED PALIGNR m128 FAULTS (Exception Type 4, D110). -/
 theorem valignrm_unaligned_faults (d : XmmReg) (ea : Ea) (imm : BitVec 8) (h : Live s)
     (hl : ea.lock = false) (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.valignrm d ea imm, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.valignrm d ea imm, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 /-- PINSRD/PINSRQ from a register: the lane replaced, nothing else written. -/
 theorem step_vinsr_reg (h : Live s) (d : XmmReg) (r : GPR) (imm : BitVec 8)
@@ -2926,8 +2946,9 @@ theorem step_vsha_flags (h : Live s) (k : ShaKind) (d x : XmmReg) :
 forms with the #GP signature D461 compares, its aligned twins completing (hwprobe 47116162814 and 47140088238). -/
 theorem vsham_unaligned_faults (k : ShaKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vsham k d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vsham k d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 /-- And an ALIGNED one is the register rule with SRC2 read from memory. -/
 theorem step_vsham_aligned (k : ShaKind) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
@@ -3035,48 +3056,73 @@ variable {len : Nat} {s : Cpu}
 theorem vparithm_unaligned_faults (op : VArithOp) (dbl : Bool) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vparithm op dbl d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vparithm op dbl d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vsqrtpsm_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vsqrtpsm d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vsqrtpsm d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vcvtpd2psm_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vcvtpd2psm d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vcvtpd2psm d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 /-- The PACKED compare only: the scalar form (`sc = true`) reads an m32/m64 with no alignment rule. -/
 theorem vcmpm_packed_unaligned_faults (dbl : Bool) (p : BitVec 3) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vcmpm false dbl p d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vcmpm false dbl p d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 /-- Every kind that does not widen: a widening kind reads an m64 with no alignment rule. -/
 theorem vcvtpkm_unaligned_faults (k : CvtKind) (d : XmmReg) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) (hk : k.widens = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vcvtpkm k d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hk, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vcvtpkm k d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, hk, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vshufpm_unaligned_faults (k : VShufpKind) (d : XmmReg) (ea : Ea) (sel : BitVec 8) (h : Live s)
     (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vshufpm k d ea sel, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vshufpm k d ea sel, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vabsm_unaligned_faults (k : VAbsW) (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vabsm k d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vabsm k d ea, len⟩ s = s.halt (.byDesign
+      "a Type-4 128-bit memory operand at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
 
 theorem vloadnt_unaligned_faults (d : XmmReg) (ea : Ea) (h : Live s) (hl : ea.lock = false)
     (hU : aligned16 (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
-    (step ⟨.vloadnt d ea, len⟩ s).stopped = true := by
-  simp [step, h, hl, hU, Cpu.halt, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+    step ⟨.vloadnt d ea, len⟩ s = s.halt (.byDesign
+      "movntdqa at an address that is not 16-byte aligned (#GP(0))") := by
+  simp [step, h, hl, hU, Cpu.stopped, Op.lockIllegal, Op.anyLocked, Op.lockable]
+
+/-! ⭐ D638: THE EVEX MOVES, the two alignment halts of `step` that had no theorem. Silicon set AT asks both, at 16, 32 and 64
+bytes (its `_mis` rows); its pins read that the model stops, and these say why. -/
+
+theorem evexload_unaligned_faults (k : EvexMovKind) (vl : EvexLen) (d : ZReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false) (hk : k.aligned = true) (hso : k.storeOnly = false)
+    (hU : alignedEvex vl (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    step ⟨.evex (.load k vl d ea), len⟩ s = s.halt (.byDesign
+      "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))") := by
+  simp [step, h, hl, hU, hk, hso, Cpu.stopped, Op.lockIllegal, Op.anyLocked, EvexOp.anyLocked, Op.lockable]
+
+theorem evexstore_unaligned_faults (k : EvexMovKind) (vl : EvexLen) (r : ZReg) (ea : Ea) (h : Live s)
+    (hl : ea.lock = false) (hk : k.aligned = true)
+    (hU : alignedEvex vl (ea.addr s (s.rip + BitVec.ofNat 64 len)) = false) :
+    step ⟨.evex (.store k vl ea r), len⟩ s = s.halt (.byDesign
+      "an aligned EVEX move at an address that is not a multiple of its length (#GP(0))") := by
+  simp [step, h, hl, hU, hk, Cpu.stopped, Op.lockIllegal, Op.anyLocked, EvexOp.anyLocked, Op.lockable]
 
 end D455
 

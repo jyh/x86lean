@@ -1251,7 +1251,8 @@ like the atomic store somebody wants — and it is not on the SDM's list. -/
 theorem lock_on_mov_is_ud :
     let r := step ⟨.mov .q (.mem { base := some .rbx, lock := true }) (.reg .rax), 4⟩
       (mk { rax := 1, rbx := 0x100 })
-    (r.stopped, r.mem.readSize .q 0x100) = (true, 0) := by decide
+    (r.ms, r.mem.readSize .q 0x100)
+      = (some (.byDesign "lock prefix on a form the SDM does not permit it on (#UD)"), 0) := by decide
 
 /-- And a `lock` on a form the manual DOES list executes exactly as the
 unlocked form does — the flag changes what the model RECORDS, not what it
@@ -1278,7 +1279,8 @@ result of BSWAP with a 16-bit operand size is undefined": the oracle is the
 wrong instrument, because what is undefined is the whole result and not some of
 its bits. -/
 theorem bswap_refuses_sixteen_bits :
-    (step ⟨.bswap .w .rax, 3⟩ (mk { rax := 0x1234 })).stopped = true := by decide
+    (step ⟨.bswap .w .rax, 3⟩ (mk { rax := 0x1234 })).ms
+      = some (.unimplemented "bswap at a 16-bit or 8-bit operand size (SDM: undefined)") := by decide
 
 /-! ## P1 BATCH 11 — the loop group and the flag-control singles -/
 
@@ -1394,7 +1396,7 @@ anchoring: a fault is not a completed instruction, so the RIP both models report
 is the one the instruction started at. -/
 theorem ud2_faults_without_advancing_rip :
     let s := step ⟨.ud2, 2⟩ (mk (rip := 0x400000))
-    (s.ms.isSome, s.rip) = (true, 0x400000) := by decide
+    (s.ms, s.rip) = (some (.byDesign "ud2: #UD is the instruction's meaning"), 0x400000) := by decide
 
 /-- T0 (D635): INT3 is a TRAP, so it halts with RIP PAST it, and UD1 a FAULT, at it. The differential cannot tell
 these apart (`bothRefused`), so this pin and silicon's saved RIP are the arms that do. UD1's memory form at an
@@ -1403,8 +1405,9 @@ theorem t0_int3_traps_ud1_faults :
     let a := step ⟨.int3, 1⟩ (mk (rip := 0x400000))
     let b := step ⟨.ud1 (.reg .rax), 3⟩ (mk (rip := 0x400000))
     let c := step ⟨.ud1 (.mem { base := some .rax, disp := 0x7ff0 }), 6⟩ (mk (rip := 0x400000))
-    (a.ms.isSome, a.rip, b.ms.isSome, b.rip, c.ms.isSome, c.rip, c.mem.read 0x7ff0)
-      = (true, 0x400001, true, 0x400000, true, 0x400000, 0) := by decide
+    let ud := some (MsErr.byDesign "ud1: #UD is the instruction's meaning")
+    (a.ms, a.rip, b.ms, b.rip, c.ms, c.rip, c.mem.read 0x7ff0)
+      = (some (.byDesign "int3: #BP, a trap, delivered with RIP past it"), 0x400001, ud, 0x400000, ud, 0x400000, 0) := by decide
 
 /-! ### T1 of system mode (D636). Expected values from the manual: Vol. 1 Figure 3-8, Vol. 2B POPF Table 1-12, Vol. 2A CLI, HLT. -/
 
@@ -1486,7 +1489,8 @@ theorem retq_refuses_a_noncanonical_return_without_moving_rsp :
     let m := Mem.empty.writeSize .q 0x8000 0x3736353433323130
     let r : Regs := ({} : Regs).set .rsp 0x8000
     let s := step ⟨.ret, 1⟩ (mk (regs := r) (mem := m) (rip := 0x400000))
-    (s.ms.isSome, s.regs.get .rsp, s.rip) = (true, 0x8000, 0x400000) := by decide
+    (s.ms, s.regs.get .rsp, s.rip)
+      = (some (.unimplemented "non-canonical return address (#GP(0) in hardware)"), 0x8000, 0x400000) := by decide
 
 /-- ⭐ LEAVE IS `mov rsp, rbp` THEN `pop rbp`, IN THAT ORDER.  RSP ends at
 RBP + 8 and RBP takes the value that was AT the old RBP — not at the old RSP,
@@ -1576,9 +1580,11 @@ theorem shiftx_at_zero_count_still_zero_extends :
 is no 8- or 16-bit encoding, so the model refuses rather than answering for an
 instruction that cannot be written down. -/
 theorem shiftx_declines_the_widths_with_no_encoding :
-    ((step ⟨.shiftx .shl .b .rax (.reg .rcx) .rdx, 5⟩ (mk)).ms.isSome,
-     (step ⟨.shiftx .shl .w .rax (.reg .rcx) .rdx, 5⟩ (mk)).ms.isSome)
-      = (true, true) := by decide
+    let no := some (MsErr.illegalOperands
+      "sarx/shlx/shrx at an 8- or 16-bit operand size (VEX.W selects 32 or 64 only)")
+    ((step ⟨.shiftx .shl .b .rax (.reg .rcx) .rdx, 5⟩ (mk)).ms,
+     (step ⟨.shiftx .shl .w .rax (.reg .rcx) .rdx, 5⟩ (mk)).ms)
+      = (no, no) := by decide
 
 /-- ⭐⭐ MOVBE REVERSES AT THE OPERAND WIDTH, AND THE WIDTH RULE APPLIES ON TOP.
 
@@ -1619,11 +1625,12 @@ encodings put the memory operand in ModR/M's r/m field), two memory operands,
 an immediate, and the 8-bit width. -/
 theorem movbe_declines_the_shapes_with_no_encoding :
     let M : Operand := .mem { base := some .rbx }
-    ((step ⟨.movbe .q (.reg .rax) (.reg .rcx), 5⟩ (mk)).ms.isSome,
-     (step ⟨.movbe .q M M, 5⟩ (mk)).ms.isSome,
-     (step ⟨.movbe .q (.reg .rax) (.imm 7), 5⟩ (mk)).ms.isSome,
-     (step ⟨.movbe .b (.reg .rax) M, 5⟩ (mk)).ms.isSome)
-      = (true, true, true, true) := by decide
+    let shape := some (MsErr.illegalOperands "movbe requires exactly one memory operand")
+    ((step ⟨.movbe .q (.reg .rax) (.reg .rcx), 5⟩ (mk)).ms,
+     (step ⟨.movbe .q M M, 5⟩ (mk)).ms,
+     (step ⟨.movbe .q (.reg .rax) (.imm 7), 5⟩ (mk)).ms,
+     (step ⟨.movbe .b (.reg .rax) M, 5⟩ (mk)).ms)
+      = (shape, shape, shape, some (.illegalOperands "movbe at an 8-bit operand size (no encoding)")) := by decide
 
 /-! ## P1 BATCH 15 — the string group
 
@@ -1766,7 +1773,8 @@ x86isa executes it as an unprefixed string op; the roster does not file it, so
 this model declines rather than copying the oracle's treatment of a shape
 nobody filed. -/
 theorem repne_movs_is_declined :
-    (step ⟨.repstrop .repn .movs .q, 3⟩ (repState false 3)).stopped = true := by decide
+    (step ⟨.repstrop .repn .movs .q, 3⟩ (repState false 3)).ms
+      = some (.unimplemented "repeat prefix not filed for this string op") := by decide
 
 /-! ## P1 BATCH 17 — the multiply-divide anchors
 
@@ -1818,8 +1826,8 @@ anchors the SECOND #DE sentence, and RAX, RDX and RIP are left exactly as they
 were found. -/
 theorem div_q_quotient_overflow_writes_nothing :
     let w := step ⟨.muldiv .div .q (.reg .rcx), 3⟩ (mdState 0 1 1)
-    (w.stopped, w.regs.get .rax, w.regs.get .rdx, w.rip)
-      = (true, 0, 1, 0x400000) := by decide
+    (w.ms, w.regs.get .rax, w.regs.get .rdx, w.rip)
+      = (some (.byDesign "div: #DE is the instruction's meaning at this divisor"), 0, 1, 0x400000) := by decide
 
 /-- ⭐⭐ IDIV's ROUNDING, ANCHORED WHERE LEAN AND THE MACHINE DISAGREE.
 `-7 / 2` is `-3` remainder `-1` (truncate toward zero, remainder takes the
@@ -1835,8 +1843,8 @@ theorem idiv_q_negative_dividend_truncates :
 miss. -/
 theorem idiv_q_int_min_over_minus_one_faults :
     (step ⟨.muldiv .idiv .q (.reg .rcx), 3⟩
-      (mdState 0x8000000000000000 0xFFFFFFFFFFFFFFFF 0xFFFFFFFFFFFFFFFF)).stopped
-      = true := by decide
+      (mdState 0x8000000000000000 0xFFFFFFFFFFFFFFFF 0xFFFFFFFFFFFFFFFF)).ms
+      = some (.byDesign "idiv: #DE is the instruction's meaning at this divisor") := by decide
 
 /-- ⭐ IMUL's THREE-OPERAND FORM IGNORES ITS DESTINATION, anchored: `3 * 7 = 21`
 with RAX holding a marker that does not appear in the answer. -/

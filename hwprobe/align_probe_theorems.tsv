@@ -47,3 +47,7 @@ vpaddb_x	vex.vexbinm .addb
 # `d436_vcvtpkm_pd2ps_is_landed` (Tests/AnchorsCvt.lean), and the gate requires the named lemma to state that (D479;
 # this line named `cvtpkAll_pd2ps`, the lane-function lemma, until D479).
 @alias	vcvtpd2psm	vcvtpkm .pd2ps	d436_vcvtpkm_pd2ps_is_landed
+# ⭐ D638: a statement whose silicon is ANOTHER set's. `@other-set`, the theorem, the rows module, and the shape (`l` a
+# load, `s` a store). The gate reads that module's FAULT rows and requires one at each vector length.
+@other-set	evexload_unaligned_faults	mk_evexmov_rows	l
+@other-set	evexstore_unaligned_faults	mk_evexmov_rows	s

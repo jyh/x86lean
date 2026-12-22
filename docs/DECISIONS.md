@@ -48876,6 +48876,64 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **The AMD half, read 12-22: HELD** on an AMD EPYC 7763 (hwprobe 51025654753 at 7abb8c32, Linux): 4 of 4 rows, `int3` SIGTRAP with RIP start + 1 and the three `ud1` rows SIGILL at the start; the NOP plant reds 4 of 4. (It was owed until then: both legs of the first push drew Intel.) That run ends red for another reason: the macOS leg lost its connection to the artifact service in five attempts, after its readings and before the later sets.
 - The prediction's macOS half was a guess written as fact ("SIGTRAP with the saved RIP one byte on"). It is a reading now, on one part.
 
+## D638 — Row 373 (O4, O38): the alignment faults say WHY, SEALED before any Lean in the tree
+
+**The find** (the paper seat, 12-21). The paper says that "a theorem states the fault" for each unaligned form. The `*_unaligned_faults` theorems conclude `(step …).stopped = true`. A form that x86lean does not implement stops too, so the statement is weaker than the sentence.
+
+**The population, counted three ways** (names; statements with a false alignment hypothesis; every `stopped = true` conclusion in the tree, 101 of them, accounted for by declaration):
+- 20 general theorems, not sixteen: 16 in `X86/Theorems.lean` and four VEX ones in `Tests/CoverageVexMov.lean`.
+- 29 more in `Tests/AlignProbeTheorems.lean`, one for each FAULT row of silicon set AS, generated, with the same conclusion.
+- `step` has 22 alignment halts. The two that no theorem states are the aligned EVEX load and store; silicon set AT is their only witness.
+- The others are named "refuses", "halts", "declined" or "exits", or are steps inside a proof about a program. None says "faults" by its name. DIV's and IDIV's #DE already have the strong form (`step_div_refused_frame`).
+
+**The design.**
+1. Each general theorem concludes `step ⟨…⟩ s = s.halt (.byDesign "… (#GP(0))")`. That is the reason, and it is the whole state: nothing is written and RIP does not move, which is what the probe reads on silicon.
+2. Four gain a hypothesis, because without it the form stops at an earlier gate for ANOTHER reason: `k.storeOnly = false` (`vload`, `vexload`, `vexload256`) and `k.xmmTaken = true` (`vbinm`). Two theorems state those other reasons: `vload`'s at MOVNTDQ, and `vbinm`'s at every kind that the model does not take at `%xmm` (math's LOW on this branch, 12-22: it stood at one kind, and its docstring spoke of the five).
+3. Two new ones for the EVEX load and store, at each vector length.
+4. `check_align_probe_theorems.py` reads the statements as text, so it learns the new conclusion and REFUSES a reason that does not end in `(#GP(0))`. The 29 are generated again from it. The EVEX pair has no row in set AS: a line in the TSV names set AT for it, and the gate prints that line.
+
+**Known before the seal, and so not predicted.** The 22 statements were elaborated in a scratch file on b7a1aa98: 0 errors, propext and Quot.sound alone. Three wrong versions stayed red, each with the wrong reason in its goal (`unimplemented`; `vbinm` without its hypothesis; `vload` without its own).
+
+**Predictions, sealed.**
+- **P1.** The 29 generated theorems elaborate with their conclusions changed and their proofs not. The new side conditions close by the `rfl` that is there.
+- **P2.** No other module needs a change: nothing in the tree applies a general theorem but the generated file.
+- **P3, the price.** `X86.Theorems` moves by less than 1 % in ku, and downward: the proofs no longer unfold `halt`.
+- **P4.** No vector, no record and no differential case moves, because `step` does not change.
+- **P5, the gate's mutants,** each red for its own reason: a general theorem put back to `stopped = true`; a reason without `(#GP(0))`; the reason of another width; the EVEX line taken out of the TSV.
+- **WRONG IF** a row of set AS that faults on silicon needs a side condition that is false in the model: then the model stops there for another reason, and the paper's sentence is false for that row and not only weak.
+
+**Owed before it lands.** The vacuity baseline's rows. A non-author's read of each statement and of each prose record that pins one (20 records, 12 sentences). One K, shared with T1's and T2's.
+
+### 2. BUILT, and the predictions read (12-21 PST, paris z91)
+- **The code.** 20 statements restated (16 in `X86/Theorems.lean`, four in `Tests/CoverageVexMov.lean`); `evexload_unaligned_faults` and `evexstore_unaligned_faults`, each at every kind and length; `vload_store_only_other_reason` and `vbinm_not_taken_other_reason`. ROW 207's warning, that `vbinm`'s theorem held for five kinds by another gate, is closed: the hypothesis leaves the five out.
+- **P1 HELD.** The 29 generated theorems elaborate with their conclusions changed and their proofs not.
+- **P2 HELD for every proof.** `Tests/Nonvacuity.lean` gained four witnesses, for the vacuity census and not because anything broke. The whole tree on T0 with D639 merged: 193 jobs, 0 errors; the axiom gate is CLEAN over 10,627 declarations; the coverage page equals what the binary prints.
+- **P3 HELD.** `X86.Theorems` goes from 580,935 to 579,566 ku, -0.24 %. `Tests.CoverageVexMov` -0.43 %, `Tests.AlignProbeTheorems` +0.54 % and `Tests.Nonvacuity`, with its four witnesses, +0.39 %.
+- **P4 HELD, by the text:** no line of `step`, of a vector or of a record moved.
+- **P5 HELD for four of the five, and the fifth is the kernel's.** The gate refuses a statement put back to `stopped = true`, a reason without `(#GP(0))` and one filed as `.unimplemented`, each by the theorem's name; the EVEX line taken out of the TSV reds. A reason of another WIDTH is no arm of the gate: the kernel refuses it, because `step` does not give that reason.
+- ⛔ **The seal was wrong about the vacuity baseline.** It said that rows were owed there. That list only shrinks: a restated theorem is NEW to the census and must be used or have a witness. The general ones are used by the generated file. The other 33 have witnesses now, 29 of them generated with their theorem. With T0's own census as its base the gate is GREEN: nothing new is without a use. Read against the adoption list alone it names 51 theorems; no changed line of this branch lies in any of them, so they are the tree's standing debt.
+- **Two things found on the way.** (1) The gate's reader of a `Bool` function stopped at the first arm that runs over two lines, without a word: it read 8 of `VBinKind.vexSilTaken`'s 61 alternatives. No verdict asked for that function. It joins the lines now, and refuses what it cannot read. (2) Two of the silicon pins' comparisons (`emAgrees`, set AT; `vsAgrees`, the gathers) accept any stop on a row that faults. Set AT's reasons are theorems now; the gathers' are row 374.
+- **The non-author's read is in:** math concurs on the 12 sentences (20 records), and its one LOW is taken. **Owed:** the K, shared with T1's and T2's.
+
+### 3. Row 374: the pins' fault rows say why too (12-21 PST, paris z93)
+§2 found that `emAgrees` (set AT) and `vsAgrees` (the gathers and scatters) accept ANY stop on a row where the processor faults. A form that the model had not covered at all would have agreed with a fault.
+- **The change.** Both take one more argument, `why`, and a fault row must stop for that reason. For `emAgrees` it is the EVEX moves' misaligned #GP unless the theorem names another. For `vsAgrees` the default is a reason that no step gives, so a theorem with a fault row must name one.
+- **The population: 140 fault rows in five files.** 24 in `AnchorsEvexMov`, 18 in `AnchorsEvexMovA` and 42 of `AnchorsKstore`'s 50 are the #GP; the other 8 there are #UD, zeroing-masking on a store. The 32 gather rows are #UD for three reasons (`{z}`, no opmask, the destination is the index register) and the 16 scatter rows for two.
+- **The generators name the reason per function,** and refuse what they cannot name: `mk_evexvs_rows.py` stops on a function whose rows both run and fault, or whose class has no reason; `mk_evexkst_rows.py --selftest` holds that each pinned function has one kind of fault and that `why` names it.
+- **Read:** the four units that changed or import the change build with 0 errors, so every one of the 140 rows stops for the reason named. Red, by `decide`: each comparison refuses a form that the model does not cover, stopped as `.unimplemented`; `emAgrees` refuses a stop for another form's reason; and `vsAgrees` refuses a true fault when the theorem names no reason. The row with its own reason is true. Under the old rule the uncovered form passed.
+- ⛔ **The same weak form stands in eleven pins written by hand, and is left there:** `ud2`, `int3` with `ud1`, `ret` to a non-canonical address, `lock` on `mov`, `movbe` and `shiftx` at shapes with no encoding, `bswap` at 16 bits, `repn movs` and the two divide errors, all in `Tests/Anchors.lean`, and `vexbin`'s in `Tests/AnchorsVex.lean`. None of them is a processor's row. Row 378.
+
+### 4. Row 378: the pins written by hand say why, and one theorem that said nothing is replaced (12-21 PST, paris z93)
+- **Ten pins of `Tests/Anchors.lean` name the model's reason** where they said that it stops: the ten that §3 lists there. No prose record cites any of them.
+- ⛔ **The eleventh was vacuous.** `step_vexbin_not_taken` said that a kind whose VEX twin is not taken is refused. All 87 kinds of `VBinKind` are taken, by the differential's table or by the processor's, so its two hypotheses held for no kind. It stood in the vacuity baseline's adoption list, which is where a theorem without a use goes, and nobody had asked why it had none. It is replaced by the fact that made it empty, `vexbin_every_kind_taken`, which the kernel decides per kind; a kind added without a twin fails there. Its row leaves the baseline.
+- **Read:** the whole tree at be6b306b builds with 0 errors (160 jobs), the vacuity gate is GREEN against T0's census, and the axiom gate is CLEAN over 10,628 declarations.
+
+### 5. README's count of theorems, and the class it needed (12-22 PST, paris z93)
+README says for how many constructors of `Op` a theorem states the whole post-state, and concludes that what those forms do not change "is proved unchanged". `check_readme_snapshot.py` holds the numbers to `step_theorem_census.py`.
+- **The stronger theorems broke the sentence, not only its numbers.** The census classed `step … s = s.halt (…)` as EQ, the whole post-state. So §2's restatements moved 15 constructors to EQ, 46 to 61, by the case in which the form FAULTS. Written into README, the sentence would have said of `vparithm` that everything it does not change is proved unchanged. Nothing of the kind is proved: the theorem is about an unaligned address.
+- **A class of its own, HALT, below FIELD.** Under it EQ and FIELD read 46 and 25, as before the change, and HALT 14: the 13 constructors that read STOP, and `evex`, which had none. STOP reads 0, so README has no clause for it, and the gate refuses if one returns (driven red by a plant).
+- **README's paragraph says 87 of 171,** with 14 for "the case in which the step halts, with its reason and nothing else changed". (It said "only the case" for an hour. math: for two of the 14, `vshiftm` and `vshufm`, a second theorem says that an aligned address does not halt.)
+- A gate that holds a number to a census does not hold the sentence to what the census counts. The red here asked for new numbers; the numbers would have been green and the sentence false.
 ## D639 — "Intel XED decodes" was false in seven public places; what is trusted is said as it is (O38; the paper seat's fresh reader)
 
 **The find.** README.md (twice), TRUSTBASE.md, the header of `docs/COVERAGE.md`, `X86/Coverage.lean`'s docstring, PROVENANCE.md and the paper said that the AST comes from Intel XED's structured output. **No output of XED was ever used here.** The AST beside each vector is written by hand; its bytes and length are clang's.
@@ -48947,6 +49005,18 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **P3 HELD, all 22 and ADOX's, each at exactly the count sealed,** scored against x86isa's own post-states and not against the model's: 139 of 139 conditional vectors part the 32 settings as the manual does. `jl` read as never taken 144, `le` read as ZF 64, ADOX read as adding SF 64; 0 of the 22 differ from the right formula at any setting that the 91 states hold.
 - **P4 HELD:** the coverage page the binary writes is byte for byte the tree's, before this record's own line.
 - **The reading was wrong twice before it was right,** and both times it was the reader: the condition was first taken from a mnemonic column that says `jcc` for all of them, then the signature left out R8 to R15, where two SETcc vectors write. Each error showed as vectors that x86isa "does not part", which is how a real disagreement would have shown. The comparator was the check on the reader.
+
+## D652 — Rows 384 and 385 (O4): two of the audit's findings on what the tests do not see, both narrower than they were written (12-22, paris z95)
+
+**Row 384, the MMX forms that only a processor referees.** The finding (paris-gemini's item 21): no pin's helper compares the tag word or TOP for them. Searched by constructor in the theorems, the pins, the vectors and the probes' rows:
+- `pmovmskb`, `pextrw` and `movntq` HAVE a theorem each (`mmovmskb_touches_x87`, `mmpextrw_touches_x87`, and `mmovntq_is_mmovqst` with `mmovqst_touches_x87`). They read an MMX register and write none.
+- The forms that WRITE one have none: `pshufw`, `pabsw`, `pshufb` and `palignr`, from a register and from memory, and `pinsrw` from each. x86isa refuses all of them.
+- **The change:** one theorem over the nine constructors, `mm_writes_touch_x87`. The pins' helpers stay as they are, because the statement holds at every live state and a pin holds at its rows. It depends on `propext` and `Quot.sound` alone; its red twin, which asks PSHUFW for an empty tag word (FFFFH), does not elaborate.
+
+**Row 385, RCL and RCR where the count reduces to zero** (`rclb $9`, `rclw $17`), and BSF and BSR's five flags. The finding (paris-gemini's item 22): the model leaves flags undefined that the manual's prose defines, and the differential forgives a difference there.
+- **RCL and RCR: no change.** The manual says two things on facing pages (093US, Vol. 2B 4-534 to 4-536). The prose: "a zero-bit rotate does nothing, i.e., affects no flags". The pseudocode: `IF (COUNT & COUNTMASK) = 1 THEN OF := … ELSE OF is undefined`, on the masked count, so at 9 it is undefined. x86isa branches on the masked count too (`rotate-and-shift.lisp`, `countMask`; `rcl-spec`'s case 0 is a masked count of 0), and draws OF at 9. A flag that one reading leaves undefined stays undefined here (D346's rule).
+- **BSF and BSR: decided already, in D346.** Intel's 093US defines the five and AMD's table marks them undefined, so they stay drawn.
+- **The finding's structural note does not hold.** It says that nothing holds the undefined flags against a declared list. `x86lean-diff undefined-column`, a CI step, does: what `step` draws, by mnemonic over every case, against the coverage row's list, in both directions. What it does not read is the condition in `OF (count ≠ 1)`, and it says so. That is row 386, LOW.
 
 ## D636 — Row 366 (O4): T1 of system mode, the flags image: `pushfq`, `popfq`, `cli` and `sti`, with the ring as STATE; SEALED before any code
 
