@@ -5,7 +5,8 @@ executable, kernel-checked, and differentially validated against ACL2 x86isa; wh
 differential cannot carry is refereed by real processors, on rows derived from the SDM (`hwprobe/`),
 and the kernel checks the model against most of those rows, not all (D615 in
 [`docs/DECISIONS.md`](docs/DECISIONS.md) says which forms rest on a theorem instead); no
-co-simulation of `step` with hardware has been run ([`TRUSTBASE.md`](TRUSTBASE.md)).
+co-simulation of `step` with hardware, one instruction at a time, has been
+run ([`TRUSTBASE.md`](TRUSTBASE.md)).
 Built from **public sources only** and licensed under **Apache-2.0** (see [`LICENSE`](LICENSE)).
 
 See [`PROVENANCE.md`](PROVENANCE.md) for every source and its licence,
@@ -18,14 +19,18 @@ and [`docs/COVERAGE.md`](docs/COVERAGE.md) for the generated coverage table. <!-
 x86lean is built with the Salt method ([github.com/jyh/salt](https://github.com/jyh/salt)), as part of
 [SaltBench](https://github.com/jyh/saltbench)
 ([arXiv:2609.11076](https://arxiv.org/abs/2609.11076)), a
-benchmark for machine-checked program construction. It supplies the formal
-x86-64 semantics that SaltBench's x86 assembly suite verifies against: a task in
-that suite asks for code meeting a natural-language requirement, and the referee
-is x86lean's kernel-checked `step` — a theorem about the resulting machine
-state, which no model can game. A pilot of that suite (CRC-32) has run and its
-records are public in SaltBench, and SaltBench's O60 run over twenty scalar
-primitives used x86lean as its referee too; the full suite is not yet built. Its problems
-will land here and in SaltBench together.
+referee-gated protocol for measuring method effects. It supplies the formal
+x86-64 semantics that the referee of SaltBench's x86 assembly suite uses. A task
+in that suite asks for code meeting a natural-language requirement. The referee
+runs the code twice on inputs that the agent does not see, once as x86-64 machine
+code and once in x86lean, and checks the results and that the two agree. Where
+the agent is also asked for a proof, Lean's kernel must accept a theorem over
+x86lean: that the code meets its specification, which may be one that the agent
+wrote. A pilot of that suite (CRC-32) has run and its records are public in
+SaltBench, and so are those of a run over twenty scalar primitives, where every
+specification was the agent's own. The result files say what a pass does not
+show. The full suite is not yet built. Its problems will land here and in
+SaltBench together.
 
 ## What this is
 
@@ -53,7 +58,11 @@ semantics of x86-64 read mechanically as a coverage source, Sail as a planned
 third reference, and clang for the bytes of every differential vector.
 
 Where the SDM leaves a bit undefined the model does not pick a value: it draws
-one from an oracle carried in the state, so no theorem can depend on it.
+one from an oracle carried in the state, so no theorem can depend on it. Two
+exceptions: a few undefined results are refused rather than drawn (`bswap` at 16
+bits is one), and for the nine `T-bound` mnemonics below the model writes one
+value inside the SDM's bound, so a theorem about their last bits is about this
+model and not about a processor.
 
 Those are **sources, not independent witnesses**, and the difference is measured
 rather than assumed. `sail-x86-from-acl2` is, in its own repository's words, a
@@ -68,15 +77,16 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 ### What it covers
 
 - **Scope.** The integer instruction set of 64-bit mode as a user program sees
-  it, and the SSE/SSE2 forms listed below (with SSE3's `movddup`, the one form
-  from a later extension) in their legacy (non-VEX) encoding:
-  registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
-  memory, and the undefined-bit oracle. Single-threaded, one instruction at a
-  time.
+  it, and the vector forms that [`docs/COVERAGE.md`](docs/COVERAGE.md) lists,
+  from MMX and SSE to AVX2, FMA3 and AVX-512. The state is the general
+  registers, flags, RIP, the privilege level with IOPL, IF, NT and ID, the FS and GS bases, the x87 and MMX registers
+  with their tags, top, control and status words, the vector registers to 512 bits, MXCSR, the opmask registers, a
+  byte-addressed memory, and the undefined-bit oracle. Single-threaded, one
+  instruction at a time.
 - **Instructions.** 253 mnemonics in 1698 differentially tested forms, covering
-  504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
-  forms, and 149 of them are alias spellings of another row. 148 of those
-  mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
+  504 of the 525 rows of the P1 roster — the rows are derived from K's
+  instruction files, and 149 of them are alias spellings of another row. 148 of those
+  mnemonics take an XMM operand (among them `movdqa`/`movdqu`/`movaps`/`movups` and the scalar
   `movss`/`movsd`, the packed integer add, subtract, bitwise and unpack groups,
   the packed shift group — eight lane-wise shifts at three count shapes each,
   plus the two whole-register byte shifts `pslldq`/`psrldq` — the permute group
@@ -86,7 +96,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   of AND/OR/XOR, which are bit manipulation wearing a floating-point name —
   the cross-register-file `movd`/`movq`, and the first floating point: the
   compares `comiss`/`comisd`/`ucomiss`/`ucomisd`, `minss`/`minsd`/`maxss`/
-  `maxsd`/`minps`/`maxps`, the exact widenings `cvtss2sd`/`cvtsi2sdl`, the truncations `cvttsd2si`/`cvttss2si`, the first form that rounds under MXCSR.RC, the scalar multiply `mulss`/`mulsd`, the scalar add, subtract and divide `addss`/`addsd`/`subss`/`subsd`/`divss`/`divsd`, and their packed forms `mulps`/`mulpd`/`addps`/`addpd`/`subps`/`subpd`/`divps`/`divpd`, every lane by the scalar rule with the flags ORed across lanes, the rounding conversions to an integer `cvtsd2si`/`cvtss2si`, the square roots `sqrtsd`/`sqrtss` and their packed forms `sqrtps`/`sqrtpd`, and the packed narrowing `cvtpd2ps`); the P1 roster excludes
+  `maxsd`/`minps`/`maxps`, the exact widenings `cvtss2sd`/`cvtsi2sdl`, the truncations `cvttsd2si`/`cvttss2si`, the first form that rounds under MXCSR.RC, the scalar multiply `mulss`/`mulsd`, the scalar add, subtract and divide `addss`/`addsd`/`subss`/`subsd`/`divss`/`divsd`, and their packed forms `mulps`/`mulpd`/`addps`/`addpd`/`subps`/`subpd`/`divps`/`divpd`, every lane by the scalar rule with the flags ORed across lanes, the rounding conversions to an integer `cvtsd2si`/`cvtss2si`, the square roots `sqrtsd`/`sqrtss` and their packed forms `sqrtps`/`sqrtpd`, and the packed narrowing `cvtpd2ps`; `docs/COVERAGE.md` lists all of them); the P1 roster excludes
   an `xmm` operand **by derivation**, so they claim no row in that 525 and are
   counted against the P2 roster instead. The moves, the ALU
   group at every width and operand shape including read-modify-write to memory,
@@ -112,7 +122,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 171620 generated cases
+- **Validation.** The differentially tested forms counted above are run
+  against ACL2 x86isa on 171620 generated cases
   with zero unexplained disagreements. A disagreement is one field of one case
   (a register, a flag, RIP, a memory window). Two classes are explained:
   disagreements inside SDM-undefined regions, recorded as such per form; and
@@ -122,14 +133,15 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   gathered by execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
   651 more mnemonics are implemented that ACL2 x86isa refuses to execute or
-  stalls on, so no differential vector can exist for them. They began with
+  stalls on in the forms counted here, so no differential vector can exist for
+  those forms. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
   computed by a textbook SHA-256. The x87 moves, constants, exchanges and
   control words are among them (D640 to D643). 499 of the 651 are vector forms spelled
-  with a leading `v` (VEX.128 or VEX.256, and since Z1-2 and Z1-3 fifteen
-  EVEX forms, D483 and D484, since Z3-C3 twenty-five more, D525, since Z3-C1 two more, D526, since Z3-C2 fourteen more, D527, since Z3-C5 two more, D529, since Z3-C6 six more, D531, since Z3-C7 eighteen more, D532, since Z3-C8 seven more, D534, since Z3-C11a two more, D536, since Z3-C11b one more, D537, since Z3-C11c two more, D538, since Z3-C9 one more, D540, and since Z3-C10a one more, D542).
+  with a leading `v` (VEX.128 or VEX.256, or EVEX where the mnemonic's row
+  says so).
   Each is checked by
   `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
@@ -143,7 +155,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 
 - **Not in scope: an instruction form that [`docs/COVERAGE.md`](docs/COVERAGE.md)
   does not list.** That file is generated from the model's own tables. It names
-  each mnemonic, its operand shapes and its referee, and for AVX-512 the
+  each mnemonic and its referee, with the operand shapes of the forms in its
+  tables, and for AVX-512 the
   mnemonics claimed with an embedded broadcast, with embedded rounding, with
   `{sae}`, and with an opmask as their operand or result. The model steps some of
   these modifiers on more mnemonics than are claimed; no processor has read
@@ -174,12 +187,12 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   each decode the bytes themselves. A Lean decoder for the covered subset is a
   later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No
   output of XED was ever used.)*
-- **Rows of the roster not modelled, with the reason** — 21 of 525, and
+- **Rows of the roster with no differential evidence, with the reason** — 21 of 525, and
   **nothing on that list is merely undone**:
   - 19 rows the oracle does not implement (the BMI group and `movnti`), so no
     differential evidence can exist for them. Measured by executing them, not
-    read off a catalogue (`scripts/oracle_availability.py`); a second oracle is
-    the route. ⚠️ All 19 ARE modelled — `mulx` since D330, the other nine
+    read off a catalogue (`scripts/oracle_availability.py`). All 19 are
+    modelled — `mulx` since D330, the other nine
     mnemonics (`andn` `bextr` `blsmsk` `blsr` `bzhi` `pdep` `pext` `rorx`
     `movnti`) since D334 — refereed by a processor instead (`hwprobe/`, rows
     derived from the SDM and run on hosted x86-64 runners, the model checked
@@ -203,7 +216,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   - 0 rows of available work. This is what the number means: the residue is
     fully accounted for, and the partition is checked rather than asserted.
 - **Faults and traps** are modelled as refusals of `step`, not as exception
-  delivery: division by zero and quotient overflow; `ud1` and `ud2`; `int3`, a
+  delivery. Among them are division by zero and quotient overflow; `ud1` and `ud2`; `int3`, a
   trap, so RIP is past it; a misaligned operand where the form demands
   alignment; a LOCK prefix where none is allowed; a reserved bit loaded into
   MXCSR; `hlt`, `cli`, `sti` and `incssp` as a user process meets them; `hlt` at
@@ -212,8 +225,15 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   `xgetbv` of a register that does not exist; a branch or return to a
   non-canonical address; and a non-canonical address for the byte that a
   bit-string instruction touches.
-- **Hardware co-simulation** against a real x86-64 processor is planned and not
-  yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
+  No other data access is refused because its address is not canonical (D418), and no
+  access page-faults: the model's memory has a byte at every address.
+  [`TRUSTBASE.md`](TRUSTBASE.md) says what else is assumed, such as SSE enabled.
+- **Hardware co-simulation** against a real x86-64 processor, one instruction at
+  a time, is planned and not yet run. Whole routines have been compared:
+  SaltBench's run over twenty scalar primitives executed each routine on an
+  x86-64 machine and in an earlier commit of this model, and for the twenty
+  reference routines the two agreed on every test input. ACL2 x86isa is the only
+  oracle the differential runs; the rows it
   cannot carry are refereed against processors instead (`hwprobe/`).
 
 ### How to use it
@@ -328,7 +348,7 @@ toolchain is pinned in `lean-toolchain`.
 | `scripts/check_tier_isolation.sh` | no module under `X86/` imports the native tier |
 | `scripts/check_encodings.py` | every `Instr.len` and byte string agrees with a real assembler |
 | `scripts/kernel_cost.py` | per-module kernel time, printed against its registered ceiling — a READING, retired as a merge gate 09/04 because the unchanged parent already exceeded two of them on this box |
-| `scripts/kernel_delta.py` | the kernel-time DELTA a change introduces, two trees profiled in one session, against a budget derived from the ten preceding batches |
+| `scripts/kernel_delta.py` | the kernel-time DELTA a change introduces, two trees profiled in one session, against a budget derived from batches measured on 2026-09-04 |
 | `scripts/kernel_delta.py --selftest` | the delta gate's comparison and budget file, driven red — synthetic readings, no measurement, and it says so |
 | `scripts/delta_band_calibration.py --check` | the error rates the delta gate's band constant delivers, asserted in both directions — false pass, false red, and two liveness bounds a refusing gate would fail |
 | `scripts/kernel_delta.py --selftest-measure` | the same gate on real trees: identical trees must pass, a planted constructor must fail |
@@ -349,9 +369,10 @@ repository's own deliberate `native_decide` is
 ## Status
 
 **P0 COMPLETE.** State, values, memory, the undefined-bit oracle, the
-instruction AST, `step`, and one characterization theorem per form for the
-twenty scalar mnemonics (`mov add sub and or xor cmp test shl shr lea inc dec
-neg not push pop jmp jcc call`), in 43 forms.
+instruction AST, `step`, and characterization theorems for 41 of the 43 forms
+tested over the twenty scalar mnemonics (`mov add sub and or xor cmp test shl shr
+lea inc dec neg not push pop jmp jcc call`); `add` with an immediate and `shl` by
+`%cl` had none.
 
 **The P0 exit criterion is met:** one differential run against ACL2 x86isa —
 **2924 cases, 0 unexplained disagreements**, every explained one inside the
@@ -361,9 +382,8 @@ bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
 **P1 SEALED — 21 batches landed. P2 IN PROGRESS — 65 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
-remaining row either has no encoding, is refused by the oracle at every
-pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
-recorded decision. The roster stands at
+remaining row either has no encoding or is refused by the oracle at every
+pre-state (measured, `scripts/oracle_availability.py`). The roster stands at
 **504 of the 525 rows** in [`p1/roster.tsv`](p1/roster.tsv) — which are 355 of
 the 374 distinct MACHINE FORMS those rows describe, 149 of the rows being alias
 spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
@@ -374,14 +394,20 @@ against ACL2 x86isa on every batch:
 1698 vectors · 91 pre-states · 171620 cases · 0 unexplained · 2189 declared oracle divergences · 0 oracle leaks
 ```
 
+Every vector meets every pre-state, and some vectors have further cases of their
+own, so there are more cases than vectors times pre-states.
+
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**
 [`docs/COVERAGE.md`](docs/COVERAGE.md) is emitted by
-`lake exe x86lean-diff coverage` and carries every form's fidelity tier, its
-decode-trust column and its undefined bits.
+`lake exe x86lean-diff coverage` and carries the fidelity tier, the decode-trust
+column and the undefined bits of every row in its tables; the AVX-512 and opmask
+lists at its end give mnemonics only.
 
-⛔ **AND EVERY NUMBER IN THE PARAGRAPH ABOVE IS GATED**, by
+The batch, row, vector, pre-state, case and divergence counts above are gated, by
 `scripts/check_readme_snapshot.py` in CI, against the generated coverage table
-and the per-batch differential records. Until P1 batch 16 it was not, and it had
+and the per-batch differential records; 355, 374 and 149 are gated in
+`docs/COVERAGE.md`, by `scripts/claimed_forms.py`. Until P1 batch 16 the counts
+here were not gated, and they had
 been wrong for four batches — 388 forms, twelve batches, 527 vectors — while
 every other gate in the repository stayed green.
 
@@ -392,11 +418,11 @@ checked them, and four batches went by. **A disclaimer is not a gate** — it
 converts a wrong number into an expected one, which is strictly worse than
 leaving it unqualified, because an unqualified wrong number still looks wrong to
 somebody. See `docs/DECISIONS.md` D47. Per-batch evidence, including every
-disagreement and every finding, is in `docs/DIFFERENTIAL-P1-BATCH*.md`, and
+disagreement and every finding, is in `docs/DIFFERENTIAL-P*-BATCH*.md`, and
 every design call that cost something is in
 [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-What P1 has added, in one line each: the ALU forms at every operand shape and
+What P1's first twelve batches added, in one line each: the ALU forms at every operand shape and
 width including read-modify-write to memory · ADC/SBB, whose result reads a
 flag · every branch condition at rel8 and rel32, plus JRCXZ/JECXZ · SETcc and
 CMOVcc (120 roster forms over two `step` cases) · the shifts, SAR and the four
@@ -404,9 +430,10 @@ rotates · the bit-test group · the width-changing and two-destination moves ·
 the loop group and the flag-control singles · NOP/UD2/RETQ/LEAVEQ, including the
 first form whose whole meaning is a FAULT.
 
-**Refused rather than approximated**, each with its reason recorded: `xchg` at
-memory (implicit LOCK, an atomicity claim a single-threaded model cannot make;
-modelled since D76, without that claim),
-`bswap` at 16 bits (the SDM leaves the whole result undefined, so the
-undefined-BIT oracle is the wrong instrument), and the bit-string `m,r` shape of
-BT/BTS/BTR/BTC (modelled since D331).
+**Refused rather than approximated**, each with its reason recorded: `bswap` at
+16 bits (the SDM leaves the whole result undefined, so the
+undefined-BIT oracle is the wrong instrument), and SHLD/SHRD on a 16-bit memory
+operand with a count above 16 (the undefined result would land in memory). Two
+shapes refused at first are modelled now: `xchg` at memory, since P2 batch 23
+gave the model a LOCK vocabulary, and the bit-string `m,r` shape of
+BT/BTS/BTR/BTC, since D331.

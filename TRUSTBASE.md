@@ -156,6 +156,12 @@ relied on this, and this file did not say so until D579 cited it here and found 
 ⇒ **The trust boundary, stated plainly:** a reader may rely on this model for what an access reads and writes when every
 byte it needs is mapped with the rights it needs. A reader may NOT rely on it to decide whether an access faults.
 
+Nor does it say that a data address is legal. `step` asks whether an address is canonical in two places: the target of a branch or a
+return (D9), and the byte that a bit-string instruction touches (D331). Every other data access is computed at whatever address it has,
+where a processor raises `#GP` or `#SS` on a non-canonical one (D418). Two theorems of `Tests/Coverage.lean`
+(`segmentedAddressesAreCanonical`, `stackAddressesAreCanonical`) keep the differential's segmented operands and its implicit stack
+addresses canonical. For its other operands no theorem says so, and x86isa would be the first to refuse one.
+
 Under an opmask, the bytes an access needs are its SELECTED elements' for the masked moves: on silicon an element the mask
 leaves out may lie on a page with no access, and the move completes as the model says. Set CA reads it for
 `vmovdqu8/16/32/64`, stores and loads, at three lengths (24 rows that run, beside 24 that select one element there and
@@ -270,7 +276,8 @@ the independent source that agrees with this model: 2,173 differing fields over 
 gathered by execution (differential and co-simulation runs recorded per form)" until 2026-09-12.*
 **Two of its three sources have never been run:** K is READ — for coverage, and to arbitrate a
 disagreement, as each `knownDivergences` entry's source field shows — and has never been executed by
-this project; no hardware co-simulation has been run (`docs/COSIM-DESIGN.md` is a design). A policy
+this project; no hardware co-simulation of `step`, one instruction at a time, has been run (`docs/COSIM-DESIGN.md` is a design; whole
+routines have been compared with a processor, in SaltBench, and README says what that run was). A policy
 sentence that names evidence categories reads as a statement that the evidence exists.
 ⚠️ *Since 2026-09-17 processors HAVE been read, and for rules rather than for this model:*
 `hwprobe/` ran 174 SDM-derived rows on an AMD EPYC 7763 (D266 §5) and on an Intel Core i7-8700B

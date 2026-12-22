@@ -49328,6 +49328,19 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 4. The five planted defects are wrong on 9, 8, 8, 1 and 3 rows, and on exactly the rows that the generator names. In the first of the two runs the pin itself had stopped at its recursion depth, on the clean model and on two planted ones, so there its red said nothing; the second run asks for the pin's own reason, and all five have it.
 5. **Kernel cost is not measured yet.** It is owed with the branch's delta run.
 
+## D660 — README read whole by a reader who wrote none of it, and mended (O4, O88; 12-22, paris z100, on the paper seat's page)
+**What was read.** The paper seat had README read at 9ebcfb5c by a head that had written none of it. Every number that it recounted was right; the words around some of them were not. This commit takes its page: 24 edits, laid on this branch's newer text by a three-way merge, with this branch's numbers, state and list of faults kept where the two met (six places).
+
+**What was false, and is not now:**
+- "a theorem about the resulting machine state, which no model can game", of SaltBench's referee. The referee runs the code as machine code and in x86lean, and asks for a proof only in some of its runs.
+- `xchg` at memory stood in the list of what is refused. It has been modelled since P2 batch 23.
+- P0 had a characterization theorem for 41 of its 43 forms and not for every one: `add` with an immediate and `shl` by `%cl` had none (counted again here at 33c86df0).
+- "so no theorem can depend on it", of the undefined bits, without the nine `T-bound` mnemonics, for which the model writes one value.
+- The list of faults read as complete. No other data access is refused for its address (D418), and that is said now, in `TRUSTBASE.md` too.
+- "No co-simulation has been run": true of `step`, one instruction at a time. SaltBench has compared twenty whole routines on an x86-64 machine with an earlier commit of this model, and they agreed on every input.
+
+**With it:** `PROVENANCE.md` has the rows it lacked for LLVM and for FIPS 180-4 and 197, each licence read at its source; `scripts/claimed_forms.py` reads the heading's new words. Two sentences about Lean statements are read by a non-author here (paris); two more owe a reader.
+
 ## D640 — Row 309 (O4), SEALED BEFORE ANY SILICON OR LEAN: x87 X1 and X2 (moves, constants, exchanges and control words)
 
 **Why and scope.** The corpus holds 15,693 userland x87 instructions (glibc 13,773, coreutils 1,897, ffmpeg 19, vpx 4) and 18 in the kernel, over 186 printed forms. Scope for this wave is X1 (moves, constants, exchanges) and X2 (control, environment, status, classify): NO floating-point arithmetic, NO narrowing store (X3, 143), NO floating-point compare (X4, 3,864). `ffreep` (3 userland instances) has no page in Intel SDM `325462-093US` and stays out. Target: **11,683** of 15,693 userland instances (residue 4,010) and **14** of 18 kernel instances (X1 3, X2 11).
