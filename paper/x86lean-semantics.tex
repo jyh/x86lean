@@ -166,7 +166,7 @@ lists; refused forms inside non-absent rows: docs/COVERAGE.md bswap, shld, bt (D
 tier\_absent, silicon\_mnemonics]}
 
 \paragraph{Trust.}
-Decoding is trusted, not proved. No decoder is run: the AST of each test is written by hand, and its bytes and length are clang's. A wrong AST shows as a disagreement wherever a referee runs, because x86isa and a processor each decode the bytes themselves. Every one of the 374 rows (the roster, its VEX.128 register twins and MMX forms, and the processor-refereed forms) records its decoding as trusted, under a label that names Intel XED, the decoder the design planned; no output of it is used; a Lean decoder for the covered subset is later
+Decoding is trusted, not proved. No decoder is run: the AST of each test is written by hand, and its bytes and length are clang's. A wrong AST shows as a disagreement wherever a referee runs and the two instructions differ on a tested state, because x86isa and a processor each decode the bytes themselves. Every one of the 374 rows (the roster, its VEX.128 register twins and MMX forms, and the processor-refereed forms) records its decoding as trusted, under a label that names Intel XED, the decoder the design planned; no output of it is used; a Lean decoder for the covered subset is later
 work.
 \src{TRUSTBASE.md, Decode trust; X86/Coverage.lean DecodeTrust; docs/CLAIMS.tsv[decode\_xed\_rows]}
 Every theorem outside the test tree and a separately compiled native library depends on at most
