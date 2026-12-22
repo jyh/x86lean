@@ -7,9 +7,10 @@ would be 80 constructors and 80 nearly identical proofs, and the shapes are the
 same shapes for every mnemonic — that is what a ModR/M byte IS (SDM Vol. 2A
 §2.1.5).
 
-WHAT THE DECODER HAS ALREADY DONE by the time an `Instr` exists (plan v1 §3.4:
-phase 1 consumes Intel XED's structured output, and decode trust is a NAMED item
-in TRUSTBASE.md and a COLUMN in the coverage table):
+WHAT DECODING HAS ALREADY DONE by the time an `Instr` exists (this model is
+post-decode — test ASTs are written by hand and paired with clang-assembled
+bytes; decode trust is a NAMED item in TRUSTBASE.md and a COLUMN in the coverage
+table, D639):
 
 * prefixes are resolved — the operand `Size` is a datum on the instruction;
 * REX.R/X/B are folded into the `GPR` values;
@@ -72,9 +73,9 @@ structure Ea where
   remember to write.
 
   ⚠️ THE ILLEGALITY IS A DECODE FACT, AND THIS AST IS POST-DECODE.  `f0 48 01
-  c8` (`lock addq %rcx, %rax`) is rejected by the DECODER, and decode is trusted
-  to XED and recorded as trusted (`TRUSTBASE.md`, and the coverage table's
-  decode-trust column).  A model that could express it and then halted would be
+  c8` (`lock addq %rcx, %rax`) is rejected by decoding, which lies outside this
+  post-decode AST (`TRUSTBASE.md`, and the coverage table's decode-trust
+  column).  A model that could express it and then halted would be
   answering a question its own trust boundary says it does not answer.  What IS
   expressible, and therefore has to be checked here, is a lock on a memory
   destination of an instruction that is NOT on the SDM's lockable list — see
@@ -452,10 +453,9 @@ inductive VBinKind where
   every in-range value, which is every value a casual vector table contains. It
   agrees at 0 of 88 here only because the pre-states reach out of range.
 
-  ⛔ ITS TWO SIGNED SIBLINGS ARE NOT HERE AND CANNOT BE: `packsswb` and `packssdw`
-  REFUSE on the oracle at every pre-state (D115), and `packssdw` is roster rank 15
-  at 5,613 instructions. A batch sampled at `packuswb` — its own sibling — would
-  have been written against an oracle that cannot run two thirds of the group. -/
+  ⛔ HISTORICAL NOTE (at P2 batch 18, D115): its two signed siblings `packsswb` and
+  `packssdw` refused on x86isa and were not added then; both joined `VBinKind` later
+  on silicon's word (`packssdw` D335, `packsswb` D409/D419, below). -/
   | packuswb
   /-- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 34 — THE BITWISE COMPLEMENT, and the group is
   named by what it does NOT need rather than by an extension.
@@ -548,7 +548,7 @@ inductive VBinKind where
   (two's complement, no saturation) where SRC's is negative, zero it where SRC's is zero, and keep it otherwise. -/
   | minub | maxub | minuw | maxuw | minsd | maxsd | minud | maxud | signb | signw | signd
   /-- ⭐ D420 — PHADDW and PHADDD (SDM Vol. 2B), HORIZONTAL: the destination's adjacent pairs summed become the LOW half
-  of the result and the source's the high half, wrapping (no saturation; that is PHADDSW, not taken). x86isa refuses
+  of the result and the source's the high half, wrapping (no saturation; PHADDSW is `.haddsw` below, D441). x86isa refuses
   every legacy and VEX form (D420 (i), by execution), so each is refereed by silicon (`mk_simda_rows.py --set-f`,
   `mk_vexsilr_rows.py`). Two kinds and not one parametric kind: D420 §3's fork (A), D414's precedent. -/
   | haddw | haddd
@@ -809,13 +809,10 @@ width of the same function (it replaces the whole register, where both word form
 COPY the untouched quadword through).  The width is a consequence of the kind,
 so it is derived in `vshufApply` and written nowhere else.
 
-⛔ **`pshufw` IS NOT HERE, AND IT IS DECLINED BY REGISTER FILE, NOT BY OVERSIGHT.**
-`0F 70 /r ib` with no prefix takes MMX operands, and this model has no MMX
-register file (the same decline the packed shifts made for 2,822 of their
-instructions, D107).  Measured on the census's `asm` class: **642 of 642 of this
-corpus's `pshufw` are MMX-register forms**, so the decline costs the model nothing
-it could otherwise have claimed — but it is stated here because a mnemonic absent
-from a kind is an ABSENCE, and an absence falls the way the default points. -/
+⛔ **`pshufw` IS NOT IN `VShufKind` BY REGISTER FILE (`0F 70 /r ib` takes MMX operands).**
+It was originally declined when this model had no MMX register file (D107); after the
+MMX register file was added (D402), `pshufw` was modelled separately as `Op.mmpshufw`
+(D405) rather than in this XMM kind. -/
 inductive VShufKind where
   /-- `pshufd` (`66 0F 70 /r ib`): four 32-bit lanes selected from the source by
   the four 2-bit fields of the immediate.  The WHOLE register is written. -/
@@ -892,7 +889,7 @@ inductive VBlendvKind where
 def VBlendvKind.bits : VBlendvKind → Nat
   | .b => 8 | .ps => 32 | .pd => 64
 
-/-- The VEX spelling (the legacy forms, with the implicit XMM0 mask, are not taken: D429 §3). -/
+/-- The VEX spelling (the legacy forms, with the implicit XMM0 mask, joined later in D441 as `legacyMnemonic` / `Op.vblendvx`). -/
 def VBlendvKind.mnemonic : VBlendvKind → String
   | .b => "vpblendvb" | .ps => "vblendvps" | .pd => "vblendvpd"
 
@@ -1567,16 +1564,16 @@ inductive VexOp where
   function is `vbinApply`'s, with `src1` in the place the legacy form gives its
   DESTINATION — so `vpandn` complements `src1` and `vpcmpgt` asks `src1 > src`, exactly
   as `pandn`/`pcmpgt` ask of their destination (SDM Vol. 2B: VPANDN `DEST ← (NOT SRC1)
-  AND SRC2`).  Only the kinds `VBinKind.vexTaken` lists are taken (D339: the oracle
-  executes exactly those); `step` refuses any other as unimplemented. -/
+  AND SRC2`).  Kinds in `VBinKind.vexTaken` (differential, D339) or `VBinKind.vexSilTaken`
+  (silicon-refereed) are taken — currently all 87 `VBinKind` constructors. -/
   | vexbin (k : VBinKind) (dst src1 src : XmmReg)
   /-- ⭐⭐ V4 (D342) — THE VEX.128 TWIN OF A PACKED BINARY OPERATION, MEMORY form:
   `dst := src1 op [ea]`, the 128-bit operand at `ea` in the place `vexbin` gives its
   ModRM.rm register.  ⛔ NO ALIGNMENT CHECK, and that is the departure from `vbinm`: a
   VEX-encoded m128 operand of Exception Type 4 does not fault on a misaligned address (SDM
   Vol. 2A Table 2-21; x86isa's `logical.lisp` passes `inst-ac? nil` for the VEX form), where
-  the legacy form's #GP(0) is `vbinm`'s.  Only the kinds `VBinKind.vexMemTaken` lists are
-  taken (D342: `vpxor` alone; since V9a, D353, the 26 kinds of `vexTaken`); `step` refuses any other. -/
+  the legacy form's #GP(0) is `vbinm`'s.  Kinds in `VBinKind.vexMemTaken` (differential, D342/D353) or `VBinKind.vexSilMemTaken`
+  (silicon-refereed, D350+) are taken; `step` refuses any other as unimplemented. -/
   | vexbinm (k : VBinKind) (dst src1 : XmmReg) (ea : Ea)
   /-- ⭐⭐ V4 (D342) — VAESENC / VAESENCLAST (VEX.128 66 0F38 DC/DD): `dst := round(src1, src)`,
   `src1` (VEX.vvvv) the state and `src` (ModRM.rm) the round key, written through `setXmmVex128`
@@ -1629,7 +1626,7 @@ inductive VexOp where
   /-- ⭐ D423 — VPSHUFD / VPSHUFLW / VPSHUFHW (VEX.{128,256}.{66,F2,F3}.0F 70 /r ib, VEX.vvvv = 1111b): `vshufApply k`, the
   legacy `0F 70` group's function, on `src`. VEX.128 zeroes the destination's bits 255:128; VEX.256 applies the SAME
   imm8 to each 128-bit lane (vpshuflw/vpshufhw permute the low/high four words of EACH lane and copy the other
-  quadword of that lane). Register forms only (D423 §3 fork 2 (A)); silicon-refereed (x86isa refuses all six). -/
+  quadword of that lane). Silicon-refereed (x86isa refuses all six; memory twins `vexshufm`/`vexshufm256` joined in D428 below). -/
   | vexshuf (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
   | vexshuf256 (k : VShufKind) (dst src : XmmReg) (sel : BitVec 8)
   /-- ⭐ D428 — the memory forms of `vexshuf`/`vexshuf256`: `vshufApply k` on the 16 (32) bytes at `ea`, no alignment check
@@ -1712,7 +1709,7 @@ inductive VexOp where
   | vexaddsub256 (dbl : Bool) (dst src1 src : XmmReg)
   /-- ⭐⭐ D434 F3 (A) — VCOMISS / VCOMISD / VUCOMISS / VUCOMISD (VEX.LIG 0F 2F / 2E /r): the legacy `Op.vcomis` /
   `vcomism` rule at a VEX encoding, no vector register written (`Tests.AnchorsVexFp` proves each equals its legacy twin's
-  step).  VEX.vvvv must be 1111b (XED decode trust). -/
+  step).  VEX.vvvv must be 1111b (decode trust). -/
   | vexcomis (ordered : Bool) (sz : Size) (dst src : XmmReg)
   | vexcomism (ordered : Bool) (sz : Size) (dst : XmmReg) (ea : Ea)
   /-- ⭐⭐⭐ D435 F2 (A) — FMA3 (VEX.66.0F38, W0 binary32 / W1 binary64 by `dbl`): lane `i` of `dst` becomes
@@ -1728,7 +1725,7 @@ inductive VexOp where
   instruction exists. -/
   | vexfmas (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 src3 : XmmReg)
   | vexfmasm (k : FmaKind) (o : FmaOrd) (dbl : Bool) (dst src2 : XmmReg) (ea : Ea)
-  /-- ⭐⭐⭐ D436 F2 (A) — VCMPPS / VCMPPD at all 32 predicates (VEX 0F C2 /r ib, `p` = imm8 bits 4:0, SDM Table 3-1):
+  /-- ⭐⭐⭐ D436 F2 (A) — VCMPPS / VCMPPD at all 32 predicates (VEX 0F C2 /r ib, `p` = imm8 bits 4:0, SDM Vol. 2A Table 1-2):
   lane i of `dst` is all ones when `cmpHolds p (fcmp src1[i] src2[i])` and zero otherwise; IE on an SNaN, or a QNaN when
   `cmpSignals p`; DE on a denormal when no operand is a NaN; LANE-OR (`cmpAll`).  VEX.128 zeroes YMM 255:128; VEX.256 is
   the rule per 128-bit half.  The memory forms read m128 / m256 (no alignment rule).  x86isa refuses them (D436 §1). -/
@@ -1756,14 +1753,14 @@ inductive VexOp where
   /-- D436 F4 (A) — VCVTSS2SD (`vcvt2sdLow` and `cvtss2sdFlags` with SRC1's bits 127:64), at a register. -/
   | vexcvtss2sd (dst src1 src : XmmReg)
   /-- D436 F4 (A) — VCVTTSD2SI / VCVTTSS2SI: the legacy truncation into a GPR, exactly (VEX.W the width; VEX.vvvv
-  must be 1111b, XED decode trust).  `d436_vexcvtt2si_is_legacy` says it steps as `vcvtt2si`. -/
+  must be 1111b, decode trust).  `d436_vexcvtt2si_is_legacy` says it steps as `vcvtt2si`. -/
   | vexcvtt2si (dbl wide : Bool) (dst : GPR) (src : XmmReg)
   /-- ⭐⭐ V7 (D345) — VPMOVMSKB (VEX 66 0F D7 /r): the sign bit of each byte of `src` into the GPR `dst`,
   zero-extended to 64 bits; 16 bits at VEX.128, 32 at VEX.256 (bits 31:16 from the high lane).  No vector
   register is written.
   ⭐ D433 F2 (A): WIDENED BY A `VMovMskKind`, the legacy arm's own field, so VMOVMSKPS (VEX 0F 50 /r) and VMOVMSKPD
   (VEX 66 0F 50 /r) are the same reduction at 32- and 64-bit lanes.  The high lane's bits land at `128 / laneBits`
-  (16 for `.b`, 4 for `.ps`, 2 for `.pd`), never at a fixed 16.  VEX.vvvv must be 1111b (XED decode trust). -/
+  (16 for `.b`, 4 for `.ps`, 2 for `.pd`), never at a fixed 16.  VEX.vvvv must be 1111b (decode trust). -/
   | vexmovmskb (k : VMovMskKind) (dst : GPR) (src : XmmReg)
   | vexmovmskb256 (k : VMovMskKind) (dst : GPR) (src : XmmReg)
   /-- ⭐⭐ V8c (D350) — THE VEX.256 MEMORY TWIN of a packed binary operation: `vexbin256`'s per-lane value
@@ -3262,8 +3259,8 @@ inductive Op where
   /-- P1 BATCH 8: ROL/ROR/RCL/RCR (SDM Vol. 2A). -/
   | rot   (k : RotKind) (sz : Size) (dst : Operand) (amt : ShiftAmt)
   /-- P1 BATCH 9: BT/BTS/BTR/BTC.  `off` is an immediate or a register; the
-  MEMORY-destination-with-REGISTER-offset shape is NOT modelled — see the
-  header note in `X86/Semantics.lean`. -/
+  MEMORY-destination-with-REGISTER-offset shape was originally declined (D23) and
+  was later modelled as signed bit-string addressing in D331 (`X86/Semantics.lean`). -/
   | bit   (k : BitKind) (sz : Size) (dst : Operand) (off : Operand)
   /-- P1 BATCH 6: SETcc (SDM Vol. 2A, SETcc).  Writes ONE BYTE — 1 or 0 — to an
   8-bit destination, register or memory.  "Flags Affected: None." -/
@@ -3299,10 +3296,9 @@ inductive Op where
   encode as `87 c0` because `90` is NOP — CLEARS the upper half of RAX while
   moving no data.
 
-  ⛔ A MEMORY OPERAND IS DECLINED, not approximated: `xchg` with a memory
-  operand asserts the LOCK signal whether or not `lock` is written (SDM Vol. 2A,
-  XCHG), which is an atomicity claim this single-threaded model has no way to
-  make.  Those forms are roster family 11.  See docs/DECISIONS.md D25. -/
+  ⛔ A MEMORY OPERAND WAS ORIGINALLY DECLINED in P1 (D25) for its implicit LOCK,
+  and was un-declined in P2 batch 23 (D76): `step` executes `xchg` at memory and
+  records its architectural atomicity (`Op.lockable`, `TRUSTBASE.md`). -/
   | xchg  (sz : Size) (a b : Operand)
   /-- P1 BATCH 10: BSWAP (SDM Vol. 2A).  ⛔ Widths `.b` and `.w` are DECLINED:
   "BSWAP ... with a 16-bit operand size ... is undefined" — the SDM does not say
@@ -4074,8 +4070,8 @@ inductive Op where
   rcpps, rcpss and rsqrtps; RSQRTSS has no demand in the corpus, no coverage row and no silicon reading. -/
   | vrcp (rsq scalar : Bool) (dst src : XmmReg)
   /-- ⭐⭐ D404 BATCH d1 — a packed MMX binary operation between two MMX registers (`NP 0F xx /r`, mod = 11). Only the
-  kinds `VBinKind.mmxTaken` names are given a meaning; every other kind is REFUSED (`illegalOperands`), because D404 §1
-  shows the XMM definition does not reach them at 64 bits (`punpckh*`, `pack*`) or they are silicon-refereed. -/
+  kinds `VBinKind.mmxTaken` names are given a meaning (`mmxApply`, including `punpckh*`/`pack*` via D404 d2/D409 and the
+  silicon-refereed MMX kinds of D405/D407/D408/D414); every other kind is REFUSED. -/
   | mmbin (k : VBinKind) (dst src : MmReg)
   /-- D404 d1 — the same with an m64 source. MMX memory operands carry no alignment requirement. -/
   | mmbinm (k : VBinKind) (dst : MmReg) (ea : Ea)
@@ -4384,10 +4380,9 @@ inductive Op where
   | vaes (k : AesKind) (dst src : XmmReg)
   deriving DecidableEq, Repr, Inhabited, BEq
 
-/-- ⭐⭐ D404 d1 — the kinds given an MMX meaning: the differential, x86isa-implemented, LANE-WISE kinds and the low
-unpacks, for which D404 §1 shows MMX(a, b) = low64(XMM(zext a, zext b)). ⛔ NOT `punpckh*` or `pack*` (the XMM
-definition reads or writes the wrong half at 64 bits), and not the silicon-refereed kinds (their census class is
-per mnemonic, so an MMX differential form of one would land in the wrong class). -/
+/-- ⭐⭐ D404 d1 — the kinds given an MMX meaning: originally the differential lane-wise kinds and low unpacks
+(MMX(a, b) = low64(XMM(zext a, zext b))), later extended with `punpckh*`/`pack*` (via `mmxApply`'s 64-bit placement,
+D404 d2 / D409) and the silicon-refereed MMX kinds (D405, D407, D408, D414). -/
 def VBinKind.mmxTaken : VBinKind → Bool
   | .addb | .addw | .addd | .subb | .subw | .subd
   | .xor | .and | .or | .andn
@@ -4417,12 +4412,12 @@ without this a kind added for its MMX form would silently give the model an XMM 
 The 60 kinds before D409, each with an XMM form a referee runs (the differential's `tableP0` rows or the processor's
 `siliconTable` rows); D409's five were absent until D419.
 
-⭐ D419 — D409's five join, refereed by a processor (`mk_simda_rows.py --set-e`), so EVERY kind is now taken at `%xmm` and
-the list is EXHAUSTIVE, with no `_ => false` arm (Lean rejects a redundant alternative). That is a stronger gate than the
-default it replaces: a kind added later no longer falls silently to `false`, it is a missing case here, and the build
-stops until its author decides whether its XMM form has a referee. The `false` half (`step_vbin_not_xmm_taken`) stays
-stated for that day. The gate's differential vectors and its mutant arm are retired in the same change (D419 §8): with no
-member, the vectors' "both sides refuse" premise is false and the arm equals the model. -/
+⭐ D419 — D409's five joined, refereed by a processor (`mk_simda_rows.py --set-e`), making the list EXHAUSTIVE with no
+`_ => false` arm (Lean rejects a redundant alternative). That is a stronger gate than the default it replaced: a kind
+added later no longer falls silently to `false`, it is a missing case here, and the build stops until its author decides
+whether its XMM form has a referee. Five later kinds return `false` here (`.shufb` D423, `.permilps` D431, `.cmpgtq`/
+`.maxsb`/`.cmpeqq` D441), so `step_vbin_not_xmm_taken` is live again. The D409 differential vectors and mutant arm were
+retired at D419 §8 when the gate had no member. -/
 def VBinKind.xmmTaken : VBinKind → Bool
   -- D419: D409's five, refereed by silicon (`mk_simda_rows.py --set-e`, `Tests.AnchorsSimdE`).
   | .addsb | .addusb | .addusw | .subsb | .packsswb
@@ -4643,7 +4638,7 @@ def dshiftMemUndefined (sz : Size) (dstIsMem : Bool) (n : Nat) : Bool :=
 the header on why `len` is a datum and what it costs in trust. -/
 structure Instr where
   op : Op
-  /-- Encoded length in bytes, from the decoder (XED). -/
+  /-- Encoded length in bytes, given beside the AST (assembled by clang for tests). -/
   len : Nat
   deriving DecidableEq, Repr, Inhabited, BEq
 
@@ -5543,11 +5538,11 @@ def rosterP0 : List String :=
    -- one has a conditional destination, the other has two.
    "cmpxchg", "xadd", "shld", "shrd",
    -- P1 BATCH 21: the eight-byte compare-exchange.  ONE row, one constructor,
-   -- one operand shape — and the last row of the roster that this model can
-   -- claim at all: everything else outstanding either has no encoding
-   -- (`jecxz rel32`, `jrcxz rel32`), is refused by the oracle at every
-   -- pre-state (the nine BMI mnemonics and `movnti`), or was declined by a
-   -- recorded decision (D23's bit-string `m,r`, D25's `xchg` at memory).
+   -- one operand shape — the last row of the initial P1 roster at batch 21:
+   -- everything else outstanding then either had no encoding (`jecxz rel32`,
+   -- `jrcxz rel32`), was refused by x86isa (the nine BMI mnemonics and `movnti`),
+   -- or was declined then (D23's bit-string `m,r`, later modelled in D331; D25's
+   -- `xchg` at memory, later modelled in D76).
    "cmpxchg8b",
    -- ⭐⭐⭐ P2 VECTOR WAVE, BATCH 2 — the first roster rows whose register file is
    -- not the general-purpose one.  `movdqa` and `movdqu` are TWO rows for ONE
@@ -5618,13 +5613,13 @@ def rosterP0 : List String :=
    -- mnemonic is one census key at both destination widths (D259, D261).
    "cvttsd2si", "cvttss2si",
    -- ⭐⭐⭐ SUB-GROUP B1: the scalar multiply, TWO rows, and the first that round
-   -- under MXCSR.RC.  `mulps`/`mulpd` are packed and not taken.
+   -- under MXCSR.RC.  (`mulps`/`mulpd` joined later in sub-group B5 below.)
    "mulss", "mulsd",
    -- ⭐⭐⭐ SUB-GROUP B2: add, subtract and divide, SIX rows, through B1's constructor since
-   -- the fold (D270).  `addps`/`subps`/`divps` and their `pd` forms are packed and not taken.
+   -- the fold (D270).  (`addps`/`subps`/`divps` and their `pd` forms joined later in sub-group B5 below.)
    "addss", "addsd", "subss", "subsd", "divss", "divsd",
    -- ⭐⭐⭐ SUB-GROUP B3: the narrowing conversion, ONE row, the first conversion that rounds
-   -- under MXCSR.RC.  `cvtpd2ps` is packed and not taken.
+   -- under MXCSR.RC.  (`cvtpd2ps` joined later in sub-group B7 below.)
    "cvtsd2ss",
    -- ⭐⭐⭐ SUB-GROUP B5: the packed arithmetic, EIGHT rows, `vparith`/`vparithm` (D282, D283).
    -- Every lane rounded by the scalar form's own call; the flags ORed across lanes.

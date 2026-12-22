@@ -34,7 +34,7 @@ def mk (regs : Regs := {}) (flags : Flags := {}) (mem : Mem := {})
 undefined. -/
 def oneOracle : Oracle := { bits := fun _ => true }
 
-/-! ## The register encoding order (SDM Vol. 2A Table 2-2)
+/-! ## The register encoding order (SDM Vol. 2A Table 2-2, Table 2-4, and Table 3-1)
 
 A wrong `GPR.index` is a silent, total-model bug that no type and no
 characterization theorem can catch, because every register is a `GPR` either
@@ -3424,5 +3424,18 @@ theorem w1b_mulxl_same_pins :
 -- 288 further rows (ADCX, ADOX) are CARRIED by the differential vectors adcx_rm_d, adcx_rm_q, adcx_rr_d, adcx_rr_q, adox_rm_d, adox_rm_q, adox_rr_d, adox_rr_q.
 
 -- ⟦W1b INTEGER PINS END⟧
+
+/-- D654 (row 388): a stop says whether there is an instruction. PADDQ at `%mm`, PCMPGTQ at `%xmm` and VPSRAQ are instructions that this model
+does not have; for `pshufb` spelled as a `vbin` or `mmbin` kind, and for a packed byte shift, there is none that the tree could mean. -/
+theorem d654_stops_say_whether_there_is_an_instruction :
+    let why (o : Op) : Option MsErr := (step ⟨o, 4⟩ (mkPre 0 0 0)).ms
+    (why (.mmbin .addq .mm0 .mm1), why (.vbin .cmpgtq .x0 .x1), why (.mmbin .shufb .mm0 .mm1), why (.vbin .shufb .x0 .x1),
+      why (.vbin .permilps .x0 .x1))
+      = (some (.unimplemented "mmx paddq"), some (.unimplemented "xmm pcmpgtq"), some (.illegalOperands "mmx pshufb"),
+         some (.illegalOperands "xmm pshufb"), some (.illegalOperands "xmm permilps")) := by decide
+
+/-- D654: the EVEX shifts' two. -/
+theorem d654_evex_shift_stops : (evexShiftStop .w64, evexShiftStop .w8)
+    = (.unimplemented "VPSRAQ is class C (D487 §2.2), not modelled", .illegalOperands "there is no packed byte shift") := by decide
 
 end X86.Tests

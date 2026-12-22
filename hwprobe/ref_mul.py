@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """K4 — an INDEPENDENT reference for SSE MULSS/MULSD under each MXCSR.RC mode.
 
-Written from IEEE-754 §4.3 / §7.4 and SDM Vol. 1 §4.8.3.5 / Table 4-7 (the SSE NaN rule),
+Written from IEEE-754 §4.3 / §7.4 and SDM Vol. 1 §4.8.3.5 / Table 4-8 (the SSE NaN rule),
 never from the Lean draft. Exact rational arithmetic (fractions.Fraction); the rounding
 is done by FLOORING the exact value onto the grid of its own exponent, which is a different
 construction from the draft's shift-and-remainder.
@@ -119,7 +119,7 @@ def ref_mul(fmt, rc, a, b):
     sb, eb, fb = parts(fmt, b)
     nan_a = ea == all1 and fa != 0
     nan_b = eb == all1 and fb != 0
-    if nan_a:                                  # SDM Table 4-7: the FIRST source wins
+    if nan_a:                                  # SDM Vol. 1 Table 4-8: the FIRST source wins
         return ((a & mask) | quiet), "nan-first"
     if nan_b:
         return ((b & mask) | quiet), "nan-second"
