@@ -249,6 +249,9 @@ about the model, that a masked step is a select of the unmasked step (`d612_mask
 other sets name. That the processor's masked step is that select too is what those sets read on silicon. For those forms a processor, not x86isa, is the only referee, and still for rules
 rather than for `step`. README's "Refereed by a processor, not differentially" counts them, from `docs/COVERAGE.md`.
 
+## x87 upper state (`Cpu.x87`, D641)
+`Cpu.x87` (`X87` in `X86/Basic.lean`) holds bits 79:64 of the eight physical x87 registers (`hi0..hi7`), the 16-bit control word (`fcw`, default `0x037F`), and the status word without TOP (`fsw`, bits 13:11 always zero; TOP stays `Mmxs.fpTop` and `Cpu.fswFull` assembles the 16-bit word). Every MMX register write (`Cpu.setMm`) sets bits 79:64 of the written physical register to `0xFFFF`, while `Cpu.mmxTouch` and `emms` leave them unchanged (SDM Vol. 1 §9.6.2, D640 Q7). **No differential record channel watches `Cpu.x87`:** ACL2 x86isa updates bits 79:64 internally and prints none, so the differential cannot referee this field. Silicon's pins in `Tests/AnchorsX87State.lean` (D640 Q7, read on Intel Core i7-8700B and AMD EPYC 7763 in run `50660656423`) are its referee.
+
 ## Kernel cost
 Kernel time is measured in CI and gated at a registered ceiling; a blowup on a composite is a stop
 condition, posted, never worked around by defeq.

@@ -222,6 +222,7 @@ structure Cpu where
   mxcsr : BitVec 32 := 0x1F80
   mmx : Mmxs := \{\}
   kmask : KMasks := \{\}
+  x87 : X87 := \{\}
   oracle : Oracle := Oracle.zero
   ms : Option MsErr := none
 \end{alltt}

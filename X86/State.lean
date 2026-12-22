@@ -120,6 +120,13 @@ structure Cpu where
   forms, the compares into a mask and the gathers and scatters; read by those and by every form under a write mask.  No record channel watches it: x86isa implements no K entry (D566 §2), so silicon's pins are its
   referee, not the differential. -/
   kmask : KMasks := {}
+  /-- ⭐ D641 (row 309, arm B): THE x87 UPPER STATE (`X87` in `X86/Basic.lean`): bits 79:64 of physical
+  registers R0–R7, `fcw` (default `0x037F`), and `fsw` (bits 13:11 always zero; TOP stays `mmx.fpTop`,
+  assembled by `Cpu.fswFull`).  One nested field on `Cpu` by D71's lesson.  Every MMX register write
+  (`Cpu.setMm`) sets bits 79:64 of the written register to `0xFFFF` (SDM Vol. 1 §9.6.2, D640 Q7).
+  No record channel watches `x87`: ACL2 x86isa sets those bits internally and prints none, so the
+  differential cannot referee this field; silicon's pins (`Tests/AnchorsX87State.lean`) are its referee. -/
+  x87 : X87 := {}
   oracle : Oracle := Oracle.zero
   ms : Option MsErr := none
 
@@ -182,12 +189,17 @@ def setReg (s : Cpu) (sz : Size) (r : GPR) (v : Val) (high8 : Bool := false) : C
 def getMm (s : Cpu) (r : MmReg) : BitVec 64 := s.mmx.get r
 
 /-- ⭐⭐ WRITE one MMX register, WITH the x87 side effect every MMX instruction but EMMS has
-(tag := 0, TOP := 0; `Mmxs.touch`). There is no setter that writes an MMX register without it,
-so no MMX form can forget it. -/
+(tag := 0, TOP := 0; `Mmxs.touch`) AND bits 79:64 of the written physical register set to
+`0xFFFF` (SDM Vol. 1 §9.6.2, D640 Q7, D641). There is no setter that writes an MMX register
+without both, so no MMX form can forget them. -/
 def setMm (s : Cpu) (r : MmReg) (v : BitVec 64) : Cpu :=
-  { s with mmx := (s.mmx.set r v).touch }
+  { s with mmx := (s.mmx.set r v).touch, x87 := s.x87.setHi r 0xFFFF }
 
-/-- The x87 side effect alone, for an MMX form that only READS an MMX register (the stores). -/
+/-- Assemble the full 16-bit x87 status word from `s.x87.fsw` and `s.mmx.fpTop` (D641). -/
+def fswFull (s : Cpu) : BitVec 16 := s.x87.fswFull s.mmx.fpTop
+
+/-- The x87 side effect alone, for an MMX form that only READS an MMX register (the stores).
+Leaves `x87` (including every register's bits 79:64) unchanged (D640 Q7). -/
 def mmxTouch (s : Cpu) : Cpu := { s with mmx := s.mmx.touch }
 
 @[simp] theorem getMm_setMm_same (s : Cpu) (r : MmReg) (v : BitVec 64) :
@@ -413,6 +425,22 @@ came to blow a heartbeat limit. -/
 @[simp] theorem advance_mxcsr (s : Cpu) (n : Nat) : (s.advance n).mxcsr = s.mxcsr := rfl
 @[simp] theorem undefBit_mxcsr (s : Cpu) : (s.undefBit).2.mxcsr = s.mxcsr := rfl
 @[simp] theorem undefVal_mxcsr (s : Cpu) (n : Nat) : (s.undefVal n).2.mxcsr = s.mxcsr := rfl
+
+/-! ### ⭐ x87's FRAME, written with the field for D71's reason (D641). -/
+@[simp] theorem setReg_x87 (s : Cpu) (sz : Size) (r : GPR) (v : Val) (h8 : Bool) :
+    (s.setReg sz r v h8).x87 = s.x87 := rfl
+@[simp] theorem mmxTouch_x87 (s : Cpu) : s.mmxTouch.x87 = s.x87 := rfl
+@[simp] theorem setXmm_x87 (s : Cpu) (r : XmmReg) (v : BitVec 128) :
+    (s.setXmm r v).x87 = s.x87 := rfl
+@[simp] theorem writeMem_x87 (s : Cpu) (sz : Size) (a : BitVec 64) (v : Val) :
+    (s.writeMem sz a v).x87 = s.x87 := rfl
+@[simp] theorem writeMem128_x87 (s : Cpu) (a : BitVec 64) (v : BitVec 128) :
+    (s.writeMem128 a v).x87 = s.x87 := rfl
+@[simp] theorem setFlags_x87 (s : Cpu) (f : Flags) : (s.setFlags f).x87 = s.x87 := rfl
+@[simp] theorem setRip_x87 (s : Cpu) (v : BitVec 64) : (s.setRip v).x87 = s.x87 := rfl
+@[simp] theorem advance_x87 (s : Cpu) (n : Nat) : (s.advance n).x87 = s.x87 := rfl
+@[simp] theorem undefBit_x87 (s : Cpu) : (s.undefBit).2.x87 = s.x87 := rfl
+@[simp] theorem undefVal_x87 (s : Cpu) (n : Nat) : (s.undefVal n).2.x87 = s.x87 := rfl
 
 /-- ⭐⭐ RAISE SIMD EXCEPTION FLAGS, THEN CONTINUE (D266). `fl` is ORed into MXCSR's
 sticky bits and `k` runs on the result. If a raised flag is UNMASKED (mask bit = flag

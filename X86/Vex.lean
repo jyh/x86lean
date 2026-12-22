@@ -169,6 +169,8 @@ def setXmmVex128 (s : Cpu) (r : XmmReg) (v : BitVec 128) : Cpu :=
     (s.setXmmVex128 r v).ms = s.ms := rfl
 @[simp] theorem setXmmVex128_mxcsr (s : Cpu) (r : XmmReg) (v : BitVec 128) :
     (s.setXmmVex128 r v).mxcsr = s.mxcsr := rfl
+@[simp] theorem setXmmVex128_x87 (s : Cpu) (r : XmmReg) (v : BitVec 128) :
+    (s.setXmmVex128 r v).x87 = s.x87 := rfl
 @[simp] theorem getXmm_setXmmVex128_same (s : Cpu) (r : XmmReg) (v : BitVec 128) :
     (s.setXmmVex128 r v).getXmm r = v := by simp [getXmm, setXmmVex128]
 theorem getXmm_setXmmVex128_ne (s : Cpu) (r r' : XmmReg) (v : BitVec 128) (h : r ≠ r') :
@@ -202,6 +204,8 @@ def setYmm (s : Cpu) (r : XmmReg) (lo hi : BitVec 128) : Cpu :=
     (s.setYmm r lo hi).ms = s.ms := rfl
 @[simp] theorem setYmm_mxcsr (s : Cpu) (r : XmmReg) (lo hi : BitVec 128) :
     (s.setYmm r lo hi).mxcsr = s.mxcsr := rfl
+@[simp] theorem setYmm_x87 (s : Cpu) (r : XmmReg) (lo hi : BitVec 128) :
+    (s.setYmm r lo hi).x87 = s.x87 := rfl
 @[simp] theorem getXmm_setYmm_same (s : Cpu) (r : XmmReg) (lo hi : BitVec 128) :
     (s.setYmm r lo hi).getXmm r = lo := by simp [getXmm, setYmm]
 @[simp] theorem getYmmHi_setYmm_same (s : Cpu) (r : XmmReg) (lo hi : BitVec 128) :
