@@ -49012,3 +49012,9 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 
 ### 6. What the seal decides that D605 did not
 D605 wrote "the privilege level as a constant 0". §2 says why that contradicts `hlt`; the ring is state. IF, IOPL, NT and ID sit beside the flags record and not in it (§3.1).
+
+### 7. Three points of §3 settled while the code was written, before any build or run (12-22, paris z96)
+- **HLT gets no vector.** §3.6 said that five forms run at CPL 0. x86isa's HLT writes RIP past the instruction and then sets `ms`, so both models would stop there, and `bothRefused` compares nothing after a stop: the vector would say "it stops". It would also move the kernel's nine `hlt` from the silicon line to the differential's, against P4. The ring-0 rule is a theorem (`step_hlt_waits`) and a pin.
+- **The cases: 396.** `pushfq` runs 123 states (the 91 and `flagStates`' 32), `popfq`, `cli` and `sti` 91 each. So the run is 191,909 cases, and P1 is about the 396.
+- **What the states hold, checked when the vectors compile:** over the image's twelve bits, what `pushfq` pushes and what `popfq` loads each hold every pair of bits in all four combinations, and each loaded bit meets a pre-state that differs from it both ways. The 91 shared states alone fail that check (SF = OF). §3.6 asked for SF ≠ OF in `popfq`'s values; both relations are there instead, because values with SF ≠ OF alone would let an OF read as the complement of SF pass.
+- The harness loaded every case's RFLAGS with IF = 0 until now, while a user process has IF = 1. It takes the model's own image now (`rflagsImage`). P2 is the check that this moves no old record.
