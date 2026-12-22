@@ -61,6 +61,7 @@ if __name__ == "__main__":
     from portable import strict_flags as _strict_flags
     _strict_flags(__file__)
 
+import ast
 import os
 import re
 import subprocess
@@ -252,13 +253,32 @@ def _consumes(files, name):
     return False
 
 
+RUNNERS = {"run", "call", "check_call", "check_output", "Popen", "system"}
+
+
+def _commands_run(src):
+    """The text of each command that a script hands to a call that RUNS one (`RUNNERS`, by the call's last name): a string,
+    an f-string's fixed parts with `{}` where a value goes, or a list of words. ⛔ D639 §2: this read every line that is not
+    a comment, so the same words in a docstring or in a message counted as a run. NOT SEEN: a command that is built in a
+    variable first. It then reads as not run, which reds the row and does not pass it."""
+    def text(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            return n.value
+        if isinstance(n, ast.JoinedStr):
+            return "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in n.values)
+        if isinstance(n, (ast.List, ast.Tuple)):
+            return " ".join(text(e) for e in n.elts)
+        return "{}"
+    return [text(c.args[0]) for c in ast.walk(ast.parse(src)) if isinstance(c, ast.Call) and c.args
+            and (c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")) in RUNNERS]
+
+
 def claim_assembler_reruns(row):
     """BYTES-REASSEMBLED: `scripts/check_encodings.py` runs this row's assembler on every vector's own text, and CI runs that
     script (D639).  Until D639 this place asked whether the coverage table PRINTS a trust label, which a label satisfies."""
     name = row["name"]
     src = _text("scripts/check_encodings.py")
-    code = "\n".join(l for l in src.split("\n") if not l.lstrip().startswith("#"))
-    if not re.search(r"[\"'`(= ]" + re.escape(name) + r" [^\n]*-(?:c|target)\b", code):
+    if not any(re.search(r"(?:^|[\s;&|(])" + re.escape(name) + r" [^\n]*-(?:c|target)\b", c) for c in _commands_run(src)):
         return False, f"scripts/check_encodings.py runs no `{name} … -c/-target` command"
     if not re.search(r"^\s*(?:run:\s*)?python3 scripts/check_encodings\.py\s*$", _text(".github/workflows/ci.yml"), flags=re.M):
         return False, "ci.yml runs no `python3 scripts/check_encodings.py`"
@@ -426,6 +446,29 @@ def selftest():
                 "claim": "assembler_reruns", "phrase": "x", "line": 0}]
         f_xed = check_claims(xed, quiet=True)
         check("the old XED row reds: no script runs it", len(f_xed) == 1 and "runs no `Intel XED" in f_xed[0])
+        # ⭐ D639 §2 (reader-gemini on #292, MED 2): the claim is that a command RUNS, so each arm swaps one of the two files
+        # it reads. Words in a docstring, a bare string or a message run nothing; and a CI file without the step reds.
+        global _text
+        real_text, clang = _text, {"name": "clang"}
+        enc, ci = "scripts/check_encodings.py", ".github/workflows/ci.yml"
+        def with_file(rel, body, row):
+            global _text
+            _text = lambda r: body if r == rel else real_text(r)
+            try:
+                return claim_assembler_reruns(row)
+            finally:
+                _text = real_text
+        for what, body in (("a docstring", '"""It runs `Intel XED -c` on each."""\nrun(f"clang -c {a}")\n'),
+                           ("a message", 'print("Intel XED -c x.s")\nrun(f"clang -c {a}")\n'),
+                           ("an assigned string", 'CMD = "Intel XED -c x.s"\nrun(f"clang -c {a}")\n')):
+            check(f"D639 §2: `Intel XED -c` in {what} is not a run of it", not with_file(enc, body, xed[0])[0])
+            check(f"…and the clang call beside {what} is one", with_file(enc, body, clang)[0])
+        no_step = "\n".join(l for l in real_text(ci).split("\n") if "scripts/check_encodings.py" not in l)
+        got = with_file(ci, no_step, clang)
+        check("D639 §2: a ci.yml that does not run check_encodings.py reds", not got[0] and "ci.yml runs no" in got[1])
+        for what, line in (("commented out", "        # run: python3 scripts/check_encodings.py"),
+                           ("only its self-test", "        run: python3 scripts/check_encodings.py --selftest")):
+            check(f"D639 §2: …and one where the step is {what}", not with_file(ci, no_step + "\n" + line + "\n", clang)[0])
         check("…and a checker handed a model it does not know REFUSES",
               not claim_artifact_read({"name": "Sail"})[0])
 

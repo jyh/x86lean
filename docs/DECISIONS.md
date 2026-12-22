@@ -48375,6 +48375,8 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 - **Owed:** one dispatch at a draw that is not 0, green on both legs.
 - **Draw 5 (dispatch 50533064514 at dc459947, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so the nine AVX-512 sets were not read at draw 5, and their nine `-ran` jobs are red, as they are built to be when no leg reads a set. The owed reading at a draw that is not 0 is HELD for every set those two parts run, and still OWED for the AVX-512 sets. Draw 6 was dispatched for them (50562643299).
 - **Draw 6 (dispatch 50562643299 at f4805937, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so it reads as draw 5 does: the nine `-ran` jobs are red as built. Still owed: an AVX-512 part on each vendor at a draw that is not 0.
+- **Draw 7 (dispatch 51000713883 at 7e6bb666, read 12-22):** all twelve jobs green, on an Intel Core i7-8700B and an AMD EPYC 9V74, which has AVX-512. On the EPYC, 107 readings over 38,773 rows have 0 disagreements, the nine AVX-512 sets among them. Ten readings disagree, and each is a plant: nine of one row, and the alignment set's 26. The AMD half is HELD. Still owed: an Intel part with AVX-512 at a draw that is not 0.
+- **Draw 8 (dispatch 51007779475 at 97b652cc, read 12-22):** all twelve jobs green, on the same Intel Core i7-8700B and an AMD EPYC 9V45, a second AMD model with AVX-512. The Linux job's 851 result lines are draw 7's but for the processor's name (21 lines), an address (26), and the numbers of plants and wrong rules (8). So draw 7's totals hold on it, and the owed half is still an Intel part with AVX-512; draw 9 is dispatched on T0's branch (51025654753), whose probe also owes D635 an AMD part.
 
 ## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
 
@@ -48833,6 +48835,11 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **TRUSTBASE.md** named `knownDivergences` once, in a clause about K. It says now that such cases exist, how many, who decides one, and that an entry which stops diverging fails the run.
 - "None is counted in the 202 above" had been wrong since the count above became 244; it names the count and gives no number now.
 
+### 5. The review of #292 at 97b652cc: a refusal that no arm asked for (12-22, paris z94)
+- **The find** (reader-gemini, MED 1). `report()` refuses when the bucket table and the four labelled lines disagree. With that line put to `if False:` the self-test was still green, 810 arms: they called `ext_table`, never `report()`.
+- **The arms.** A fixture with one instance of each class, found through `_decide` and not typed, is reported (the control). Then each class is taken out of `LABELLED_CLASSES` in turn, and each of the five must stop with rc 3. The reader's mutant reds all five.
+- **LOW 1.** A bucket that is credited whole prints a dash in its last column. One arm reads that row.
+
 ## D635 — Row 324 (O4): T0 of system mode, `int3` and `ud1`, SEALED before any code; the two do not stop the same way
 
 **Why now.** D605's default, as row 324 holds it, is "T0 and row 322 alone, after the x87 commission". Row 322 is D606. x87 (row 309) went to another seat on 12-19, so T0 is this seat's next build. Nothing is built here, and it lands after the chain's PR and D634's.
@@ -48885,4 +48892,9 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 
 **The first version of this correction did not build.** `Main.lean`'s sentence and `scripts/primitive_census.py`'s carried bare quotation marks inside a string. `docs/COVERAGE.md` had been edited by hand to the right text, so every gate that reads the page was green. The page is now compared with what the binary prints.
 
-**Owed.** The label `XED (trusted)`, the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences, with its other corrections. The image for the artifact, built again.
+**Owed.** The label `XED (trusted)`, the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences: done in #292's `paper/x86lean-semantics.tex`; the arXiv text is on its own branch. The image for the artifact: built again (run 51000298238), not published yet.
+
+### 2. The review of #292 at 97b652cc: the claim asked for words, and three more copies (12-22, paris z94)
+- **The find** (reader-gemini, MED 2). `check_source_roles.py` holds clang's row to a command that `check_encodings.py` runs. It read every line that is not a comment, so the old XED row would have passed on a docstring. It reads the first argument of each call that runs a command now. Three arms were red on the old code: a docstring, a message, an assigned string.
+- **The other half had no arm:** that `ci.yml` runs the script. Three now: no such step, the step commented out, only its self-test. The reader's mutant reds all three.
+- **Copies.** `docs/TACAS-PRICING.md` still said "we are second of three" at decoding, two lines under "no decoder"; of the three only x86isa decodes. `scripts/form_sweep.py` and `hwprobe/mk_ksel_rows.py` gave XED an answer and a verdict that nobody runs. A fourth is in the docstring of `Op.ksel`'s step, `X86/Semantics.lean`: it joins the owed list above and rides the next K.
