@@ -48934,3 +48934,8 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **§1 said twenty wrong formulas. There are 22,** all of them silent in the differential. The kernel tests refuse eight: `jl` never taken, `jge` always, `le` as ZF, `g` as its complement, `o` as SF, `s` as OF, and the negations of the last two. Those are the mistakes a person would make. The other fourteen need a stranger formula, such as `be` read as CF ∨ (ZF ≠ SF), and pass both.
 - **So what was missing is narrower than §1 says:** not every test of the signed conditions, but every test of them against a second source. ADOX's register forms have a theorem too (`step_adox_reg`); its memory forms have neither.
 - **P3 now reads** "each of the twenty-two". The rest of the seal stands.
+
+### 4. ADOX's rule has a second source, which §2 and §3 left out (12-22, paris z94, on the paper's fresh reader)
+- `hwprobe/mk_int_rows.py` holds 144 ADOX rows, in all four forms, with SF ≠ OF in 72 of them, and an AMD EPYC 7763 and an Intel Core i7-8700B agree with every one (D330). So processors do say that ADOX adds OF, from memory too.
+- The model is not run on those rows: they are "carried" by the differential vectors, and those were the ones that could not see the flag. §2's states close that.
+- **The lesson for this section.** Three statements about what "no test" sees were made from the states and the pins, and each was refuted by a file that had not been searched: the anchors, the theorems, and then the probe's rows. A statement that nothing sees a thing names the places that were read.
