@@ -3399,8 +3399,9 @@ P2_FORMS = [
     ("vmulps",     "vmulps %ymm1, %ymm2, %ymm0",  "c5ec59c1",     "refuses", "refuses"),
     ("vshufps",    "vshufps $27, %ymm1, %ymm2, %ymm0", "c5ecc6c11b", "refuses", "refuses"),
     # ⚠️ The two integer->float converts JOIN THE SOFT-FLOAT COMMISSION (D118 §5):
-    # they execute on the oracle and are blocked by this model's lack of MXCSR and
-    # of a kernel-reducible float, not by the oracle.  23,085 becomes 25,688.
+    # they executed on the oracle and were blocked by the lack, at D118, of MXCSR and
+    # of a kernel-reducible float in this model, not by the oracle.  23,085 became
+    # 25,688.  Both were built in B0 (D266, D267), and the forms are modelled now.
     ("cvtsi2sd",   "cvtsi2sdl %ecx, %xmm0",       "f20f2ac1",     "refuses", "executes"),
     ("cvtsi2ss",   "cvtsi2ssl %ecx, %xmm0",       "f30f2ac1",     "refuses", "executes"),
     ("prefetchnta", "prefetchnta (%rbx)",         "0f1803",       "executes", "executes"),
