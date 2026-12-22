@@ -48985,3 +48985,27 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **P3 HELD, all 22 and ADOX's, each at exactly the count sealed,** scored against x86isa's own post-states and not against the model's: 139 of 139 conditional vectors part the 32 settings as the manual does. `jl` read as never taken 144, `le` read as ZF 64, ADOX read as adding SF 64; 0 of the 22 differ from the right formula at any setting that the 91 states hold.
 - **P4 HELD:** the coverage page the binary writes is byte for byte the tree's, before this record's own line.
 - **The reading was wrong twice before it was right,** and both times it was the reader: the condition was first taken from a mnemonic column that says `jcc` for all of them, then the signature left out R8 to R15, where two SETcc vectors write. Each error showed as vectors that x86isa "does not part", which is how a real disagreement would have shown. The comparator was the check on the reader.
+
+## D661 — The cost gates are asked before a K, batch by batch (O4; 12-22, paris z101)
+
+### 1. The reading
+- A hosted run over the whole stack (CI 51154662979, base ed25d1cd, T0 through D658) read six units over one batch's allowance in ku. It is a sum of many batches, so it does not say which one owes what.
+- Run 51175402719 read the six at ten commits of the stack, one machine a commit. ku is exact (D187), so one reading each is the reading. **The control:** its two ends are CI's own twelve figures.
+
+| unfoldings added | X86.State | X86.Serialize | Tests.Vectors | Tests.Nonvacuity | Tests.Anchors | Tests.AnchorsEvexGather |
+|---|---:|---:|---:|---:|---:|---:|
+| D635 | 0 | 10 | 52 | 0 | 400 | 0 |
+| D651 | 0 | 0 | 12,334 | 15 | 278 | 0 |
+| T0, both | 0 | 10 | **12,386** | 15 | 678 | 0 |
+| allowance | 587 | 230 | 5,164 | 21,121 | 218,697 | 243,066 |
+
+### 2. What T0 owes: one line
+- `Tests.Vectors` alone is over. The adder is `flagStates_cover` (D651), which reads all 32 flag states by `decide`; the module's base is 4,989 unfoldings, so one small theorem is 2.5 times it.
+- D632's route: a `ku` line at base 9ebcfb5c3 in `scripts/delta_accept.txt`, its decisions derived by `file_decisions`. T0's window has k = 3 (D635, D639, D651) and no unlabelled commit.
+- **The share is 0.947 of the window, so the margin is thin:** 13,072 allowed, 12,386 used. One more theorem of this kind in T0 would not fit.
+- Replayed through `apply_ku` on that run's shards with T0's figures: red without the line, accepted with it, and red again with a second line for a unit that needs none.
+- ⛔ The line names a base. If master moves before T0 lands, the line is inert and the unit is red: write it again at the new base.
+
+### 3. Not covered
+- The other 150 modules were not read at T0's head. In the whole stack's run each is inside its allowance, so T0's part could be over only if a later batch took as much away.
+- The ms half is katmai's to read, with T0's K. An `ms` line is written from that reading if it asks for one.
