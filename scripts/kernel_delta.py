@@ -2713,6 +2713,20 @@ def shard_arms():
         open(ef, "w", encoding="utf-8").write("# a comment\nGN 15.5  # its source\n")
         arm("control: a well-formed estimate file reads (comments skipped)", read_estimates(ef) == {"GN": 15.5},
             read_estimates(ef))
+        # Row 369 (d): `--shard-plan` and `--estimate` print ONLY the file's basename into the committed `#` lines,
+        # never the caller's full local directory path.
+        _saved_argv = sys.argv
+        _buf = io.StringIO()
+        try:
+            sys.argv = ["kernel_delta.py", "--shard-plan", p_est, "--shard", "2", "--estimate", ef]
+            with contextlib.redirect_stdout(_buf):
+                _rc_sp = main()
+        finally:
+            sys.argv = _saved_argv
+        _sp_out = _buf.getvalue()
+        arm("row 369 (d): --shard-plan prints basenames only, never the input directory path",
+            _rc_sp == 0 and "from walls.json:" in _sp_out and "from est.txt)" in _sp_out and td not in _sp_out,
+            f"rc={_rc_sp} out={_sp_out!r}")
     return names, bad
 
 
@@ -4195,10 +4209,10 @@ def main():
         print(f"@shards {_n}")
         for m in sorted(plan, key=lambda x: (plan[x], -w[x], x)):
             print(f"{m} {plan[m]}")
-        print(f"# estimated wall of one base pass plus one head pass, from {arg('--shard-plan')}: "
+        print(f"# estimated wall of one base pass plus one head pass, from {os.path.basename(arg('--shard-plan'))}: "
               + " · ".join(f"shard {k + 1} {x:.0f} s" for k, x in enumerate(load))
               + f" (unsharded {sum(load):.0f} s)")
-        print("# ESTIMATED, not read (D502 §3" + (f", from {arg('--estimate')}" if arg("--estimate") else "") + "): "
+        print("# ESTIMATED, not read (D502 §3" + (f", from {os.path.basename(arg('--estimate'))}" if arg("--estimate") else "") + "): "
               + (', '.join(f'{m} {w[m]:.0f} s' for m in sorted(_est, key=lambda x: -w[x])) if _est else 'none'))
         return 0
     if arg("--sharded-verdict"):
