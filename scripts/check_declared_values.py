@@ -68,6 +68,7 @@ class Fp:
         top = e == 2 * bias + 1
         self.nan, self.inf, self.zero = top and self.frac != 0, top and self.frac == 0, e == 0 and self.frac == 0
         self.snan = self.nan and not self.frac >> (m - 1)
+        self.w, self.exp_field = w, e
         self.num, self.exp = (self.frac | (1 << m if e else 0)), max(e, 1) - bias - m
         self.quiet = v | 1 << (m - 1)
 

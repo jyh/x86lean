@@ -49615,3 +49615,14 @@ paper planted one error at a time behind the sentences in which this repository 
 5. **`hwprobe/` has lists of its own, which row 418 did not name.** `GNU_DIFFERS` is exact both ways. `check_evex_mask.py`'s `DECLARED` was not: an entry for a constructor that is gone, or that needs no excuse, was silent, and one that stands excused any write. An entry names its writes now, five arms.
 
 **What a green does not say:** the rules are one more reading of the same manual, by the seat that wrote the model.
+
+## D674 — Row 424 (O4, O8): the SSE floating-point cases of the differential, computed a third time in exact integers (12-23, paris z108)
+**Why.** The differential compares two models. Where both are wrong alike it says nothing, and D673 had just written an exact division, root and conversion for its own ends.
+
+1. **`scripts/check_sse_arith.py`** computes add, sub, mul, div, sqrt, min, max, cmp, COMIS, UCOMIS and the conversions, scalar and packed, from the pre-state and the vector's own assembly text: the value in exact integers, rounded once by MXCSR.RC, and the six sticky flags. It takes nothing from the model or from x86isa.
+   - On record 65's stored run: 213,611 values and flags over 29,453 cases of 289 vectors, 0 findings. At 349 of them x86isa is computed to differ, by D673's rules, and it does.
+   - `scripts/run_differential.sh` runs it after `compare`.
+2. **Its own reference is silicon.** The self-test puts the 958 rows of `hwprobe/mk_rows.py`, through the same functions: 958 of 958. An AMD EPYC 7763 and an Intel Core i7-8700B read those rows with 0 disagreements (hwprobe run 51225040862). CI runs the self-test.
+3. **28 faults, one at a time.** 25 are seen on the stored run and 22 on the rows; none is missed by both. The three that the run does not see are three classes that no case of the differential reaches, and each has rows and pins already: tininess found before rounding, zero times infinity, and the most negative integer as a result that is in range. The six that the rows do not see are the CMP forms, two zeros under MIN and MAX, and the upper half of a 32-bit integer result.
+
+**What a green does not say:** the rows were written in this repository, as this was; the processors' reading is what makes them a reference. The VEX and EVEX forms are not asked here.

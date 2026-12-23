@@ -94,8 +94,13 @@ echo "── the declared differences, both values computed a second time ──
 lake env .lake/build/bin/x86lean-diff declared run/declared.txt
 val_rc=0
 python3 scripts/check_declared_values.py run/lean.txt run/oracle.txt run/declared.txt || val_rc=$?
+# D674 (row 424): the SSE floating-point cases, values and flags, in exact integers: a third computation beside the model's and x86isa's.
+lake env .lake/build/bin/x86lean-diff emit-asm run/all.s all
+sse_rc=0
+python3 scripts/check_sse_arith.py run/lean.txt run/oracle.txt run/all.s || sse_rc=$?
 [ "$cmp_rc" -eq 0 ] || exit "$cmp_rc"
 [ "$val_rc" -eq 0 ] || exit "$val_rc"
+[ "$sse_rc" -eq 0 ] || exit "$sse_rc"
 
 # ⭐⭐⭐ AND THE KERNEL-COST GATE, HERE BECAUSE THIS IS WHERE IT IS CALIBRATED.
 #
