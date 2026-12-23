@@ -49595,3 +49595,21 @@ paper planted one error at a time behind the sentences in which this repository 
 | `liblisa_hardware_check.py` | nothing more. It refuses since 6dc843b4 (2026-09-17), when `knownDivergences` grew past its proxies. Its result stands at a832042e, where it was run again (rc 0, 5 of 5 plants), and the page and the refusal now name that commit |
 
 **Not done:** proxies for the entries added since. libLISA's data covers the VEX forms of the ten that the page is about, and no reader asks for the others. **Owed in the paper,** at its next version: it says that the build fails if a cited value is absent from "the sentence" that it annotates, and `check_claims.py` reads the passage back to the marker before.
+
+## D673 — Row 422 (O4, O8): the differential's own list of excuses named a field and not what may stand in it (12-23, paris z108)
+**The question,** put before to the vacuity gate's list (row 410) and to the other lists that excuse something (row 418), here to `knownDivergences`, 178 entries for the places where x86isa is known to be wrong. Everything below is read from record 65's stored run (198,590 cases, the tree of f5cff50b): no new run of x86isa.
+
+1. **What was open.** `compare` asked an entry for its vector, its field and, if it had them, its pre-states and a pair of values.
+   - **44 entries had no states, and a missing list read as "every state".** They excused 2,635 cases that do not differ. The eight packed shifts differ at one state of 93 each, and the other 92 were excused as well.
+   - **59 entries have no pair,** and at 2,020 of the 3,291 declared differences nothing said what this model should have read.
+   - So with a wrong value written into the model's records the comparison stayed green, `unexplained=0`: the eight shifts wrong at every state (744 values), VANDPS on ymm giving 0 (168), MOVD and MOVQ into an xmm register (279), COMIS raising IE always (495), and seven more at listed states of PMADDWD and the MMX stores. Two controls, a field that no entry names and a state that is not listed, were red.
+   - No such defect is in the model: point 3 computed every one of these values.
+2. **An entry names its states.** `states` has no default, and an empty list excuses nothing. The 44 have the states at which they differ; a pre-state that is added later is excused nowhere until somebody has read it.
+   - The search for a stale entry asks for a disagreement that THIS entry excuses, its pair included, and gives each to the first entry that does (`deadStates`). It asked for the vector, the field and the state, so of two entries on one field the dead one could hide behind the other. Today no two entries of one field share a state: that half was open and hid nothing.
+3. **`scripts/check_declared_values.py` computes both values from the pre-state alone,** by a rule written there from the SDM and a rule written there from x86isa's source, for every vector that has an entry and at every one of its states. The list's states must be the ones at which the two rules differ. `scripts/run_differential.sh` runs it after `compare`.
+   - On record 65: 3,291 of 3,291 declared differences have both values as computed; 7,911 values were computed in all, and 2,804 more were asked for agreement alone.
+   - Each wrong value of point 1 is a finding, one for one, but for the control in a field that no entry names, which is `compare`'s.
+   - Each of the 75 vectors' rules was made wrong in two ways, x86isa's rule in the SDM's place and the reverse: 150 of 150 are seen on the stored run. The self-test has 24 arms over made records; CI runs those.
+4. `divergenceFor` had no caller and is gone. `liblisa_hardware_check.py` found the list's end by the function after it, and reads to the next declaration now.
+
+**What a green does not say:** where the rule computes no value (a quotient, a root or a conversion outside the declared defect), the model is held to x86isa's value and not to the SDM's. The rules are one more reading of the same manual, by the seat that wrote the model.

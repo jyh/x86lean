@@ -269,8 +269,8 @@ steps some of these under a write mask too.
 ## What is validated, not proven
 Agreement with ACL2 x86isa is EVIDENCE gathered by execution (the differential runs recorded in
 `docs/DIFFERENTIAL-*.md`), never a theorem about that system.
-Where the two differ on a DEFINED value, the difference is declared in `knownDivergences` (`Main.lean`), by vector and field, with
-the independent source that agrees with this model: 2,173 differing fields over the main table's 155,730 cases at P2 batch 60
+Where the two differ on a DEFINED value, the difference is declared in `knownDivergences` (`Main.lean`), by vector, field and pre-state,
+and both values are computed a second time from the pre-state (`scripts/check_declared_values.py`, D673), with the independent source that agrees with this model: 2,173 differing fields over the main table's 155,730 cases at P2 batch 60
 (a case can differ in several). A declared entry that stops diverging fails the run, as an undeclared difference does.
 ⛔ *This paragraph read "Agreement with ACL2 x86isa, with K, and with real hardware is EVIDENCE
 gathered by execution (differential and co-simulation runs recorded per form)" until 2026-09-12.*

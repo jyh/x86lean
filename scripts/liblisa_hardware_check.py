@@ -48,7 +48,7 @@ def queries():
 
 def declared_vecs(root=ROOT):
     src = open(os.path.join(root, "Main.lean"), encoding="utf-8").read()
-    m = re.search(r"def knownDivergences : List KnownDivergence :=(.*?)\n\ndef ", src, re.S)
+    m = re.search(r"def knownDivergences : List KnownDivergence :=(.*?)\n\n(?:/-- |def )", src, re.S)
     if not m:
         return None
     return set(re.findall(r'vec := "([^"]+)"', m.group(1)))

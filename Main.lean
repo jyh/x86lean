@@ -57,6 +57,7 @@ LANE. Personal lane, public sources only.
 import X86
 import Tests.Vectors
 import Std.Data.HashMap
+import Std.Data.HashSet
 
 open X86
 open X86.Tests
@@ -361,9 +362,10 @@ two-model disagreement names no culprit (D93); an entry here asserts that some
 THIS model against the oracle. Without that, this list is just a place to hide
 red.
 
-⚠️ AND IT IS DELIBERATELY NARROW: an entry names a vector-id PREFIX and ONE
-FIELD. It cannot excuse a whole vector, and it cannot excuse a field the entry
-did not name. `undefinableFields` is the only comparable mechanism here and its
+⚠️ AND IT IS DELIBERATELY NARROW: an entry names a vector-id PREFIX, ONE FIELD
+and (D673) THE PRE-STATES. It cannot excuse a whole vector, and it cannot excuse a
+field or a state the entry did not name. It does not say what either side should have
+read there: `scripts/check_declared_values.py` computes that. `undefinableFields` is the only comparable mechanism here and its
 own comment warns what a broad explaining-away list costs. -/
 structure KnownDivergence where
   /-- The vector id, without the `/n` pre-state suffix. -/
@@ -384,8 +386,12 @@ structure KnownDivergence where
   not diverge.  A defect that depends on the operand VALUE (x86isa's bit number for a
   negative bit-string offset) diverges at some states of a vector and not others; an
   entry naming the whole vector would also excuse every other disagreement in that
-  field — including the very plant the vector exists to catch. -/
-  states : List Nat := []
+  field — including the very plant the vector exists to catch.
+
+  ⛔ D673: NO DEFAULT, AND AN EMPTY LIST EXCUSES NOTHING. Until then a missing list read as "every state": 44 entries had none
+  and excused 2,635 cases that never differed, the eight packed shifts 92 of 93 each, so a model wrong at every one of them
+  read `unexplained=0`. What each side reads at a listed state is asked by `scripts/check_declared_values.py`. -/
+  states : List Nat
   /-- ⭐ D441 §13: when set, `pair` is read LANE-WISE (`lanePairMatches`): the two values, cut into lanes of the pair's
   width from the right, may differ ONLY at lanes where this model reads `pair.1` and the oracle `pair.2`, and every
   other lane must agree. Without it `pair` names the LOW lane alone (D266). Opt-in, so no entry written for the low lane
@@ -583,20 +589,28 @@ def d432MxcsrDivergences : List KnownDivergence :=
     , source := d432Source, note := "D432" }
   ]
 
+/-- D673: the pre-states of a vector that adds none of its own (`statesFor`), for an entry that differs at every one. A number and
+not a count of `preStates`: a state that is added is excused nowhere until somebody has read it. -/
+def everyState : List Nat := List.range 93
+
+/-- D357, D673: where IE is clear, an operand is a quiet NaN and none is a signalling one, by the operands' width. -/
+def quietNaN64 : List Nat := [17, 34, 36, 48, 50, 64, 65, 67]
+def quietNaN32 : List Nat := [11, 17, 30, 32, 34, 36, 44, 46, 48, 50, 64, 65, 67]
+
 def knownDivergences : List KnownDivergence :=
   [ -- ⛔⛔ D409 — x86isa's MMX PACKSSWB/PACKSSDW saturate UNSIGNED, against their own documented rule and against silicon on
   -- two vendors, which read the model's SIGNED rule. Declared at the derived diverging states (D331): all 88 of each vector
   -- diverged in the run (352 = 4 × 88), and `compare` fails if a listed state stops diverging.
-  { vec := "mmx_packsswb_rr", field := "mm0", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
+  { vec := "mmx_packsswb_rr", field := "mm0", states := everyState
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packsswb_rm", field := "mm2", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
+  , { vec := "mmx_packsswb_rm", field := "mm2", states := everyState
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packssdw_rr", field := "mm0", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
+  , { vec := "mmx_packssdw_rr", field := "mm0", states := everyState
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
-  , { vec := "mmx_packssdw_rm", field := "mm2", states := List.range 93  -- D413: +3 appended states (88-90); D653: +2 (91, 92)
+  , { vec := "mmx_packssdw_rm", field := "mm2", states := everyState
     , source := "x86isa instructions/pack.lisp:161-198 (c8897a34): packss-spec-one, documented as signed saturation, computes UNSIGNED saturation (a negative chunk to 0, a large one to 2^h-1, the body of packus-spec-one); x86-packsswb-mmx calls it at :417 and x86-packssdw-mmx at :499. hwprobe run 46398285280 at 46b746f: AMD EPYC 7763 and Intel Core i7-8700B read the model's signed rule at 88 of 88 rows for each (hwprobe/packss_mm_probe.c; the plant read ORACLE 88 of 88)"
     , note := "D409" }
   , -- ⛔⛔ D405 — x86isa's MMX PMADDWD multiplies 8-bit halves (chunk size 16 where its own doc says 32), and silicon on
@@ -611,44 +625,44 @@ def knownDivergences : List KnownDivergence :=
   -- silicon on two vendors (`hwprobe/mmx87_probe.c`). The model applies the rule. `fptag` is declared at
   -- its one pair (x86lean 0000, oracle ffff); `fptop` only at the 53 pre-states whose TOP is non-zero
   -- (derived from the emitted records), so the entry FAILS if any of them stops diverging (D331).
-  { vec := "mmx_movd_from", field := "fptag", pair := some ("0000", "ffff")
+  { vec := "mmx_movd_from", field := "fptag", pair := some ("0000", "ffff"), states := everyState
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
   , { vec := "mmx_movd_from", field := "fptop", states := [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 61, 63, 65, 67, 71, 75, 81, 82, 83, 84, 85, 86, 87, 89, 90]
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
-  , { vec := "mmx_movq_from", field := "fptag", pair := some ("0000", "ffff")
+  , { vec := "mmx_movq_from", field := "fptag", pair := some ("0000", "ffff"), states := everyState
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
   , { vec := "mmx_movq_from", field := "fptop", states := [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 61, 63, 65, 67, 71, 75, 81, 82, 83, 84, 85, 86, 87, 89, 90]
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
-  , { vec := "mmx_movd_st", field := "fptag", pair := some ("0000", "ffff")
+  , { vec := "mmx_movd_st", field := "fptag", pair := some ("0000", "ffff"), states := everyState
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
   , { vec := "mmx_movd_st", field := "fptop", states := [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 61, 63, 65, 67, 71, 75, 81, 82, 83, 84, 85, 86, 87, 89, 90]
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
-  , { vec := "mmx_movq_st", field := "fptag", pair := some ("0000", "ffff")
+  , { vec := "mmx_movq_st", field := "fptag", pair := some ("0000", "ffff"), states := everyState
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
   , { vec := "mmx_movq_st", field := "fptop", states := [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 61, 63, 65, 67, 71, 75, 81, 82, 83, 84, 85, 86, 87, 89, 90]
     , source := "x86isa move-mmx.lisp at the pin: x86-movq-to-mmx/mem (0F 7F) and x86-movd/movq-from-mmx (0F 7E) never call mmx-instruction-updates, whose own doc covers all MMX instructions except EMMS · processor: hwprobe mmx87_probe (D403), AMD EPYC 7763 and Intel Core i7-8700B, run 44194743241: after each store form no x87 register is empty and TOP is 0"
     , note := "D403" }
-  , { vec := "movd_to_x", field := "xmm0"
+  , { vec := "movd_to_x", field := "xmm0", states := everyState.filter (!([0, 20, 40, 62, 63] : List Nat).contains ·)
     , source := "K `movd_xmm_r32.k`: concatenateMInt(mi(96,0), …); SDM Vol. 2B MOVD: DEST[127:32] <- 0 · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form, zero the upper destination bits — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D93" }
-  , { vec := "movq_to_x", field := "xmm0"
+  , { vec := "movq_to_x", field := "xmm0", states := everyState.filter (!([0, 20, 40, 62, 63, 64, 65, 67] : List Nat).contains ·)
     , source := "K `movq_xmm_r64.k`: concatenateMInt(mi(64,0), …); SDM Vol. 2B MOVQ: DEST[127:64] <- 0 · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form, zero the upper destination bits — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D93" }
   -- ⛔ D356: D93's x86isa merge, reached through MEMORY. `movd m32, xmm` decodes to the same
   -- `x86-movd/movq-to-xmm` (`66 0f 6e`), whose `!xmmi-size operand-size` writes 4 bytes and keeps
   -- bits 127:32; the SDM, K and the processors clear them (D93). The `movq` load (`f3 0f 7e`) is a
   -- different x86isa function that zero-extends, and is NOT declared.
-  , { vec := "movd_ld_x0", field := "xmm0"
+  , { vec := "movd_ld_x0", field := "xmm0", states := everyState.filter (!([0, 20, 40, 62, 63] : List Nat).contains ·)
     , source := "SDM Vol. 2B MOVD: DEST[127:32] <- 0 · x86isa machine/instructions/move-sse.lisp x86-movd/movq-to-xmm: (!xmmi-size operand-size ...) writes 4 bytes and merges · K and processor evidence for the same opcode: D93, D221"
     , note := "D356" }
-  , { vec := "movd_ld_x9", field := "xmm9"
+  , { vec := "movd_ld_x9", field := "xmm9", states := everyState
     , source := "SDM Vol. 2B MOVD: DEST[127:32] <- 0 · x86isa machine/instructions/move-sse.lisp x86-movd/movq-to-xmm: (!xmmi-size operand-size ...) writes 4 bytes and merges · K and processor evidence for the same opcode: D93, D221"
     , note := "D356" }
   -- ⛔⛔⛔ P2 BATCH 13 (D108) — ACL2 x86isa READS THE PACKED-SHIFT COUNT FROM ALL
@@ -674,58 +688,58 @@ def knownDivergences : List KnownDivergence :=
   -- ONE field; a single broad entry would excuse the whole group, including any
   -- future disagreement about a lane width or a sign fill that has nothing to do
   -- with the count's width.
-  , { vec := "psllw_x", field := "xmm0"
+  , { vec := "psllw_x", field := "xmm0", states := [79]
     , source := "K `psllw_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,15))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSLLW: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
-  , { vec := "pslld_x", field := "xmm0"
+  , { vec := "pslld_x", field := "xmm0", states := [79]
     , source := "K `pslld_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,31))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSLLD: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
-  , { vec := "psllq_x", field := "xmm0"
+  , { vec := "psllq_x", field := "xmm0", states := [79]
     , source := "K `psllq_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,63))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSLLQ: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
-  , { vec := "psrlw_x", field := "xmm0"
+  , { vec := "psrlw_x", field := "xmm0", states := [79]
     , source := "K `psrlw_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,15))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSRLW: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
-  , { vec := "psrld_x", field := "xmm0"
+  , { vec := "psrld_x", field := "xmm0", states := [79]
     , source := "K `psrld_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,31))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSRLD: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
-  , { vec := "psrlq_x", field := "xmm0"
+  , { vec := "psrlq_x", field := "xmm0", states := [79]
     , source := "K `psrlq_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,63))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSRLQ: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
-  , { vec := "psraw_x", field := "xmm0"
+  , { vec := "psraw_x", field := "xmm0", states := [79]
     , source := "K `psraw_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,15))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSRAW: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
-  , { vec := "psrad_x", field := "xmm0"
+  , { vec := "psrad_x", field := "xmm0", states := [79]
     , source := "K `psrad_xmm_xmm.k`: the saturation test is `ugtMInt(extractMInt(getParentValue(R1),192,256), mi(64,31))` — bits 192..256 of the 256-bit parent are SRC[63:0], and the upper quadword is not read; SDM Vol. 2B PSRAD: COUNT <- COUNT_SOURCE[63:0] · processor: libLISA's semantics synthesized on 5 machines, on the VEX.128 form (the manual's same count rule), depend on SRC[63:0] and on none of the upper quadword — docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md, D221"
     , note := "D108" }
   -- ⛔⛔ D266 §1 — x86isa RUNS COMIS AS UCOMIS: `inst-listing.lisp` dispatches COMISS and
   -- COMISD with OPERATION #x9 (`*OP-UCOMI*`), so a QNaN operand raises no IE there.  The
   -- SDM's COMISS/COMISD list "Invalid (if SNaN or QNaN operands)".  ONE BIT, ONE
   -- DIRECTION: x86lean 1, x86isa 0.  A model that FORGETS IE (0 against 1) stays `spec`.
-  , { vec := "comisd_x1_x0", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comisd_x1_x0", field := "mxcsr.ie", pair := some ("1", "0"), states := quietNaN64
     , source := "SDM Vol. 2A COMISD: SIMD exceptions Invalid (if SNaN or QNaN operands) · x86isa inst-listing.lisp:5146 dispatches COMISD with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe (D266 §4)"
     , note := "D266" }
-  , { vec := "comisd_x0_x0", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comisd_x0_x0", field := "mxcsr.ie", pair := some ("1", "0"), states := quietNaN64
     , source := "SDM Vol. 2A COMISD: SIMD exceptions Invalid (if SNaN or QNaN operands) · x86isa inst-listing.lisp:5146 dispatches COMISD with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe (D266 §4)"
     , note := "D266" }
-  , { vec := "comiss_x1_x0", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comiss_x1_x0", field := "mxcsr.ie", pair := some ("1", "0"), states := quietNaN32
     , source := "SDM Vol. 2A COMISS: SIMD exceptions Invalid (if SNaN or QNaN operands) · x86isa inst-listing.lisp:5140 dispatches COMISS with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe (D266 §4)"
     , note := "D266" }
-  , { vec := "comiss_x5_x3", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comiss_x5_x3", field := "mxcsr.ie", pair := some ("1", "0"), states := [18, 51]
     , source := "SDM Vol. 2A COMISS: SIMD exceptions Invalid (if SNaN or QNaN operands) · x86isa inst-listing.lisp:5140 dispatches COMISS with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe (D266 §4)"
     , note := "D266" }
   -- ⭐ D357: the same x86isa dispatch, reached through the MEMORY source. The states are where IE is
   -- clear, an operand is a NaN and none is signalling: 13 at each `comiss`, 8 at each `comisd` (derived).
-  , { vec := "comiss_m_x1", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comiss_m_x1", field := "mxcsr.ie", pair := some ("1", "0"), states := quietNaN32
     , source := "SDM Vol. 2A COMISS/COMISD: SIMD exceptions Invalid (if SNaN or QNaN operands), the memory form included · x86isa inst-listing.lisp dispatches COMISS/COMISD (every ModR/M) with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe on the register form (D266); the rule does not depend on where the second operand lives"
     , note := "D357" }
-  , { vec := "comiss_m_x9", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comiss_m_x9", field := "mxcsr.ie", pair := some ("1", "0"), states := quietNaN32
     , source := "SDM Vol. 2A COMISS/COMISD: SIMD exceptions Invalid (if SNaN or QNaN operands), the memory form included · x86isa inst-listing.lisp dispatches COMISS/COMISD (every ModR/M) with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe on the register form (D266); the rule does not depend on where the second operand lives"
     , note := "D357" }
-  , { vec := "comisd_m_x1", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comisd_m_x1", field := "mxcsr.ie", pair := some ("1", "0"), states := quietNaN64
     , source := "SDM Vol. 2A COMISS/COMISD: SIMD exceptions Invalid (if SNaN or QNaN operands), the memory form included · x86isa inst-listing.lisp dispatches COMISS/COMISD (every ModR/M) with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe on the register form (D266); the rule does not depend on where the second operand lives"
     , note := "D357" }
-  , { vec := "comisd_m_x9", field := "mxcsr.ie", pair := some ("1", "0")
+  , { vec := "comisd_m_x9", field := "mxcsr.ie", pair := some ("1", "0"), states := quietNaN64
     , source := "SDM Vol. 2A COMISS/COMISD: SIMD exceptions Invalid (if SNaN or QNaN operands), the memory form included · x86isa inst-listing.lisp dispatches COMISS/COMISD (every ModR/M) with OPERATION #x9 = *OP-UCOMI* · processor: hwprobe on the register form (D266); the rule does not depend on where the second operand lives"
     , note := "D357" }
   ] ++
@@ -734,9 +748,9 @@ def knownDivergences : List KnownDivergence :=
   -- conversion is exact, and a converted zero integer is +0 in every mode.  Every
   -- `cvtsi2sdl` vector whose source reaches 0 in a round-down pre-state, and only the
   -- low lane's sign.
-  ([("cvtsi2sdl_ecx_x0", "xmm0"), ("cvtsi2sdl_ecx_x9", "xmm9"),
-    ("cvtsi2sdl_edx_x0", "xmm0"), ("cvtsi2sdl_m", "xmm0")].map fun (v, f) =>
-    { vec := v, field := f, pair := some ("0000000000000000", "8000000000000000")
+  ([("cvtsi2sdl_ecx_x0", "xmm0", [33, 49, 53, 61]), ("cvtsi2sdl_ecx_x9", "xmm9", [33, 49, 53, 61]),
+    ("cvtsi2sdl_edx_x0", "xmm0", [13, 17, 33, 37, 53, 57, 61]), ("cvtsi2sdl_m", "xmm0", [33, 49, 53, 61])].map fun (v, f, st) =>
+    { vec := v, field := f, pair := some ("0000000000000000", "8000000000000000"), states := st
     , source := "SDM Vol. 2B CVTSI2SD (exact for a 32-bit source; no rounding) · x86isa cvt-spec.lisp sse-cvt-int-to-fp: sign of a zero result is 1 when RC = round-down · processor: hwprobe (D266 §4)"
     , note := "D266" }) ++
   -- ⛔⛔ B4 (D276) — THE SAME x86isa DEFECT, REACHED BY THE THREE NEW PAIRINGS.  The rule
@@ -751,13 +765,13 @@ def knownDivergences : List KnownDivergence :=
   -- rule the block above follows (which is why `cvtsi2sdl_mN3` is absent from it).  The two
   -- `-0x1e(%rbx)` memory forms do NOT reach a zero source in a round-down pre-state and are
   -- deliberately NOT declared: a declaration that can never fire is an untested claim.
-  ([("cvtsi2sdq_rcx_x0", "0000000000000000", "8000000000000000")].map
-    fun (v, ours, theirs) =>
-    { vec := v, field := "xmm0", pair := some (ours, theirs)
+  ([("cvtsi2sdq_rcx_x0", "0000000000000000", "8000000000000000", [53, 61])].map
+    fun (v, ours, theirs, st) =>
+    { vec := v, field := "xmm0", pair := some (ours, theirs), states := st
     , source := "SDM Vol. 2B CVTSI2SD (a converted zero integer is +0 in every rounding mode) · x86isa cvt-spec.lisp sse-cvt-int-to-fp: sign of a zero result is 1 when RC = round-down · processor: hwprobe, integer 0 -> +0 at every mode including RC=down (D274 §3)"
     , note := "D276" }) ++
-  ([("cvtsi2ssl_ecx_x0"), ("cvtsi2ssl_m"), ("cvtsi2ssq_rcx_x0")].map fun v =>
-    { vec := v, field := "xmm0", pair := some ("00000000", "80000000")
+  ([("cvtsi2ssl_ecx_x0", [33, 49, 53, 61]), ("cvtsi2ssl_m", [33, 49, 53, 61]), ("cvtsi2ssq_rcx_x0", [53, 61])].map fun (v, st) =>
+    { vec := v, field := "xmm0", pair := some ("00000000", "80000000"), states := st
     , source := "SDM Vol. 2B CVTSI2SS (a converted zero integer is +0 in every rounding mode) · x86isa cvt-spec.lisp sse-cvt-int-to-fp: sign of a zero result is 1 when RC = round-down · processor: hwprobe, integer 0 -> +0 at every mode including RC=down (D274 §3)"
     , note := "D276" }) ++
   -- ⛔⛔ D265 §3 / D271 — x86isa's QNaN FLOATING-POINT INDEFINITE HAS NO SIGN BIT: `rtl::indef`
@@ -765,20 +779,21 @@ def knownDivergences : List KnownDivergence :=
   -- where the SDM's indefinite, and both processors, read `fff8…`/`ffc00000`.  B1 met it only
   -- in pins (no vector reaches ∞ × 0); B2's `divsd_m10` and `divss_m12` reach 0/0 in 4 and 7 of
   -- the 88 pre-states.  ONE PAIR PER FORMAT, and only the low lane: every bit above it must agree.
-  ([("divsd_m10", "fff8000000000000", "7ff8000000000000"), ("divss_m12", "ffc00000", "7fc00000")].map
-    fun (v, ours, theirs) =>
-    { vec := v, field := "xmm0", pair := some (ours, theirs)
+  ([("divsd_m10", "fff8000000000000", "7ff8000000000000", [0, 16, 62, 63]),
+    ("divss_m12", "ffc00000", "7fc00000", [0, 12, 14, 16, 49, 62, 63])].map
+    fun (v, ours, theirs, st) =>
+    { vec := v, field := "xmm0", pair := some (ours, theirs), states := st
     , source := "SDM Vol. 1 §4.8.3.7 (the QNaN floating-point indefinite: sign 1) · x86isa rtl/rel11/lib/defs.lisp indef: no sign bit (D265 §3) · processor: hwprobe divsd_zero_zero on an AMD EPYC 7763 and an Intel i7-8700B (D269)"
     , note := "D271" }) ++
   -- ⛔⛔ D292 §2 — THE SAME SIGN-LESS INDEFINITE, reached by SQRT OF A NEGATIVE SOURCE (D287 §4: x86isa's `sse-sqrt` is
   -- `rtl::sse-sqrt-spec`).  Only the vectors whose source is negative in some pre-state are declared: %xmm0 and %xmm15
   -- at both formats.  The memory vectors (-0x20(%rbx)) never meet a negative source and are deliberately NOT declared.
-  ([("sqrtsd_x0_x1", "xmm1", "fff8000000000000", "7ff8000000000000"),
-    ("sqrtsd_x15_x2", "xmm2", "fff8000000000000", "7ff8000000000000"),
-    ("sqrtss_x0_x1", "xmm1", "ffc00000", "7fc00000"),
-    ("sqrtss_x15_x2", "xmm2", "ffc00000", "7fc00000")].map
-    fun (v, f, ours, theirs) =>
-    { vec := v, field := f, pair := some (ours, theirs)
+  ([("sqrtsd_x0_x1", "xmm1", "fff8000000000000", "7ff8000000000000", [18, 37, 51, 68, 69, 71, 73, 75, 80, 81, 86, 87]),
+    ("sqrtsd_x15_x2", "xmm2", "fff8000000000000", "7ff8000000000000", [19, 38, 52, 70, 72, 74, 76, 77, 79, 82, 83, 84, 85, 88]),
+    ("sqrtss_x0_x1", "xmm1", "ffc00000", "7fc00000", [18, 37, 51, 71, 73, 75, 80, 82, 84, 85, 87]),
+    ("sqrtss_x15_x2", "xmm2", "ffc00000", "7fc00000", [19, 38, 52, 70, 72, 74, 76, 77, 79, 81, 83, 86, 88])].map
+    fun (v, f, ours, theirs, st) =>
+    { vec := v, field := f, pair := some (ours, theirs), states := st
     , source := "SDM Vol. 1 §4.8.3.7 (the QNaN floating-point indefinite: sign 1) · x86isa rtl sse-sqrt-spec: rtl::indef, no sign bit (D265 §3) · processor: hwprobe sqrtsd_negone / sqrtss_negone on an AMD EPYC 7763 and an Intel i7-8700B read the signed indefinite (D287 §4)"
     , note := "D292" }) ++
   -- ⛔⛔ D441 §13 — THE SAME SIGN-LESS INDEFINITE at ANY LANE of a packed square root, where D266's low-lane `pair`
@@ -846,22 +861,22 @@ def knownDivergences : List KnownDivergence :=
   -- (`portcullis/sharp-dot-constants.lisp`), where every other AND row, including VANDPS VEX.128 and
   -- VANDPD VEX.256, passes `#.*OP-AND*`. Found by the differential: 88 of 88 cases of `vandps_yyy`
   -- disagree in both lanes of ymm0, by exactly SRC1 XOR SRC2, and nowhere else. The entry names the two
-  -- fields of the one vector that carries the form, so a model defect in VANDPS VEX.256 is now visible
+  -- fields of the one vector that carries the form, so `compare` alone sees a model defect in VANDPS VEX.256
   -- only through the shared `vbinApply .andps` (agreeing at VEX.128) and the lane rule (agreeing on
-  -- the other 38 VEX.256 vectors). That is a stated limit, not a check.
+  -- the other 38 VEX.256 vectors). Since D673 `check_declared_values.py` computes the AND and the XOR itself.
   (["xmm0", "ymmhi0"].map fun f =>
-    { vec := "vandps_yyy", field := f
+    { vec := "vandps_yyy", field := f, states := everyState
     , source := "SDM Vol. 2B ANDPS, VEX.256 encoded version: DEST[255:0] ← SRC1[255:0] BITWISE AND SRC2[255:0] · x86isa's own VEX.128 VANDPS and VEX.256 VANDPD rows, which pass *OP-AND* · processor: Rosetta 2 x86-64 translation on an Apple M4 Pro (NOT silicon) computes AND in both lanes on case 0's operands (D344)"
     , note := "D344" }) ++
   -- ⛔ V9a (D353) — THE SAME x86isa ROW, REACHED BY THE MEMORY FORM. `vandps m256, ymm, ymm` (`c5 ec 54 /r`, mod != 11)
   -- dispatches through the one VEX.256 VANDPS entry, so it inherits `#x5`: 88 of 88 cases of each of the two VEX.256
   -- memory vectors disagree in both lanes of the destination by exactly SRC1 XOR m256, and nowhere else (D353 result).
-  -- The four entries name those fields alone. A model defect in the VEX.256 VANDPS memory form is then visible only
+  -- The four entries name those fields alone. `compare` alone sees a model defect in the VEX.256 VANDPS memory form only
   -- through the shared `vbinApply .andps` (agreeing at VEX.128, memory form included) and the shared `vexbinm256`
-  -- lane rule (agreeing on the other 50 VEX.256 memory vectors). That is a stated limit, not a check.
+  -- lane rule (agreeing on the other 50 VEX.256 memory vectors). D673 computes both values, as above.
   ([("vandps_yym", "xmm0"), ("vandps_yym", "ymmhi0"), ("vandps_y9y13m_u", "xmm9"), ("vandps_y9y13m_u", "ymmhi9")].map
     fun (v, f) =>
-    { vec := v, field := f
+    { vec := v, field := f, states := everyState
     , source := "SDM Vol. 2B ANDPS, VEX.256 encoded version: DEST[255:0] ← SRC1[255:0] BITWISE AND SRC2[255:0], SRC2 a ymm register or m256 · x86isa's VEX.256 VANDPS row is the one D344 declares (`(operation . #x5)`); the memory form takes the same row · x86isa's own VEX.128 VANDPS memory form and VEX.256 VANDPD memory form compute AND (D353)"
     , note := "D353" })
   -- ⭐⭐ D432 F5 (A): the reserved-bit #GP, at the derived states (`d432MxcsrDivergences`, generated from the run).
@@ -907,9 +922,6 @@ def lanePairMatches (p : String × String) (x y : String) : Bool :=
 -- an empty pair describes nothing
 #guard !lanePairMatches ("", "") "ffc00000" "7fc00000"
 
-def divergenceFor (id field : String) : Option KnownDivergence :=
-  knownDivergences.find? (fun d => d.vec == id.takeWhile (· != '/') && d.field == field)
-
 /-- ⭐⭐ D432 §13: THE ONE SHAPE OF REFUSAL A DECLARATION MAY EXCUSE.
 
 `classify` gave `refused` the class `refusal` BEFORE it consulted the list, so a
@@ -924,9 +936,7 @@ The branch is narrower than the general match on purpose. An entry excuses a
   direction is how an oracle STALL shows (D433: x86isa writes no POST for movmsk), and
   a stall is never declarable;
 * the entry's `pair` is exactly `("1", "0")`, written, not defaulted;
-* the entry's `states` lists this case's pre-state. The general match reads an EMPTY
-  list as "every state" (`isEmpty ||`); here it reads as none, because a whole-vector
-  `refused` entry would excuse every one-sided refusal the vector will ever produce.
+* the entry's `states` lists this case's pre-state (since D673 every entry must).
 
 The other fields of a refused case (`rip`, and whatever the halted post renders) still
 need their own entries. D331's both-direction gate covers this branch as every other:
@@ -935,6 +945,14 @@ below this function are its arms, each red when one clause is removed. -/
 def refusedDeclared (id x y : String) (d : KnownDivergence) : Bool :=
   d.vec == id.takeWhile (· != '/') && d.field == "refused"
     && x == "1" && y == "0" && d.pair == some ("1", "0")
+    && d.states.contains (caseState id)
+
+/-- D673: does this entry excuse this disagreement? The one predicate that `classify` and `deadStates` both ask. Until then the
+search for a stale entry asked its vector, field and state and not its `pair`. -/
+def excuses (id field x y : String) (d : KnownDivergence) : Bool :=
+  if field == "refused" then refusedDeclared id x y d
+  else d.vec == id.takeWhile (· != '/') && d.field == field
+    && (d.pair.map (fun p => if d.anyLane then lanePairMatches p x y else pairMatches p x y)).getD true
     && d.states.contains (caseState id)
 
 /-- ⚠️ `divs` IS A PARAMETER, NOT A GLOBAL, AND THE SCOPING IS THE POINT.  A
@@ -955,17 +973,13 @@ def classify (divs : List KnownDivergence) (a b : Rec) : List Disagreement :=
       let cls :=
         if x == "<missing>" || y == "<missing>" then "harness"
         else if k == "refused" then
-          if (divs.find? (refusedDeclared a.id x y)).isSome then "oracle-divergence" else "refusal"
+          if divs.any (excuses a.id k x y) then "oracle-divergence" else "refusal"
         else if undefinableFields.contains k && (a.undef.contains k || excusedLowPart a.undef k x y) then "undefined-region"
         -- ⭐ A DECLARED DIVERGENCE IS ITS OWN CLASS. It is NOT "matched" and NOT
         -- "explained": it is a disagreement this repository has measured, named
         -- and attributed to the oracle, and it is counted and reported on every
         -- run so it can never become invisible.
-        else if (divs.find? (fun d =>
-                   d.vec == a.id.takeWhile (· != '/') && d.field == k
-                     && (d.pair.map (fun p => if d.anyLane then lanePairMatches p x y else pairMatches p x y)).getD true
-                     && (d.states.isEmpty || d.states.contains (caseState a.id)))).isSome then
-          "oracle-divergence"
+        else if divs.any (excuses a.id k x y) then "oracle-divergence"
         else "spec"
       some { id := a.id, mnemonic := a.mnemonic, field := k, lhs := x, rhs := y, cls }
 
@@ -1025,6 +1039,40 @@ private def laneClass (divs : List KnownDivergence) (x y : String) : List String
 #guard laneClass [laneEntry true] "3f800000ffc000004000000040400001" "3f8000007fc000004000000040400000" == ["spec"]
 -- outside its states the entry declares nothing
 #guard laneClass [{ laneEntry true with states := [4] }] "3f800000ffc000004000000040400000" "3f8000007fc000004000000040400000" == ["spec"]
+
+-- D673: an entry with no states excuses nothing (it excused every state)
+#guard laneClass [{ laneEntry true with states := [] }] "3f800000ffc000004000000040400000" "3f8000007fc000004000000040400000" == ["spec"]
+
+/-- D673: the listed states at which an entry excused nothing, each disagreement given to the FIRST entry that excuses it. So of two
+entries that say the same thing the second is dead, and an entry whose `pair` never occurred is dead although another entry of its
+field did fire there. An entry with no states is dead whole. -/
+def deadStates (divs : List KnownDivergence) (ds : List Disagreement) : List (KnownDivergence × List Nat) :=
+  let used := ds.foldl (fun (s : Std.HashSet (Nat × Nat)) d =>
+    if d.cls == "oracle-divergence" then
+      match divs.findIdx? (excuses d.id d.field d.lhs d.rhs) with
+      | some i => s.insert (i, caseState d.id)
+      | none => s
+    else s) {}
+  divs.zipIdx.filterMap fun (d, i) =>
+    let dead := d.states.filter fun n => !used.contains (i, n)
+    if d.states.isEmpty || !dead.isEmpty then some (d, dead) else none
+
+/-! ### `deadStates`' arms (D673): the lane fixture's one disagreement at `v/3`, and what is dead beside it. -/
+
+private def deadOf (divs : List KnownDivergence) : List (List Nat) :=
+  (deadStates divs (classify divs (laneFixture "3f800000ffc000004000000040400000") (laneFixture "3f8000007fc000004000000040400000"))).map (·.2)
+
+-- an entry that fires at its one state is not dead
+#guard deadOf [laneEntry true] == []
+-- a listed state that did not diverge is named, the live one is not
+#guard deadOf [{ laneEntry true with states := [3, 4] }] == [[4]]
+-- two entries of one field and state: the one whose pair never occurred is dead (the search asked no pair)
+#guard deadOf [laneEntry true, { laneEntry true with pair := some ("ffc00001", "7fc00000") }] == [[3]]
+#guard deadOf [{ laneEntry true with pair := some ("ffc00001", "7fc00000") }, laneEntry true] == [[3]]
+-- the same entry twice: the second is dead
+#guard deadOf [laneEntry true, laneEntry true] == [[3]]
+-- an entry with no states is dead
+#guard deadOf [laneEntry true, { laneEntry true with states := [] }] == [[]]
 
 structure Report where
   cases : Nat := 0
@@ -6446,13 +6494,14 @@ because no selftest arm lands on a `knownDivergences` entry, so the indexed path
 handling of an `oracle-divergence` (the `diverged` count and its details) was never
 compared with the reference.  This plants three entries built from the pair's OWN
 first three disagreements, one per matching branch of `classify`: (1) restricted to
-the disagreement's pre-state (`states`), (2) restricted to its value pair (`pair`),
-(3) the whole vector and field.  Empty when the pair has fewer than three. -/
+the disagreement's pre-state (`states`), (2) restricted to its value pair (`pair`) as well,
+(3) every pre-state at which that vector and field disagree (D673: an entry without states
+excuses nothing).  Empty when the pair has fewer than three. -/
 def plantedDivergences (ds : List Disagreement) : List KnownDivergence :=
   let vecOf (d : Disagreement) : String := toString (d.id.takeWhile (· != '/'))
-  let mk (d : Disagreement) : KnownDivergence :=
+  let mk (d : Disagreement) (st : List Nat) : KnownDivergence :=
     { vec := vecOf d, field := d.field, source := "compare-index-selftest plant",
-      note := "planted, not a measurement" }
+      note := "planted, not a measurement", states := st }
   -- ⭐ paper's LOW on #181: entry 3 matches a whole (vector, field), so if it shared d1's or
   -- d2's it would also class their cases and mask a broken narrower branch.  d3 is therefore
   -- the first later disagreement whose (vector, field) is NEITHER d1's NOR d2's.
@@ -6461,15 +6510,15 @@ def plantedDivergences (ds : List Disagreement) : List KnownDivergence :=
   | d1 :: d2 :: rest =>
     match rest.find? (fun d => key d != key d1 && key d != key d2) with
     | some d3 =>
-      [ { mk d1 with states := [caseState d1.id] },
-        { mk d2 with pair := some (d2.lhs, d2.rhs) },
-        mk d3 ]
+      [ mk d1 [caseState d1.id],
+        { mk d2 [caseState d2.id] with pair := some (d2.lhs, d2.rhs) },
+        mk d3 ((ds.filter (fun d => key d == key d3)).map (caseState ·.id)) ]
     | none => []
   | _ => []
 
 /-- The planted entry, by position, that classes NO case when run ALONE (the fast path), or
 `none` when every entry classes at least one.  The combined run shows the classing fires; this
-shows that EACH branch of `classify` (pre-state, pair, whole vector+field) does (paper's LOW on
+shows that EACH form of entry (pre-state, pair, every state of a vector+field) does (paper's LOW on
 #181). -/
 def firstUnclassedEntry (planted : List KnownDivergence) (as bs : List Rec) : Option Nat :=
   (planted.zipIdx.find? (fun (e, _) => (compareRecs [e] as bs).diverged == 0)).map (·.2)
@@ -6654,6 +6703,12 @@ CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the coun
         s!"{v.id} {match segs with | [] => "-" | g :: _ => g.name} \
 {if eas.any Ea.lock then "lock" else "-"}"))
       return 0
+  -- D673: the declared list as this binary holds it, for `scripts/check_declared_values.py`: vector, field, states; the count last.
+  | ["declared", out] =>
+      writeLines out (knownDivergences.map (fun d =>
+        s!"{d.vec}\t{d.field}\t{String.intercalate "," (d.states.map toString)}") ++ [s!"ENTRIES\t{knownDivergences.length}"])
+      IO.println s!"wrote {knownDivergences.length} declared divergences → {out}"
+      return 0
   | ["compare", a, b] =>
       let ra := parseRecords (← readLines a)
       let rb := parseRecords (← readLines b)
@@ -6670,22 +6725,13 @@ CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the coun
       -- divergence that no longer happens would go on excusing a field forever,
       -- and the excuse would be invisible because nothing prints an entry that
       -- never fires.
-      let diverged (d : KnownDivergence) (st : Option Nat) : Bool :=
-        r.details.any fun x =>
-          x.cls == "oracle-divergence" && x.field == d.field
-          && x.id.takeWhile (· != '/') == d.vec
-          && (st.map (· == caseState x.id)).getD true
-      -- ⭐ D331: an entry that names its states is stale if ANY listed state did not
-      -- diverge, not only if none did — a per-state declaration is a per-state claim.
-      let stale := knownDivergences.filterMap fun d =>
-        if d.states.isEmpty then (if diverged d none then none else some (d, ""))
-        else
-          let missed := d.states.filter fun n => !diverged d (some n)
-          if missed.isEmpty then none else some (d, s!" at states {missed}")
+      -- ⭐ D331: a per-state declaration is a per-state claim, so ONE listed state that did not diverge is enough. D673: and the
+      -- disagreement there must be one that THIS entry excuses (`deadStates`).
+      let stale := deadStates knownDivergences r.details
       if !stale.isEmpty then
         IO.println "⛔ DECLARED ORACLE DIVERGENCES THAT DID NOT OCCUR:"
-        for (d, msg) in stale do
-          IO.println s!"   {d.vec} / {d.field}{msg} ({d.note}) — declared divergent \
+        for (d, dead) in stale do
+          IO.println s!"   {d.vec} / {d.field} at states {dead} ({d.note}) — declared divergent \
 against: {d.source}"
         IO.println "   Either the oracle was FIXED (delete the entry and let the \
 field be compared again) or this model has drifted into agreeing with a \

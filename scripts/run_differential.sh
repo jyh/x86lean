@@ -85,7 +85,17 @@ if [ "$n" -eq 0 ]; then
 fi
 
 echo "── comparing ──"
-lake env .lake/build/bin/x86lean-diff compare run/lean.txt run/oracle.txt
+cmp_rc=0
+lake env .lake/build/bin/x86lean-diff compare run/lean.txt run/oracle.txt || cmp_rc=$?
+
+# D673 (row 422): `compare` excuses a declared field at a listed state whatever the two values are. This computes both values from the
+# pre-state, at every state of each declared vector, and asks the records for exactly those. It runs when `compare` was red too.
+echo "── the declared differences, both values computed a second time ──"
+lake env .lake/build/bin/x86lean-diff declared run/declared.txt
+val_rc=0
+python3 scripts/check_declared_values.py run/lean.txt run/oracle.txt run/declared.txt || val_rc=$?
+[ "$cmp_rc" -eq 0 ] || exit "$cmp_rc"
+[ "$val_rc" -eq 0 ] || exit "$val_rc"
 
 # ⭐⭐⭐ AND THE KERNEL-COST GATE, HERE BECAUSE THIS IS WHERE IT IS CALIBRATED.
 #
