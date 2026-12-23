@@ -49631,6 +49631,11 @@ paper planted one error at a time behind the sentences in which this repository 
 - P2: on the clean tree the new shell ends with 315 commands, 0 red, and takes no longer than the old one (427 s on master's last run).
 - P3: outside `__pycache__` no path is made more than once, and the tree is clean at the end.
 
-**Read:** OWED.
+**Read** (12-23, paris z114; runs 51359154219 and 51430228012):
+- **P1 FAILED to the letter, and the tool is right.** The new shell named three red commands, not two: `mk_vexsilp_anchors.py`, planted once, is asked by two commands (`--check` and `--set-q --check`), and both were red. I had counted plants by command and planted them by file. Nothing that was not planted was named. The old shell named the first and ran nothing after it.
+- **P2 HELD:** 315 commands, 0 red, in 230 s; the old shell took 448 s on the same day. One at a time the new shell took 553 s on its own machine; how much of that is the machine and how much the shell, these runs do not say.
+- **P3 HELD, by another count than the sealed one.** "Made more than once" can not see a second command that opens a file which is there: that is a write and no creation. So the step ran twice, on two machines, with every event kept: a name that two commands could share is fixed, and a fixed name stands in both runs. Of 21,276 paths in each run, 151 are in both: the planted control of `/tmp`, `/var/tmp`, `/dev/shm` and `~/.cache`, and 147 compiled files, which Python writes under another name and moves into place. The tree is clean after both.
+
+A write to a place that was not watched would not be seen.
 
 **What it does not do.** That the commands of one step do not need each other is read by a person and not by the gate: of the 24, each is a self-test and its check, or a list of such pairs. The other jobs are as they were.
