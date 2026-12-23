@@ -50124,3 +50124,22 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 **Two sets had no form.** The page now refuses a set from which no form is read, and named two. `mk_tiny_rows.py` writes its operations in an order that the reader did not know. And the first set of all (`sse_ops.S`, 37 instructions, 995 rows) has functions without labels, so its forms stood as "x86isa alone"; the first draft of this refusal exempted it by name, and hid it once more. 31 lines more stand on both now, 183. A function there is read at the one instruction with the function's name, and refused if there is none or are two.
 
 **The tier** of `cvtsi2ss` and its like was missing from a register: objdump prints no size there, and COVERAGE.md has it. The operand gives it now.
+
+## D695 — Row 447, the rest (O4): two columns more on the evidence page, the third computation and the moved limits; SEALED before the count (12-23, paris z116)
+**What the page does not say today.** For a form that x86isa was asked, whether the result was computed a third time, by rules written from the manual (D674, D675). For any form, whether the limits of its rule were moved by a step to see a test fail (D681, D683, D684, D686, D689).
+
+**`third`: the cases of this form that were computed a third time.** `check_sse_arith.py` and `check_int_cases.py` print totals and no names. Each gets `--by-vector FILE`: for each vector, the cases that it computed, the cases that stop, and the cases that it could not compute, written only when the run has no finding. `docs/THIRD.tsv` is that list for the tree of the newest record: a line for each vector of the table, also for those that neither script reads. The page refuses the list if a vector of today has no line in it, or if its number of cases is not the newest record's.
+
+**`limits`: where the limits of the rule were moved.** `cases` where the script of the third computation that reads the form had each of its limits moved over the cases of a record (D681, D683); `rows` where the generator of the form's set had each of its limits moved over its rows (D683, D684, D686); `-` for neither. `hwprobe/LIMITS.tsv` names each generator that `hwprobe.yml` runs and the notes that moved it, or why it was not asked, and a generator with no line is refused. Taken from the drives' own output, not typed.
+
+⛔ What `limits` does not say: that a test saw every move. Those that none saw were read by a person, and a second reader found seven among them that were gaps (D689).
+
+**Counted before this seal, so no prediction:** the workflow runs 102 generators. The drives of D684 and D686 moved 95; five have no function that builds their rows (D686); `mk_rows.py` was moved by D683, whose rules ran over its 958 rows; and `mk_tiny_rows.py`, which row 436's tree does not have, was never asked. It is asked here.
+
+**Predictions, sealed**
+- **P1:** the list's sums are record 69's own: 289 vectors, 29,946 cases and 606 refused by the one script; 1,736 vectors, 167,281 cases and 3,502 that stop by the other. No vector is read by both, so 14 of the 2,039 are read by neither.
+- **P2:** of the 1,459 lines that have a vector, at most 14 have no case in `third`.
+- **P3:** at least 4,400 of the lines that stand on processors alone (4,684 before row 436's sets had new rows) say `rows`.
+- **P4:** `mk_tiny_rows.py` has at least one limit that no row of it sees. It holds one-operand states that were chosen by hand for D657, D663 and the control-word forms, not for limits.
+
+WRONG IF a line says `third` and the vector's name is in no output of the two scripts.
