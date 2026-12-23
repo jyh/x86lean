@@ -49748,3 +49748,30 @@ Since P0 the notes have called it a gap that `step` does not ask whether `rip + 
 - **A processor completes it too, for the one instruction of which a public source speaks.** Linux v6.12, `arch/x86/include/asm/page_64.h`, above `task_size_max`: on Intel CPUs a SYSCALL at the highest canonical address "will enter the kernel with a non-canonical return address". The fault belongs to what comes next. For AMD the same comment speaks of a bug at that page and not of the rule.
 - **Decided:** no check is added. It would make this model refuse what the source above says a processor runs. The comment at `Cpu.setRipChecked` and `TRUSTBASE.md` say so now.
 - **Not asked of a processor, and a Linux process can not ask:** for this reason the kernel leaves the last page below the edge unmapped. No vector stands there, so no declared difference is needed.
+
+## D681 — Row 432 (O4): every limit in the rules moved by a step, and the two that no case noticed; SEALED before any code (12-23, paris z110)
+D678 found a limit that ten wrong values fitted. So the question was put to all of them. `scripts/check_int_cases.py` computes the integer and packed-integer forms by rules of its own; each number in those rules at which something changes was moved by a step (a count's mask, a saturation bound, the last quotient in range, an alignment), and the moved rule was run on the cases of record 65 that it bears on. A move is seen when it gives another state, another set of undefined fields or another stop.
+
+### 1. What it read
+**126 moves, 109 seen.** The 17 that are not:
+- 8 are widths of a canonical address: D678 has them, and its states stand at the edges.
+- 1 is no fault: a 16-bit RCL or RCR that takes off one turn of 17 and not two. The masked count is at most 31.
+- 3 are the alignment of an aligned move. x86isa does not ask it (D91), and the alignment rows of the hardware probe hold it.
+- **4: a packed shift of dwords or quadwords by exactly 31 or 63,** the last count that is not too large. No case has one, so a rule that calls it too large passes, left and right.
+- **1: a byte shifted by exactly 7,** the last count at which CF is defined.
+Sixteen more moves are seen in three cases or fewer.
+
+### 2. The design
+1. **Six states for the 34 packed shifts whose count is in a register or in memory:** 15, 16, 31, 32, 63 and 64, the last count in range and the first out of it at each width. The upper half of the count is 0, because x86isa reads all 128 bits of it (the known difference of the eight `ps…_x` vectors at state 79). The lanes to be shifted have both end bits set. The immediate forms go through the same function of the count and get no state.
+2. **Two states for the 9 byte shifts and rotates by CL:** a count of 7 where CF comes out 1, and one where it comes out 0.
+3. They follow the uncoupled two, as D678's do, and go into the same record.
+4. **Two wrong models for the self-test:** a packed logical shift of dwords or quadwords that takes its last count for too large, and a byte shift whose CF is 0 at a count of 7.
+
+### 3. What was asked before this seal
+x86isa answered all 222 cases by hand-made input: 19,732 fields as the third computation has them, 0 differ.
+
+### 4. Predictions, sealed (they replace D678's P1 and add to its P3 and P4)
+- **P1, the cases:** 34 × 6 = 204 and 9 × 2 = 18, **222 more: 978 new, 204,672 in all, 177,702 in the main table.** No vector is added.
+- **P2: 0 unexplained,** no new declared difference, and none of the 222 stops.
+- **P3:** the first wrong model is caught in `xmm0` in 4 cases, the second in `cf` in 3.
+- **P4:** of the 17 moves, the five of the last two kinds are seen on the new run, and so are the eight of the canonical address.
