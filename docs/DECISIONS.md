@@ -48862,3 +48862,8 @@ x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only wi
 - **P2:** the 36 theorems elaborate by `decide`; no model file changes.
 - **P3, the K:** `Tests.AnchorsKcmp` in ku by 28 to 33 % (36 rows beside 119).
 - **P4:** the two slow files have no gap: what is unseen there says the same thing in another way.
+
+### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z112)
+- **P1 HELD on four processors of two vendors,** six machines of the twelve that run 51347479260 drew: AMD EPYC 9V74 and 9V45, Intel Xeon 6975P-C and 6973P-C. On each 155 rows, the 36 near ones among them, 0 disagreements; the planted row is refused, and so is the planted instruction. The other six (AMD EPYC 7763) have no AVX-512.
+- **P2 HELD:** `Tests.AnchorsKcmp` builds on a hosted machine with the 36 new theorems (the same run). No model file changes.
+- **P3 OWED:** the K. **P4 OWED:** the two slow files (run 51346029312).
