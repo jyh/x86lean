@@ -374,4 +374,6 @@ Tests.TheoremsUsed @ku 35700
 Tests.TheoremsUsed2 @ku 19586
 # D671 (row 411): the NEW module's ku, from run 51252282670 at 1e2d4f90
 Tests.TheoremsUsed3 @ku 30966
+# D671 (row 411): the NEW module's ku, from run 51254179043 at 1d20c279
+Tests.TheoremsUsed4 @ku 2057
 X86.Sys @ku 46

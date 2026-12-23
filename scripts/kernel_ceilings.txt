@@ -884,4 +884,6 @@ Tests.TheoremsUsed 489 @on runner-pool
 Tests.TheoremsUsed2 196 @on runner-pool
 # D671 (row 411): run 51252282670 read this unit three times at 1e2d4f90 (135, 135, 133); the larger pass x 3
 Tests.TheoremsUsed3 405 @on runner-pool
+# D671 (row 411): run 51254179043 read this unit three times at 1d20c279 (16.6, 16.3, 16.7); the larger pass x 3
+Tests.TheoremsUsed4 51 @on runner-pool
 X86.Sys 50 @on runner-pool
