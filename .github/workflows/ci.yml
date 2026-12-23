@@ -143,7 +143,12 @@ jobs:
           build: true
           test: false
 
+      # EVERY STEP BELOW THIS ONE REPORTS (D685): each carries the same `if:`, so a red step does not hide the ones after
+      # it, and one run names every red of this job. The condition names this step's id: over a tree that was not built
+      # they are all skipped, and the build's own red is the one to cure. A new step without it is red in check 16 of
+      # scripts/check_ci_shards.py. The job is red if any step is, as before.
       - name: Build everything (model, native tier, tests, executables)
+        id: tree
         run: lake build X86 X86Native Tests x86lean-diff x86lean-axioms
 
       # ── the vacuity census (O114, D518), REPORT-ONLY ─────────────────────
@@ -163,6 +168,7 @@ jobs:
       # here is a BLIND census, never a RED verdict. The step after this one turns that outcome into an error
       # annotation and a summary line; the check list still reads green (report-only), so read the annotations.
       - name: Vacuity census and gate (O114, report-only)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         id: vacuity
         continue-on-error: true
         timeout-minutes: 20
@@ -185,7 +191,7 @@ jobs:
           python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE" --report-only | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Vacuity census BLIND (the report-only step failed)
-        if: ${{ steps.vacuity.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.vacuity.outcome == 'failure' }}
         run: |
           echo "::error title=Vacuity census BLIND (report-only)::the census step failed, so this run has NO vacuity verdict; the job stays green because the step is report-only (D518 section 4). Read the step's log."
           echo "VACUITY CENSUS BLIND: the report-only step failed; no verdict this run (the check list stays green; D518 section 4)" >> "$GITHUB_STEP_SUMMARY"
@@ -204,16 +210,20 @@ jobs:
 
       # ── the trust gates ──────────────────────────────────────────────────
       - name: Axiom allowlist over the model library
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/axiom_gate.sh
 
       - name: Axiom gate RED-FIRST drive (the gate must be seen to fail)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/axiom_gate_selftest.sh
 
       - name: Native tier isolation
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/check_tier_isolation.sh
 
       # ── the model gates ──────────────────────────────────────────────────
       - name: Encoding cross-check (every `Instr.len` against a real assembler)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/check_encodings.py
 
       # ⭐ D297 (x86 SaltBench S3). The asm front end maps a disassembler's AT&T text onto the
@@ -221,6 +231,7 @@ jobs:
       # for `==` with the hand-written `instr` on the declared core (29 mnemonics + the O60 widening's 10) and a refusal everywhere
       # else, on EVERY disassembler the runner has (GNU here, where macOS gives LLVM).
       - name: Asm front end (B2) — every core vector translates EQUAL, every other is refused
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/asm_front.py --selftest
 
       # ⭐⭐ D128. The availability table keys itself by the `asm` column and
@@ -230,6 +241,7 @@ jobs:
       # disassemblers where the runner has them (GNU wraps its byte column at
       # seven bytes where LLVM does not; D89).
       - name: Oracle probe encodings — the `hx` that RUNS is the `asm` that NAMES it
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/oracle_availability.py --check-encodings
 
       # ⛔ THIS STEP WAS NAMED "seven planted bugs" UNTIL P1 BATCH 14, when there
@@ -244,6 +256,7 @@ jobs:
       # arm exactly once.  Sharding a coverage gate is how a coverage gate
       # silently stops covering, and this is what stands in the way of that.
       - name: Shard partition gate (shards 1..20 name every selftest arm exactly once)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: lake env .lake/build/bin/x86lean-diff selftest-shards 20
 
       # ⛔⛔ D226: WHAT THE SHARDING DROPPED, RESTORED. Until 289a330 (D92, 09/04) this job ran
@@ -258,6 +271,7 @@ jobs:
       # draw. ~1m40s on the developer box over 85,008 cases (1012 vectors x 84 pre-states,
       # nRandom 4; the differential emits nRandom 8, 88 pre-states, 89,056 cases).
       - name: Oracle leak check, its cursor plant, and the undefined column (D226)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: lake env .lake/build/bin/x86lean-diff undefined-column
 
       # ROW 130: THE INDEXED COMPARATOR AGAINST THE LINEAR ONE IT REPLACED. `compareRecs`
@@ -268,6 +282,7 @@ jobs:
       # byte-equal. Every shard and the differential run trust `compareRecs`, so its
       # contract is checked here, once, beside the other comparator gates.
       - name: The indexed comparator renders byte-equal to the linear reference (row 130)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: lake env .lake/build/bin/x86lean-diff compare-index-selftest
 
       # ⛔ THE LOCAL RUNNER'S ARGUMENT READER, DRIVEN RED (D173). `ci_local.py` is
@@ -276,6 +291,7 @@ jobs:
       # The guard is armed here because the runner itself is never run by CI, so
       # nothing else would ever drive it.
       - name: The local CI runner refuses an unknown flag instead of running a job
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/ci_local.py --selftest
 
       # ⛔ PyYAML IS DECLARED, NOT ASSUMED.  Checks 5-8 of the shard gate parse
@@ -285,6 +301,7 @@ jobs:
       # the gate's availability an unmeasured assumption; the gate itself REFUSES
       # if the import fails, so this line is what keeps that refusal theoretical.
       - name: The one non-stdlib dependency the gates need
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 -c "import yaml" || python3 -m pip install --quiet pyyaml
 
       # ⛔ `--selftest` FIRST, and it is not decoration: checks 5-8 guard the CI-3
@@ -294,6 +311,7 @@ jobs:
       # inversion, a missing `if:`, a missing `needs:`, a depth-1 gate checkout,
       # and a gate that never runs `--decide`, each against a control.
       - name: The CI matrix agrees with the shard count it passes
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_ci_shards.py --selftest
           python3 scripts/check_ci_shards.py
@@ -305,6 +323,7 @@ jobs:
       # it reads source and never invokes anything, because the census that found
       # this by invoking is what started that profiler.
       - name: Flag strictness (an unknown flag must refuse, not run)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_flag_strictness.py --selftest
           python3 scripts/check_flag_strictness.py
@@ -314,6 +333,7 @@ jobs:
       # probes define theirs with `.globl SYM(name)`. The gate reads every definition shape in every hwprobe/*.S and every
       # generator's declared encodings; its selftest plants a duplicate in each shape first. STATIC: it invokes nothing.
       - name: Probe names (no hwprobe function name defined in two sources)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_probe_names.py --selftest
           python3 scripts/check_probe_names.py
@@ -322,6 +342,7 @@ jobs:
       # with every gate green. Place by place, over the text of X86/ and Tests/. STATIC: it builds nothing.
       # Row 412 (D669): a stop in a helper is one place for all its callers, so scripts/stop_callers.tsv pins each call: an arm that leaves is red.
       - name: Every stop of the model has its reason in a theorem
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_stop_reasons.py --selftest
           python3 scripts/check_stop_reasons.py
@@ -332,6 +353,7 @@ jobs:
       # selftest runs first, and the helper's own selftest drives the route, the wrapper's stdout
       # grammar and the rc-2 refusal against a fake wrapper.
       - name: Lean route (no bare lake in any tracked script)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/lean_route.py --selftest
           python3 scripts/check_lean_route.py --selftest
@@ -342,6 +364,7 @@ jobs:
       # 203 calls were given `encoding="utf-8"` in one pass, each file verified by syntax tree. The gate
       # is STATIC, and it prints what it does not gate: binary opens, and subprocess `text=True` calls.
       - name: Encoding (every text-mode open in a tracked script names its encoding)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_encoding.py --selftest
           python3 scripts/check_encoding.py
@@ -354,6 +377,7 @@ jobs:
       # no longer in the profile, and declarations gated with no tail ceiling —
       # plus the control, and it runs FIRST so a stuck gate cannot report a pass.
       - name: Shared-reduction red probe (7 conjuncts + control)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/sharing_redprobe.sh
 
       # ⭐⭐⭐ P2 BATCH 13. `vshiftLane`'s `cnt ≥ w` guard has TWO reasons and only
@@ -368,6 +392,7 @@ jobs:
       # saturate quietly at any count, so removing the guard is invisible to
       # every psrl/psra vector and a partial removal would look like a pass.
       - name: Packed-shift count guard, driven red (2 red arms + control + held out)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/shift_guard_redprobe.sh
 
       # ⭐⭐ P2 ITEM 1 (D70, D71, D72). Four theorems landed with the segment
@@ -379,6 +404,7 @@ jobs:
       # agreement about nothing. Each is planted alone and required to report
       # `false`, with an unplanted positive control in the same run. 17 seconds.
       - name: Segment-base red probe (4 arms + control)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/segment_redprobe.sh
 
       # ⭐ P1 SEAL (D66). The demand-side census maps objdump mnemonics onto the
@@ -399,6 +425,7 @@ jobs:
       # fail: it breaks each rule in memory, one at a time, and requires the
       # selftest to go red. It writes nothing into the tree.
       - name: Demand-census mapping + scope partition + staleness (both halves) + red probe
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           # D391: the census reads LLVM objdump's one-line raw format (D385) and ubuntu's objdump is GNU's, so D388's
           # one-command arm printed its forms-read half NOT RUN here. Put LLVM's objdump first on PATH for THIS step,
@@ -418,6 +445,7 @@ jobs:
       # length key, the masked exclusion, a control, a plant, the baseline and its STALE arm, a symlink read once). The
       # sweep itself reads the corpus, which no runner has, so it runs locally like the census's regeneration.
       - name: EVEX encoding sweep selftest (D524)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/encoding_sweep.py --selftest
 
       # D599 (row 310): the covered instances whose operand shape or address no differential vector runs. The corpus half is committed; `--check` derives the
@@ -425,6 +453,7 @@ jobs:
       # It reads the vectors back through objdump in LLVM's one-line format (D385), so it takes the LLVM objdump the census step above linked: with
       # ubuntu's GNU objdump first on PATH both commands refuse, rc 1, which a Mac's preflight cannot see (its objdump is LLVM's).
       - name: Form coverage selftest and page (D599)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           export PATH="$RUNNER_TEMP/llvm-od:$PATH"
           python3 scripts/form_sweep.py --selftest
@@ -435,6 +464,7 @@ jobs:
       # credited EVEX mnemonic present, the broadcast column against x86isa's catalogue (the committed extract; no
       # runner has the listing) and the broadcast and `{k1}` sets against this runner's clang. Needs the built library.
       - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_evex_elem.py --selftest
           python3 scripts/check_evex_elem.py
@@ -451,6 +481,7 @@ jobs:
       # `stepEvex`: each destination row against its arm's write, every `withSimd` call against `mxcsr`. Reads sources
       # only (comments and strings stripped), so it needs no built library.
       - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_evex_mask.py --selftest
           python3 scripts/check_evex_mask.py
@@ -460,6 +491,7 @@ jobs:
       # hand-built sets only. The join assembles with clang and reads objdump's text, so it takes the LLVM objdump the
       # step above linked, and refuses to run on another.
       - name: Primitive census selftest + its silicon join over this tree
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           export PATH="$RUNNER_TEMP/llvm-od:$PATH"
           objdump --version | grep -q -i llvm || { echo "::error::the silicon join reads LLVM objdump's text; $(command -v objdump) is not it"; exit 1; }
@@ -472,6 +504,7 @@ jobs:
       # The head that wrote it had just corrected three errors of exactly this
       # kind in the draft it replaced.
       - name: README lean blocks compile (+selftest)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_readme_lean.py --selftest
           python3 scripts/check_readme_lean.py
@@ -480,6 +513,7 @@ jobs:
       # document, gated against the differential records — two artifacts that
       # are not maintained by the same edit.
       - name: Coverage prose names every batch that has a differential record
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/check_coverage_prose.py
 
       # P1 BATCH 16 (D48): every comment that cites a declaration by name and
@@ -488,6 +522,7 @@ jobs:
       # that would have been load-bearing if it existed. `--selftest` checks
       # BOTH directions: a phantom is caught, a real citation is not flagged.
       - name: Named cross-references in comments point at something real
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_citations.py --selftest
           python3 scripts/check_citations.py
@@ -518,6 +553,7 @@ jobs:
       # ⛔ There is no `--update`: a gate that rewrites its expectations from the
       # thing it measures is a recorder that always agrees.
       - name: Every published number re-derives from its own stated command
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_claims.py --selftest
           # D587: every python command of THIS job is read, run, or named by preflight.sh; each rule against a plant
@@ -531,11 +567,13 @@ jobs:
       # A listing is a copy of source, so it is generated from a marker that names its file
       # and anchors, and this step fails when any printed listing differs from its source.
       - name: Every Lean listing in the paper equals its source
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_listings.py --selftest
           python3 scripts/check_listings.py
 
       - name: Every positioning-table cell carries its provenance
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_positioning_table.py --selftest
           python3 scripts/check_positioning_table.py
@@ -543,6 +581,7 @@ jobs:
       # D218/D219: a differential record must name the pinned reference-model revision; the records
       # that predate the pin are exempt by explicit bounds, never by default.
       - name: Every differential record names the pinned reference model
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_record_revision.py --selftest
           python3 scripts/check_record_revision.py
@@ -559,6 +598,7 @@ jobs:
       # the other an empty dict). `--selftest` drives 9 distinct red arms and the
       # controls that prove they are distinct.
       - name: Prose that names a data corpus agrees with the tool that consumes it
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_corpus_claims.py --selftest
           python3 scripts/check_corpus_claims.py
@@ -583,6 +623,7 @@ jobs:
       # [[feedback-a-citation-is-an-ungated-claim]]. The tool prints `N/N arms
       # pass` and that number is derived; a number typed here is not.
       - name: Deterministic-cost rewriter, diagnostics parser and sign statistic
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/deterministic_cost.py --selftest
 
       # QUEUE item 4b (D155): the same counter, calibrated over WINDOWS instead of
@@ -595,6 +636,7 @@ jobs:
       # per-batch, the NULL must beat the counter. Without it, "ku beats the null"
       # would be a fact about the comparison rather than about the counter.
       - name: Unfolding calibration — the selection rule and the null, driven red
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/unfolding_calibration.py --selftest
 
       # QUEUE item 4c (D148): `scripts/threads_ab.py` measures whether the gated
@@ -603,6 +645,7 @@ jobs:
       # and its positive-control logic do, because a control that silently stops
       # scoring turns the whole A/B into a table of tidy numbers about nothing.
       - name: Threads A/B parse and positive-control logic
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/threads_ab.py --selftest
 
       # QUEUE item 4d (D151): `scripts/user_cost_budget.py` scores the child's
@@ -624,6 +667,7 @@ jobs:
       # because a table that drops them reports agreement about units nobody
       # measured.
       - name: User-CPU budget report (denominator artifact, coverage, shared rule)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/user_cost_budget.py --selftest
 
       # D151: `scripts/kernel_delta_budget.txt` opens with "DO NOT EDIT BY HAND:
@@ -642,6 +686,7 @@ jobs:
       # the shipped quantity and item 4d's candidate: if that extraction had moved
       # the rule by a rounding step, this step is what would have said so.
       - name: Delta budgets are DERIVED from the committed corpus, not hand-written
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/kernel_delta_history.py --register-budget /tmp/kdb-check.txt \
             --readings docs/kernel-delta-history-2026-09-04.jsonl
@@ -654,6 +699,7 @@ jobs:
       # design. `--selftest` mutates every claim AND one source, because a gate
       # that compared the README to itself would pass every README mutation.
       - name: README headline numbers agree with the generated coverage table
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_readme_snapshot.py --selftest
           python3 scripts/check_readme_snapshot.py
@@ -670,6 +716,7 @@ jobs:
       # carries the arm the helm required by name — THE TABLE LIES AND THE RENDERING
       # STAYS GREEN — so a future edit cannot quietly reduce this to (i).
       - name: README's sources sentence agrees with what the tree actually runs
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_source_roles.py --selftest
           python3 scripts/check_source_roles.py
@@ -683,6 +730,7 @@ jobs:
       # WIDTH, because a gate that only checked names would pass a half-width
       # reading — the failure that silently halves the observation.
       - name: XMM record format agrees across the Lean/ACL2 boundary
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_xmm_format.py --selftest
           python3 scripts/check_xmm_format.py
@@ -692,6 +740,7 @@ jobs:
       # printed from the wrong BIT would move a declared divergence (`mxcsr.ie`) onto another
       # flag, so the selftest mutates a bit as well as a name.
       - name: MXCSR record format agrees across the Lean/ACL2 boundary
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_mxcsr_format.py --selftest
           python3 scripts/check_mxcsr_format.py
@@ -700,6 +749,7 @@ jobs:
       # mm0..mm7, fptag and fptop, printed on both sides, and the pre-state crosses the other way as
       # :mmxs/:fptag/:fptop, loaded on every case. The selftest mutates a WIDTH as well as a name.
       - name: MMX record format agrees across the Lean/ACL2 boundary
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_mmx_format.py --selftest
           python3 scripts/check_mmx_format.py
@@ -712,6 +762,7 @@ jobs:
       # (the `Tests` target, above) is the KERNEL applying every match the gate reads from text, with the address
       # derived from RBX's residue. TRANSPORT here; the build is the check of the matches.
       - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/check_align_probe_theorems.py --selftest
           python3 scripts/check_align_probe_theorems.py
@@ -721,6 +772,7 @@ jobs:
       # Transport only: this proves Tests/Anchors.lean carries the generator's block; the kernel
       # checks the model against it and the hwprobe job checks the rows against a processor.
       - name: B0's kernel pins are hwprobe's rows, byte for byte
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 hwprobe/mk_anchors.py --selftest
           python3 hwprobe/mk_anchors.py --check
@@ -1172,6 +1224,7 @@ jobs:
       # each side's FIRST and LAST window, because the first version of the
       # parser silently read only the first and its selftest passed anyway.
       - name: Watch windows agree across the Lean/ACL2 boundary
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/check_windows.py --selftest
 
       # ── the roster gate (plan v1 §5: K's list is P1's fence) ─────────────
@@ -1181,12 +1234,15 @@ jobs:
       # batch 1, forty-nine commits, and every run showed as an instant "failure"
       # that reads like a blip rather than an absence. See D88.
       - name: "Fetch the K semantics (sparse: `semantics/` only, 15 MB of 2.8 GB)"
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/setup_k_roster.sh
 
       - name: P1 roster derivation selftest (13 SDM facts, driven red-first)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/k_roster.py --selftest
 
       - name: P1 roster is DERIVED from K's tree, not written
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/k_roster.py --check
 
       # ⭐⭐ P2's roster is the JOIN of K's SIMD forms with the demand census,
@@ -1195,9 +1251,11 @@ jobs:
       # census (whose reading needs a downloaded corpus and can only be gated
       # for staleness), this document is re-derived byte-for-byte here.
       - name: P2 roster derivation selftest (the join, in both directions)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/p2_roster.py --selftest
 
       - name: P2 roster is DERIVED from K + the census, not written
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/p2_roster.py --check
 
       # ⭐⭐⭐ P2 BATCH 34 (D157). THE BUILDABLE RESIDUE, AND THE SPLIT THAT SAYS
@@ -1215,6 +1273,7 @@ jobs:
       # was a sentence and not a derived number. What it proves is that the
       # document and the census AGREE, not that either is right.
       - name: The buildable residue's rounding split, driven red-first
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/p2_residue.py --selftest
           python3 scripts/p2_residue.py --check
@@ -1229,6 +1288,7 @@ jobs:
       # arms 1-2 fire if the budget line is renamed or the pinned literals move,
       # either of which would leave the sizing tool reading a default.
       - name: The vector batch-size price names its tool, and its inputs still parse
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/p2_batch_size.py --check
 
@@ -1240,6 +1300,7 @@ jobs:
       # `Tests.Coverage`, so it can always be rebuilt to regenerate the file it
       # invalidated; without that the pair would deadlock a fresh checkout.
       - name: Vector run-index certificate is GENERATED, not written
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           lake env .lake/build/bin/x86lean-diff runs Tests/VectorRuns.lean
           git diff --exit-code Tests/VectorRuns.lean \
@@ -1247,6 +1308,7 @@ jobs:
                  echo "   lake exe x86lean-diff runs Tests/VectorRuns.lean"; exit 1; }
 
       - name: Coverage table is GENERATED, not written
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           lake env .lake/build/bin/x86lean-diff coverage docs/COVERAGE.md
           git diff --exit-code docs/COVERAGE.md \
@@ -1266,6 +1328,7 @@ jobs:
       # fired only on over-claims would have passed this repository for eighteen
       # batches, because the defect it exists to catch was an under-claim.
       - name: Coverage numbers are DERIVED from the vectors and the roster
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: |
           python3 scripts/claimed_forms.py --selftest
           python3 scripts/claimed_forms.py --check

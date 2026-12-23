@@ -17,11 +17,11 @@ says PASS, because each shard really did pass.
 THE ORCHESTRATOR**, where none of this repository's other gates can see it. This
 file is the gate for that one seam.
 
-It checks FIFTEEN things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
+It checks SIXTEEN things, and each one is a way the seam has to fail. (This line said EIGHT until D477: 9 and 10
 were added with their own docstrings below and the count here was never moved. 11 is D477's; 12 is D502's,
 kernel-delta's matrix against its /N and the shard plan's @shards N, described in its function's docstring;
 13 is D514's, below 11; 14 is D548's, check 12 for ku-delta; 15 is D550's, no shard of either plan empty on either
-tree.)
+tree; 16 is D685's, below 13.)
   1. `matrix.shard` is exactly `1..n` — no gaps, no duplicates, starting at 1;
   2. every `selftest-shard` command passes that same `n` as its divisor;
   3. the `selftest-shards` partition gate in the other job asserts the same `n`;
@@ -56,6 +56,8 @@ written as if they were.
  13. every step that POSTs a check run publishes it on the commit its reader looks at: on a pull_request run the
      PR's HEAD, never GITHUB_SHA (the merge commit, which the PR page never shows), with `github.sha` the fallback
      for push and dispatch (D514).
+ 16. every step of the `build` job after the tree is built runs whatever its neighbours said, so one run names every
+     red and not only the first (D685).
 
 LANE.  Personal lane; nothing here touches an employer-lane tree.
 """
@@ -335,6 +337,60 @@ def check_kernel_delta_shards(text, plan_n, job=KD_SHARD_JOB, script="kernel_del
         if int(n) != plan_n:
             out.append(f"`{job}` passes /{n} but the plan holds @shards {plan_n}: every shard refuses at its "
                        f"start")
+    return out
+
+
+TREE_ID = "tree"        # the id of `build`'s "Build everything" step
+EVERY_STEP_IF = "${{ !cancelled() && steps.tree.outcome == 'success' }}"
+# The steps after the build that carry another condition, each with the exact one and why it still reports.
+OWN_IF = {
+    "Vacuity census BLIND (the report-only step failed)": "${{ !cancelled() && steps.vacuity.outcome == 'failure' }}",
+    "Upload the vacuity census tables": "${{ always() }}",
+}
+
+
+def check_every_step_reports(text):
+    """16. ONE RUN NAMES EVERY RED OF `build` (D685, row 435, 2026-12-23).
+
+    A step with no `if:` runs only while every step before it is green, so the job stopped at its first red and hid the
+    rest. Measured on 14e4f349 (run 51325246757): one missing `encoding=` hid 43 steps, and two of those were red too,
+    each worth another round of CI. So every step after the tree is built carries EVERY_STEP_IF, to the letter, or the
+    condition that OWN_IF names for it.
+    ⛔ A CONDITION WITH NO STATUS FUNCTION IS NOT ENOUGH: GitHub puts `success() &&` before it, so
+    `steps.tree.outcome == 'success'` alone is skipped after a red like a step with no condition.
+    ⛔ A BROKEN BUILD STILL HIDES THEM, on purpose: most of these steps read the oleans or the built executable, and
+    their reds over a tree that was not built say nothing. The build's own red is the one to cure.
+    ⛔ NOT READ: the other jobs. In kernel-delta and ku-delta the steps before the verdict test the instrument that
+    gives it, so a red there SHOULD stop the verdict."""
+    try:
+        import yaml
+    except ImportError:
+        return ["check 16 COULD NOT RUN: PyYAML is not installed — a REFUSAL, not a pass"]
+    job = ((yaml.safe_load(text) or {}).get("jobs") or {}).get("build")
+    if not isinstance(job, dict):
+        return ["check 16: ci.yml has no job `build`, so nothing says that its steps report (renamed? name the new job)"]
+    steps = job.get("steps") or []
+    at = [i for i, st in enumerate(steps) if st.get("id") == TREE_ID]
+    if len(at) != 1 or not re.search(r"\blake\s+build\b", str(steps[at[0]].get("run", ""))):
+        return [f"check 16: `build` has {len(at)} step(s) with the id `{TREE_ID}` that every condition names, and it must "
+                f"be the one that runs `lake build`: without it every step after the build is SKIPPED and the job is green"]
+    out, own = [], set()
+    for i, st in enumerate(steps[at[0] + 1:], at[0] + 2):
+        nm = str(st.get("name") or st.get("uses") or str(st.get("run", "")).split("\n")[0])
+        want = OWN_IF.get(nm, EVERY_STEP_IF)
+        if nm in OWN_IF:
+            own.add(nm)
+        got = st.get("if")
+        if got != want:
+            out.append(f"`build` step {i} ({nm[:60]!r}) has `if:` {got!r}, not {want!r}: "
+                       + ("after any red before it the step is SKIPPED, and its own red is not in the run"
+                          if got is None or not re.search(r"cancelled\(\)|always\(\)|failure\(\)", str(got))
+                          else "a condition that this check does not know; name it in OWN_IF with its reason"))
+    for nm in OWN_IF:
+        if nm not in own:
+            out.append(f"check 16: OWN_IF names a step that `build` does not have after its build: {nm!r}")
+    if len(steps) - at[0] - 1 <= len(OWN_IF):
+        out.append(f"check 16: only {len(steps) - at[0] - 1} step(s) stand after the build, so it read nothing")
     return out
 
 
@@ -697,6 +753,37 @@ def _skip_seam_selftest():
         arm("⛔ PLANT 13: the only publishing step removed is caught (the verdict published nowhere)", d, True,
             "published nowhere", check=c13)
 
+    # ── 16 (D685): every step of `build` after the tree is built reports. The plants are made from the real file.
+    c16 = check_every_step_reports
+    arm("CONTROL 16: the REAL ci.yml's `build` steps all report", base_text, False, check=c16)
+    bs = lambda d: d["jobs"]["build"]["steps"]
+    late = [i for i, st in enumerate(bs(base)) if st.get("if") == EVERY_STEP_IF]
+    arm("CONTROL 16: the REAL ci.yml has steps for the plants to edit", base_text, False,
+        check=lambda t: [] if len(late) > 1 else ["no step carries the condition"])
+    for what, i in (("first", late[0]), ("last", late[-1])) if len(late) > 1 else ():
+        d = copy.deepcopy(base); bs(d)[i].pop("if")
+        arm(f"⛔ PLANT 16: the {what} such step with no condition is caught", d, True, "SKIPPED", check=c16)
+    if late:
+        d = copy.deepcopy(base); bs(d)[late[-1]]["if"] = "${{ steps.tree.outcome == 'success' }}"
+        arm("⛔ PLANT 16: a condition with no status function (GitHub adds success()) is caught", d, True, "SKIPPED", check=c16)
+        d = copy.deepcopy(base); bs(d)[late[-1]]["if"] = "${{ !cancelled() && false }}"
+        arm("PLANT 16: a condition that never holds is caught", d, True, "does not know", check=c16)
+        d = copy.deepcopy(base); bs(d).append({"name": "a new gate", "run": "true"})
+        arm("⛔ PLANT 16: a new step at the end with no condition is caught", d, True, "a new gate", check=c16)
+        d = copy.deepcopy(base); bs(d).append({"uses": "actions/upload-artifact@v4"})
+        arm("PLANT 16: a new `uses:` step with no condition is caught", d, True, "upload-artifact", check=c16)
+    d = copy.deepcopy(base)
+    for st in bs(d):
+        if st.get("id") == TREE_ID: st.pop("id")
+    arm("⛔ PLANT 16: the build's id gone (every step skipped, the job green) is caught", d, True, "the job is green", check=c16)
+    d = copy.deepcopy(base); [st.pop("id") for st in bs(d) if st.get("id") == TREE_ID]; bs(d)[0]["id"] = TREE_ID
+    arm("⛔ PLANT 16: the id on a step that builds nothing is caught", d, True, "be the one that runs", check=c16)
+    for nm in OWN_IF:
+        d = copy.deepcopy(base); d["jobs"]["build"]["steps"] = [st for st in bs(d) if st.get("name") != nm]
+        arm(f"PLANT 16: OWN_IF's row for a step that is gone is caught ({nm[:30]})", d, True, "does not have", check=c16)
+    d = copy.deepcopy(base); d["jobs"]["build-renamed"] = d["jobs"].pop("build")
+    arm("PLANT 16: the job renamed away is caught, not read as clean", d, True, "no job `build`", check=c16)
+
     # ⛔ AND THE REFUSAL PATH ITSELF, DRIVEN.  A refusal that has never fired is
     # a branch nobody has executed, and this one decides whether a missing parser
     # reads as "clean" or as "unverified".
@@ -714,14 +801,16 @@ def _skip_seam_selftest():
         ok = ok and len(out14) == 1 and "check 14 COULD NOT RUN" in out14[0] and "REFUSAL" in out14[0]
         out13 = check_verdict_publication(base_text)
         ok = ok and len(out13) == 1 and "COULD NOT RUN" in out13[0] and "REFUSAL" in out13[0]
-        out = out + out11 + out12 + out13 + out14
+        out16 = check_every_step_reports(base_text)
+        ok = ok and len(out16) == 1 and "COULD NOT RUN" in out16[0] and "REFUSAL" in out16[0]
+        out = out + out11 + out12 + out13 + out14 + out16
     finally:
         if _saved == "__absent__":
             _sys.modules.pop("yaml", None)
         else:
             _sys.modules["yaml"] = _saved
     arms.append("refusal path")
-    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8, 11, 12, 13 and 14 REFUSE (not a silent pass)"
+    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8, 11, 12, 13, 14 and 16 REFUSE (not a silent pass)"
           + ("" if ok else f"   -> {out}"))
     if not ok:
         red += 1
@@ -801,6 +890,8 @@ bad += check_kernel_delta_shards(text, KU_N, job=KU_SHARD_JOB, script="ku_delta.
 bad += check_verdict_publication(text)
 # ── 15: no shard of either plan is empty on either tree (D550, 2026-12-12).
 bad += check_plans_populated(*_trees_and_plans())
+# ── 16: every step of `build` after its build reports (D685, 2026-12-23).
+bad += check_every_step_reports(text)
 
 if bad:
     print(f"⛔ CI shard gate: FAIL ({CI})")
@@ -818,6 +909,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"one as a FAILURE naming a step; and {KD_SHARD_JOB}'s matrix is 1..{KD_N}, passing /{KD_N}, the plan's "
       f"@shards {KD_N}; and {KU_SHARD_JOB}'s matrix is 1..{KU_N}, passing /{KU_N}, ku's plan's @shards {KU_N}, and every shard of both plans holds a module of the base tree and of the head tree; and every check run a ci.yml `run:` step POSTs lands on VERDICT_SHA (a PR's head, else "
       f"github.sha); NOT READ by check 13: `uses:` steps, other workflows, and `if:` (a publisher that never "
-      f"runs passes); and it runs in `build`, which is not a required context. "
+      f"runs passes); and it runs in `build`, which is not a required context; and every step of `build` after its build "
+      f"runs whatever its neighbours said (check 16; the other jobs are not read by it). "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")
