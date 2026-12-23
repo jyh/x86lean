@@ -136,7 +136,7 @@ def selftest():
         for s in ("python3 scripts/ok.py || true", "python3 scripts/ok.py && python3 scripts/red.py 1", "python3 scripts/ok.py; python3 scripts/ok.py", "python3 scripts/ok.py | cat", "python3 scripts/ok.py > x",
                   "python3 scripts/ok.py $X", "python3 scripts/ok.py `x`", 'python3 scripts/ok.py "a"', "python3 scripts/ok.py 'a'", "python3 scripts/ok.py \\", "  --folded", "  python3 scripts/ok.py", "X=1 python3 scripts/ok.py",
                   "! python3 scripts/red.py 1", "set +e", "if true; then", "python3 scripts/ok.py *", "python3 scripts/ok.py ~", "python3 scripts/ok.py {a,b}", "python3 scripts/ok.py &", "python3 scripts/ok.py # a note", "python3  scripts/ok.py",
-                  "python3 -m ok", "python3 -c pass", "python3 ok.py", "python scripts/ok.py", "./scripts/ok.sh", "lake build", "true", "python3 scripts/ok.py\ta", "python3 scripts/ok.py é"):
+                  "python3 -m ok", "python3 -c pass", "python3 ok.py", "python scripts/ok.py", "./scripts/ok.sh", "lake test", "true", "python3 scripts/ok.py\ta", "python3 scripts/ok.py é"):
             rc, out = drive(mark + s + "\n")
             arm(rc == 2 and "REFUSED" in out and s.strip() in out and not os.path.exists(os.path.join(tmp, "ran")), "refused before anything runs: %r" % s)
         arm(drive(mark)[0] == 0 and os.path.exists(os.path.join(tmp, "ran")), "the control: the command before each of those does run by itself")
