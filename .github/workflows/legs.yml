@@ -1,0 +1,40 @@
+name: legs-678
+
+# The vacuity step's own text on the x87 pre-cut merged with row 411's tree. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-678']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The tree of the row
+        run: |
+          cp -r lab "$RUNNER_TEMP/lab"; echo "LAB=$RUNNER_TEMP/lab" >> "$GITHUB_ENV"
+          git checkout -q --detach d8fe45bf1f6bee44bee1c9b3345d4c4872b1379d
+          git log --oneline -1; python3 "$RUNNER_TEMP/lab/step.py" > "$RUNNER_TEMP/lab/step.sh"; wc -l "$RUNNER_TEMP/lab/step.sh"
+          git update-ref refs/remotes/origin/lab HEAD
+      - name: Build everything
+        run: |
+          set -o pipefail
+          lake build X86 X86Native Tests x86lean-diff x86lean-axioms 2>&1 | grep -E 'error|Build completed' | tail -5
+      - name: As it stands, against master and against itself
+        run: |
+          BASE=lab bash "$LAB/drive.sh" "x87 over row 411, against itself" 0 '^vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 L=0 R=0'
+          mkdir -p "$LAB/clean"; cp "$LAB"/head-*.tsv "$LAB/clean/"
+      - name: Axiom gate
+        run: ./scripts/axiom_gate.sh | tail -2
+      - name: Every drive as wanted
+        if: always()
+        run: if [ -e "$LAB/bad" ]; then cat "$LAB/bad"; exit 1; else echo "ALL DRIVES AS WANTED"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "census-678-x87", path: "${{ runner.temp }}/lab/clean/" }
