@@ -37,8 +37,39 @@ namespace AxiomGate
 argued there, not here. -/
 def allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
+/-- Every constant that the files of the modules in `scan` hold (D696). ⛔ Not `env.constants`: where two modules prove one statement under one name, Lean's import
+keeps one of the two and says nothing, so an axiom under the other was never read. `moduleData` is what each file holds, before anything is merged. -/
+def held (env : Environment) (scan : List Name) : Array ConstantInfo := Id.run do
+  let mut out : Array ConstantInfo := #[]
+  for m in env.header.moduleNames, d in env.header.moduleData do
+    if scan.contains m then out := out ++ d.constants
+  return out
+
+/-- The axioms that the constants `cs` depend on, all of them together, in one walk of everything they reach (D625). Each of `cs` is read as it is given and not
+looked up by its name. -/
+def walk (env : Environment) (cs : Array ConstantInfo) : Array Name := Id.run do
+  let uses (c : ConstantInfo) : Array Name := c.type.getUsedConstants
+    ++ (match c.value? (allowOpaque := true) with | some v => v.getUsedConstants | none => #[])
+    ++ (match c with | .inductInfo i => i.ctors.toArray | _ => #[])
+  let mut todo : Array Name := #[]
+  let mut seen : Std.HashSet Name := {}
+  let mut axs : Array Name := #[]
+  for c in cs do
+    if c matches .axiomInfo _ then axs := axs.push c.name
+    todo := todo ++ uses c
+  while h : todo.size > 0 do
+    let n := todo[todo.size - 1]
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some c := env.constants.find? n | continue
+    if c matches .axiomInfo _ then axs := axs.push n
+    todo := todo ++ uses c
+  return axs
+
 /-- Collect the axioms of every constant declared in `scan`, and return the
 offenders as (constant, disallowed axioms), with the number of constants read.
+Lean's own `collectAxioms` answers by name; where it finds nothing, the constant itself is walked, for its name may be a twin's (`held`).
 
 ⚠️ THE COUNT IS PRINTED BESIDE THE VERDICT (2026-09-17, on the helm's homing of
 salt's axiom-audit pair rule).  This gate enumerates the environment and never
@@ -48,47 +79,23 @@ the CLEAN line named only the modules, so an absence read as clean.  The count
 is what a reader compares. -/
 def offenders (env : Environment) (scan : List Name) :
     CoreM (Array (Name × Array Name) × Nat) := do
-  let modNames := env.header.moduleNames
+  let cs := held env scan
   let mut out : Array (Name × Array Name) := #[]
-  let mut seen := 0
-  for (n, _) in env.constants.toList do
-    -- only constants DECLARED in a scanned module
-    let some idx := env.getModuleIdxFor? n | continue
-    let some m := modNames[idx.toNat]? | continue
-    unless scan.contains m do continue
-    seen := seen + 1
-    let ax ← collectAxioms n
-    let bad := ax.filter (fun a => !allowed.contains a)
+  for c in cs do
+    let mut bad := (← collectAxioms c.name).filter (fun a => !allowed.contains a)
+    if bad.isEmpty then bad := (walk env #[c]).filter (fun a => !allowed.contains a)
     unless bad.isEmpty do
-      out := out.push (n, bad)
-  return (out, seen)
+      out := out.push (c.name, bad)
+  return (out, cs.size)
 
 /-- The constants declared in `scan`, in one walk of everything they reach: how many there are, and every axiom any of them depends on (D625).
 
 `offenders` answers for each constant apart and walks the model again for each, 402 s over the test modules. The question a CLEAN line answers is about
 all of them together, and one walk answers it: no constant of `scan` depends on an axiom that is not in this list. Who depends on what is asked only when
 the list holds an axiom that is not allowed. -/
-def reached (env : Environment) (scan : List Name) : Nat × Array Name := Id.run do
-  let names := env.header.moduleNames
-  let mut todo : Array Name := #[]
-  for (n, _) in env.constants.toList do
-    if let some idx := env.getModuleIdxFor? n then
-      if let some m := names[idx.toNat]? then
-        if scan.contains m then todo := todo.push n
-  let seeds := todo.size
-  let mut seen : Std.HashSet Name := {}
-  let mut axs : Array Name := #[]
-  while h : todo.size > 0 do
-    let n := todo[todo.size - 1]
-    todo := todo.pop
-    if seen.contains n then continue
-    seen := seen.insert n
-    let some c := env.constants.find? n | continue
-    if c matches .axiomInfo _ then axs := axs.push n
-    todo := todo ++ c.type.getUsedConstants
-    if let some v := c.value? (allowOpaque := true) then todo := todo ++ v.getUsedConstants
-    if let .inductInfo i := c then todo := todo ++ i.ctors.toArray
-  return (seeds, axs)
+def reached (env : Environment) (scan : List Name) : Nat × Array Name :=
+  let cs := held env scan
+  (cs.size, walk env cs)
 
 end AxiomGate
 

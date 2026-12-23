@@ -1,0 +1,37 @@
+name: legs-723
+
+# D696 (row 441): the axiom gate over what each file holds. The self-test with the new gate; the same with the old gate, where a twin must pass unseen (the
+# control); and the whole gate, whose two counts are compared with the old gate's. Never merged.
+on:
+  push:
+    branches: ['paris/legs-723']
+permissions:
+  contents: read
+jobs:
+  twins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: the new gate
+        run: bash scripts/axiom_gate_selftest.sh
+      - name: the old gate, the same self-test (it must fail at a twin)
+        if: ${{ !cancelled() }}
+        run: |
+          cp AxiomGate.lean new.lean; cp lab/Old.lean AxiomGate.lean
+          rc=0; bash scripts/axiom_gate_selftest.sh > old.txt 2>&1 || rc=$?; tail -12 old.txt; echo "OLD rc $rc"; cp new.lean AxiomGate.lean; test $rc != 0
+  whole:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build X86 Tests x86lean-axioms 2>&1 | grep -A12 -E 'error|Build completed' | cut -c1-300 | head -40
+        shell: bash -eo pipefail {0}
+      - name: the new gate, timed
+        run: time bash scripts/axiom_gate.sh
+      - name: the old gate, timed
+        run: cp lab/Old.lean AxiomGate.lean && time bash scripts/axiom_gate.sh
