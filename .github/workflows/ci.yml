@@ -318,6 +318,13 @@ jobs:
           python3 scripts/check_probe_names.py --selftest
           python3 scripts/check_probe_names.py
 
+      # Row 404 (D665): the differential says THAT a step stopped and never why, so a stop whose reason no theorem states can become another claim
+      # with every gate green. Place by place, over the text of X86/ and Tests/. STATIC: it builds nothing.
+      - name: Every stop of the model has its reason in a theorem
+        run: |
+          python3 scripts/check_stop_reasons.py --selftest
+          python3 scripts/check_stop_reasons.py
+
       # ⛔ NEVER BARE `lake` ON A SHARED SEAT (fleet law 2026-08-06, two OOM incidents; desk MB).
       # Every elaboration a script starts goes through scripts/lean_route.py, which takes
       # ../saltbuild.sh where it exists and bare lake here, where it cannot. The gate is STATIC; its

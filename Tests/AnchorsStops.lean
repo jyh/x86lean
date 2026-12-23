@@ -8,6 +8,9 @@ and 33) found 59 of them: 57 can be reached, and the two others stand behind a c
 (`vexbin_every_kind_taken`, D638 §4). That census counted reasons. Several stand at more than one place, so the places
 that share a reason have their own rows: a red names the place.
 
+D665 (row 404): `scripts/check_stop_reasons.py` asks that of every stop of the model now, and the `d665_` theorems are the 27 that it found: a stop
+that other theorems hold as a stop (`.stopped = true`) and whose reason nothing stated.
+
 Each row is an instruction and the reason. The claim is of EVERY live state (`{ s with ms := none }`), and of the whole
 of it: the step leaves it as it was and halts it, so a stop that has already written a register or moved RIP is refused
 too. (A pin at one state would not do: in the default state a stop that first writes a zero looks like one that writes
@@ -178,6 +181,69 @@ theorem d663_random_at_8_bits (s : Cpu) : StopAt { s with ms := none }
     (⟨.env (.rdseed .b .rax), 3⟩, .illegalOperands "rdrand or rdseed at 8 bits") ] := by
   simp only [StopAt]
   repeat' constructor
+
+/-- 23 stops that `X86/Theorems.lean` holds as a stop and no more (`.stopped = true`), or that nothing held: each with its reason (D665). -/
+theorem d665_with_its_reason (s : Cpu) : StopAt { s with ms := none }
+  [ (⟨.evex (.mov .ntdq .l512 (.lo .x0) (.lo .x1)), 6⟩, .illegalOperands "vmovntdq is a store only (D488 §2.1)"),
+    (⟨.evex (.load .ntdq .l512 (.lo .x0) { base := some .rbx }), 6⟩, .illegalOperands "vmovntdq is a store only (D488 §2.1)"),
+    (⟨.evex (.permi false .l128 (.lo .x0) (.lo .x1) 0), 7⟩, .illegalOperands "vpermq has no EVEX.128 form (#UD)"),
+    (⟨.evex (.permim true .l128 (.lo .x0) { base := some .rbx } 0), 7⟩, .illegalOperands "vpermpd has no EVEX.128 form (#UD)"),
+    (⟨.evex (.permv .d .l128 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩, .illegalOperands "vpermd has no EVEX.128 form (#UD)"),
+    (⟨.evex (.permvm .ps .l128 (.lo .x0) (.lo .x1) { base := some .rbx }), 6⟩, .illegalOperands "vpermps has no EVEX.128 form (#UD)"),
+    (⟨.evexs (.pgetexp true .l256 (.lo .x0) (.lo .x1)), 6⟩,
+      .illegalOperands "vgetexppd: EVEX.b on a register form that takes no suppress-all-exceptions (#UD)"),
+    (⟨.kcmp .k1 (.pcmp .gt true .b .l512 .k2 (.lo .x0) (.lo .x1)), 7⟩,
+      .illegalOperands "vpcmpgtub: VPCMPGT is signed alone, so this names no instruction"),
+    (⟨.kcmp .k0 (.pcmpm .gt true .q .l128 .k2 (.lo .x0) { base := some .rbx }), 7⟩,
+      .illegalOperands "vpcmpgtuq: VPCMPGT is signed alone, so this names no instruction"),
+    (⟨.kcmp .k0 (.fcmp true 0 true .l256 .k2 (.lo .x0) (.lo .x1)), 7⟩,
+      .illegalOperands "vcmpeqpd: suppress-all-exceptions below EVEX.512 names no encoding"),
+    (⟨.kcmp .k1 (.fcmp true 0 false .l512 .k2 (.lo .x0) (.lo .x1)), 7⟩,
+      .unimplemented "vcmpeqpd under a write mask: its flags are the selected elements', not modelled (D585 §1)"),
+    (⟨.kcmp .k1 (.fcmpm false 0 .l512 .k2 (.lo .x0) { base := some .rbx }), 7⟩,
+      .unimplemented "vcmpeqps under a write mask: its flags are the selected elements', not modelled (D585 §1)"),
+    (⟨.kbcst (.cmp .k0 (.fcmpm false 0 .l512 .k2 (.lo .x0) { base := some .rbx })), 7⟩,
+      .unimplemented "vcmpeqps with an embedded broadcast: not modelled (D592 §2)"),
+    (⟨.evexk .k1 false (.parith .div false .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩,
+      .unimplemented "vdivps: this MXCSR form under an opmask is not modelled (D571; D594 models vadd/vsub/vmul only)"),
+    (⟨.evexkm .k0 false .bcst (.binm .addd .l512 (.lo .x0) (.lo .x1) { base := some .rbx }), 6⟩,
+      .illegalOperands "vpaddd: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)"),
+    (⟨.evexkm .k1 false .bcst (.parithm .mul false .l512 (.lo .x0) (.lo .x1) { base := some .rbx }), 6⟩,
+      .unimplemented "vmulps: a broadcast MXCSR form under an opmask is not modelled (Z2-3c, D589)"),
+    (⟨.imulr .b .rax (.reg .rbx false) none, 4⟩, .illegalOperands "imul's two- and three-operand forms have no 8-bit encoding"),
+    (⟨.adx false .w .rax (.reg .rbx false), 5⟩, .illegalOperands "adcx/adox at an 8- or 16-bit operand size (no encoding exists)"),
+    (⟨.mulx .w .rax .rcx (.reg .rbx false), 5⟩, .illegalOperands "mulx at an 8- or 16-bit operand size (VEX.W selects 32 or 64 only)"),
+    (⟨.andn .w .rax .rcx (.reg .rbx false), 5⟩, .illegalOperands "andn at an 8- or 16-bit operand size (no encoding)"),
+    (⟨.rorx .w .rax (.reg .rbx false) 1, 6⟩, .illegalOperands "rorx at an 8- or 16-bit operand size (no encoding)"),
+    (⟨.movnti .q (.reg .rax false) .rbx, 4⟩, .illegalOperands "movnti requires a memory destination (0F C3 /r)"),
+    (⟨.dshift .shld .b (.reg .rax false) .rbx (.imm8 1), 4⟩, .illegalOperands "shld/shrd have no 8-bit encoding") ] := by
+  simp only [StopAt]
+  repeat' constructor
+
+/-- A call whose target is not canonical stops before it pushes: the relative form. (The indirect one is `step_call_indirect_noncanonical`.) -/
+theorem d665_call_rel_noncanonical (s : Cpu) (d : Val) (n : Nat) (h : canonical (s.rip + BitVec.ofNat 64 n + d) = false) :
+    step ⟨.call (.rel d), n⟩ { s with ms := none }
+      = { s with ms := none }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)") := by
+  simp [step, h]
+
+/-- LDMXCSR of a value with a reserved bit: a fault where every vendor reserves it, and not modelled where the bit is 17 alone (D432 §9). -/
+theorem d665_ldmxcsr_reserved (s : Cpu) (a nr : BitVec 64) (v : BitVec 32) (hv : (s.readMem .d a).setWidth 32 = v) :
+    (v &&& 0xFFFD0000#32 ≠ 0#32 → mxcsrMove false s a nr
+      = s.halt (.byDesign "ldmxcsr of a value with a bit of 31:18 or bit 16 set, reserved on every vendor (#GP(0))"))
+    ∧ (v &&& 0xFFFD0000#32 = 0#32 → v &&& 0x00020000#32 ≠ 0#32 → mxcsrMove false s a nr
+      = s.halt (.unimplemented "ldmxcsr of a value whose only reserved bit is 17: #GP(0) on Intel, AMD's MM where \
+CPUID 8000_0001h ECX[7] (MisAlignSse) is set; vendor-dependent, not modelled (D432 §9)")) := by
+  subst hv
+  constructor
+  · intro h; simp [mxcsrMove, h]
+  · intro h g; simp [mxcsrMove, h, g]
+
+/-- VRCP14 and VRSQRT14 stop where a lane has no claimed value (D543 §2), with their reason. -/
+theorem d665_bound14 (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg) (s : Cpu) (nr : BitVec 64)
+    (h : X86.Bound14.bound14Vec rsq dbl (len.bits / (if dbl then 64 else 32)) (s.getZmm src).toNat = none) :
+    stepEvex (.pbound14 rsq dbl len dst src) s nr
+      = s.halt (.unimplemented "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)") := by
+  simp only [stepEvex, h]
 
 /-- MXCSR with the underflow exception unmasked, and two normal factors whose product, `1.5 * 2^-149`, is tiny and not exact. -/
 def underflows : Cpu := (({ mxcsr := 0x1780 } : Cpu).setXmm .x1 0x1AC00000).setXmm .x2 0x1A000000
