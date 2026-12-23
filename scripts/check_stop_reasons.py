@@ -9,17 +9,18 @@ reader found them, not a gate. This is the census as a gate.
 THE RULE. A PLACE is a stop in the code of X86/: the function, ONE alternative of the outermost arm that holds it (`.rdrand ..` and `.rdseed ..` are two
 places), and ONE reason. It is HELD when a ROW of a theorem states the reason, and the row names every constructor of that alternative, and names the
 function, one that calls it, or an arm of `step` that reaches it. A row is the smallest tuple that pairs an instruction with the reason, or else the
-whole statement. Places that agree in all three are told apart by the arms inside (`.rel`, `.indirect`), and need as many rows where those agree too.
+whole statement. Places that agree in all three are told apart by the arms inside (`.rel`, `.indirect`); where those agree too, TWINS names a theorem each.
   - An interpolated reason (`s!"v{k.mnemonic} has no load form"`) matches any text in its holes, on both sides.
   - A stop through a named reason (`k.xmmStop`) is a place for EACH of that name's reasons, held by a row with the reason or with the name; and each
     reason in the name's own definition is a place there, by its arm, so that a kind which moves from one reason to another needs a row of its own.
-  - What a theorem's STATEMENT claims counts, anywhere in X86/ or Tests/: not its proof, its hypotheses, or what stands under a `≠` or a `¬`. A `def`
-    of Tests/ that holds a reason counts where a statement names it. A theorem and its `_witness` or `_used` are one row.
+  - What a theorem's STATEMENT claims counts, anywhere in X86/ or Tests/: not its proof or its hypotheses, and no clause with a word in it that weakens
+    the claim (WEAK: a negation, an `or`, an `iff`, `False`). A `def` of Tests/ that holds a reason counts where a statement names it, entry by entry.
   - THE REMAINDER IS REFUSED: a `halt`, an `ms := ..` or a constructor of a reason in the code of X86/ that is in no place that was read is rc 2.
   - DECLARED below: the places that nothing can reach, each with the theorem that says so. A declared place that is gone, or is held, is a finding.
 
 WHAT A GREEN DOES NOT SAY (printed beside it):
   - that the row's claim reaches THIS place: the gate reads text. A wildcard arm (`| _ => ..`) asks for one row, whatever it stands for.
+  - that a theorem's hypotheses can hold together: `scripts/vacuity_census.py` asks that.
   - that the state is general, or that nothing was written before the stop: D655's `StopAt` rows say that, and an older pin may be at one state.
   - that a theorem which says only `.stopped = true` is wrong: it holds the stop, and its reason is what is missing. Such a place is printed as such.
 
@@ -41,6 +42,8 @@ DECLARED = [
 ]
 # the two definitions that handle a reason and give none, by file and the name written there: another `halt` or `render` is read like any code
 CARRIERS = {("X86/State.lean", "halt"), ("X86/Serialize.lean", "MsErr.render")}
+# places that agree in function, arm, reason and inner arms, which no text tells apart: (function, constructor, a piece of the reason, a theorem for each)
+TWINS = []
 HOLE = "\x00"
 REASON = re.compile(r'\.(%s)\s+(s!)?"((?:[^"\\]|\\.)*)"' % KINDS, re.S)
 PRE = r"(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|scoped|local|partial|unsafe|nonrec)\s+)*"
@@ -167,11 +170,13 @@ def group_end(t, i):
     return len(t)
 
 
-LEVEL = re.compile(r'"(?:[^"\\]|\\.)*"|[(\[{⟨]|[)\]}⟩]|:=|:|→|∧|∨|,|=>|≠|!=|¬|\b(?:then|else)\b', re.S)
+WEAK = ("≠", "!=", "¬", "∨", "||", "↔", "<->", "Not", "Ne", "Or", "Iff", "False", "= false")
+LEVEL = re.compile(r'"(?:[^"\\]|\\.)*"|[(\[{⟨]|[)\]}⟩]|:=|:|→|->|∧|,|=>|≠|!=|¬|∨|\|\||↔|<->|=\s*false(?![\w.])|(?<![\w.])(?:then|else|if|Not|Ne|Or|Iff|False|false|true|True)(?![\w.])', re.S)
 
 
 def asserted(t, a, b, pos):
-    """Is `pos` in what the statement `t[a:b]` claims: after its colon, under no `≠` and no `¬`, and not left of a `→`?"""
+    """Is `pos` in what the statement `t[a:b]` claims? After its colon; in no binder's type; left of no arrow; and in a clause (cut at `∧`, `,`, `=>`,
+    `then`, `else`) that holds no word of WEAK and no `if` of a constant, at any depth around it. A clause that this turns away needs a plainer row."""
     toks, d, colon = [], 0, None
     for m in LEVEL.finditer(t, a, b):
         k = m.group(0)
@@ -179,7 +184,7 @@ def asserted(t, a, b, pos):
             continue
         if k in ")]}⟩":
             d -= 1
-        toks.append((m.start(), d, k))
+        toks.append((m.start(), d, "= false" if k[0] == "=" and k.endswith("false") else k))
         if k in "([{⟨":
             d += 1
         elif k == ":" and d == 0 and colon is None:
@@ -192,11 +197,13 @@ def asserted(t, a, b, pos):
         lo = max([x for x, e, k in here if x < pos and e == lv - 1 and k in "([{⟨"], default=colon)
         hi = min([x for x, e, k in here if x > pos and e == lv - 1 and k in ")]}⟩"], default=b)
         mine = [(x, k) for x, e, k in here if lo < x < hi and e == lv and k not in "([{⟨)]}⟩"]
-        if any(k == "→" and x > pos for x, k in mine):
+        if any((k in ("→", "->") and x > pos) or (k == ":" and lv > 0 and x < pos and re.fullmatch(r"[\w'\s]+", t[lo + 1:x])) for x, k in mine):
             return False
-        cut = max([x for x, k in mine if x < pos and k in ("∧", "∨", ",", "→", "=>", "then", "else")], default=lo)
-        end = min([x for x, k in mine if x > pos and k in ("∧", "∨", ",", "then", "else")], default=hi)
-        if any(k in ("≠", "!=", "¬") and cut < x < end for x, k in mine):
+        if any(k == "if" and any(y > x and q in ("true", "false", "True", "False") for y, q in mine[n + 1:n + 2]) for n, (x, k) in enumerate(mine)):
+            return False
+        cut = max([x for x, k in mine if x < pos and k in ("∧", ",", "→", "->", "=>", "then", "else")], default=lo)
+        end = min([x for x, k in mine if x > pos and k in ("∧", ",", "then", "else")], default=hi)
+        if any(k in WEAK and cut < x < end for x, k in mine):
             return False
     return True
 
@@ -273,7 +280,7 @@ def census(files):
         t = files[f]
         for kind, name, a, b in parsed[f]:
             fn, line = name.split(".")[-1], lambda x: t.count("\n", 0, x) + 1
-            if kind in STATED or kind in ("inductive", "structure") or (f, name) in CARRIERS:
+            if kind in STATED or (f, name) in CARRIERS:
                 continue
             spans, top = [], a
             a = t.index(name, a) + len(name)  # what the definition is called is no stop
@@ -287,7 +294,7 @@ def census(files):
                     end = group_end(t, pos) if t[pos:pos + 1] == "(" else pos + len(re.match(r"[\w.]*", t[pos:]).group(0))
                     lit = [(r.group(1), text_of(r.group(2), r.group(3))) for r in REASON.finditer(t, pos, end)]
                     nm = [n.group(0) for n in call.finditer(unquoted(t[pos:end]))]
-                    if len(re.findall(r"(?:\.|\bMsErr\.)(?:%s)\b" % KINDS, unquoted(t[pos:end]))) == len(lit) and lit or nm:
+                    if len(re.findall(r"(?:\.|\bMsErr\.)(?:%s)\b" % KINDS, unquoted(t[pos:end]))) == len(lit) and (lit or nm):
                         spans.append((a + m.start(), end))
                         arms = arms_of(t, top, a + m.start())
                         spots += [(f, line(a + m.start()), fn, arms, r, None) for r in lit]
@@ -319,7 +326,8 @@ def census(files):
             for m in REASON.finditer(t, a, b):
                 r = (m.group(1), text_of(m.group(2), m.group(3)))
                 if kind not in STATED:
-                    helpers.setdefault(name, []).append((r, unquoted(t[a:b])))
+                    x, y = rows_at(t, a, b, m.start())
+                    helpers.setdefault(name, []).append((r, unquoted(t[x:y])))
                 elif asserted(t, a, b, m.start()):
                     x, y = rows_at(t, a, b, m.start())
                     rows.append((f, name, x, r, unquoted(t[x:y])))
@@ -343,14 +351,12 @@ def tells(p, dotted):
     return all(any(all(c in dotted for c in alt) for alt in arm) for arm in p["path"])
 
 
-def judge(files, declared=None):
+def judge(files, declared=None, twins=None):
     """(findings, held, declared places, places, unread)."""
-    declared = DECLARED if declared is None else declared
+    declared, twins = DECLARED if declared is None else declared, TWINS if twins is None else twins
     places, rows, unread = census(files)
     findings, held, dec, used = [], 0, 0, set()
-    known = {n for _, n, _, _, _ in rows}
-    rows = [(f, n if re.sub(r"_(?:witness|used)$", "", n) not in known else re.sub(r"_(?:witness|used)$", "", n), x, r, set(re.findall(r"\w+", s)), set(re.findall(r"\.(\w+)", s)))
-            for f, n, x, r, s in rows]
+    rows = [(f, n, x, r, set(re.findall(r"\w+", s)), set(re.findall(r"\.(\w+)", s))) for f, n, x, r, s in rows]
     groups = collections.defaultdict(list)
     for p in places:
         groups[p["fn"], p["arm"], p["named"], p["reason"]].append(p)
@@ -363,17 +369,17 @@ def judge(files, declared=None):
         for path, qs in paths.items():
             where = "%s:%s %s%s%s" % (qs[0]["file"], ",".join(str(q["line"]) for q in qs), fn, " | ." + " .".join(arm) if arm else "", " (through `%s`)" % nm if nm else "")
             what = '.%s "%s"' % (r[0], r[1].replace(HOLE, "{..}"))
-            got = {(f, n) if n.startswith("step_") else (f, n, x) for f, n, x, _, _, dotted in hit if len(ps) == 1 or tells(qs[0], dotted)}
+            got = {n for _, n, _, _, _, dotted in hit if len(ps) == 1 or tells(qs[0], dotted)}
+            named_for = {n for w in twins if w[0] == fn and w[1] in arm + ("",) and w[2] in r[1].replace(HOLE, "") for n in w[3]}
             if mine:
                 used.update(mine)
                 dec += len(qs)
                 if got:
                     findings.append("DECLARED unreachable and yet a theorem states its reason: %s  %s" % (where, what))
-            elif len(got) >= len(qs):
+            elif got and (len(qs) == 1 or len(named_for & got) >= len(qs)):
                 held += len(qs)
             elif got:
-                held += len(got)
-                findings.append("%d place(s) and %d row(s): %s  %s" % (len(qs), len(got), where, what))
+                findings.append("%d places that no text tells apart, and TWINS names %d theorem(s) that hold them: %s  %s" % (len(qs), len(named_for & got), where, what))
             else:
                 findings.append("no theorem states the reason: %s  %s" % (where, what))
     for k, d in enumerate(declared):
@@ -440,13 +446,14 @@ def want : MsErr := .unimplemented "q is not modelled"
 theorem named : step ⟨.kb .q, 3⟩ s = s.halt want := rfl
 theorem nothing_reaches_dead : True := trivial
 '''
+TEST_TWINS = [("step", "ld", "misaligned", ("ld1", "ld2"))]
 TEST_DECLARED = [("stepV", "dead", ": not taken", "nothing_reaches_dead")]
 
 
 def selftest():
     def run(model=MODEL, tests=TESTS, declared=None):
         files = {"X86/M.lean": strip(model), "Tests/T.lean": strip(tests)}
-        f, held, dec, places, unread = judge(files, TEST_DECLARED if declared is None else declared)
+        f, held, dec, places, unread = judge(files, TEST_DECLARED if declared is None else declared, TEST_TWINS)
         return f, held, dec, len(places), unread
 
     def cut(t, old, new=""):
@@ -466,7 +473,7 @@ def selftest():
     red("the row is for another instruction", "and at 8 bits", tests=cut(TESTS, "⟨.and .b .rax, 3⟩", "⟨.xor .b .rax, 3⟩"))
     red("the row names the arm and not what reaches it", "has no register form", tests=cut(TESTS, "⟨.v (.mov .x .rax), 3⟩", "⟨.w (.mov .x .rax), 3⟩"))
     red("the constructor stands in a neighbour's row only", "has no register form", tests=cut(TESTS, "⟨.v (.mov .x .rax), 3⟩", "⟨.v (.nop), 3⟩") + "-- .mov\n")
-    red("two places and one row", "2 place(s) and 1 row(s)", tests=cut(TESTS, 'r = s.halt (.byDesign "misaligned")', "r = r"))
+    red("two places that no text tells apart and a row for one", "TWINS names 1 theorem(s)", tests=cut(TESTS, 'r = s.halt (.byDesign "misaligned")', "r = r"))
     red("a stop held only as a stop", "and at 8 bits", tests=cut(TESTS, '(⟨.and .b .rax, 3⟩, .illegalOperands "and at 8 bits"),\n')
         + "theorem and_b : (step ⟨.and .b d, 3⟩ s).stopped = true := rfl\n")
     red("the reason in a comment only", "and at 8 bits", tests=cut(TESTS, '(⟨.and .b .rax, 3⟩, .illegalOperands "and at 8 bits"),\n',
@@ -498,7 +505,17 @@ def selftest():
     for name, th in (("under a ≠", 'x : step ⟨.and .b d, 3⟩ s ≠ s.halt (.illegalOperands "and at 8 bits")'),
                      ("in a hypothesis", '(h : step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits")) : True'),
                      ("left of an arrow", ': step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits") → True'),
-                     ("under a ¬", ': ¬ (step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits"))')):
+                     ("under a ¬", ': ¬ (step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits"))'),
+                     # line 97
+                     ("beside an ∨", ': True ∨ step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits")'),
+                     ("left of ->", ': step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits") -> True'),
+                     ("under Not", ': Not (step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits"))'),
+                     ("under Ne", ': Ne (step ⟨.and .b d, 3⟩ s) (s.halt (.illegalOperands "and at 8 bits"))'),
+                     ("in a binder of ∀", ': ∀ (_ : step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits")), True'),
+                     ("before ↔ False", ': step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits") ↔ False'),
+                     ("in an equation with False", ': (step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits")) = False'),
+                     ("in an equation with false", ': (step ⟨.and .b d, 3⟩ s == s.halt (.illegalOperands "and at 8 bits")) = false'),
+                     ("in the dead branch of an if", ': step ⟨.and .b d, 3⟩ s = if false then s.halt (.illegalOperands "and at 8 bits") else s')):
         red("the reason stands " + name, "and at 8 bits", tests=bare + "theorem neg " + th + " := x\n")
     call = MODEL + '  | .call t =>\n      match t with\n      | .rel d => s.halt (.byDesign "far")\n      | .ind o => s.halt (.byDesign "far")\n'
     rel = 'theorem c_rel : step ⟨.call (.rel d), 3⟩ s = s.halt (.byDesign "far") := rfl\ntheorem c_rel_witness : step ⟨.call (.rel 5), 3⟩ s = s.halt (.byDesign "far") := rfl\n'
@@ -506,6 +523,13 @@ def selftest():
     red("a second reason in one halt", "neither", model=MODEL + '  | .nd c => s.halt (if c then .byDesign "misaligned" else .byDesign "neither")\n', count=2)
     red("a stop in an abbrev", "hidden", model='abbrev hid (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
     red("a stop in an indented partial def", "hidden", model='  partial def hid (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
+    red("a second theorem under another name is no second place", "TWINS names 1 theorem(s)", tests=cut(TESTS, "theorem ld2 :", "theorem ld1_ex :"))
+    red("a constructor from one entry of a helper and the reason from another", "and at 8 bits",
+        tests=bare + 'def rowsB := [(⟨.and .b .rax, 3⟩, e), (⟨.zz .b, 3⟩, .illegalOperands "and at 8 bits")]\ntheorem two : StopAt s rowsB := rfl\n')
+    un = run(model=MODEL + '  | .mx w => s.halt (if a then KStop w else .unimplemented (toString w))\n')[4]
+    arms.append(("a named reason beside one that is no text is refused", len(un) >= 1))
+    un = run(model='structure D where\n  ms : Option MsErr := some (.byDesign "hidden")\n' + MODEL)[4]
+    arms.append(("a reason in a structure's default is refused", len(un) >= 1))
     red("a stop in a def that is called halt", "hidden", model='def Foo.halt (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
     for name, line in (("`halt` without its state", '  | .nh => halt s (.byDesign "x")\n'), ("`ms := Option.some`", '  | .nh => { s with ms := Option.some (.byDesign "x") }\n'),
                        ("a reason bound to a name first", '  | .nh => let e := MsErr.byDesign "x"; s\n')):
