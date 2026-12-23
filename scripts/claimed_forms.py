@@ -772,6 +772,15 @@ CLAIMS_NO_ROW = {
     "fm_rep_retq":         "a `rep` prefix on a row already claimed",
     "fm_mov_fs_b":         "a segment override is a prefix on a row already claimed",
     "fm_mov_fs_0":         "a segment override is a prefix on a row already claimed",
+    # D677: a register that is also in the instruction's own address, and the stack slots. Read off each vector's bytes: a SIB byte in all seven but the
+    # locked one. The check was red on them from D677 on, behind an earlier red of CI's `build` job (D685); the every-step run showed it.
+    "lea_same_q":          "an index register, a base of %rsp or no base at all forces a SIB byte; claims no row",
+    "call_m_rsp":          "an index register, a base of %rsp or no base at all forces a SIB byte; claims no row",
+    "push_m8_rsp":         "an index register, a base of %rsp or no base at all forces a SIB byte; claims no row",
+    "pop_m8_rsp":          "an index register, a base of %rsp or no base at all forces a SIB byte; claims no row",
+    "xadd_own_index_q":    "an index register, a base of %rsp or no base at all forces a SIB byte; claims no row",
+    "xchg_own_index_ar_q": "an index register, a base of %rsp or no base at all forces a SIB byte; claims no row",
+    "lock_xadd_own_base_l": "a LOCK prefix is a prefix on a row already claimed",
     "dec_gs_base_q":     "a segment override is a prefix on a row already claimed",
     "inc_gs_rip_w":      "a segment override is a prefix on a row already claimed",
     "xadd_gs_rip_l":     "a segment override is a prefix on a row already claimed",
