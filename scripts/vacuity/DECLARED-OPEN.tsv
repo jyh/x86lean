@@ -4,10 +4,11 @@
 # used as a hypothesis and that the row has a source and a non-degeneracy note.
 #   bundle          the full Lean name
 #   kind            OPEN
+#   bodyHash        the hash of the body that the row was written for (the finding prints it): a bundle with another body is open again
 #   source          where the statement comes from (the SDM section, the ABI document, a design note in docs/)
 #   nondegeneracy   why the family is not empty in disguise: a concrete state or program that satisfies it, named
 #                   (a theorem, a test vector), or the consequence it is used for
 # A row whose bundle gains an inhabitant, or stops being used, is reported STALE: delete it.
 # EMPTY AT ADOPTION: the six bundles used as hypotheses with no unconditional inhabitant at adoption are BASELINE rows
 # (baseline-bundles.tsv), the existing corpus's exemption, not declarations; D518 §3 reads each one.
-bundle	kind	source	nondegeneracy
+bundle	kind	bodyHash	source	nondegeneracy
