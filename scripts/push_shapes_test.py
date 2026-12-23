@@ -98,7 +98,7 @@ class Repo:
         shutil.copytree(os.path.join(tree, ".githooks"), os.path.join(self.W, ".githooks"))
         os.makedirs(os.path.join(self.W, "scripts"))
         for f in os.listdir(os.path.join(tree, "scripts")):
-            if f.startswith("check_") or f.endswith(".tsv") or f == "lane_identity.py":
+            if f.startswith("check_") or f.endswith(".tsv") or f in ("lane_identity.py", "infra_names.py"):
                 shutil.copy2(os.path.join(tree, "scripts", f), os.path.join(self.W, "scripts", f))
         with open(os.path.join(self.W, ".git", "info", "exclude"), "a", encoding="utf-8", newline="") as fh:
             fh.write(".githooks\nscripts\n")
