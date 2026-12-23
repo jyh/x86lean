@@ -124,9 +124,11 @@ LIMITS = """LIMITS (printed with every verdict):
     toolchain change, for every row at once. A listed theorem whose hash moved is RED as RESTATED, and its row
     as one that exempts nothing.
   - A row of the theorem list stands for the theorem it names, by the census's full name, at the statement it names. A
-    renamed theorem has its row's name changed by hand, so that the diff of the list shows it.
-  - A listed bundle is exempt while its body hash is the listed one, and the ratchet refuses a
-    re-pinned or blanked hash (`--allow-repin REASON` for a toolchain regeneration, printed per
+    renamed theorem is a new one: its row goes, and it wants a use or a row in DECLARED-UNUSED.tsv.
+  - A row of DECLARED-UNUSED.tsv or DECLARED-OPEN.tsv names a theorem or a bundle and holds no hash: one that is
+    restated keeps its row, and whether the reason still fits is asked by review alone.
+  - A listed bundle is exempt while its body hash is the listed one, and the ratchet refuses a row
+    with another cell than the base's, the hash first (`--allow-repin REASON` for a toolchain regeneration, printed per
     row) and a list without the `bodyHash` column when the base's list has it (not lifted by
     --allow-repin); more uses of it are printed (GROWN), not gated. That a pull request did not
     re-pin a hash or drop the column is the ratchet's, so only a run with --base-ref checks it.
@@ -147,8 +149,8 @@ def read_tsv(path: str) -> list[dict[str, str]]:
     return list(csv.DictReader(lines, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
-def read_census(prefix: str) -> tuple[list[dict], list[dict], list[dict]]:
-    """The three tables of a census: theorems, bundles, and the modules it walked with how many rows of each it wrote."""
+def read_census(prefix: str) -> tuple[list[dict], list[dict], dict[str, dict[str, int]]]:
+    """The three tables of a census: theorems, bundles, and by its name each module it walked, with how many rows of the two it wrote there."""
     thms = read_tsv(prefix + "-theorems.tsv")
     buns = read_tsv(prefix + "-bundles.tsv")
     for r in thms:
@@ -165,7 +167,7 @@ def read_census(prefix: str) -> tuple[list[dict], list[dict], list[dict]]:
         # the gated arm's column, by the same rule: absent stays absent (the arm reads UNMEASURED there)
         if "usesGated" in r:
             r["usesGated"] = int(r["usesGated"] or 0)
-    return thms, buns, read_tsv(prefix + "-modules.tsv")
+    return thms, buns, {m: {k: int(r[k]) for k in ("theorems", "bundles")} for m, r in list_at(prefix + "-modules.tsv", MODULES).items()}
 
 
 def read_bl_nested(path: str) -> dict[str, dict] | None:
@@ -227,15 +229,22 @@ def gated_report(head_buns, registry, bl_gated):
     return {"only": len(only), "new": new, "listed": listed, "stale": stale}
 
 
-# The four lists that exempt something, each with its one header; the column that names what a row stands for is marked in SUBJECT.
-HEADERS = {BL_THMS: ("tyHash", "name"), BL_BUNS: ("bundle", "kind", "uses", "inhC", "bodyHash"), REGISTRY: ("bundle", "kind", "source", "nondegeneracy"),
+# The four lists that exempt something, and a census's table of the modules it walked, each with its one header. SUBJECT is the column that names what a row stands for.
+MODULES = "modules"
+HEADERS = {MODULES: ("module", "theorems", "bundles"), BL_THMS: ("tyHash", "name"), BL_BUNS: ("bundle", "kind", "uses", "inhC", "bodyHash"), REGISTRY: ("bundle", "kind", "source", "nondegeneracy"),
            UNUSED: ("theorem", "reason", "reader", "date")}
-SUBJECT = {BL_THMS: "name", BL_BUNS: "bundle", REGISTRY: "bundle", UNUSED: "theorem"}
+SUBJECT = {MODULES: "module", BL_THMS: "name", BL_BUNS: "bundle", REGISTRY: "bundle", UNUSED: "theorem"}
+NUMBERS = {"theorems", "bundles", "tyHash", "uses", "inhC", "bodyHash"}
+
+
+def plain(column: str, cell: str) -> bool:
+    """Is this cell what a reader sees, and nothing else? Digits where a number belongs; elsewhere a word, with no space at an end and nothing in it that does not print."""
+    return bool(re.fullmatch("[0-9]+", cell) if column in NUMBERS else re.search("[0-9A-Za-z]", cell) and cell == cell.strip() and cell.isprintable())
 
 
 def read_list(text: str, home: str, where: str) -> dict[str, dict[str, str]]:
     """The rows of a list, by what each stands for. One reader for the gate and for its ratchet, and nothing but the one form: exactly that header, each cell of
-    each row filled, one row for one subject. (reader-gemini at 5dea2cb6: the gate took the last of two columns of one name and the ratchet the first, so a
+    each row `plain`, one row for one subject. (reader-gemini at 5dea2cb6: the gate took the last of two columns of one name and the ratchet the first, so a
     header with `tyHash` twice let any new row through.)"""
     head, out = HEADERS[home], {}
     rows = [ln.split("\t") for ln in text.split("\n") if ln.strip() and not ln.startswith("#")]
@@ -243,8 +252,8 @@ def read_list(text: str, home: str, where: str) -> dict[str, dict[str, str]]:
         raise ValueError(f"{where}: the header is not {' '.join(head)}")
     for cells in rows[1:]:
         r = dict(zip(head, cells))
-        if len(cells) != len(head) or not all(c.strip() for c in cells):
-            raise ValueError(f"{where}: a row has not {len(head)} filled cells ({', '.join(head)}): {' | '.join(cells)[:120]}")
+        if len(cells) != len(head) or not all(map(plain, head, cells)):
+            raise ValueError(f"{where}: a row has not {len(head)} plain cells ({', '.join(head)}): {ascii(cells)[:160]}")
         if r[SUBJECT[home]] in out:
             raise ValueError(f"{where}: a second row for {r[SUBJECT[home]]}")
         out[r[SUBJECT[home]]] = r
@@ -266,14 +275,14 @@ def foreign(census: tuple, root: str) -> str:
     """Why this is no census of this whole tree, or "" when it is one: it walked the modules that the tree has files for, those and no other, and each table
     holds the rows of each module that the census says it wrote."""
     thms, buns, mods = census
-    walked, files = {m["module"] for m in mods}, tree_modules(root)
+    walked, files = set(mods), tree_modules(root)
     print(f"vacuity: coverage: the census walked {len(walked)} modules; this tree has {len(files)}")
     if walked != files:
         return f"it is no census of this whole tree: {', '.join(sorted(walked ^ files)[:5])}{' ..' if len(walked ^ files) > 5 else ''} on one side only"
     for what, table in (("theorems", thms), ("bundles", buns)):
         if not table:
             return f"its table of {what} is empty"
-        if collections.Counter(r["module"] for r in table) != collections.Counter({m["module"]: int(m[what]) for m in mods}):
+        if collections.Counter(r["module"] for r in table) != collections.Counter({m: n[what] for m, n in mods.items()}):
             return f"its table of {what} has not the rows that the census says it wrote"
     return ""
 
@@ -291,7 +300,7 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
     rows = {(n, r["tyHash"]) for n, r in listed.items()}
     bare = open_ - rows
     for r in head_thms:
-        if r["class"] == "FAIL":
+        if r["class"] not in HYP_CLASSES:
             unread.append(r)
         elif (r["name"], r["tyHash"]) in bare and r["tyHash"] not in ref_hashes:
             red_b.append(r)
@@ -299,10 +308,8 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
     # a row of a list that exempts nothing, by its list: a finding each, for what it would hide later
     stale_thms, here = [], {r["name"]: r for r in head_thms}
     for n, h in sorted(rows - open_):
-        new = sorted(m for m, g in bare if g == h)
-        stale_thms.append((n, "it is declared too" if n in unused else "it has a use" if here.get(n, {}).get("tyHash") == h else "it has another statement here" if n in here
-                           else f"no theorem with a hypothesis has that name here (its statement has the name {', '.join(new[:3])}: if that is a rename, write the new name in the row)" if new
-                           else "no theorem with a hypothesis has that name here"))
+        stale_thms.append((n, "it is declared too" if n in unused else "no theorem with a hypothesis has that name here" if n not in here
+                           else "it has another statement here" if here[n]["tyHash"] != h else "it has a use" if here[n]["class"] in HYP_CLASSES else "it could not be read here"))
     stale_unused = [(n, "it has a use, or it is no theorem with a hypothesis at this head") for n in sorted(set(unused) - idle)]
     red_a1, red_a2, stale_reg, stale_bl, grown = [], [], [], [], []
     used = {}
@@ -317,7 +324,7 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
             elif was["bodyHash"] != str(b.get("bodyHash", "")):
                 red_a1.append({**b, "why": f"its body changed since the baseline (listed {was['bodyHash']}, "
                                            f"now {b.get('bodyHash', '')})"})
-            elif was["uses"].isdigit() and b["uses"] > int(was["uses"]):
+            elif b["uses"] > int(was["uses"]):
                 grown.append((b["bundle"], int(was["uses"]), b["uses"]))
     for name in sorted(registry):
         b = used.get(name)
@@ -346,8 +353,9 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
 
 
 def ratchet(base_ref: str, paths: tuple[str, str] = (BL_THMS, BL_BUNS), allow_repin: str | None = None, root: str = ROOT) -> list[str]:
-    """The two baseline lists only shrink: a row of a file the gate READ that the committed list at base_ref has not is RED. A statement may take another name (a
-    rename), and a bundle keeps its body hash, which is a PIN: a pull request that changes the body may not re-pin it."""
+    """The two baseline lists only shrink: each row of a file the gate READ is a row of the committed list at base_ref, whole. So a row is never handed on, to
+    another name or to another body: a pull request that changes a bundle's body may not re-pin it. (reader-gemini at 9a3b5176: a rename was let through, and
+    nothing asked whether the old theorem was gone.)"""
     added = []
     for path, home in zip(paths, (BL_THMS, BL_BUNS)):
         rel = os.path.relpath(home, ROOT)
@@ -355,18 +363,18 @@ def ratchet(base_ref: str, paths: tuple[str, str] = (BL_THMS, BL_BUNS), allow_re
         if p.returncode != 0:
             raise ValueError(f"{rel} cannot be read at {base_ref}: {p.stderr.strip()[:200]}")
         old, new = read_list(p.stdout, home, f"{rel} at {base_ref}"), list_at(path, home)
-        key = HEADERS[home][0]
-        left = collections.Counter(r[key] for r in old.values())
         for name, r in new.items():
-            left[r[key]] -= 1
-            if left[r[key]] < 0:
+            was = old.get(name)
+            if r == was:
+                continue
+            if home == BL_THMS or was is None:
                 added.append(f"{rel}: a row added since {base_ref} (or one that {base_ref} has pruned since this branch left it: read the diff of the list alone first): {name}")
-            elif home == BL_BUNS and r["bodyHash"] != old[name]["bodyHash"]:
-                msg = f"{rel}: {name} re-pinned since {base_ref} (bodyHash {old[name]['bodyHash']} -> {r['bodyHash']})"
-                if allow_repin:
-                    print(f"REPIN  {msg} (allowed: {allow_repin})")
-                else:
-                    added.append(msg)
+                continue
+            msg = f"{rel}: {name} re-pinned since {base_ref} ({', '.join(f'{c} {was[c]} -> {r[c]}' for c in r if r[c] != was[c])})"
+            if allow_repin:
+                print(f"REPIN  {msg} (allowed: {allow_repin})")
+            else:
+                added.append(msg)
     return added
 
 
@@ -432,7 +440,7 @@ def judge(a) -> int:
         print(f"RED A2 {b['bundle']} ({b['module']}): {b['alarms']} hypothesis use(s) refuted AT THEIR PARAMETERS "
               f"(e.g. {b['sampleAlarm']} against {b['sampleRef']}): every theorem on such a use is vacuous")
     for r in v["unread"]:
-        print(f"RED U  {r['user']} ({r['module']}): the census could not read its telescope, so it cannot be judged")
+        print(f"RED U  {r['user']} ({r['module']}, class {r['class']}): the census could not read its telescope, so it cannot be judged")
     # a row that exempts nothing hides the day its theorem loses its use, or its bundle its inhabitant: the list is what is open and nothing else
     idle_rows = [(what, *x) for what, key in (("baseline theorem", "stale_thms"), ("DECLARED-UNUSED", "stale_unused"), ("DECLARED-OPEN", "stale_reg"),
                                               ("baseline bundle", "stale_bl")) for x in v[key]]
@@ -906,7 +914,7 @@ def cmd_selftest(_a) -> int:
                                              "sampleInh": "i" if inh else "", "sampleRef": "r",
                                              "sampleAlarm": "a" if alarms else ""}
     thms = [T("new_orphan", "H", 0, "1"), T("old_orphan", "H", 0, "2"), T("new_used", "H", 3, "3"),
-            T("sub_orphan", "SUB", 0, "4"), T("unread", "FAIL", 0, "5"), T("str_orphan", "STR", 0, "6")]
+            T("sub_orphan", "SUB", 0, "4"), T("unread", "FAIL", 0, "5"), T("str_orphan", "STR", 0, "6"), T("odd", "ODD", 0, "7")]
     buns = [B("Open", 2, 0, 0), B("Inh", 2, 1, 0), B("Decl", 1, 0, 0), B("Old", 1, 0, 0), B("Refd", 1, 0, 1),
             B("GoneDecl", 0, 0, 0), B("Moved", 1, 0, 0, bh="8"), B("Grew", 5, 0, 0),
             dict(B("Pt", 2, 1, 0), inhC=2)]
@@ -916,7 +924,7 @@ def cmd_selftest(_a) -> int:
     v = evaluate(thms, buns, {"2"}, reg, bl)
     fails = []
     want = {"red_b": {"new_orphan", "sub_orphan", "str_orphan"}, "red_a1": {"Open", "Moved"}, "red_a2": {"Refd"},
-            "unread": {"unread"}, "grown": {"Grew"}, "single": {"Inh"}, "one_point": {"Pt"}}
+            "unread": {"unread", "odd"}, "grown": {"Grew"}, "single": {"Inh"}, "one_point": {"Pt"}}
     got = {"red_b": {r["user"] for r in v["red_b"]}, "red_a1": {b["bundle"] for b in v["red_a1"]},
            "red_a2": {b["bundle"] for b in v["red_a2"]}, "unread": {r["user"] for r in v["unread"]},
            "grown": {n for n, _, _ in v["grown"]}, "single": {s[0] for s in v["single"]},
@@ -937,10 +945,12 @@ def cmd_selftest(_a) -> int:
         if [r["module"] for r in d["red_b"]] != left or [n for n, _w in d["stale_unused"]] != stale:
             fails.append(f"declared unused, private twins, {sorted(un)}: red {[r['module'] for r in d['red_b']]}, stale {d['stale_unused']}")
     with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
-        # one reader for the four lists, and one form: its header, each cell filled, one row for one subject; a file that is not there is refused too
+        # one reader for the four lists and a census's table of modules, and one form: its header, each cell what a reader sees and nothing else (a word, no space at an
+        # end, nothing that does not print, digits where a number belongs), one row for one subject; a file that is not there is refused too
         f = os.path.join(td, "l.tsv")
+        digits = ("tyHash", "uses", "inhC", "bodyHash", "theorems", "bundles")   # named here again, so that a column which NUMBERS loses is red
         for home, head in HEADERS.items():
-            hdr, good = "\t".join(head) + "\n", [f"{c}1" for c in head]
+            hdr, good = "\t".join(head) + "\n", ["1" if c in digits else f"{c}1" for c in head]
             at, line = head.index(SUBJECT[home]), lambda cells: "\t".join(cells) + "\n"
             other = good[:at] + ["b"] + good[at + 1:]
             for what, text, want in (
@@ -949,7 +959,10 @@ def cmd_selftest(_a) -> int:
                     ("a header with the last column twice", hdr[:-1] + "\t" + head[-1] + "\n" + line([*good, good[-1]]), None), ("a column with another name", hdr.replace(head[-1], head[-1].upper()) + line(good), None),
                     ("a column gone", line(head[:-1]) + line(good[:-1]), None), ("two rows for one", hdr + line(good) + line([c if i == at else c + "x" for i, c in enumerate(good)]), None),
                     ("a cell too many", hdr + line([*good, "x"]), None), ("a cell too few", hdr + line(good[:-1]), None), ("a line of its own in a cell", hdr + line(['"' + good[0] + "\nx", *good[1:]]), None),
-                    *((f"an empty {c}", hdr + line([*good[:i], " ", *good[i + 1:]]), None) for i, c in enumerate(head)), ("no file", None, None)):
+                    *((f"{c} {cell!r}", hdr + line([*good[:i], cell, *good[i + 1:]]), None) for i, c in enumerate(head)
+                      for cell in ("", " ", good[i] + " ", " " + good[i], good[i] + "\u200b", "\u200b", good[i] + "\u2028x", good[i] + "\x0bx", "\u2800", "\u3164",
+                                   *(("x", "-1", "1.0", "\u00b2", "\u0661") if c in digits else ()))),
+                    ("no file", None, None)):
                 if text is None:
                     os.remove(f)
                 else:
@@ -987,19 +1000,21 @@ def cmd_selftest(_a) -> int:
         mb = [dict(b, **{k: val}) if b["bundle"] == "Pt" else b for b in buns]
         if "Pt" in {s[0] for s in evaluate(thms, mb, {"2"}, reg, bl)["one_point"]}:
             fails.append(f"mutant ONE-POINT ({k} = {val}): Pt stayed on the ONE-POINT list")
-    # a row of the list stands for the theorem it names, in full, at the statement it names. (rows, the theorems, the declared, what is red B, the rows that exempt nothing)
+    # a row of the list stands for the theorem it names, in full, at the statement it names. (rows, the theorems, the declared, what is red B, the rows that exempt nothing and why)
+    use, gone, other, decl = "it has a use", "no theorem with a hypothesis has that name here", "it has another statement here", "it is declared too"
     pa, pb = (lambda uses, m=m: dict(T("foo", "H", uses, "1"), name=f"_private.{m}.0.foo") for m in ("A", "B"))
     for what, rows, idle, un, red_, dead in (
-            ("its own", {"a": "1"}, [T("a", "H", 0, "1")], (), [], []), ("the theorem has a use", {"a": "1"}, [T("a", "H", 1, "1")], (), [], ["a"]),
-            ("the theorem is gone", {"a": "1"}, [T("b", "H", 0, "2")], (), ["b"], ["a"]), ("restated", {"a": "1"}, [T("a", "H", 0, "9")], (), ["a"], ["a"]),
-            ("renamed, the row not", {"a": "1"}, [T("b", "H", 0, "1")], (), ["b"], ["a"]), ("the same statement a second time", {"a": "1"}, [T("b", "H", 0, "1"), T("a", "H", 0, "1")], (), ["b"], []),
-            ("the twin of a used one", {"a": "1", "b": "1"}, [T("a", "H", 2, "1"), T("b", "H", 0, "1")], (), [], ["a"]),
-            ("a private theorem", {"_private.A.0.foo": "1"}, [pa(0)], (), [], []), ("a private theorem has a use, another of its name has none", {"_private.A.0.foo": "1"}, [pb(0), pa(1)], (), ["_private.B.0.foo"], ["_private.A.0.foo"]),
-            ("a row by the short name", {"foo": "1"}, [pa(0)], (), ["_private.A.0.foo"], ["foo"]), ("listed and declared", {"a": "1"}, [T("a", "H", 0, "1")], ("a",), [], ["a"]),
-            ("renamed and declared, and a new one with its statement", {"a": "1"}, [T("new", "H", 0, "1"), T("a2", "H", 0, "1")], ("a2",), ["new"], ["a"]),
-            ("it can not be read", {"a": "1"}, [T("a", "FAIL", 0, "1")], (), [], ["a"])):
+            ("its own", {"a": "1"}, [T("a", "H", 0, "1")], (), [], {}), ("the theorem has a use", {"a": "1"}, [T("a", "H", 1, "1")], (), [], {"a": use}),
+            ("the theorem is gone", {"a": "1"}, [T("b", "H", 0, "2")], (), ["b"], {"a": gone}), ("restated", {"a": "1"}, [T("a", "H", 0, "9")], (), ["a"], {"a": other}),
+            ("renamed", {"a": "1"}, [T("b", "H", 0, "1")], (), ["b"], {"a": gone}), ("the same statement a second time", {"a": "1"}, [T("b", "H", 0, "1"), T("a", "H", 0, "1")], (), ["b"], {}),
+            ("the twin of a used one", {"a": "1", "b": "1"}, [T("a", "H", 2, "1"), T("b", "H", 0, "1")], (), [], {"a": use}),
+            ("a private theorem", {"_private.A.0.foo": "1"}, [pa(0)], (), [], {}), ("a private theorem has a use, another of its name has none", {"_private.A.0.foo": "1"}, [pb(0), pa(1)], (), ["_private.B.0.foo"], {"_private.A.0.foo": use}),
+            ("a row by the short name", {"foo": "1"}, [pa(0)], (), ["_private.A.0.foo"], {"foo": gone}), ("listed and declared", {"a": "1"}, [T("a", "H", 0, "1")], ("a",), [], {"a": decl}),
+            ("renamed and declared, and a new one with its statement", {"a": "1"}, [T("new", "H", 0, "1"), T("a2", "H", 0, "1")], ("a2",), ["new"], {"a": gone}),
+            ("it can not be read", {"a": "1"}, [T("a", "FAIL", 0, "1")], (), [], {"a": "it could not be read here"}),
+            ("it has a class that this does not know", {"a": "1"}, [T("a", "ODD", 0, "1")], (), [], {"a": "it could not be read here"})):
         e = evaluate(idle, buns, set(), reg, bl, dict.fromkeys(un, {}), {n: {"tyHash": h, "name": n} for n, h in rows.items()})
-        got_s = [r["name"] for r in e["red_b"]], [n for n, _why in e["stale_thms"]]
+        got_s = [r["name"] for r in e["red_b"]], dict(e["stale_thms"])
         if got_s != (red_, dead):
             fails.append(f"the list's rows, {what}: read {got_s}, expected {(red_, dead)}")
     # the gate's own exits, on tables written to disk: an empty census is UNMEASURED (rc 2), a census of
@@ -1108,6 +1123,8 @@ def cmd_selftest(_a) -> int:
                                  ("a row of the list without a name", {"grown": "9\n"}, 2, "vacuity gate: UNMEASURED: cannot read an input: "),
                                  ("a base that is not there", {"base_ref": "HEAD~9"}, 2, "vacuity gate: UNMEASURED: cannot read an input: scripts/vacuity/baseline-theorems.tsv cannot be read at HEAD~9"),
                                  ("a list with a column twice", {"list_now": "tyHash\ttyHash\tname\n1\t99\tfresh\n2\t2\tx2\n", "rows": [*full, lost9], "base_ref": "HEAD"}, 2, "vacuity gate: UNMEASURED: cannot read an input: "),
+                                 ("a module twice in the census's table", {"mods": [("X86", 999, 999), *ok_mods]}, 2, "vacuity gate: UNMEASURED: cannot read an input: "),
+                                 ("a module's rows are no number", {"mods": [("X86", "two", 1), ok_mods[1]]}, 2, "vacuity gate: UNMEASURED: cannot read an input: "),
                                  ("a cell with a line of its own", {"unused": '"T\nvacuity gate: GREEN: "\topen\tmath\t12-22\n'}, 2, "vacuity gate: UNMEASURED: cannot read an input")):
         gout = []
         got = gate_rc(**{"rows": full, "listed": ["1", "2"], "out": gout, **kw})
@@ -1119,6 +1136,7 @@ def cmd_selftest(_a) -> int:
     # and `two` is the debt there; each case is a head. A row that exempts nothing is red in every list, because it is what would hide the next loss.
     two_ = row("H", "2")
     used1, bare1 = named("X86.one", 1, "1"), named("X86.one", 0, "1")
+    deux, added_ = "tyHash\tname\n2\tX86.deux\n", "RED R  scripts/vacuity/baseline-theorems.tsv: a row added since HEAD (or one that HEAD has pruned since this branch left it: read the diff of the list alone first): "
     red = lambda b=0, l=0, r=0: f"{'RED' if b + l + r else 'GREEN'}: B={b} A1=0 A2=0 U=0 L={l} R={r} grown=0"
     for what, rows, kw, want, last_, said in (
             ("nothing changed", [used1, two_], {}, 0, red(), "the census walked 2 modules; this tree has 2"),
@@ -1130,8 +1148,12 @@ def cmd_selftest(_a) -> int:
             ("the same, and a second row for that statement", [named("X86.one", 0, "2"), two_], {"grown": "2\tX86.one\n"}, 1, red(r=1), "RED R  scripts/vacuity/baseline-theorems.tsv: a row added since HEAD"),
             ("`two` has a use now, and its row stands", [used1, named("x2", 1, "2")], {}, 1, red(l=1), "RED L  baseline theorem x2: it has a use"),
             ("`two` is gone, and its row stands", [used1], {}, 1, red(l=1), "RED L  baseline theorem x2: no theorem with a hypothesis has that name here."),
-            ("`two` is renamed", [used1, named("X86.deux", 0, "2")], {}, 1, red(b=1, l=1), "its statement has the name X86.deux: if that is a rename"),
-            ("`two` is renamed, and so is its row", [used1, named("X86.deux", 0, "2")], {"list_now": "tyHash\tname\n2\tX86.deux\n"}, 0, red(), "GREEN"),
+            ("`two` is renamed", [used1, named("X86.deux", 0, "2")], {}, 1, red(b=1, l=1), "RED L  baseline theorem x2: no theorem with a hypothesis has that name here."),
+            ("`two` is renamed, and so is its row", [used1, named("X86.deux", 0, "2")], {"list_now": deux}, 1, red(r=1), added_ + "X86.deux"),
+            ("`two` is renamed and declared, and its row is gone", [used1, named("X86.deux", 0, "2")], {"list_now": "tyHash\tname\n", "unused": "X86.deux\topen\tmath\t12-22\n"}, 0, red(), "1 theorem(s) DECLARED"),
+            ("`two` has a use, and its row is written for another of its statement that lost its own", [named("x2", 1, "2"), named("X86.deux", 0, "2")], {"list_now": deux}, 1, red(r=1), added_ + "X86.deux"),
+            ("`two` is declared, and its row is written for a new one of its statement", [two_, named("X86.deux", 0, "2")], {"list_now": deux, "unused": "x2\topen\tmath\t12-22\n"}, 1, red(r=1), added_ + "X86.deux"),
+            ("`two` is restated, and so is its row", [used1, named("x2", 0, "9")], {"list_now": "tyHash\tname\n9\tx2\n"}, 1, red(r=1), added_ + "x2"),
             ("the row of `two` is written for `one`", [bare1, two_], {"list_now": "tyHash\tname\n1\tX86.one\n"}, 1, red(b=1, r=1), "RED B  x2"),
             ("`two` is restated", [used1, named("x2", 0, "9")], {}, 1, red(b=1, l=1), "RED B  x2 (X86): a RESTATED H theorem"),
             ("a declared theorem has a use", [used1, two_], {"unused": "X86.one\topen\tmath\t12-22\n"}, 1, red(l=1), "RED L  DECLARED-UNUSED X86.one: it has a use"),
@@ -1201,8 +1223,9 @@ def cmd_selftest(_a) -> int:
     if ("ONE-POINT Pt (X86): its one unconditional inhabitant is p, beside 3 conditional producer(s); "
             "1 of its 4 uses are at closed arguments\n") not in "".join(gout) or "SINGLE Pt" in "".join(gout):
         fails.append("gate: the ONE-POINT line for Pt (inhU 1, inhC 3, 1 of 4 closed) was not printed alone")
-    if gate_rc([row("H", "1"), row("H", "2"), row("FAIL", "9")], ["1", "2"]) != 1:
-        fails.append("gate: an UNREAD row did not read RED (rc 1)")
+    for cls in ("FAIL", "ODD"):
+        if gate_rc([row("H", "1"), row("H", "2"), row(cls, "9")], ["1", "2"]) != 1:
+            fails.append(f"gate: a row of class {cls} did not read RED (rc 1)")
     orphan = f"o\to\tX86\tH\t1\t0\t0\t0\t0\t77\n"
     if gate_rc([row("H", "1"), row("H", "2"), orphan], ["1", "2"]) != 1:
         fails.append("gate: a new orphan did not read RED (rc 1)")
@@ -1228,6 +1251,7 @@ def cmd_selftest(_a) -> int:
             ("nothing changed", "7", None, None, 0, 0, "GREEN"), ("the body changed, the row stands", "8", None, None, 1, 0, "its body changed since the baseline (listed 7, now 8)"),
             ("the body changed and the row with it", "8", bhead + brow("Old", "8"), None, 0, 1, "Old re-pinned since HEAD (bodyHash 7 -> 8)"),
             ("the same, allowed", "8", bhead + brow("Old", "8"), "selftest", 0, 0, "REPIN  "), ("a second bundle, allowed", "7", bhead + brow("Old", "7") + brow("New", "7"), "selftest", 0, 1, "a row added since HEAD"),
+            ("the count of its uses is edited", "7", bhead + "Old\tDEF\t9\t0\t7\n", None, 0, 1, "Old re-pinned since HEAD (uses 1 -> 9)"),
             ("the hash is blank", "8", bhead + brow("Old", ""), None, 0, None, "cannot read an input"), ("the column is gone, allowed", "8", "bundle\tkind\tuses\tinhC\nOld\tDEF\t1\t0\n", "selftest", 0, None, "cannot read an input"),
             ("two columns of one name", "8", bhead[:-1] + "\tbodyHash\nOld\tDEF\t1\t0\t7\t8\n", None, 0, None, "cannot read an input"), ("the list is deleted", "7", "GONE", None, 0, None, "cannot read an input")):
         gout = []
@@ -1389,7 +1413,7 @@ def cmd_selftest(_a) -> int:
                          f" and {want_left} ({(pr.stdout + pr.stderr).strip()[-200:]!r})")
     for f in fails:
         print(f"SELFTEST FAIL {f}")
-    print(f"vacuity selftest: {'PASS' if not fails else 'FAIL'} (gated arm: 3 arms + 3 mutants + the absent column; nested arm: 3 arms + 3 mutants + the absent column; 7 arms, 8 mutants, the four lists' one form, {ngate[0]} runs of the gate, the list's rows, `prune`, the declared list and its private twins, the SINGLE line and its closed uses, the ONE-POINT line and 4 mutants, "
+    print(f"vacuity selftest: {'PASS' if not fails else 'FAIL'} (gated arm: 3 arms + 3 mutants + the absent column; nested arm: 3 arms + 3 mutants + the absent column; 7 arms, 8 mutants, the lists' one form, {ngate[0]} runs of the gate, the list's rows, `prune`, the declared list and its private twins, the SINGLE line and its closed uses, the ONE-POINT line and 4 mutants, "
           f"{npins} arms on the bundles' pins; the corpus arm: imports, isOurs, {nmut} mutants + {len(CORPUS)} held out, the strip; "
           f"the lakefile arm and its mutant; the scratch arm and its mutant)")
     return 0 if not fails else 1
