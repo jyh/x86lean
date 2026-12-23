@@ -1,0 +1,30 @@
+name: legs-686
+
+# D671 (row 411) after its read, on hosted machines: the changed uses, wrong values beside them, their cost; the whole tree with the vacuity step's own text. Never merged.
+on:
+  push:
+    branches: ['paris/legs-686']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  uses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The files as they stand
+        run: |
+          rc=0; lake build Tests.TheoremsUsed2 Tests.TheoremsUsed3 Tests.TheoremsUsed4 Tests.Logic > build.log 2>&1 || rc=$?
+          echo "BUILD rc $rc"; grep -A12 -E 'error|Build completed' build.log | cut -c1-300 | head -90; exit $rc
+      - name: Wrong values
+        run: python3 lab/plant.py; rm -f LabPlant*.lean
+      - name: Cost
+        if: always()
+        run: |
+          python3 lab/ku.py 2>&1 | tail -3
+          for m in TheoremsUsed4; do for p in 1 2 3; do python3 scripts/kernel_cost.py --emit-json --only-files Tests/$m.lean 2> /dev/null | grep -oE "\"Tests.$m\": [0-9.]+" | head -1 | sed 's/^/MS /'; done; done
+          git show HEAD~1:Tests/Logic.lean > Tests/Logic.lean; lake build Tests.Logic 2>&1 | tail -1; echo "BASE of Tests.Logic, the last number:"; python3 lab/ku.py 2>&1 | tail -1
