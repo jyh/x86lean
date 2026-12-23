@@ -646,14 +646,16 @@ and the index of an address; in 148 of the 152, no vector has one register in tw
 an error of the model until 2026-12-23. The model's XADD writes the source register first, as the manual's
 pseudocode does, and only then forms the address of the store, so \texttt{xadd \%rbx, (\%rbx)} stores the
 sum at the address that it has just loaded into RBX. x86isa, run on this instruction outside the harness,
-stores at the old address, and we take that as the rule; no processor has been asked. The model's XCHG,
+stores at the old address, and so did the processor of each of twelve hosted x86-64 runners, nine AMD and
+three Intel, in a separate probe of five forms of XADD and three of XCHG with the register in its own
+address; we take that as the rule. The model's XCHG,
 whose AST can name either operand first, stores at the wrong address in the same way when the AST names the
 register first. The model that this paper describes has the error, and so have all three releases of
 x86lean up to that date; a search of the model found no third instruction with it. No vector of the run is
 an XADD or an XCHG whose register is in its own address, so no figure of the run counts a case of the
 error. A later commit writes the memory operand first, and two kernel-checked tests that fail on the old
 text pass on it. This paper reports no differential run of the corrected model.
-\src{docs/CLAIMS.tsv[coverage\_mnemonics]; python3 paper/one\_register\_count.py, from the asm field of the 1,198 vectors in Tests/Vectors.lean at 7e634fe, a register that an instruction uses without naming it left out (D676 counts families, with such registers: 161 of 167 at this commit); X86/Semantics.lean at 7e634fe, step, the arms .xadd, with the manual's pseudocode in the comment above it, and .xchg; x86isa: D676 item 1, and arith-and-logic.lisp, E-addr; the search of step: D676 item 2 (POP to memory and LEAVE use RSP after they write it, which is the manual's own rule); the releases v2026.10.02, v2026.11.21 and v2026.11.25; docs/DECISIONS.md D676, and Tests/Anchors.lean xadd\_with\_its\_own\_address and xchg\_with\_its\_own\_base, all three later than this text's tag}
+\src{docs/CLAIMS.tsv[coverage\_mnemonics]; python3 paper/one\_register\_count.py, from the asm field of the 1,198 vectors in Tests/Vectors.lean at 7e634fe, a register that an instruction uses without naming it left out (D676 counts families, with such registers: 161 of 167 at this commit); X86/Semantics.lean at 7e634fe, step, the arms .xadd, with the manual's pseudocode in the comment above it, and .xchg; x86isa: D676 item 1, and arith-and-logic.lisp, E-addr; the processors: paper/own\_address\_probe, its program own.c and results.tsv, the eight shapes of XADD and XCHG with a memory operand; the search of step: D676 item 2 (POP to memory and LEAVE use RSP after they write it, which is the manual's own rule); the releases v2026.10.02, v2026.11.21 and v2026.11.25; docs/DECISIONS.md D676, and Tests/Anchors.lean xadd\_with\_its\_own\_address and xchg\_with\_its\_own\_base, all three later than this text's tag}
 
 A comparator that never reports a disagreement is indistinguishable from one that cannot. The harness
 therefore runs deliberately wrong copies of x86lean against the correct one, with an empty divergence

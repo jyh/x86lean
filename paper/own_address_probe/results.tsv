@@ -1,0 +1,124 @@
+# What the processors of twelve hosted runners did with a register in its own address. Program: own.c beside this file, compiled with gcc -O1 -Wall.
+# Run 51322891354 of jyh/x86lean, 2026-12-23, at 652dceef6a95971649c795d53c200e99d07b69c8 (lab/own.c, .github/workflows/legs-693.yml); copied from its log, which the forge keeps for 90 days.
+# as-computed: the register, m[0] and m[8] all equal what own.c works out with the address formed from the state before the instruction.
+runner	leg	processor	shape	verdict	reg	m0	m8
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007ffef4b61c40	0000fffde96c3840	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007ffef4b61c40	0000fffde96c3840	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xaddl %ebx, (%rbx)	as-computed	00000000f4b61c40	00007ffee96c3840	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xaddb %bl, (%rbx)	as-computed	00007ffef4b61c40	00007ffef4b61c40	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007ffef4b61c40	00007ffef4b61c00	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xchgl %ebx, (%rbx)	as-computed	00000000f4b61c40	00007ffef4b61c00	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffef4b61c40	00007ffef4b61c40	0000000000000007
+ubuntu-22.04	1	AMD EPYC 9V74 80-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007ffc5e3d0ac0	0000fff8bc7a1540	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007ffc5e3d0ac0	0000fff8bc7a1540	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xaddl %ebx, (%rbx)	as-computed	000000005e3d0ac0	00007ffcbc7a1540	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xaddb %bl, (%rbx)	as-computed	00007ffc5e3d0ac0	00007ffc5e3d0a40	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007ffc5e3d0ac0	00007ffc5e3d0a80	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xchgl %ebx, (%rbx)	as-computed	000000005e3d0ac0	00007ffc5e3d0a80	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffc5e3d0ac0	00007ffc5e3d0ac0	0000000000000007
+ubuntu-22.04	2	AMD EPYC 9V74 80-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007ffe098e7680	0000fffc131cecc0	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007ffe098e7680	0000fffc131cecc0	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xaddl %ebx, (%rbx)	as-computed	00000000098e7680	00007ffe131cecc0	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xaddb %bl, (%rbx)	as-computed	00007ffe098e7680	00007ffe098e76c0	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007ffe098e7680	00007ffe098e7640	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xchgl %ebx, (%rbx)	as-computed	00000000098e7680	00007ffe098e7640	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffe098e7680	00007ffe098e7680	0000000000000007
+ubuntu-22.04	3	AMD EPYC 9V45 96-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xaddq %rbx, (%rbx)	as-computed	00007ffd59383e00	0000fffab2707bc0	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	lock xaddq %rbx, (%rbx)	as-computed	00007ffd59383e00	0000fffab2707bc0	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xaddl %ebx, (%rbx)	as-computed	0000000059383e00	00007ffdb2707bc0	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xaddb %bl, (%rbx)	as-computed	00007ffd59383d00	00007ffd59383ec0	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xchgq %rbx, (%rbx)	as-computed	00007ffd59383e00	00007ffd59383dc0	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xchgl %ebx, (%rbx)	as-computed	0000000059383e00	00007ffd59383dc0	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffd59383e00	00007ffd59383e00	0000000000000007
+ubuntu-22.04	4	INTEL(R) XEON(R) PLATINUM 8573C	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xaddq %rbx, (%rbx)	as-computed	00007ffd5e5ffe00	0000fffabcbffbc0	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	lock xaddq %rbx, (%rbx)	as-computed	00007ffd5e5ffe00	0000fffabcbffbc0	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xaddl %ebx, (%rbx)	as-computed	000000005e5ffe00	00007ffdbcbffbc0	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xaddb %bl, (%rbx)	as-computed	00007ffd5e5ffd00	00007ffd5e5ffec0	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xchgq %rbx, (%rbx)	as-computed	00007ffd5e5ffe00	00007ffd5e5ffdc0	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xchgl %ebx, (%rbx)	as-computed	000000005e5ffe00	00007ffd5e5ffdc0	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffd5e5ffe00	00007ffd5e5ffe00	0000000000000007
+ubuntu-24.04	1	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007ffd9b8ae540	0000fffb3715ca40	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007ffd9b8ae540	0000fffb3715ca40	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xaddl %ebx, (%rbx)	as-computed	000000009b8ae540	00007ffd3715ca40	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xaddb %bl, (%rbx)	as-computed	00007ffd9b8ae540	00007ffd9b8ae540	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007ffd9b8ae540	00007ffd9b8ae500	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xchgl %ebx, (%rbx)	as-computed	000000009b8ae540	00007ffd9b8ae500	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffd9b8ae540	00007ffd9b8ae540	0000000000000007
+ubuntu-24.04	2	AMD EPYC 9V74 80-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007ffe578b0500	0000fffcaf1609c0	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007ffe578b0500	0000fffcaf1609c0	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xaddl %ebx, (%rbx)	as-computed	00000000578b0500	00007ffeaf1609c0	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xaddb %bl, (%rbx)	as-computed	00007ffe578b0400	00007ffe578b05c0	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007ffe578b0500	00007ffe578b04c0	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xchgl %ebx, (%rbx)	as-computed	00000000578b0500	00007ffe578b04c0	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffe578b0500	00007ffe578b0500	0000000000000007
+ubuntu-24.04	3	AMD EPYC 9V74 80-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007fff1832c000	0000fffe30657fc0	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007fff1832c000	0000fffe30657fc0	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xaddl %ebx, (%rbx)	as-computed	000000001832c000	00007fff30657fc0	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xaddb %bl, (%rbx)	as-computed	00007fff1832bf00	00007fff1832c0c0	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007fff1832c000	00007fff1832bfc0	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xchgl %ebx, (%rbx)	as-computed	000000001832c000	00007fff1832bfc0	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007fff1832c000	00007fff1832c000	0000000000000007
+ubuntu-24.04	4	AMD EPYC 9V74 80-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007ffc68f27900	0000fff8d1e4f1c0	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007ffc68f27900	0000fff8d1e4f1c0	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xaddl %ebx, (%rbx)	as-computed	0000000068f27900	00007ffcd1e4f1c0	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xaddb %bl, (%rbx)	as-computed	00007ffc68f27800	00007ffc68f279c0	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007ffc68f27900	00007ffc68f278c0	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xchgl %ebx, (%rbx)	as-computed	0000000068f27900	00007ffc68f278c0	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffc68f27900	00007ffc68f27900	0000000000000007
+ubuntu-latest	1	AMD EPYC 7763 64-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007fff8decdb40	0000ffff1bd9b640	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007fff8decdb40	0000ffff1bd9b640	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xaddl %ebx, (%rbx)	as-computed	000000008decdb40	00007fff1bd9b640	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xaddb %bl, (%rbx)	as-computed	00007fff8decdb40	00007fff8decdb40	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007fff8decdb40	00007fff8decdb00	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xchgl %ebx, (%rbx)	as-computed	000000008decdb40	00007fff8decdb00	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007fff8decdb40	00007fff8decdb40	0000000000000007
+ubuntu-latest	2	AMD EPYC 7763 64-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xaddq %rbx, (%rbx)	as-computed	00007ffe407c20c0	0000fffc80f84140	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	lock xaddq %rbx, (%rbx)	as-computed	00007ffe407c20c0	0000fffc80f84140	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xaddl %ebx, (%rbx)	as-computed	00000000407c20c0	00007ffe80f84140	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xaddb %bl, (%rbx)	as-computed	00007ffe407c20c0	00007ffe407c2040	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xchgq %rbx, (%rbx)	as-computed	00007ffe407c20c0	00007ffe407c2080	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xchgl %ebx, (%rbx)	as-computed	00000000407c20c0	00007ffe407c2080	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffe407c20c0	00007ffe407c20c0	0000000000000007
+ubuntu-latest	3	Intel(R) Xeon(R) 6975P-C	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xaddq %rbx, (%rbx)	as-computed	00007ffe9430a140	0000fffd28614240	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	lock xaddq %rbx, (%rbx)	as-computed	00007ffe9430a140	0000fffd28614240	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xaddl %ebx, (%rbx)	as-computed	000000009430a140	00007ffe28614240	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xaddb %bl, (%rbx)	as-computed	00007ffe9430a140	00007ffe9430a140	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xchgq %rbx, (%rbx)	as-computed	00007ffe9430a140	00007ffe9430a100	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xchgl %ebx, (%rbx)	as-computed	000000009430a140	00007ffe9430a100	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xaddq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	00000000000000c0	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xchgq %rcx, (%rbx,%rcx)	as-computed	0000000000000080	0000000000000040	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	cmpxchgq %rcx, (%rax), unequal	as-computed	00007ffe9430a140	00007ffe9430a140	0000000000000007
+ubuntu-latest	4	AMD EPYC 9V45 96-Core Processor	xaddq %rax, %rax	as-computed	000000000000000a	0000000000000000	0000000000000007
