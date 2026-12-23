@@ -1,0 +1,23 @@
+name: legs-701
+
+# D684 (row 436): the two anchor modules with the 18 new theorems, on a hosted machine. Never merged.
+on:
+  push:
+    branches: ['paris/legs-701']
+permissions:
+  contents: read
+jobs:
+  mods:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [Tests.AnchorsEvexBlk, Tests.AnchorsEvexShuf]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          rc=0; lake build ${{ matrix.m }} > build.log 2>&1 || rc=$?
+          grep -A12 -E 'error|Build completed' build.log | cut -c1-300 | head -60; echo "MOD rc $rc"; exit $rc
