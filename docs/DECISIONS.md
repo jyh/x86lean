@@ -49849,3 +49849,22 @@ Hosted run 51335486126, its emission, wrong models and whole differential. Its f
 - **P2 HELD:** 0 unexplained, 3,291 declared differences as before, and none of the 461 stops. The three checkers find nothing.
 - **P3 HELD:** the four wrong models are caught in 16, 8, 9 and 14 cases, in the fields that were named. Their states are all designed ones, so the self-test's count is the run's.
 - **P4 HELD:** asked of the model's own records of the new cases, the drive sees 35 more moves and leaves the 19 of section 1.
+
+## D685 — Row 435 (O4): every step of CI's `build` job reports, whatever its neighbours say (12-23, paris z112)
+**The defect.** A step with no `if:` runs only while every step before it is green, so the job stopped at its first red. On 14e4f349 (run 51325246757) one missing `encoding=` hid 43 steps, and two of those were red as well, for a reason of their own (the demand census and the form page, stale since 51 new vectors). Each red cost one more round of CI.
+
+**The cure.** The step "Build everything" has the id `tree`, and each step after it carries
+`if: ${{ !cancelled() && steps.tree.outcome == 'success' }}`. Two keep a condition of their own: the vacuity census's BLIND step, whose old one had no status function, and the upload of its tables (`always()`). The job is red if any step is, as before.
+
+**The gate.** Check 16 of `scripts/check_ci_shards.py`: each step after the build has that condition to the letter, or the one that its table names for it. Eleven plants made from the real file, each red: the first and the last step without it; `steps.tree.outcome == 'success'` alone, before which GitHub puts `success() &&`; a condition that never holds; a new step, with `run:` and with `uses:`; the id gone, and the id on a step that builds nothing (every step skipped and the job green); a row of the table for a step that is gone, twice; the job renamed. Without PyYAML it refuses.
+
+**Asked of GitHub itself** (run 51342997514, a throwaway branch: the job's names, ids and conditions as they are, `true` for each command):
+
+| leg | the reds it names | steps skipped |
+|---|---|---|
+| the old file, one red planted early and one late | the early one | 55, the late one among them |
+| the new file, the same two | both | 1, the BLIND step |
+| the new file, no red | none; the job is green | 1, the BLIND step |
+| the new file, the build broken | the build | 59 |
+
+**What it does not do.** A build that fails still hides the rest, on purpose: most of the steps read what it built. A red job now runs to its end, so its conclusion comes later than it did; the red step itself shows at once. A step that follows a red one may read what the red one left behind (a plant not taken back, a page written again), so read the reds from the top. The other jobs are as they were: in `kernel-delta` and `ku-delta` the steps before the verdict test the instrument that gives it, and a red there should stop the verdict.
