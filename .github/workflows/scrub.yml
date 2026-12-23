@@ -245,3 +245,45 @@ jobs:
         run: python3 scripts/check_infra_names.py --history
       - name: Every line, path and commit message from the root (--range HEAD)
         run: python3 scripts/check_infra_names.py --range HEAD
+
+  hook-provers:
+    name: the local hooks still refuse what they must (python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    # A hook is LOCAL configuration: this clone never runs it. What CI can do is prove that the hook files still work, so that an edit
+    #   that breaks one is red here and not at the next push that matters. Both provers drive real git commands in scratch repositories.
+    #   Until row 405 no job ran prove_pre_push.sh, and the hook fell 86 arms behind the sibling repositories' unseen.
+    # Two legs side by side, not two steps: `masked` hides `python`, so a hook or prover that names it by hand cannot pass unrun;
+    #   `ordinary` keeps the mask from being the only setting the proof is ever run in.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: [masked, ordinary]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: mask `python`, leaving only python3, and show that the mask masks
+        if: matrix.python == 'masked'
+        run: |
+          mkdir -p "$RUNNER_TEMP/mask"
+          printf '#!/bin/sh\necho "python: not found" >&2\nexit 127\n' > "$RUNNER_TEMP/mask/python"
+          chmod +x "$RUNNER_TEMP/mask/python"
+          if PATH="$RUNNER_TEMP/mask:$PATH" python -c "" 2>/dev/null; then
+            echo "MASK FAILED: python still runs, so this leg would prove nothing"; exit 1
+          fi
+          PATH="$RUNNER_TEMP/mask:$PATH" python3 -c "" || { echo "python3 must still work"; exit 1; }
+          echo "$RUNNER_TEMP/mask" >> "$GITHUB_PATH"
+      - name: the hooks are committed 100755, or they are inert on macOS and Linux
+        run: |
+          for f in .githooks/pre-push .githooks/prove_pre_push.sh .githooks/commit-msg .githooks/prove_commit_msg.sh; do
+            mode=$(git ls-files -s "$f" | awk '{print $1}')
+            if [ "$mode" != "100755" ]; then
+              echo "FAIL $f is ${mode:-<untracked>} -- fix: git update-index --chmod=+x $f"; exit 1
+            fi
+            echo "OK   $f is $mode"
+          done
+      - name: the pre-push proof
+        run: sh .githooks/prove_pre_push.sh
+      - name: the commit-msg proof
+        run: sh .githooks/prove_commit_msg.sh

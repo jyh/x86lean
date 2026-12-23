@@ -48803,3 +48803,22 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **kernel-delta, n = 10.** 902 s a shard at draw 1.0: 198 minutes, and 280 at 1.41. ku-delta stays at 2. The three jobs hold 17 slots at once.
 - **It is the plan for this landing**, whose pull request and whose first push to master both weigh #285's tree against the chain's. After it both sides are the chain's tree, 3,495 s in all, and 10 shards are twice too many: the plan is owed once more then.
 - **WRONG IF** a kernel-delta shard passes 300 minutes.
+
+## D664 — Row 405 (O8, O4): the pre-push and commit-msg hooks are the salt repository's files now, and CI runs their provers
+
+- **Why.** On 12-22 a reader drove 13 kinds of real `git push` against the hooks of five public repositories. Four agreed and were right in all 13. This one differed in five:
+  three landed that the others refuse (a new tag of a blob that carries a private path, a tag moved to such a blob, a new root with a refused message in a clone with one broken
+  remote-tracking ref), and two clean ones were refused (an annotated tag written again, on a branch's commit or on the default branch's). No leak by any of them is known.
+- **The cure is the siblings' file, not a new one.** `.githooks/pre-push`, `.githooks/gate_scan.py` and `.githooks/commit-msg` are byte for byte those of `jyh/salt` at a31a6371e381, so
+  `cmp` answers from now on whether this repository is behind. The certificates' import arm finds no gate here and its receipt says so. `prove_pre_push.sh` has one difference, three lines and a comment:
+  the infrastructure gate here imports this repository's own list (`scripts/infra_names.py`), so the fixture gets that file too. `prove_commit_msg.sh` is new here and unchanged.
+- **Red first.** The new prover on the old hook fails 86 arms, far more than the five kinds. The worst group: a clone that had not fetched since the remote's history was rewritten
+  could push the removed commits back, as a new branch, by URL, or under a tag. The hook asks origin once, now, what it has. On the new hook every arm passes.
+- **The commit-msg hook was behind too.** It searched for two literal shapes; three of the five that the trailer gate forbids were committed, and a missing gate or scanner passed.
+  It reads the gate's own patterns now, and refuses when it cannot.
+- **The 13 kinds again, by the reader's driver:** the old hook gives the reader's five differences, the new one is right in all 13.
+- **CI.** No job had run the prover, which is why the drift was not seen. The Scrub job `hook-provers` runs both provers in two legs side by side, one with `python` hidden and one without,
+  and checks that the four files are committed executable. It is not a required check; making it one is not this change's to decide.
+- **A push needs the network now.** When origin cannot be asked, a push to it is refused; a push to another remote goes on and says that it believed this clone's copy of the refs.
+- **Limits.** A hook runs only where `core.hooksPath` is `.githooks`, and a branch cut before this change has the old one until it merges the default branch in. `--no-verify` bypasses it.
+  A commit that only a tag or a pull request holds at origin is read again, which can refuse too much and never too little. No `.lean` file is touched.
