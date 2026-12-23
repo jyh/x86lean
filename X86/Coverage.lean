@@ -1965,11 +1965,11 @@ def siliconTable : List Row :=
   , { mnemonic := "vpacksswb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): PACKSSWB (each lane's two sources packed into that lane)'s rule with SRC1 as DEST · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D422)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSWB/PACKSSDW" }
   -- ⭐ D423: the `0F 70` group at VEX, refereed by silicon (hwprobe `vexsilu`, `mk_vexsilu_rows.py`).
-  , { mnemonic := "vpshufd", shapes := "x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFD on src (dword j := src dword imm8[2j+1:2j]) · register form only · x86isa refuses it (D423)",
+  , { mnemonic := "vpshufd", shapes := "x,x,i · x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFD on src (dword j := src dword imm8[2j+1:2j]) · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D423, D693)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFD" }
-  , { mnemonic := "vpshuflw", shapes := "x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFLW on src, per lane (the low four words permuted, the high quadword copied) · register form only · x86isa refuses it (D423)",
+  , { mnemonic := "vpshuflw", shapes := "x,x,i · x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFLW on src, per lane (the low four words permuted, the high quadword copied) · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D423, D693)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFLW" }
-  , { mnemonic := "vpshufhw", shapes := "x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFHW on src, per lane (the high four words permuted, the low quadword copied) · register form only · x86isa refuses it (D423)",
+  , { mnemonic := "vpshufhw", shapes := "x,x,i · x,m,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same imm8 on each 128-bit lane): the legacy PSHUFHW on src, per lane (the high four words permuted, the low quadword copied) · register and m128/m256 forms, unaligned allowed · x86isa refuses it (D423, D693)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFHW" }
   -- ⭐ D424: vpermq and the immediate blends, refereed by silicon (hwprobe `vexsilv`, `mk_vexsilv_rows.py`).
   , { mnemonic := "vpermq", shapes := "y,y,i · y,m,i", note := "VEX.256 only: quadword i of dst := quadword imm8[2i+1:2i] of the whole 256-bit src, ACROSS lanes · register and m256 forms, unaligned allowed · x86isa refuses it (D424)",

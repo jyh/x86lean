@@ -49949,3 +49949,14 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 - It fixes other choices by tests on processors too (its `measured` profile). Where the manual leaves a choice open, its agreement may be a processor's answer at second hand.
 
 **Not in EVIDENCE.md.** The programs that ran it live in a throwaway branch, so a column could not be written again by a script of this tree. The column waits until they do.
+
+## D693 — Row 446 (O4): the three VEX shuffles from memory, which stood on nothing; SEALED before the probe and the build (12-23, paris z115)
+**The gap.** EVIDENCE.md (D691) names three forms that no vector and no processor had run: `vpshufd` from memory at VEX.128 and VEX.256, and `vpshuflw` from memory at VEX.128. D428 gave the model one constructor for five kinds of shuffle from memory and probed two of them, and COVERAGE.md went on to say "register form only" of the others. x86isa cannot be asked: its listing has one entry for the register and the memory form of each, with no function.
+
+**The rows.** Twelve functions more in set U: `vpshufd`, `vpshufhw` and `vpshuflw`, at VEX.128 and VEX.256, from memory, each under two orders in which every element moves (imm8 1BH and 72H); three rows each, at offset 0, at offset 16, where a 32-byte load is not aligned, and at an odd offset. 36 rows and 12 theorems, after the others, so the 150 old rows and their pins are the same to the byte. Two wrong rules are new: a memory form that reads the register all the same (refused by 36 rows), and a 256-bit form that reads its first 16 bytes twice (by 18). `vpshufhw` is here although no corpus has it from memory, for the constructor takes it.
+
+**Predictions, sealed**
+- **P1:** every processor that the probe draws reads the 186 rows as wanted. WRONG IF one differs: then the model's rule is wrong, not the row.
+- **P2:** the 12 theorems elaborate by `decide`; no rule of the model changes, only three texts of COVERAGE.md's table.
+- **P3:** after the harvest, EVIDENCE.md has no form that stands on nothing, and three lines more, 6,156: `vpshufhw` at two lengths and `vpshuflw` at 256 bits, which no corpus has.
+- **P4, the K:** `Tests.AnchorsVexSilU` in ku by 15 to 25 % (36 rows beside 150, each with memory).

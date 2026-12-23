@@ -707,6 +707,138 @@ theorem d423_vpshuflw256_i72_pins :
       let t := step ⟨.vex (.vexshuf256 .lw .x3 .x2 0x72), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
       vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
 
+set_option maxRecDepth 8000 in
+theorem d423_vpshufd128_m_i1b_pins :
+  ([  -- all 3 of hwprobe's x_vpshufd128_m_i1b rows · x86isa refuses vpshufd at VEX.128
+    (0xecc569a66afe35614a408371da4b6aef87d785edbf75839f1a8cf53d7cbd7175, 0x82895c1773fce8efc71b5990bfd3b4abb07cd62dd8514f00617c8122f691084f, 0x9f690acb683283daf3f601b21e65370d9ac2fc4ee1d9e48080f7db10a0d71fc9, 0x000, 0x1f80, 0xf80e553d6ff5897d, [(0, 0x97b40db5b117713f), (1, 0x9ef5eed6e1b30c80)], 0x00, 0x00000000000000000000000000000000b117713f97b40db5e1b30c809ef5eed6, 0xf80e553d6ff5897d, 0x1f80),  -- vpshufd128_m_i1b_o0
+    (0x9acdbecb15ae842dc1e2399249520f8729d106a7a80fc1b20a64dd7da6df85e7, 0xd0785378f1698cc01ed0061992f959354db0a5c9481d70d19ca407aef10e4855, 0x564384f33f28f896808d22f43c8abc0d3b3417c43ad8b43b315cf5042042bea3, 0x8d5, 0x1f80, 0xa643ccbf532406f9, [(2, 0xa970c509151aff03), (3, 0xbe4aa12542fe0b64)], 0x10, 0x00000000000000000000000000000000151aff03a970c50942fe0b64be4aa125, 0xa643ccbf532406f9, 0x1f80),  -- vpshufd128_m_i1b_o16
+    (0x5c043a8441b9808469bcc0d5589061a38c441b1773663e78058f9fdd8a806bf3, 0xdad1a50fb0d0b28f7ca18b7e92bc8927837125f5808a6a56a989aca224077539, 0x3eab6e72cef5989d69338ee7dd0a67511afbb4fdb943339816428992de9e8331, 0x000, 0x1f80, 0xfe59a20e25206c9f, [(0, 0x9d5fbdee583e4b7c), (1, 0x7522f04cdde7f34d), (2, 0x4e625d3feb4aed94)], 0x05, 0x000000000000000000000000000000004d9d5fbd4cdde7f3947522f03feb4aed, 0xfe59a20e25206c9f, 0x1f80)  -- vpshufd128_m_i1b_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm .d .x3 { base := some .rbx } 0x1b), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshufd128_m_i72_pins :
+  ([  -- all 3 of hwprobe's x_vpshufd128_m_i72 rows · x86isa refuses vpshufd at VEX.128
+    (0x2e48f97338d27d89d48406b9c16973091ee040f5d9b215acc3f43c9729b76c97, 0x6265574f58ba3a58c0769e99c2b10a673deac00572aaccc9b69928641315c439, 0xf3595ca86cdec10aa4c52152fe459e7f43cc1e70a58d23522c324177f02a206b, 0x000, 0x1f80, 0x9ef71e79b750b875, [(0, 0xfa2c8da634282add), (1, 0x6de798c162a150af)], 0x00, 0x00000000000000000000000000000000fa2c8da66de798c134282add62a150af, 0x9ef71e79b750b875, 0x1f80),  -- vpshufd128_m_i72_o0
+    (0xbc31f9633b2cd1cae274f27b7ca796b9fbbf98f81e6c387513323c9a377d007f, 0xc1bb93c3f74e9d9a57d29bcffd7237cd1f60cf31c449a0e1dfc875a5c6b5b04d, 0x9f687d4dd1197a81666d9d6a9104ae699275ec3c59268cc494d1f16734b8bb1b, 0x8d5, 0x1f80, 0xc5929c40bd8e10c3, [(2, 0xb50067db3281e8d1), (3, 0x49972b451e81a491)], 0x10, 0x00000000000000000000000000000000b50067db49972b453281e8d11e81a491, 0xc5929c40bd8e10c3, 0x1f80),  -- vpshufd128_m_i72_o16
+    (0x23d6beb23fa08eed017723cddf815e970c9a8171dafed71afbf3797fe34724e5, 0x5edf9181c7fb7afe2979fc454aac20ebff788daf1d27af3cce5f52ab2f4ec8c7, 0x309ad9c4a12cd858cd5e55de65d7934ba390e453888ca051b1526e93d51b8335, 0x000, 0x1f80, 0xf3c04f1e2a7d44d8, [(0, 0xe7f3a30dfec189b3), (1, 0x0b58c92a2ba1f042), (2, 0xad9afb8763ee3eac)], 0x05, 0x000000000000000000000000000000002a2ba1f08763ee3e42e7f3a3ac0b58c9, 0xf3c04f1e2a7d44d8, 0x1f80)  -- vpshufd128_m_i72_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm .d .x3 { base := some .rbx } 0x72), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshufd256_m_i1b_pins :
+  ([  -- all 3 of hwprobe's x_vpshufd256_m_i1b rows · x86isa refuses vpshufd at VEX.256
+    (0xb175ae14e5688a5fc3b000f590354dff59f2d97a07f8b564adc76fbd6f14883d, 0xc6fbf85c36a5b0c5b67aea4d91ec92332cf8e9d5cb141473a25eda3d150f9047, 0x0287ace68bf4517586ce024b00ed902dfb88d57e87dda335006bb2d61bea0bf3, 0x000, 0x1f80, 0x9ad1180cf992c745, [(0, 0x12c0417064c92d4d), (1, 0x94b6f9d5a5fc63a0), (2, 0x02da4077088bebb9), (3, 0xf5cc89303ef116ed)], 0x00, 0x088bebb902da40773ef116edf5cc893064c92d4d12c04170a5fc63a094b6f9d5, 0x9ad1180cf992c745, 0x1f80),  -- vpshufd256_m_i1b_o0
+    (0x20898bfbb17207e7758d52918dcb1f01c174685dc0ae6baebbb46afc803fc717, 0x12d8a5461767de6910394854165e6a074adf2c19f78270ac01670297610468d5, 0x4d10531c6adcd59c4d0ece38426ff68bc019f737208576aa1954ab4fd7c6e1cf, 0x8d5, 0x1f80, 0xcdc045ae79b529b3, [(2, 0xdd02bb7300ca7ecb), (3, 0x5eb6c51ad7a5bafa), (4, 0x7e6fe3168248c81f), (5, 0x15659e563a60da1b)], 0x10, 0x8248c81f7e6fe3163a60da1b15659e5600ca7ecbdd02bb73d7a5bafa5eb6c51a, 0xcdc045ae79b529b3, 0x1f80),  -- vpshufd256_m_i1b_o16
+    (0xf84a792a8f61583458e7a76ed178a87b3f0f09e8bfb50ddbb2be4c61da5bd673, 0xeffed481ddbc67dc8a836cb67398615b02318f28fbbd99d715eb43497ed6ffdd, 0x43b48b73f911f40120ff19df0ef95b6f63e45f3a8ea564d969e258c97db35187, 0x000, 0x1f80, 0xf038fb7e0768fe68, [(0, 0x253ff318eda0dfbf), (1, 0x3c4ef81d2f179d84), (2, 0x5aef8d6729cb8143), (3, 0xe67f948b38ecae33), (4, 0xc9752496fe25c86b)], 0x05, 0x335aef8d8b38ecae6be67f9496fe25c884253ff31d2f179d433c4ef86729cb81, 0xf038fb7e0768fe68, 0x1f80)  -- vpshufd256_m_i1b_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm256 .d .x3 { base := some .rbx } 0x1b), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshufd256_m_i72_pins :
+  ([  -- all 3 of hwprobe's x_vpshufd256_m_i72 rows · x86isa refuses vpshufd at VEX.256
+    (0xed476372cc8fb78c5ed13526d5e53bf51b7033ce709c6f6b7f169ef43dcda4ab, 0x21ec8b0be22ec723fa8bbeeaa33c15f5b41511a4db0c4d6084066e28942af999, 0xa61f79c7655c9b45b47d87b8d33066598ee1b0fbe799427b9c4dfbac62d7eb85, 0x000, 0x1f80, 0xe531d96d2cccb983, [(0, 0xea4cc9c92bb71a1d), (1, 0x9a2fcad657e43ece), (2, 0x8960b2fed29eb38f), (3, 0xa16c70e0b860b00f)], 0x00, 0x8960b2fea16c70e0d29eb38fb860b00fea4cc9c99a2fcad62bb71a1d57e43ece, 0xe531d96d2cccb983, 0x1f80),  -- vpshufd256_m_i72_o0
+    (0xa61202a5bffb1fee261d7d956a628465fca46cda3550c7ad4eb8e89791253601, 0xce4f6da0d0dadb82688ca295ca324cb9c857d1d5388d7efcc62cac721dd5d1df, 0x1aa8f6b75e3abe690f4447de8ad5939ff015c65fc03680324dbbd1e3738a2271, 0x8d5, 0x1f80, 0xe7c18e580ca249e9, [(2, 0x08f374cfa84b0d97), (3, 0xd732e91cca19667d), (4, 0x4ed9f48548dd2cf3), (5, 0x40fdfc01837ab00c)], 0x10, 0x4ed9f48540fdfc0148dd2cf3837ab00c08f374cfd732e91ca84b0d97ca19667d, 0xe7c18e580ca249e9, 0x1f80),  -- vpshufd256_m_i72_o16
+    (0xa013beea055d3998939bfce5adb0f34b8ca552469c4f2b462ee3d000dea44a57, 0xf938b2bec64f54ed4331b1d44a27ee4b65d8aadbdcae5ad55f2c779d7d6dd853, 0x38d9f967b50e501086147246bbe818359a497cb60e2ffe633d4f2c3ca2118017, 0x000, 0x1f80, 0xb5ebf304006cc2df, [(0, 0x96f1092dce32d45c), (1, 0xf789e8bec40404f0), (2, 0xf6e96f243c9b99d0), (3, 0x6a6609bf7db2a958), (4, 0xfb26bcbdd94e196c)], 0x05, 0xbf7db2a9bdd94e1958f6e96f6c6a6609bec40404243c9b99f096f109d0f789e8, 0xb5ebf304006cc2df, 0x1f80)  -- vpshufd256_m_i72_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm256 .d .x3 { base := some .rbx } 0x72), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshufhw128_m_i1b_pins :
+  ([  -- all 3 of hwprobe's x_vpshufhw128_m_i1b rows · x86isa refuses vpshufhw at VEX.128
+    (0x1d3daefe3e5d68883f3a3a52c88a34113546eebcd2615b1622cbe20e639c3e73, 0x35b617b0a1d6a11b9818d923be912d7b49f15ad609366d1f55b311921536f817, 0x7697262718dd102b980602a141dca7879f22c61e69b5353a631b204be4b9d4c7, 0x000, 0x1f80, 0xf0e7ddebf24bbb63, [(0, 0x57a78a2a5d5ddcb1), (1, 0x2bfbcfc1137fdd40)], 0x00, 0x00000000000000000000000000000000dd40137fcfc12bfb57a78a2a5d5ddcb1, 0xf0e7ddebf24bbb63, 0x1f80),  -- vpshufhw128_m_i1b_o0
+    (0x02458a7bdc9384d027d8bdc36f7a7127b868b90aaa459c8adb3318cf476588a3, 0x1f0d85cf7fc62f9eb22c11c7d350e6b96e6e70a1d11214782b8cd1c36f239551, 0x4265cec671e7ce6180cefb33ac8ef3e1183fcdbb202994b0d40b1756545d5d4f, 0x8d5, 0x1f80, 0xf49f10a7b43e5707, [(2, 0xc727fd52f8356377), (3, 0x1ffcdce983ea14de)], 0x10, 0x0000000000000000000000000000000014de83eadce91ffcc727fd52f8356377, 0xf49f10a7b43e5707, 0x1f80),  -- vpshufhw128_m_i1b_o16
+    (0x45220eb542706d7263a60282a190a6ddca4e4fed90b30e36abb171dcd30485af, 0x02c2897a18206d7dab97ddbe6563bd2d7bdd0cc2d9024e4a209bd359ec188367, 0x70bff1e13e7aeb28784f6179282c07f3ede3ed57d33696f5602def2ecd960baf, 0x000, 0x1f80, 0xe888ee4ff844b708, [(0, 0x84c911821d16a334), (1, 0xbc046131906af9da), (2, 0x81da22066b1550ae)], 0x05, 0x000000000000000000000000000000000461aebc1550066b31906af9da84c911, 0xe888ee4ff844b708, 0x1f80)  -- vpshufhw128_m_i1b_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm .hw .x3 { base := some .rbx } 0x1b), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshufhw128_m_i72_pins :
+  ([  -- all 3 of hwprobe's x_vpshufhw128_m_i72 rows · x86isa refuses vpshufhw at VEX.128
+    (0x238ce902f1ba8546b342c23546e582c911a931fa5147800f32177e2fab765cd1, 0xfda1745caed008b48847284f1a56970740c76979de431d2c15b6a58ad3ac4231, 0x1a607faa755f61cb378c45dc12caa8a3c8a31f1c2a5ec144590591e12edd3cf1, 0x000, 0x1f80, 0xbf977adc5b97bb88, [(0, 0xdcd8e26b649f3837), (1, 0x4771f33e4ba6d02b)], 0x00, 0x000000000000000000000000000000004ba64771d02bf33edcd8e26b649f3837, 0xbf977adc5b97bb88, 0x1f80),  -- vpshufhw128_m_i72_o0
+    (0x6675687f5a8ff39b87d70979a57d65593e75f0f62515790ee8dc2b01891d46d1, 0x50a14e3de0430172c9575dd3b1033611b1403cd9df62a61856ad6993138edd23, 0x2dd6882cff966576644115a4b6d5ecc9885790315cb9f16a48cc866e7aea2e15, 0x8d5, 0x1f80, 0xb5e856b719b34408, [(2, 0xcb57d5093f9b4bbb), (3, 0xce7f89232cafd67a)], 0x10, 0x000000000000000000000000000000002cafce7fd67a8923cb57d5093f9b4bbb, 0xb5e856b719b34408, 0x1f80),  -- vpshufhw128_m_i72_o16
+    (0x3ad2f9f2f3ba0beb8960c42b72a4d3ebc89c9e03c7e71b47acb1d503dcda880b, 0x8cfa485aed0f4980c4c273cbbbf05745f3e8a5abe3997023dffe7bd7230ac5fd, 0x5e0b855ff227d2ffcec3cd4ba6d1addb4c32281458d918b9f0ecd0f993faa473, 0x000, 0x1f80, 0xa2e2870c7983e993, [(0, 0xd22b3337d25c9aac), (1, 0x76b7bfd6fe8a81a5), (2, 0x9d229b9e2c8f3f3c)], 0x05, 0x000000000000000000000000000000003c769e2cb7bf8f3fd6fe8a81a5d22b33, 0xa2e2870c7983e993, 0x1f80)  -- vpshufhw128_m_i72_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm .hw .x3 { base := some .rbx } 0x72), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshufhw256_m_i1b_pins :
+  ([  -- all 3 of hwprobe's x_vpshufhw256_m_i1b rows · x86isa refuses vpshufhw at VEX.256
+    (0xf8074491c306dcd650195062057dc517938098daa20b31a470ce300e8387e3e7, 0x2303b20196eb1207a0e187be031760f12cf6dc9a40734df904ed7d545cdcb907, 0x8b28bccb12a2ab4c4834a51a83be232701bd991281b47e1c6f1616898d5cb9f1, 0x000, 0x1f80, 0xccd94640b1782ed6, [(0, 0xb42ccfd3685419b9), (1, 0x093a20400231861f), (2, 0xb990d1c2f45d7235), (3, 0x20c4ab96612fd380)], 0x00, 0xd380612fab9620c4b990d1c2f45d7235861f02312040093ab42ccfd3685419b9, 0xccd94640b1782ed6, 0x1f80),  -- vpshufhw256_m_i1b_o0
+    (0x8824cd3fe93c540247d5efa9958d9a430eb9a607c0c16d480c8fd787d3b049dd, 0x4bd08f737b85fcc2e372ef651668e477893ad96e9e6fecd7f97aa9842d14ea2b, 0x26b57a7c8088d4415972ff213950a021720933cc9f26ffd27b648fd8456ba135, 0x8d5, 0x1f80, 0xf4ca689495c796c6, [(2, 0x68f5e8075f62b95b), (3, 0x33a85c9dbdb1550a), (4, 0x8a22cf07ef647343), (5, 0x6bd84b41057bb0a6)], 0x10, 0xb0a6057b4b416bd88a22cf07ef647343550abdb15c9d33a868f5e8075f62b95b, 0xf4ca689495c796c6, 0x1f80),  -- vpshufhw256_m_i1b_o16
+    (0xd28e687ece694feae9aeadd67cd56d614734d9c1284e951d4557ea311f24f135, 0x873a32a3aa0e2f8b393195f95f2979374dfd8d15004c168f57657c6a7f5f88f9, 0xef3648c3281c671f9a4d688f68a6e80d39b05a9169a35ca0b9def2693d749b53, 0x000, 0x1f80, 0xb8134f236a7d4c25, [(0, 0xccecb332f9551e29), (1, 0x7a5771647ea6c62e), (2, 0xb6c8c7b1519bbae3), (3, 0xb5a224ed8316f911), (4, 0xb2761a4618843827)], 0x05, 0xa22427b584384618ed8316f911b6c8c75771e37a9bbab151647ea6c62eccecb3, 0xb8134f236a7d4c25, 0x1f80)  -- vpshufhw256_m_i1b_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm256 .hw .x3 { base := some .rbx } 0x1b), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshufhw256_m_i72_pins :
+  ([  -- all 3 of hwprobe's x_vpshufhw256_m_i72 rows · x86isa refuses vpshufhw at VEX.256
+    (0x4a8f125e817f0214434200c9448fe21d67caf76f7d715544917050b7f6dfb9d9, 0x57675efa0cd7ea29d6e762a62fa8bdfd8597368d9c07a64b603485f761f9d521, 0xb9bb39cdd5191ec74ebf830c028bcb7d0ec85cf1b524b7efd60249e7b1e92a11, 0x000, 0x1f80, 0xbdfcd1ba36d6c918, [(0, 0xd62205dfd3f55135), (1, 0x33e6fdbbc28ffecb), (2, 0xf6319ce445b0fff5), (3, 0x741188f961360fa5)], 0x00, 0x613674110fa588f9f6319ce445b0fff5c28f33e6fecbfdbbd62205dfd3f55135, 0xbdfcd1ba36d6c918, 0x1f80),  -- vpshufhw256_m_i72_o0
+    (0x058aa8734e754112fb3b55d06951492fa7e1b60d1ae5f3994d81d50c65279beb, 0x9ca8e4b2aa2556a010d21397ae4d640fa88bbb00bd939f53fe74864cb2d45367, 0xfc3037bf6ee448f4c16984b6f67d9c6be98606719ad2510bf571287c42c64607, 0x8d5, 0x1f80, 0x99f9641d6f8eec82, [(2, 0xe649ee6cf68c9ea7), (3, 0xe3c77c86d6464eb2), (4, 0xd764f528488d20bf), (5, 0x7d11d08a45998dbf)], 0x10, 0x45997d118dbfd08ad764f528488d20bfd646e3c74eb27c86e649ee6cf68c9ea7, 0x99f9641d6f8eec82, 0x1f80),  -- vpshufhw256_m_i72_o16
+    (0x2f2418a6d4b3a0105876cde14f987933e4331fb8452ad16fe088da2805133eed, 0xd14d22f0ff09d536a6d9e14ca346a74d4d6629b7747cd7ceb6e3488797be2c59, 0xc596fb9b78da63141a04c1eb75ab2b832f4dded5d8e77127a2da688fbe50d40b, 0x000, 0x1f80, 0xdb8d12f7c7d578df, [(0, 0x1f6c53aa90f76cea), (1, 0x7b2cdae7576debda), (2, 0x82f4b19009582b36), (3, 0x55a72f14c349d0cc), (4, 0xd42e2fce63742ad4)], 0x05, 0xd455ce63a72f742a14c349d0cc82f4b1367b90092cda582be7576debda1f6c53, 0xdb8d12f7c7d578df, 0x1f80)  -- vpshufhw256_m_i72_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm256 .hw .x3 { base := some .rbx } 0x72), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshuflw128_m_i1b_pins :
+  ([  -- all 3 of hwprobe's x_vpshuflw128_m_i1b rows · x86isa refuses vpshuflw at VEX.128
+    (0x2812a0189f6c08015ff8d2c7fca1ec23a6806ee377263adaf83ea58fd49733c3, 0x1db6d2a0c3934ddbfc018de1ddf2b213e08125f1a95d3e037ebc05623564f20f, 0xbffc84eaa0ab6bafed7f729f12f74d8f8f8c52069c6997b2e314e433f5695449, 0x000, 0x1f80, 0xc03f574620ee791e, [(0, 0x387adb7a428edcf9), (1, 0x7640acb104ec7b3b)], 0x00, 0x000000000000000000000000000000007640acb104ec7b3bdcf9428edb7a387a, 0xc03f574620ee791e, 0x1f80),  -- vpshuflw128_m_i1b_o0
+    (0x8a14f3a89385f74b6a4fee260785bcb35b57eda52e8f1a3a12a68289db383c69, 0x880fab78517db59e2e3b5e5375dc0615e4181902172a0255caeba1b6ea92d19d, 0x2781c08832ff31a6e874e85f2314028bb2b4c6641af62767e9930bb23ab237f7, 0x8d5, 0x1f80, 0x8630e4c7e750739c, [(2, 0xc29985712418d75d), (3, 0x4c9a01120c3123d0)], 0x10, 0x000000000000000000000000000000004c9a01120c3123d0d75d24188571c299, 0x8630e4c7e750739c, 0x1f80),  -- vpshuflw128_m_i1b_o16
+    (0x1949878b420f73948102e0ca069e6a7d7a179e5a5e166974a8006e5fc903c5c9, 0x659fe5b26b9c967bb274ed5e1f69672b2f3bd1e8799994401826def56aa60fe1, 0x9c934f608c3db736c14077a1a31d0d854139f278ff8745815cc29c6eef625017, 0x000, 0x1f80, 0x828fccf3143e81bf, [(0, 0xc85b09076c50e087), (1, 0x2b6bafb6a8131005), (2, 0xe92f0902b73acbf7)], 0x05, 0x0000000000000000000000000000000002b73acbf72b6baf5b0905c81310b6a8, 0x828fccf3143e81bf, 0x1f80)  -- vpshuflw128_m_i1b_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm .lw .x3 { base := some .rbx } 0x1b), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshuflw128_m_i72_pins :
+  ([  -- all 3 of hwprobe's x_vpshuflw128_m_i72 rows · x86isa refuses vpshuflw at VEX.128
+    (0x96507394816412792e0879287b314ef32627c54ea2e490d30f58b799053b5dd3, 0x836a23af44e87da7e87dbba476fb4ad33ad848c3203324be78b196465d07020d, 0x595abd3fa2df961952ee7d8972c69cfbf38735890ccfa7a8fa433eea53787e4d, 0x000, 0x1f80, 0xb149ec0a0e78f736, [(0, 0x07264ae159ed0365), (1, 0x234dbd8f8d8e82dc)], 0x00, 0x00000000000000000000000000000000234dbd8f8d8e82dc59ed072603654ae1, 0xb149ec0a0e78f736, 0x1f80),  -- vpshuflw128_m_i72_o0
+    (0xe45bfadfc6ff65bc9d62461fe1fd58b9ec475009736fcafed41542d72de044d7, 0x6e69e66f1e0455805a492c8e1ff24583b17f12e175e958ad6c8a6c260fd9b097, 0x8b595a52b9362aca015ea79d23c7df8bf33ef4c415737d1f32bee5b570ed080b, 0x8d5, 0x1f80, 0x8ed66cc9afc68346, [(2, 0xb3cfea8472b36653), (3, 0x0d22a52cabe1a421)], 0x10, 0x000000000000000000000000000000000d22a52cabe1a42172b3b3cf6653ea84, 0x8ed66cc9afc68346, 0x1f80),  -- vpshuflw128_m_i72_o16
+    (0xe323afe37b04b52b24a636d9028348cbbe1b0ef3c0bc3278f666d92c1f9168ad, 0x5a120c3d02ec5c8fd34fdd346c912e05ae7d5d14a3a751d86ceea7f912d600ab, 0xae95daffb1b8b7bee33897a43f5d2d258f7eea61ddc45f58eaee75435a248cf9, 0x000, 0x1f80, 0xde4d01ae20d9dd8b, [(0, 0xa0bf578e20862e3a), (1, 0xc166c99e76117692), (2, 0x99874e352f26ce64)], 0x05, 0x00000000000000000000000000000000352f26ce64c166c992a09e76bf571176, 0xde4d01ae20d9dd8b, 0x1f80)  -- vpshuflw128_m_i72_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm .lw .x3 { base := some .rbx } 0x72), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshuflw256_m_i1b_pins :
+  ([  -- all 3 of hwprobe's x_vpshuflw256_m_i1b rows · x86isa refuses vpshuflw at VEX.256
+    (0x7558e146070dc1a33bedcea48932c5331103ddb1813323c50f747bacdd55aed9, 0x151a658d8098ab7ebcf4bb5b251242a3b421271841274a7ae267c61d09f5532b, 0x3406856d5d233b6fd0677f2bf51800592bdd5054874d5d073669f77cafbecce7, 0x000, 0x1f80, 0xa98619e647356bd4, [(0, 0x46e2b15631749fd5), (1, 0xf817a894a70555ea), (2, 0x728ba08d5c441cab), (3, 0x46e3286b864648fb)], 0x00, 0x46e3286b864648fb1cab5c44a08d728bf817a894a70555ea9fd53174b15646e2, 0xa98619e647356bd4, 0x1f80),  -- vpshuflw256_m_i1b_o0
+    (0x15ac722c6cfe2a1b0f49f143323e063b24445d9b864cf9f5a59acb12e3a5232d, 0xcbf2c8f2d528a1140818430c200825e381af5356cac1edd2ff9b348cbce47675, 0xb2c9254ccbcfc1eb67ed4421b8a54d93899b34e42f5999691ecefd188c300a1d, 0x8d5, 0x1f80, 0xc33092e822d16ae9, [(2, 0xc65c1d7153569df5), (3, 0x70066cc1237b5065), (4, 0x84ecba19a2934f11), (5, 0x644e3a4bf5b4d8a1)], 0x10, 0x644e3a4bf5b4d8a14f11a293ba1984ec70066cc1237b50659df553561d71c65c, 0xc33092e822d16ae9, 0x1f80),  -- vpshuflw256_m_i1b_o16
+    (0x4cfe5357a4451456b2202847b0da204fbc29b96e0c45545a033a57225c8a3873, 0x39e4eb6160bc0f58b32a81b23a146371c2b97055f509efe53d251afd0204d5a3, 0x6c18058b13054323b1acef99d123fd6b7cf843e42d88faae104af696fb560083, 0x000, 0x1f80, 0xd413b46018c73318, [(0, 0x9463255003b62b64), (1, 0x562871a2b5918f86), (2, 0x519ce3d7970ad893), (3, 0x2bee8ff92782b7bf), (4, 0x691e42a7c328a953)], 0x05, 0xa7c328a9532bee8f9ce3bf5182b7f927d7970ad89356287163258694918fa2b5, 0xd413b46018c73318, 0x1f80)  -- vpshuflw256_m_i1b_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm256 .lw .x3 { base := some .rbx } 0x1b), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d423_vpshuflw256_m_i72_pins :
+  ([  -- all 3 of hwprobe's x_vpshuflw256_m_i72 rows · x86isa refuses vpshuflw at VEX.256
+    (0xd3374ecc8b05f8d00ace4aa2e6335e1b3668847237a84b0eafe7f894c4f447e3, 0x0625a87a228499d9f181d2736ef51c692a38f974744547dfc278854f037724cb, 0x6541c804d9db7b394e0b5c99262d2c1b8a618aa58fab6620c9be52c5beb18195, 0x000, 0x1f80, 0xeb1b00c708e3fa63, [(0, 0x7ed73124e8744e29), (1, 0x6685a41c93d8c554), (2, 0xf50aae4dfabb7453), (3, 0xfc90d2ffc7d85315)], 0x00, 0xfc90d2ffc7d85315fabbf50a7453ae4d6685a41c93d8c554e8747ed74e293124, 0xeb1b00c708e3fa63, 0x1f80),  -- vpshuflw256_m_i72_o0
+    (0xb5e6471c48c1140b64f22770ad918da7916868be89253c1c4452f3c61e05dbab, 0xefcca794ebb868c4358af2d1c94697756a9892992ee6b74d422828cc6096b717, 0x6bc5509bb325c7a3199f01164c923a99bbf3924d700d10946d02ad5e97dc0863, 0x8d5, 0x1f80, 0x8fe49b5ac001f9a5, [(2, 0xec171c0eeff1bb5d), (3, 0x67911ce0dd5291f0), (4, 0xffa779dfc10ccccf), (5, 0xa815c0525ab5eeec)], 0x10, 0xa815c0525ab5eeecc10cffa7cccf79df67911ce0dd5291f0eff1ec17bb5d1c0e, 0x8fe49b5ac001f9a5, 0x1f80),  -- vpshuflw256_m_i72_o16
+    (0x7cd7da4c352b3825d9614318a6185bc393ff7eaca0c60e3f468d443495126f8b, 0x61efc81006531124f60088a3071501c570ffa35f63657a687cecab4aa83b9ccb, 0x3e863cf571c89fa1922c1cc2851775739f8d7da0f3bc19d55e63fcf4017e0f83, 0x000, 0x1f80, 0xcc9c9ee736990b74, [(0, 0x28124f038966e4d9), (1, 0x514b267a5d67bc35), (2, 0x7327539b06badd61), (3, 0xeff83b1cdfd872f3), (4, 0x7bf83d7d5a2d8bee)], 0x05, 0x7d5a2d8beeeff83bf3731cdf2753d8729b06badd61514b2635287a5d124f67bc, 0xcc9c9ee736990b74, 0x1f80)  -- vpshuflw256_m_i72_o5
+  ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
+    (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
+      let t := step ⟨.vex (.vexshufm256 .lw .x3 { base := some .rbx } 0x72), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
+      vgAgrees t 5 y1 y2 f w3 wrax wmx) = true := by decide
+
 -- ⟦D423 VEX-SHUFFLE PINS END⟧
 
 end X86.Tests.VexSilU

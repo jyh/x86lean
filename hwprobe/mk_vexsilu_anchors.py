@@ -53,7 +53,7 @@ def instr(mn, L, shape, imm, bs):
     if mn == "vpshufb":
         op = (".vexbin%s .shufb .x3 .x1 .x2" % w if shape == "r" else ".vexbinm%s .shufb .x3 .x1 %s" % (w, EA))
     else:
-        op = ".vexshuf%s .%s .x3 .x2 0x%02x" % (w, SHUF[mn], imm)
+        op = ".vexshufm%s .%s .x3 %s 0x%02x" % (w, SHUF[mn], EA, imm) if shape == "m" else ".vexshuf%s .%s .x3 .x2 0x%02x" % (w, SHUF[mn], imm)
     return "⟨.vex (%s), %d⟩" % (op, n), n
 
 
