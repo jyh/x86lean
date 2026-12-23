@@ -50143,3 +50143,16 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 - **P4:** `mk_tiny_rows.py` has at least one limit that no row of it sees. It holds one-operand states that were chosen by hand for D657, D663 and the control-word forms, not for limits.
 
 WRONG IF a line says `third` and the vector's name is in no output of the two scripts.
+
+## D696 — Row 441 (O4, O8): the axiom gate read a merged environment, where one of two proofs of one name is gone; SEALED before the run (12-23, paris z116)
+**The gap** (evidence, of saltworks; no fault is known here). `AxiomGate.lean` starts from `env.constants`. If two modules hold a theorem of one name and one statement with two proofs, Lean's import keeps one of them and says nothing. An axiom or a `sorry` under the other is not read, and the gate prints CLEAN over both modules.
+
+**The cure.** The walk starts from `env.header.moduleData`: the constants that each scanned module's own file holds, each read as it stands there and not looked up by its name. `offenders`, which names the declaration once the walk is not clean, still asks Lean's own `collectAxioms` first, and walks the constant itself where that finds nothing.
+
+**The self-test** has six arms more: a clean twin alone, a twin whose proof rests on a native axiom alone, and the two together in both orders, where the gate must be red and must name the declaration.
+
+**Predictions, sealed** (run legs-723, started and not read)
+- **P1:** the new gate is as wanted in each arm.
+- **P2:** the old gate fails the same self-test, at one of the two orders and not before: the import keeps the first or the last of two, so one order shows it the axiom.
+- **P3:** over this tree both gates print the same two counts, so no module of the model or of the tests has a twin. WRONG IF the new counts are larger: then each one more is a proof that nobody's gate had read.
+- **P4:** the whole gate takes no more than 10 s longer.
