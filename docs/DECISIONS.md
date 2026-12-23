@@ -48906,4 +48906,5 @@ x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a proce
 
 **READ (12-23, paris z114; run 51432680392 at 9e32c8ef):**
 - **P1 HELD on two processors of two vendors.** AMD EPYC 9V74: sets AN, Y, AK1 and AH read 898, 162, 134 and 2,728 rows with 0 disagreements. The hosted Intel Mac: the same four sets green, and the near rows of AN, AK1 and AH read by name in its listings. The planted row of each set is refused, and so is the planted instruction.
-- **P2 and P3 OWED:** the build and the K (run 51432688319).
+- **P2 HELD** (run 51432688319): the whole tree builds with the four modules' new theorems, and the axiom gate and every step before the census are green. The job itself was red at the census: its stamp counts the probes' forms, 20 more here, and nobody had written the page again. It is written again; the stamp alone moved.
+- **P3 OWED:** the K (the same run).
