@@ -84,6 +84,8 @@ jobs:
       # so its miss is permanent, unlike a PR body, which is editable.
       - name: Subject gate self-test (desk QA)
         run: python3 scripts/check_pr_descriptions.py --self-test
+      - name: Prove what a pushed commit can carry past the hook (real pushes to scratch remotes)
+        run: python3 scripts/push_shapes_test.py
       - name: Scan the pushed delta
         env:
           BEFORE: ${{ github.event.before }}
@@ -112,6 +114,10 @@ jobs:
              && [ "$BEFORE" != "$(git rev-parse HEAD)" ]; then
             python3 scripts/check_private_paths.py --range "$BEFORE..HEAD"
             python3 scripts/check_pr_descriptions.py --range "$BEFORE..HEAD"
+            # The same commits one at a time, read from git's objects, for all three gates: the scans above read one net diff, and a
+            # clone without the hook, or a push with --no-verify, brings here what a diff does not show (row 407; saltbench #584).
+            python3 .githooks/gate_scan.py push --trailers-gate scripts/check_commit_trailers.py \
+              --paths-gate scripts/check_private_paths.py --infra-gate scripts/check_infra_names.py "$BEFORE..HEAD"
           else
             echo "no usable BEFORE (absent, unreachable, not an ancestor of HEAD, or HEAD itself) — falling back to the tree arm, declared not silent"
             python3 scripts/check_private_paths.py --tree
@@ -121,6 +127,8 @@ jobs:
             MB=$(git merge-base "origin/$DEF" HEAD)
             if [ "$MB" != "$(git rev-parse HEAD)" ]; then
               python3 scripts/check_pr_descriptions.py --range "$MB..HEAD"
+              python3 .githooks/gate_scan.py push --trailers-gate scripts/check_commit_trailers.py \
+                --paths-gate scripts/check_private_paths.py --infra-gate scripts/check_infra_names.py "$MB..HEAD"
             else
               echo "DECLARED: HEAD adds no commit over origin/$DEF; its subjects are --history's"
             fi
