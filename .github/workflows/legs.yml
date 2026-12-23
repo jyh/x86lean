@@ -1,0 +1,36 @@
+name: legs-689
+
+# D673 (row 422) on hosted machines: the built comparator and the checker on record 65's declared vectors, and faults in Main.lean. Never merged.
+on:
+  push:
+    branches: ['paris/legs-689']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          rc=0; lake build x86lean-diff > build.log 2>&1 || rc=$?
+          echo "BUILD rc $rc"; grep -A12 -E 'error|Build completed' build.log | cut -c1-300 | head -80; exit $rc
+      - name: Drives, and the comparator's own selftest beside them
+        run: |
+          (r=0; .lake/build/bin/x86lean-diff compare-index-selftest > idx.log 2>&1 || r=$?; echo "INDEX SELFTEST rc $r" >> idx.log; exit $r) & p=$!
+          rc=0; python3 lab/drive.py || rc=$?
+          q=0; wait $p || q=$?; tail -12 idx.log | cut -c1-260; [ $rc -eq 0 ] && [ $q -eq 0 ]
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build X86 Tests.Vectors 2>&1 | grep -E 'error|Build completed' | tail -5
+      - run: python3 lab/mut.py
