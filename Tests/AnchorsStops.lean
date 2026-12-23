@@ -226,6 +226,41 @@ theorem d665_call_rel_noncanonical (s : Cpu) (d : Val) (n : Nat) (h : canonical 
       = { s with ms := none }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)") := by
   simp [step, h]
 
+/-! Three more branches come to `Cpu.setRipChecked`, the helper in which this stop stands. The stop gate holds a stop in a helper once for all its callers, so an arm
+that no longer calls the helper loses the refusal and the gate stays green (gemini, D665 §9): each of these arms has its own theorem. -/
+
+/-- A relative jump whose target is not canonical stops where it is. -/
+theorem d665_jmp_rel_noncanonical (s : Cpu) (d : Val) (n : Nat) (h : canonical (s.rip + BitVec.ofNat 64 n + d) = false) :
+    step ⟨.jmp (.rel d), n⟩ { s with ms := none }
+      = { s with ms := none }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)") := by
+  simp [step, Cpu.setRipChecked, h]
+
+/-- A conditional jump that is taken does the same. -/
+theorem d665_jcc_noncanonical (s : Cpu) (c : Cc) (d : Val) (n : Nat) (hc : c.eval s.flags = true)
+    (h : canonical (s.rip + BitVec.ofNat 64 n + d) = false) :
+    step ⟨.jcc c d, n⟩ { s with ms := none }
+      = { s with ms := none }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)") := by
+  simp [step, Cpu.setRipChecked, hc, h]
+
+/-- LOOP, LOOPE and LOOPNE with a 64-bit count, when the branch is taken. ⚠️ The model has written the counter by then: the state that it stops in holds RCX less one. -/
+theorem d665_loop_noncanonical (s : Cpu) (k : LoopKind) (d : Val) (n : Nat) (hz : s.regs.get .rcx ≠ 1)
+    (hk : match k with | .loop => True | .loope => s.flags.zf = true | .loopne => s.flags.zf = false)
+    (h : canonical (s.rip + BitVec.ofNat 64 n + d) = false) :
+    step ⟨.loop k false d, n⟩ { s with ms := none }
+      = { s with ms := none, regs := s.regs.set .rcx (s.regs.get .rcx - 1) }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)") := by
+  have hz' : ¬ (s.regs.get .rcx - 1#64 = 0#64) := fun e => hz (by rw [BitVec.sub_eq_iff_eq_add] at e; simpa using e)
+  cases k <;> simp_all [step, Cpu.setRipChecked, Cpu.setReg, Cpu.getReg, Value.trunc_q, Value.writeView]
+
+/-- The hypotheses of the three can hold: from RIP 0, a displacement of 2^47 leaves the canonical range. -/
+theorem d665_branches_noncanonical_witness :
+    step ⟨.jmp (.rel 0x800000000000), 5⟩ { ({} : Cpu) with ms := none }
+      = { ({} : Cpu) with ms := none }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)")
+    ∧ step ⟨.jcc .ne 0x800000000000, 6⟩ { ({} : Cpu) with ms := none }
+      = { ({} : Cpu) with ms := none }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)")
+    ∧ (step ⟨.loop .loop false 0x800000000000, 2⟩ { ({ regs := { rcx := 5 } } : Cpu) with ms := none }).regs.get .rcx = 4 :=
+  ⟨d665_jmp_rel_noncanonical {} 0x800000000000 5 (by decide), d665_jcc_noncanonical {} .ne 0x800000000000 6 (by decide) (by decide),
+   (congrArg (·.regs.get .rcx) (d665_loop_noncanonical { regs := { rcx := 5 } } .loop 0x800000000000 2 (by decide) trivial (by decide))).trans (by decide)⟩
+
 /-- LDMXCSR of a value with a reserved bit: a fault where every vendor reserves it, and not modelled where the bit is 17 alone (D432 §9). -/
 theorem d665_ldmxcsr_reserved (s : Cpu) (a nr : BitVec 64) (v : BitVec 32) (hv : (s.readMem .d a).setWidth 32 = v) :
     (v &&& 0xFFFD0000#32 ≠ 0#32 → mxcsrMove false s a nr
