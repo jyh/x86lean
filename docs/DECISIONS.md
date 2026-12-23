@@ -49650,3 +49650,28 @@ paper planted one error at a time behind the sentences in which this repository 
 4. **Owed:** the vectors. The shapes go into the table with the next batch (row 427), so that the differential asks for them at every run. Until then the model has been held to these two anchors on them, and not to x86isa.
 
 **What a green does not say:** the scan reads `step`'s text for a pattern; it does not prove that every address is the old state's.
+
+## D677 — Row 427 (O4): fifty-one vectors whose operands are one register; SEALED before any code (12-23, paris z109)
+D676 found that 212 of 252 instruction families have no vector in which two operands are one register, and that a defect of XADD and XCHG had stood behind that since the forms were written. This batch gives the table such vectors, and the differential a run that holds D676's cure to x86isa.
+
+### 1. The design
+1. **Which shapes.** An instruction that writes once, after it has read everything, can not go wrong this way, and its theorem is stated for any two registers. So the batch takes the forms where an order can matter:
+   - two writes: XADD (8 vectors) and XCHG (6), with one register twice, with AL beside AH, and with the register in its own address, as base and as index. XCHG with memory is there in both orders of its AST, over the same bytes;
+   - an implied register that is also named: CMPXCHG (7) with RAX as destination, as source, and with its own base; MUL, IMUL, DIV and IDIV by RAX, RDX, AL and AH (9), and IMUL of one register in its two- and three-operand forms (2);
+   - a count from CL that is part of the operand: seven shifts and rotates of RCX, SHLD and SHRD with RCX as an operand, SHRD of one register, SHLX of one register (11);
+   - the stack through its own pointer: CALL by RSP and by [RSP], PUSH and POP of [RSP + 8] (4);
+   - four of the plain kind, because programs write them all the time: `xorl %eax, %eax`, `sbbl %eax, %eax`, `movq (%rbx), %rbx`, `leaq (%rcx,%rcx,2), %rcx`.
+2. **The packed forms are left out.** They read both sources before their one write. `psllw %xmm1, %xmm1` was asked and falls into x86isa's known defect (it reads the count from all 128 bits) at the one shared state whose low half is a small count; it would add a declared difference and nothing else.
+3. **Three wrong models for the self-test**, each of which agrees with x86isa on every vector of record 65: XADD that writes its sum before the source, so that one register twice keeps the old value; XADD that loads the register before it stores (the old text); XCHG that writes the register before the memory (the old text).
+4. **`cmpxchg_vectors_never_target_the_accumulator` is turned round.** It said that no vector names RAX as the destination, because such a vector can never reach the branch that writes the accumulator. That is still why the other vectors exist. The theorem now names the vectors that do, by width and source, so that one more of them is a choice and not a slip. The table's note `dest ≠ acc` goes.
+
+### 2. What was asked before this seal
+x86isa answered the 50 texts (XCHG's two orders are one text) at 93 states of record 65: 4,650 cases, 0 differences from the third computation (`scripts/check_int_cases.py`). Not asked: the states that only some forms run (multiply and divide's twenty, the five counts, the 32 flag states). The MODEL has not been asked anything but D676's two anchors.
+
+### 3. Predictions, sealed
+- **P1, the cases:** 51 × 93 = 4,743, plus 11 × 20 = 220 for multiply and divide, 9 × 5 = 45 for the counts and 3 × 32 = 96 for SBB, RCL and RCR: **5,104 new, 203,694 in all, 176,724 in the main table** of 1,749 vectors.
+- **P2, the old cases:** both sides' records of the 198,590 are record 65's bytes. D676 changed `step`, and no old vector can show it.
+- **P3: 0 unexplained and no new declared difference.** WRONG IF any new case differs: that is a finding, looked at before any entry is written.
+- **P4, the self-test:** the three arms are caught, in RAX, and in the window at 0x1FE0 twice; each of them in 0 of the old cases.
+- **P5, the pages:** no new row and no new form of the roster; the vector count and CMPXCHG's note.
+- **P6, the K:** `Tests.Vectors` in ku only by what is not a vector (nothing); `Tests.Coverage` +2 to +4 % (51 rows in 1,698); no model file but D676's two arms.
