@@ -1,8 +1,7 @@
-# paper/ — the x86lean semantics paper (draft)
+# paper/ — the x86lean semantics paper
 
-`x86lean-semantics.tex` is the draft of the semantics paper (LNCS format, TACAS 2027
-case-study track, ruled 2026-09-13). Its framing was ruled on 2026-09-12 and is recorded in `docs/TACAS-PRICING.md` §2.1:
-a validated executable semantics, with the Hoare logic left to a second paper.
+`x86lean-semantics.tex` is the source of the semantics paper (LNCS format). Its framing was ruled on 2026-09-12 and is
+recorded in `docs/TACAS-PRICING.md` §2.1: a validated executable semantics, with the Hoare logic left to a second paper.
 
 Every number, and every claim about another system, carries a `\src{...}` comment naming the file in
 this repository it was taken from. The macro expands to nothing in the PDF, so the sources travel with
@@ -16,39 +15,37 @@ cd paper && tectonic x86lean-semantics.tex
 
 The PDF is a build product and is not tracked.
 
-## Status
+## What each section is written from
 
-| section | state | register it is written from |
-|---|---|---|
-| 2 The Model | drafted | `X86/State.lean`, `X86/Coverage.lean`, `TRUSTBASE.md`, `docs/COVERAGE.md` |
-| 3 The Semantics by Example | drafted 2026-10-02 on his read ("we owe at least some representative examples"); nine listings, each GENERATED from its source by `scripts/check_listings.py` and gated in CI; listings chosen by paris | `X86/State.lean`, `X86/Semantics.lean`, `X86/Flags.lean`, `X86/Theorems.lean`, `Tests/Program.lean` |
-| 4 Undefined Behaviour (was 3) | drafted | `docs/TACAS-G2-SECTION-DRAFT.md`, `docs/DECISIONS.md` D5 D6 D20 D52 D213 D226 |
-| 4.3 Where the Reference Model Is Not the Specification | drafted | D91, D108, D115; `docs/P2-ROSTER.md` |
-| 5 Gated Claims | drafted | `scripts/claimed_forms.py`, `docs/CLAIMS.tsv`, D201 D202 D213 D214 |
-| 6 Proofs Over the Semantics | drafted; the six proof sizes are cited to the manifest (D217), and since D234 the label counts and the fitted law too. *This cell read "the label counts and the fitted law are not" until 2026-09-13 (D235).* | `docs/P2-PROOF-INTERFACE.md`, `X86/Program.lean`, `Tests/Program.lean` |
-| 7 Related Work | drafted; the last placeholder was replaced 2026-09-12 after reading the cited papers (D222, D223). *This cell read "two paragraphs drafted; the frame-discipline and lifted-semantics sentences wait on their reads" until 2026-09-13.* ⚠️ The lifted-semantics sentences rested on ABSTRACTS until 2026-09-14, when both papers were read at the authors' PDFs and three sentences changed (D246). | `docs/TACAS-G1-POSITIONING.md`, `docs/TACAS-G6-RELATED-WORK.md`, D222 D223 D246 |
-| 4.1 The Harness · 4.2 Two Origins | drafted | `Main.lean` comparator; `docs/DIFFERENTIAL-P2-BATCH22.md`; `docs/TACAS-G1-POSITIONING.md` 1c.7 |
-| Abstract · 1 Introduction · 8 Conclusion | drafted, from the sections; no new figures | the sections they summarise |
-| remaining placeholders | none — §7's last was replaced 2026-09-12 (D223). *This cell read "§7's read-dependent sentences" until 2026-09-13 (D235), against the §7 cell above it.* | — |
+| section | register |
+|---|---|
+| Abstract · 1 Introduction · 9 Limitations and Conclusion | the sections they summarise; no new figures |
+| 2 Architecture | `X86/State.lean`, `X86/Coverage.lean`, `TRUSTBASE.md`, `docs/COVERAGE.md` |
+| 3 The Semantics by Example, and the appendix of further listings | `X86/State.lean`, `X86/Semantics.lean`, `X86/Flags.lean`, `X86/Theorems.lean`; each listing is generated from its source by `scripts/check_listings.py` and compared with it in CI |
+| 4 Undefined Behaviour | `docs/TACAS-G2-SECTION-DRAFT.md`, D5 D6 D20 D52 D213 D226 |
+| 5 Differential Validation: the harness, the two origins | `Main.lean`'s comparator, `docs/DIFFERENTIAL-P2-BATCH22.md`, `docs/TACAS-G1-POSITIONING.md` 1c.7 |
+| 5 Differential Validation: where the reference model is not the specification | D91 D108 D115, `docs/P2-ROSTER.md` |
+| 6 Gated Claims | `scripts/claimed_forms.py`, `docs/CLAIMS.tsv`, D201 D202 D213 D214 |
+| 7, on programs and the rules for them | `docs/P2-PROOF-INTERFACE.md`, `X86/Program.lean`, `Tests/Program.lean`, D217 D234 |
+| 8 Related Work | `docs/TACAS-G1-POSITIONING.md`, `docs/TACAS-G6-RELATED-WORK.md`, D222 D223 D246 |
 
-## Where it is published (decided 2026-10-02)
+## Where it is published
 
-The paper is dated publicly by the repository's Zenodo record (concept DOI 10.5281/zenodo.23105272, the release
-v2026.10.02 of 2026-10-02), and it goes to TACAS on 2026-10-15. **It is not posted to arXiv before the deadline**
-(his words, 2026-10-02: "we have the zenodo submission, so there is no real reason to post on arXiv, and it keeps
-us out of having to explain"), which keeps it outside the call's request that authors not post "around 2 weeks
-before and after the submission deadline". Whether to post to arXiv after that window is a later decision.
-*(This section read, for a few minutes on 2026-10-02, that the paper would be posted to arXiv at once and declared
-in the TACAS submission. That decision was revised the same morning.)* A dated x86lean release carrying a revised
-`paper/` mints a new version of the Zenodo record, never a replacement.
+The paper is dated publicly by the repository's Zenodo record (concept DOI 10.5281/zenodo.23105272); each dated release
+mints a new version of the record, never a replacement. The releases of 2026-11-21 and 2026-11-25 are the snapshots of its
+CAV 2027 artifact (`artifact/README.md`).
 
-## The call (read 2026-09-12, `docs/TACAS-PRICING.md` §3a)
+## Kept from the deadline of 2026-10-15
+
+Two lists of that time, as they were written; neither is a plan now.
+
+### The call (read 2026-09-12, `docs/TACAS-PRICING.md` §3a)
 
 Deadline **2026-10-15**; **18 pp excluding bibliography**, llncs; a **data availability statement is
 mandatory** (drafted on the case-study arm; it names acl2@c8897a34, pinned by D218). ⚖️ The category is **ruled: case-study** (not double-blind; council 2026-09-13, `docs/TACAS-PRICING.md` §3a),
 so the draft does no anonymization. *(This read "is the Captain's; the draft proceeds on the recommendation" until 2026-09-15.)* No arXiv posting ~2 weeks either side of the deadline.
 
-## Owed before submission
+### What was owed before it
 
 - Every `.bib` entry fetched by DOI from the registrar, never copied from G6 (D214: 3 of G6's 8 rows
   disagreed with their own DOI's record). Done for every DOI entry in the file on 2026-09-12. ✅ The SDM
