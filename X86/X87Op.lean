@@ -174,7 +174,7 @@ def errRaised : MsErr := .byDesign "x87 unmasked floating-point exception (#MF)"
 Decrements `TOP` mod 8; if the target physical slot is already non-empty, stack overflow sets
 IE|SF with C1 = 1 and writes `qnanIndef` (or halts if IE is unmasked). Otherwise, if `exc` has an
 unmasked bit, halts `errRaised`; else writes `val`, ORs `exc`, clears C1 = 0, and draws C0/C2/C3. -/
-def push (s : Cpu) (val : BitVec 16 × BitVec 64) (exc : BitVec 16) (nr : BitVec 64) : Cpu :=
+def fpush (s : Cpu) (val : BitVec 16 × BitVec 64) (exc : BitVec 16) (nr : BitVec 64) : Cpu :=
   let ntop := s.mmx.fpTop - 1#3
   let p := phys ntop 0
   if !isEmpty s p then
@@ -354,14 +354,14 @@ def stepX87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr : Ea → Val) : Cpu :
     match sz with
     | .f32 =>
       let (v, exc) := f32ToF80 ((s.readMem .d a).setWidth 32)
-      push s v exc nr
+      fpush s v exc nr
     | .f64 =>
       let (v, exc) := f64ToF80 (s.readMem .q a)
-      push s v exc nr
+      fpush s v exc nr
     | .f80 =>
       let sig := s.readMem .q a
       let exp := (s.readMem .w (a + 8#64)).setWidth 16
-      push s (exp, sig) 0#16 nr
+      fpush s (exp, sig) 0#16 nr
 
   -- FILD m16int / m32int / m64int (SDM Vol. 2A FILD): exact signed conversion, pushed.
   | .fild sz ea =>
@@ -370,12 +370,12 @@ def stepX87 (k : X87Op) (s : Cpu) (nr : BitVec 64) (eaAddr : Ea → Val) : Cpu :
       | .i16 => s.readMem .w a
       | .i32 => s.readMem .d a
       | .i64 => s.readMem .q a
-    push s (intToF80 sz raw) 0#16 nr
+    fpush s (intToF80 sz raw) 0#16 nr
 
   -- FLD1 / FLDZ / FLDPI / FLDL2T / FLDL2E / FLDLG2 / FLDLN2 (SDM Vol. 2A, D640 Q4).
   | .fldConst c =>
     let rc := (s.x87.fcw >>> 10).setWidth 2
-    push s (constVal c rc) 0#16 nr
+    fpush s (constVal c rc) 0#16 nr
 
   -- FSTP ST(i) (SDM Vol. 2A FST/FSTP): store into ST(i) BEFORE popping ST(0).
   | .fstpSt i =>

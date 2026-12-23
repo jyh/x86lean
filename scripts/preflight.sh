@@ -46,7 +46,7 @@ echo "── local gates ──────────────────�
 for g in check_claims check_positioning_table check_citations check_coverage_prose \
          check_readme_snapshot check_readme_lean check_ci_shards check_corpus_claims \
          check_record_revision check_flag_strictness check_source_roles check_lean_route check_encoding \
-         check_mxcsr_format check_mmx_format check_align_probe_theorems check_probe_names; do
+         check_mxcsr_format check_mmx_format check_align_probe_theorems check_probe_names check_stop_reasons; do
   ran_cmds="$ran_cmds|python3 scripts/$g.py|"
   if python3 "scripts/$g.py" >/dev/null 2>&1; then printf "  ok   %s\n" "$g"
   else printf "  ⛔ FAIL %s\n" "$g"; rc=1; fi
@@ -519,7 +519,7 @@ if python3 scripts/delta_accept.py --selftest >/dev/null 2>&1; then printf "  ok
 else printf "  ⛔ FAIL delta_accept --selftest\n"; rc=1; fi
 # D662: here and not in ci.yml, because the cure rewrites the branch, which is free only before it is read.
 if python3 scripts/delta_accept.py --check-window; then printf "  ok   delta_accept --check-window\n"
-else printf "  ⛔ FAIL delta_accept --check-window (a `.lean` commit without its decision number)\n"; rc=1; fi
+else printf "  ⛔ FAIL delta_accept --check-window (a .lean commit without its decision number)\n"; rc=1; fi
 
 echo "── master's LAST CI VERDICT (the half my loop never asked) ───"
 if ! command -v gh >/dev/null 2>&1; then

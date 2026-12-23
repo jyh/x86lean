@@ -204,7 +204,7 @@ def check_prose(tex, rs, verbose=True):
                     cands = {v}
                     if v.isdigit():
                         cands.add(f"{int(v):,}")
-                    ok = any(re.search(r"(?<![\d.,])" + re.escape(c) + r"(?![\d]|[.,]\d)", span)
+                    ok = any(re.search(r"(?<![A-Za-z\d.,])" + re.escape(c) + r"(?![\d]|[.,]\d)", span)
                              for c in cands)
                     if not ok and _spaced(v):
                         ok = re.search(_spaced(v), span) is not None
@@ -404,6 +404,8 @@ def selftest():
     arm("PLANT (control): a value written as a WORD satisfies its citation", not f, str(f)[:200])
     f = check_prose("It has Six routines.\n\\src{docs/CLAIMS.tsv[w\\_six]}\n", word_rows[:1], verbose=False)
     arm("PLANT: the word is matched regardless of case (a sentence may open with it)", not f, str(f)[:200])
+    f = check_prose("It stands at the tag o38-arxiv-v6.\n\\src{docs/CLAIMS.tsv[w\\_six]}\n", word_rows[:1], verbose=False)
+    arm("PLANT: a digit inside a name (`v6`) is not the value", any("w_six" in x and "NOT in the prose" in x for x in f), str(f)[:200])
     f = check_prose("It has five routines.\n\\src{docs/CLAIMS.tsv[w\\_six]}\n", word_rows[:1], verbose=False)
     arm("PLANT: a WRONG number word is caught", any("w_six" in x and "NOT in the prose" in x for x in f), str(f)[:200])
     f = check_prose("It has seventeen routines.\n\\src{docs/CLAIMS.tsv[w\\_seven]}\n", word_rows[1:], verbose=False)

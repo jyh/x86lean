@@ -164,13 +164,15 @@ def window(brev, hrev, lines, repo=ROOT):
 def check_window(base, head, repo=ROOT):
     """(rc, printed lines): can this branch's decisions be counted, if a unit of it ever needs a line here (D662)?
 
-    Red when a numbered and an unnumbered `.lean` commit stand in one branch: then k is underivable, no line applies, and
-    `kernel_drift.py --record` refuses a window row AFTER the hours of its K. A branch with no decision number at all is one
-    batch, and the per-batch rule judges it. Run by preflight.sh and NOT by CI: the cure rewrites the branch's history, which is
+    Red when an unnumbered `.lean` commit stands beside any other: then k is underivable, no line applies, and
+    `kernel_drift.py --record` refuses a window row AFTER the hours of its K. ONE unnumbered commit alone is one batch, and the
+    per-batch rule judges it. Two of them are red although neither has a number: nothing says that they are one batch
+    (reader-gemini on 0f69e9b2, MED-2). A `Revert "..."` counts as unnumbered, as the ledger counts it. NOT SEEN, as the ledger
+    does not see it: a `.lean` edit made in a merge commit. A branch stacked on another asks with --base at that one. Run by preflight.sh and NOT by CI: the cure rewrites the branch's history, which is
     free before a pull request and costs its reader a second read afterwards."""
     ids, n, bare = kdr.window_batches(base, head, repo=repo)
     L = [f"{n} `.lean` commit(s) in {base[:9]}..{head[:9]}: {len(ids)} decision(s), {len(bare)} commit(s) without a number"]
-    if not (ids and bare):
+    if not bare or n == 1:
         return 0, L
     for s in bare:
         L.append(f"   ⛔ {s[:9]} {kd.git('log', '-1', '--format=%s', s, cwd=repo)[:110]}")
@@ -367,7 +369,7 @@ def selftest():
         return g("git", "rev-parse", "HEAD").stdout.strip()
     b0 = commit("X86/A.lean", "def a := 0\n", "base")
     commit("X86/A.lean", "def b := 1\n", "D9701: the first decision")
-    commit("X86/A.lean", "def b2 := 1\n", "D9701 §2: the same decision, a second commit")
+    one = commit("X86/A.lean", "def b2 := 1\n", "D9701 §2: the same decision, a second commit")
     commit("X86/B.lean", "def c := 2\n", "D9702: the second")
     h3 = commit("X86/A.lean", "def d := 3\n", "D9703: the third, on A again")
     h4 = commit("X86/B.lean", "def e := 4\n", "an unlabelled fix")
@@ -419,15 +421,18 @@ def selftest():
        "RED: --check-window names the commit without a number, by sha and subject", plant="a mixed branch passes until its K")
     ok(check_window(b0, h3, repo=tmp)[0] == 0, "CONTROL — --check-window is green on three decisions in four numbered commits")
     ok(check_window(h3, h4, repo=tmp)[0] == 0,
-       "a branch with no number at all is one batch: --check-window does not ask it", plant="every unnumbered branch refused")
+       "one unnumbered commit alone is one batch: --check-window does not ask it", plant="every unnumbered branch refused")
     ok(check_window(h4, h4, repo=tmp)[0] == 0, "a branch with no `.lean` commit is green")
+    h5 = commit("X86/B.lean", "def f := 5\n", "a second unlabelled fix")
+    rc, out = check_window(h3, h5, repo=tmp)
+    ok(rc == 1 and sum("⛔" in s for s in out) == 2, "RED: two commits and no number at all; both are named",
+       plant="two batches without a number pass as one")
     _, _, probs = window(b0, h3, parse(f"ms {b1} D9701 X86.A -- why"), repo=tmp)
     ok(any("omits D9703" in p for p in probs), "RED: a line that omits a decision which changed its unit's file",
        plant="own-file decision omitted")
     _, _, probs = window(b0, h3, parse(f"ms {b1} D9701,D9703,D9799 X86.A -- why"), repo=tmp)
     ok(any("D9799" in p for p in probs), "RED: a line naming a decision outside the window",
        plant="foreign decision")
-    one = g("git", "rev-parse", "HEAD~3").stdout.strip()
     _, _, probs = window(b0, one, parse(f"ms {b1} D9701 X86.A -- why"), repo=tmp)
     ok(any("one batch" in p for p in probs), "RED: k = 1 is the per-batch rule's, never a window",
        plant="k = 1 windowed")

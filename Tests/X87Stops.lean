@@ -6,7 +6,7 @@ import X86
 Every stop inside the x87 step but one, stated for every live state that reaches it: the stop's reason, and nothing else changed. And the seven sticky bits
 of the status word (IE, DE, ZE, OE, UE, PE, SF): no x87 instruction clears one, but for FNCLEX, FNINIT and FLDENV (SDM Vol. 1 8.1.3.3 and 8.1.3.4).
 
-The five theorems of FLD, FILD and the constants rest on the two `push` lemmas, so a wrong stop in `push` is red there and not in the five.
+The five theorems of FLD, FILD and the constants rest on the two `fpush` lemmas, so a wrong stop in `fpush` is red there and not in the five.
 -/
 
 namespace X86.Tests.X87Stops
@@ -20,21 +20,21 @@ theorem x87_stop_texts :
     X87Op.errPending = .byDesign "x87 pending unmasked floating-point exception (#MF)"
     ∧ X87Op.errRaised = .byDesign "x87 unmasked floating-point exception (#MF)" := ⟨rfl, rfl⟩
 
-/-- Site 1: `X87Op.push` halts `errRaised` with nothing else changed
+/-- Site 1: `X87Op.fpush` halts `errRaised` with nothing else changed
 whenever the target physical slot `ST(7)` is non-empty and `FCW.IM = 0`. -/
 theorem push_overflow_halts (s : Cpu) (val : BitVec 16 × BitVec 64) (exc : BitVec 16) (nr : BitVec 64)
     (hFull : X87Op.isEmpty s (X87Op.phys (s.mmx.fpTop - 1#3) 0) = false)
     (hUnm : X87Op.raisesUnmasked s.x87.fcw 0x0001#16 = true) :
-    X87Op.push s val exc nr = s.halt X87Op.errRaised := by
-  simp [X87Op.push, hFull, hUnm]
+    X87Op.fpush s val exc nr = s.halt X87Op.errRaised := by
+  simp [X87Op.fpush, hFull, hUnm]
 
-/-- Site 2: `X87Op.push` halts `errRaised` with nothing else changed
+/-- Site 2: `X87Op.fpush` halts `errRaised` with nothing else changed
 whenever the target physical slot `ST(7)` is empty and `exc` contains an unmasked exception bit. -/
 theorem push_exc_halts (s : Cpu) (val : BitVec 16 × BitVec 64) (exc : BitVec 16) (nr : BitVec 64)
     (hEmpty : X87Op.isEmpty s (X87Op.phys (s.mmx.fpTop - 1#3) 0) = true)
     (hUnm : X87Op.raisesUnmasked s.x87.fcw exc = true) :
-    X87Op.push s val exc nr = s.halt X87Op.errRaised := by
-  simp [X87Op.push, hEmpty, hUnm]
+    X87Op.fpush s val exc nr = s.halt X87Op.errRaised := by
+  simp [X87Op.fpush, hEmpty, hUnm]
 
 -- ============================================================================
 -- SITE 1 — All 3 `step` callers: `.fldMem`, `.fild`, `.fldConst`
@@ -281,8 +281,8 @@ private theorem halt_x87_fsw (s : Cpu) (e : MsErr) : (s.halt e).x87.fsw = s.x87.
 private theorem push_sticky_preserved (s : Cpu) (val : BitVec 16 × BitVec 64)
     (exc : BitVec 16) (nr : BitVec 64) (b : Nat) (hb : b < 7)
     (hSet : s.x87.fsw.getLsbD b = true) :
-    (X87Op.push s val exc nr).x87.fsw.getLsbD b = true := by
-  unfold X87Op.push
+    (X87Op.fpush s val exc nr).x87.fsw.getLsbD b = true := by
+  unfold X87Op.fpush
   dsimp only
   split
   · split

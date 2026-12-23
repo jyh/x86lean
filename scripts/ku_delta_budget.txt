@@ -365,8 +365,11 @@ X86.Vsib @ku 1088
 # D615 (row 337): the NEW module's ku, from CI run 50536075073 (a dispatch at ad06b2d6), the count its ku-delta verdict printed
 Tests.AnchorsBitstr @ku 4146028
 # D636, D655 and D656 (T1, rows 395 and 381 c): the three NEW modules' ku, from CI run 51154662979 (a dispatch at 4b8978de), the counts its ku-delta verdict printed
-Tests.AnchorsStops @ku 166465
+# D665 (row 404): its four theorems; run 51211620962 read 166,561 at 19824122, 248,366 at b02e63ad; 249,906 at af9ac5a1 with the three witnesses (run 51217572092); 277,923 at ddb89503 with the four theorems of D665 §7 (run 51221158908); run 51241474539 read this at 63620fe0, with those of section 9
+Tests.AnchorsStops @ku 279806
 Tests.FlagsKept @ku 18204
+# D666 (row 409): the NEW module's ku, from run 51220230371 at 68102c4a
+Tests.TheoremsUsed @ku 35201
 X86.Sys @ku 46
 # D641 to D643 (the x87 state and its 36 mnemonics): the seven NEW modules' ku, read on the merged tree (D659 section 4), hosted run 51179666723
 Tests.AnchorsX87Guards @ku 110983

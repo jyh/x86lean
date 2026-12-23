@@ -175,7 +175,7 @@ theorem d643_fldConst_pc_independent (c : X87Const) (pc : BitVec 2) (s : Cpu) :
                X87Op.stepX87, X87Op.isWaiting, Bool.true_and, hpend, hrc]
     by_cases hp : X87Op.hasPendingUnmasked s.x87 = true
     · simp [hp, Cpu.halt, hms]
-    · simp only [hp, Bool.false_eq_true, ↓reduceIte, X87Op.push, X87Op.isEmpty, hru]
+    · simp only [hp, Bool.false_eq_true, ↓reduceIte, X87Op.fpush, X87Op.isEmpty, hru]
       by_cases he : (((s.mmx.fpTag >>> (2 * (X87Op.phys (s.mmx.fpTop - 1#3) 0).index.val)) &&& 3#16) == 3#16) = true
       · simp only [he, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         by_cases hr : X87Op.raisesUnmasked s.x87.fcw 0#16 = true

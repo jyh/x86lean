@@ -32,6 +32,15 @@ specification was the agent's own. The result files say what a pass does not
 show. The full suite is not yet built. Its problems will land here and in
 SaltBench together.
 
+## Who made it
+
+The Lean code, the tests and the tools were written by Claude models of Anthropic
+under Jason Hickey's direction, and most of the x87 part by Google's Gemini models; the
+co-author lines of the commits name them. Agents on Gemini have audited the rest since
+December 2026, and some of its test states and probe rows are their designs;
+`docs/DECISIONS.md` says which. The public
+sources of the semantics are in [`PROVENANCE.md`](PROVENANCE.md).
+
 ## What this is
 
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**

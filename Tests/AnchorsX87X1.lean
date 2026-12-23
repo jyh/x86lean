@@ -2125,11 +2125,11 @@ private theorem halt_non_x87 (s : Cpu) (e : MsErr) :
   unfold Cpu.halt; cases s.ms <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem push_non_x87 (s : Cpu) (v : BitVec 16 × BitVec 64) (exc : BitVec 16) (nr : BitVec 64) :
-    (X87Op.push s v exc nr).regs = s.regs ∧ (X87Op.push s v exc nr).flags = s.flags ∧
-    (X87Op.push s v exc nr).xmm = s.xmm ∧ (X87Op.push s v exc nr).mxcsr = s.mxcsr ∧
-    (X87Op.push s v exc nr).kmask = s.kmask ∧ (X87Op.push s v exc nr).fsBase = s.fsBase ∧
-    (X87Op.push s v exc nr).gsBase = s.gsBase ∧ (X87Op.push s v exc nr).mem = s.mem := by
-  unfold X87Op.push
+    (X87Op.fpush s v exc nr).regs = s.regs ∧ (X87Op.fpush s v exc nr).flags = s.flags ∧
+    (X87Op.fpush s v exc nr).xmm = s.xmm ∧ (X87Op.fpush s v exc nr).mxcsr = s.mxcsr ∧
+    (X87Op.fpush s v exc nr).kmask = s.kmask ∧ (X87Op.fpush s v exc nr).fsBase = s.fsBase ∧
+    (X87Op.fpush s v exc nr).gsBase = s.gsBase ∧ (X87Op.fpush s v exc nr).mem = s.mem := by
+  unfold X87Op.fpush
   dsimp only
   split
   · split
@@ -2140,7 +2140,7 @@ private theorem push_non_x87 (s : Cpu) (v : BitVec 16 × BitVec 64) (exc : BitVe
     · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem push_non_x87_7 (s : Cpu) (v : BitVec 16 × BitVec 64) (exc : BitVec 16) (nr : BitVec 64) :
-    let t := X87Op.push s v exc nr
+    let t := X87Op.fpush s v exc nr
     t.regs = s.regs ∧ t.flags = s.flags ∧ t.xmm = s.xmm ∧ t.mxcsr = s.mxcsr ∧
     t.kmask = s.kmask ∧ t.fsBase = s.fsBase ∧ t.gsBase = s.gsBase := by
   have h := push_non_x87 s v exc nr

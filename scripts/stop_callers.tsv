@@ -1,0 +1,197 @@
+# Row 412 (D669): who calls what stops. scripts/check_stop_reasons.py reads this file and never writes it.
+# A line: the function that stops (or that carries a stop on), its caller, the arms around the call from the outermost in, and how many calls stand there.
+#   `_` is a wildcard arm, `a|b` one arm of two alternatives, `x.y` a pattern with two constructors, `-` a call under no arm.
+# A LINE THAT GOES IS A REFUSAL THAT GOES. The commit that takes one out says where the refusal stands now, or why that arm has none.
+# `python3 scripts/check_stop_reasons.py --callers` prints the lines as the tree has them.
+Spec	ReadsOnly	-	2
+Spec	Total	-	1
+bcstHalt	stepKBcst	cmp / _	1
+errPending	stepX87	-	1
+errRaised	fpush	-	2
+errRaised	stepX87	fabs	1
+errRaised	stepX87	fchs	1
+errRaised	stepX87	fcmov	1
+errRaised	stepX87	fldSt	2
+errRaised	stepX87	fstpMem80	1
+errRaised	stepX87	fstpSt	1
+errRaised	stepX87	fxch	1
+evexShiftStop	stepEvex	shifti	1
+evexShiftStop	stepEvex	shiftim	1
+evexShiftStop	stepEvex	shiftx	1
+evexShiftStop	stepEvex	shiftxm	1
+fpush	stepX87	fild / i64	1
+fpush	stepX87	fldConst	1
+fpush	stepX87	fldMem / f32	1
+fpush	stepX87	fldMem / f64	1
+fpush	stepX87	fldMem / f80	1
+gatherStep	stepVex	vgather	1
+gatherStep	stepVex	vgather256	1
+mmxStop	step	mmbin	1
+mmxStop	step	mmbinm	1
+mxcsrMove	step	mxcsr	1
+mxcsrMove	stepVex	vmxcsr	1
+pcmpstrStep	step	pcmpstr	1
+pcmpstrStep	step	pcmpstrm	1
+runP	Spec	-	1
+runP	runP	_	1
+setRipChecked	step	jcc	1
+setRipChecked	step	jcxz	1
+setRipChecked	step	jmp / indirect	1
+setRipChecked	step	jmp / rel	1
+setRipChecked	step	loop	1
+stepEnv	step	env	1
+stepEvex	step	evex	1
+stepEvex	stepEvexBcst	_	1
+stepEvex	stepEvexMask	_ / _	1
+stepEvex	stepEvexMask	_ / _ / store	1
+stepEvex	stepEvexRnd	-	1
+stepEvex	stepEvexSae	-	1
+stepEvexBcst	step	evexb	1
+stepEvexBcst	stepEvexMod	bcst	1
+stepEvexFpMask	stepEvexMask	_ / parith	1
+stepEvexFpMask	stepEvexMask	_ / parithm	1
+stepEvexGather	stepEvexMask	_ / _ / gather	1
+stepEvexMask	step	evexk	1
+stepEvexMaskMod	step	evexkm	1
+stepEvexMod	stepEvexMaskMod	_ / _	1
+stepEvexRnd	step	evexr	1
+stepEvexRnd	stepEvexMod	er	1
+stepEvexSae	step	evexs	1
+stepEvexSae	stepEvexMod	sae	1
+stepEvexScatter	stepEvexMask	_ / _ / scatter	1
+stepKBcst	step	kbcst	1
+stepKCmp	step	kcmp	1
+stepKCmp	stepKBcst	cmp / _	1
+stepKSel	step	ksel	1
+stepKSel	stepKBcst	sel / _	1
+stepP	runP	_	1
+stepSysFlag	step	sysflag	1
+stepVex	step	vex	1
+stepX87	step	x87	1
+withSimd	step	vaddsub	1
+withSimd	step	varith	1
+withSimd	step	varithm	1
+withSimd	step	vbin	1
+withSimd	step	vbinm	1
+withSimd	step	vcmp	1
+withSimd	step	vcmpm	2
+withSimd	step	vcomis	1
+withSimd	step	vcomism	1
+withSimd	step	vcvt2si	1
+withSimd	step	vcvt2sim	1
+withSimd	step	vcvtpd2ps	1
+withSimd	step	vcvtpd2psm	1
+withSimd	step	vcvtpk	1
+withSimd	step	vcvtpkm	2
+withSimd	step	vcvtsd2ss	1
+withSimd	step	vcvtsd2ssm	1
+withSimd	step	vcvtsi2	1
+withSimd	step	vcvtsi2m	1
+withSimd	step	vcvtss2sd	1
+withSimd	step	vcvtss2sdm	1
+withSimd	step	vcvtt2si	1
+withSimd	step	vcvtt2sim	1
+withSimd	step	vhaddps	1
+withSimd	step	vminmax	1
+withSimd	step	vminmaxm	1
+withSimd	step	vparith	1
+withSimd	step	vparithm	1
+withSimd	step	vround	1
+withSimd	step	vsqrt	1
+withSimd	step	vsqrtm	1
+withSimd	step	vsqrtpd	1
+withSimd	step	vsqrtps	1
+withSimd	step	vsqrtpsm	1
+withSimd	stepEvex	cvtpk	1
+withSimd	stepEvex	cvtpkm	1
+withSimd	stepEvex	fma	1
+withSimd	stepEvex	fmam	1
+withSimd	stepEvex	parith	1
+withSimd	stepEvex	parithm	1
+withSimd	stepEvex	pbound14 / _	1
+withSimd	stepEvex	pgetexp	1
+withSimd	stepEvex	pgetexpm	1
+withSimd	stepEvex	pgetmant	1
+withSimd	stepEvex	pgetmantm	1
+withSimd	stepEvex	pminmax	1
+withSimd	stepEvex	pminmaxm	1
+withSimd	stepEvex	prange	1
+withSimd	stepEvex	prangem	1
+withSimd	stepEvex	preduce	1
+withSimd	stepEvex	preducem	1
+withSimd	stepEvex	prndscale	2
+withSimd	stepEvex	prndscalem	2
+withSimd	stepEvex	prndscaleps	1
+withSimd	stepEvex	prndscalepsm	1
+withSimd	stepEvex	pscalef	1
+withSimd	stepEvex	pscalefm	1
+withSimd	stepEvexFpMask	-	1
+withSimd	stepKCmp	fcmp	1
+withSimd	stepKCmp	fcmpm	1
+withSimd	stepVex	vexaddsub	1
+withSimd	stepVex	vexaddsub256	1
+withSimd	stepVex	vexarith	1
+withSimd	stepVex	vexarithm	1
+withSimd	stepVex	vexbin	1
+withSimd	stepVex	vexbin256	1
+withSimd	stepVex	vexbinm256	1
+withSimd	stepVex	vexcmp	1
+withSimd	stepVex	vexcmp256	1
+withSimd	stepVex	vexcmpm	1
+withSimd	stepVex	vexcmpm256	1
+withSimd	stepVex	vexcmps	1
+withSimd	stepVex	vexcmpsm	1
+withSimd	stepVex	vexcomis	1
+withSimd	stepVex	vexcomism	1
+withSimd	stepVex	vexcvtpk	1
+withSimd	stepVex	vexcvtpk256	1
+withSimd	stepVex	vexcvtpkm	1
+withSimd	stepVex	vexcvtpkm256	1
+withSimd	stepVex	vexcvtsd2ss	1
+withSimd	stepVex	vexcvtsd2ssm	1
+withSimd	stepVex	vexcvtsi2	1
+withSimd	stepVex	vexcvtss2sd	1
+withSimd	stepVex	vexcvtt2si	1
+withSimd	stepVex	vexfma	1
+withSimd	stepVex	vexfma256	1
+withSimd	stepVex	vexfmam	1
+withSimd	stepVex	vexfmam256	1
+withSimd	stepVex	vexfmas	1
+withSimd	stepVex	vexfmasm	1
+withSimd	stepVex	vexhaddps	1
+withSimd	stepVex	vexhaddps256	1
+withSimd	stepVex	vexparith	1
+withSimd	stepVex	vexparith256	1
+withSimd	stepVex	vexparithm	1
+withSimd	stepVex	vexparithm256	1
+withSimd	stepVex	vexround256	1
+withSimd	stepVex	vexrounds	1
+writeOperand	step	bin / adc	1
+writeOperand	step	bin / add	1
+writeOperand	step	bin / and	1
+writeOperand	step	bin / or	1
+writeOperand	step	bin / sbb	1
+writeOperand	step	bin / sub	1
+writeOperand	step	bin / xor	1
+writeOperand	step	bit / _	1
+writeOperand	step	cmpxchg	1
+writeOperand	step	cmpxchg8b	1
+writeOperand	step	dshift	3
+writeOperand	step	mov	1
+writeOperand	step	movbe / w|d|q	1
+writeOperand	step	movnti / d|q	1
+writeOperand	step	pop	1
+writeOperand	step	rot	2
+writeOperand	step	setcc	1
+writeOperand	step	shift	2
+writeOperand	step	un / dec	1
+writeOperand	step	un / inc	1
+writeOperand	step	un / neg	1
+writeOperand	step	un / not	1
+writeOperand	step	vextr / _	1
+writeOperand	step	xadd	1
+writeOperand	step	xchg	2
+writeOperand	stepEvex	extr / _	1
+writeOperand	stepVex	vexextr / _	1
+xmmStop	step	vbin	1
+xmmStop	step	vbinm	1

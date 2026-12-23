@@ -8,7 +8,7 @@ same shapes for every mnemonic — that is what a ModR/M byte IS (SDM Vol. 2A
 §2.1.5).
 
 WHAT DECODING HAS ALREADY DONE by the time an `Instr` exists (this model is
-post-decode — test ASTs are written by hand and paired with clang-assembled
+post-decode — test ASTs are written by hand, or by a script from a table, and paired with clang-assembled
 bytes; decode trust is a NAMED item in TRUSTBASE.md and a COLUMN in the coverage
 table, D639):
 
