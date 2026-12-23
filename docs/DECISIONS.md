@@ -49687,3 +49687,34 @@ x86isa answered the 50 texts (XCHG's two orders are one text) at 93 states of re
 - **P6 OWED:** the K, with that of the branch below it.
 - **One vector says less than it seems to:** `callq *(%rsp)` stops in 91 of its 93 cases, because the shared states hold no canonical address on the stack. The two uncoupled states run it. `call_m`, whose target is the swept quadword, runs in 61 of its 93.
 - **One text was dropped before the seal and one fault was mine:** the first arm that I wrote for `check_int_cases.py`'s CMPXCHG passed with the old order put back, because the wrong store fell outside the window. Its value now points inside (the reader named the same trap on its own).
+
+## D678 — Row 430 (O4): the edge of a canonical address, and the divides that barely run; SEALED before any code (12-23, paris z110)
+Record 66 noted that `callq *(%rsp)` runs in 2 of its 93 cases. Of 2,039 vectors, 61 stop somewhere; 18 of them are about the stop. Nine run in fewer than 30 cases: RET, `rep ret` and `callq *(%rsp)` in 2 of 93, `idivl %edx` in 1 of 113, DIV by RBP in 3, DIV by R15 and IDIV by R14 in 4, `idivw` in 24 and `idivl` in 29.
+
+### 1. What the shared states cannot show
+- **How wide a canonical address is.** The model stops at an indirect branch whose target has bits 63:47 not all equal. No target in the run lies near that edge. Read from record 65's cases, a rule of any width from 48 to 57 bits gives the same verdict in all 558 cases of six indirect jumps, calls and returns; 47 and 58 do not. 57 is not an invented width: it is the rule of a processor with five-level paging on.
+- **The bit strings say a little more.** They use the same predicate, on the byte that they touch. Over the 32 vectors with a register offset in memory, a width from 48 to 54 passes; 55 to 57 differ in 8 cases, two each of `bt_mr_neg_q`, `bts_mr_neg_q`, `btr_mr_neg_q` and `btc_mr_neg_q`.
+- **What did hold the width** is four theorems in `Tests/Anchors.lean`, at the four edges. They are a reading of the manual. A second source is what was missing.
+- **The divides are thin, not blind.** No wrong model is known that the new divide states see first.
+
+### 2. The design
+All new states come after the two uncoupled ones, so no old case changes its name or a byte.
+1. **Six branch states** for the eight vectors of an indirect jump or call and of RET: 00007FFFFFFFFFFFH, 0000800000000000H, FFFF7FFFFFFFFFFFH, FFFF800000000000H, and two alternating patterns, 00002AAAAAAAAAAAH and FFFFD55555555555H, which hold every bit below 47 both ways. RAX, the quadword at RBX and the one at RSP each hold another of the six in every state, so a form that takes its target from the wrong one of the three is seen.
+2. **Four bit-string states** for `btq %rcx, (%rbx)`, which stores nothing: the byte that it touches is at each of the four edges.
+3. **Thirty-two divide states** for the 22 vectors of DIV and IDIV. The divisor stands in RCX, RSI, RBP, R14, R15 and the memory operand. For IDIV every byte of the dividend's upper half has one sign and a small magnitude, and the divisor's bytes a larger one, so the quotient is in range at each width and all four pairs of signs come eight times. For DIV the upper half is a subset of the divisor's bits without bit 0, so it is smaller at each width. IDIV by RDX runs only for EDX = -1 and EAX above 80000000H, so it has a dividend of its own.
+4. **Two wrong models for the self-test:** the indirect branches and RET with a 57-bit rule, and the bit string's byte with a 49-bit one.
+
+### 3. What was asked before this seal
+x86isa answered 754 hand-made cases (the 48 above without `callq *%rsp`, with two bit numbers at each edge of the bit string, and the 704 divides). At every edge it stops or runs as the 48-bit rule says. All 704 divides give the quotient, the remainder and the #DE that integer arithmetic gives. The first draft of the divides was weaker, and this is why it was asked first: IDIV's quotients never passed five bits, and at .b the dividend and the divisor moved together.
+
+### 4. Predictions, sealed
+- **P1, the cases:** 8 × 6 = 48, 4, and 22 × 32 = 704: **756 new, 204,450 in all, 177,480 in the main table,** of the same 1,749 vectors.
+- **P2, the old cases:** the 203,694 are record 66's bytes on this side and in the file that x86isa reads.
+- **P3: 0 unexplained and no new declared difference.** Of the new cases 20 stop: 14 branches, 2 bit strings, and 4 of `divb %al`. WRONG IF any new case differs: a finding, looked at before any entry is written.
+- **P4, the self-test:** the first wrong model is caught in 14 cases and the second in 2, and in 0 of the old ones.
+- **P5, the pages:** no row, no form and no vector count moves.
+- **P6, the K:** no model file changes. No theorem is quantified over the new states but the two that read `statesFor` over the vectors with a segment, and none of those runs a new state. `Tests.Vectors` in ku by less than 0.5 %.
+
+### 5. Limits that stay
+- An address of plain data is not checked for its form (the departure named at `Ea.addr`), and neither is the fall-through (D9). x86isa checks both.
+- On a processor with five-level paging the 57-bit rule is the right one. The model, like x86isa, has the 48-bit one.
