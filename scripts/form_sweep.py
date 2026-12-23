@@ -55,7 +55,7 @@ MMX_IMM = {"pshufw", "palignr", "pinsrw", "pextrw"}
 MMX_MOVES = {"movq2dq": "mm,x", "movdq2q": "x,mm"}
 # The probes whose instruction is inline in C (D691): the row macros' assembly text (`_p` and `nop` are plants), and the two whose operation is a word of one string.
 INLINE = ["mmx87_probe.c", "packss_mm_probe.c", "pmaddwd_mm_probe.c", "t0_probe.c", "t1_probe.c", "t2_probe.c"]
-INLINE_ROW = re.compile(r'(?m)^(?:ROW|IMG|POP|SIG)\((\w+?), (?:\w+, )?"([^"]+)"')
+INLINE_ROW = re.compile(r'(?m)^(?:ROW|IMG|POP|SIG)\((\w+?),\s+(?:\w+,\s+)?"([^"]+)"')
 INLINE_MM = re.compile(r'RUN2\("(\w+)"|%1, %%mm1\\n\\t(p\w+) %%mm1, %%mm0')
 PREFIXES = {"lock", "rep", "repe", "repne", "repz", "repnz", "notrack", "data16", "bnd", "addr32", "rex64"}
 BRANCH = re.compile(r"^(?:j[a-z]+|call[ql]?|loop\w*|xbegin)$")
@@ -259,10 +259,29 @@ def evex_name(mn):
     return "{evex} " + mn
 
 
-def probe_forms(texts, asm_files, sources=None):
+def shipped(c):
+    """The C text without the branches that only a plant compiles (D699): `#ifdef PLANT...`, `#if defined(PLANT...)`. Another condition keeps both its branches."""
+    out, stack = [], []
+    for ln in c.split("\n"):
+        m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)", ln)
+        if not m:
+            out += [ln] if all(stack) else []
+        elif m[1] in ("ifdef", "if", "ifndef"):
+            stack.append("PLANT" not in m[2] or m[1] == "ifndef")
+        elif m[1] == "endif":
+            stack.pop()
+        else:
+            stack[-1] = "PLANT" not in m[2]
+    return "\n".join(out)
+
+
+def probe_forms(texts, asm_files, sources=None, dead=None):
     """({mnemonic: {shape}}, {source: operations read}) of every probe: the generators' declared bytes, the `<name>_at` functions of the `.S` files, the inline probes' row labels.
     An EVEX form stands under `evex_name` of its mnemonic: the model has another rule for it, and a probe of the one encoding says nothing of the other.
-    `sources`, if a dict is given, takes {(mnemonic, shape, is-EVEX): {(source, function)}} beside them, for the page that says WHICH probe runs a form (D691)."""
+    `sources`, if a dict is given, takes {(mnemonic, shape, is-EVEX): {(source, function)}} beside them, for the page that says WHICH probe runs a form (D691).
+    ⛔ WHAT IS NO FORM (D699): a function whose first bytes are no instruction, which a processor must refuse (`dead`, if a set is given, takes it): objdump
+    says `<unknown>` and goes on inside it, and what it reads there is no instruction of anybody's. And `nop` with no operand: no set probes it, each one is a plant.
+    What a set reads of a form can be a part of its rule only (mmx87_probe.c judges the x87 tag word and TOP): evidence_table.py says which (PART)."""
     shapes, read, ops, whose = collections.defaultdict(set), collections.Counter(), [], []
 
     def add(src, fn, mn, kind, text, evex=False):
@@ -270,10 +289,13 @@ def probe_forms(texts, asm_files, sources=None):
         put(src, fn, name, form(name.split()[-1], rest)[0], evex)
 
     def put(src, fn, name, shape, evex=False):
+        if (name, shape) == ("nop", ""):
+            return
         shapes[evex_name(name) if evex else name].add(shape)
         if sources is not None:
             sources.setdefault((name, shape, bool(evex)), set()).add((src, fn))
     for g, _rc, out in texts:
+        out = shipped(out) if g in INLINE else out
         got = re.findall(r'(?m)^\s*\{"(\w+)", \w+_at, (\d+), (?:\d+, )?\{((?:0x[0-9a-f]{2}(?:, )?)+)\}\},?$', out)
         got += [x for x in re.findall(r'(?m)^\s*\{"\w+", (\w+), \1_at, \d+, (\d+), \{((?:0x[0-9a-f]{2}(?:, )?)+)\}\},?$', out) if "nop" not in x[0]]      # mk_tiny_rows.py's; its NOPs are plants
         for fn, n, bs in got:
@@ -291,9 +313,10 @@ def probe_forms(texts, asm_files, sources=None):
             for mn in set(re.findall(r'(?m)^\s*\{"(%s)_' % "|".join(MMX_MOVES), out)):
                 put(g, mn, mn, MMX_MOVES[mn])
                 read[g] += 1
-        elif g == "mmx87_probe.c":                  # `ROW(emms_p0, P0, "emms")`: an instruction with no operand is its text
-            for mn in set(re.findall(r'(?m)^ROW\(\w+, \w+, "([a-z0-9]+)"\)', out)):
-                put(g, mn, mn, "")
+        elif g == "mmx87_probe.c":                  # `ROW(st_movd_m_p0, P0, "movd %%mm0, %1")`: the first instruction of an asm template, its operands in memory or named
+            for fn, text in re.findall(r'(?m)^ROW\((\w+),\s+\w+,\s+"([^"]+)"\)', out):
+                ops.append(re.sub(r"%(?=\d)\d", "(%rax)", text.split("\\n")[0].replace("%%", "%")))
+                whose.append((g, fn))
                 read[g] += 1
         elif g in INLINE:
             for mn in sorted({a or b for a, b in INLINE_MM.findall(out)}):
@@ -324,9 +347,14 @@ def probe_forms(texts, asm_files, sources=None):
                     add(os.path.basename(f), m.group(1), *own[0])
                     read[os.path.basename(f)] += 1
                 elif m and (f == s or m.group(1).endswith("_at")):
+                    who = whose[int(m.group(1)[1:])] if f == s else (os.path.basename(f), m.group(1)[:-3])
+                    if "<unknown>" in (part.splitlines() + [""])[1]:
+                        if dead is not None:
+                            dead.add(who)
+                        continue
                     got = next(instructions(part.splitlines()[1:]), None)
                     if got:
-                        add(*(whose[int(m.group(1)[1:])] if f == s else (os.path.basename(f), m.group(1)[:-3])), *got)
+                        add(*who, *got)
                         read[os.path.basename(f)] += f != s
     return shapes, read
 
@@ -617,12 +645,22 @@ def selftest():
     src = {}
     probe_forms([("mk_tiny_rows.py", 0, ti)], [], src)
     say(src == {("subss", "x,x", False): {("mk_tiny_rows.py", "ct_subss")}}, "an operation that names its function before its label is read, and its NOP is a plant (%s)" % src)
+    # D699 (reader-gemini, line 210): what a probe's file holds and no row of it asks. The bytes are vg_dq_z's of evexvs_ops.S and z_aps_z's of evexkst_ops.S.
+    with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-dead-") as td:
+        f, src, dead = os.path.join(td, "x_ops.S"), {}, set()
+        open(f, "w", encoding="utf-8").write(".text\nvg_z:\nvg_z_at: .byte 0x62,0xf2,0xfd,0xc3,0x90,0x14,0x53\n nop\n ret\nz_aps:\nz_aps_at: .byte 0x62,0xe1,0x7c,0xcc,0x29,0x0b\n pushfq\n ret\nx_nop:\nx_nop_at: nop\n ret\nv_ok:\nv_ok_at: vaddps %ymm1, %ymm2, %ymm3\n ret\nw_nopl_at: nopl (%rax)\n")
+        probe_forms([("mk_y_rows.py", 0, '  {"ud", ud_at, 6, {0x62, 0xe1, 0x7c, 0xcc, 0x29, 0x0b}},\n')], [f], src, dead)
+        say(src == {("vaddps", "y,y,y", False): {("x_ops.S", "v_ok")}, ("nopl", "m", False): {("x_ops.S", "w_nopl")}} and dead == {("x_ops.S", "vg_z"), ("x_ops.S", "z_aps"), ("mk_y_rows.py", "ud")},
+            "bytes that are no instruction give no form, not even the one that objdump reads inside or after them, and a bare NOP is a plant (%s; %s)" % (src, sorted(dead)))
+    t0 = 'ROW(t0_int3,   "int3",                         "nop")\nROW(t0_ud1_r,  ".byte 0x0f, 0xb9, 0xc8",       "nop")\n#ifdef PLANT\nROW(t0_pause, "pause", "nop")\n#else\nROW(t0_ud1_mb, ".byte 0x0f, 0xb9, 0x03", "nop")\n#endif\n#if defined(PLANT_X)\nROW(t0_cli, "cli", "nop")\n#elif defined(PLANT_Y)\nROW(t0_sti, "sti", "nop")\n#endif\n#ifndef PLANT\nROW(t0_cpuid, "cpuid", "nop")\n#endif\n#if __GNUC__\nROW(t0_rdtsc, "rdtsc", "nop")\n#endif\n'
+    got = {k: sorted(v) for k, v in probe_forms([("t0_probe.c", 0, t0)], [])[0].items()}
+    say(got == {"int3": [""], "ud1l": ["m,r32", "r32,r32"], "cpuid": [""], "rdtsc": [""]}, "a row is read whatever stands between its words, and one that only a plant compiles is not (%s)" % got)
     try:
         probe_forms([("t0_probe.c", 0, "int main;")], [])
         say(False, "an inline probe in which nothing is read refuses the run")
     except SystemExit:
         say(True, "an inline probe in which nothing is read refuses the run")
-    say(pr["pmaxsw"] == {"mm,mm", "m,mm"} and pr["pshufw"] == {"i,mm,mm"} and pr["pinsrw"] == {"i,r32,mm"} and pr["movq2dq"] == {"mm,x"} and pr["emms"] == {""} and "movd" not in pr,
+    say(pr["pmaxsw"] == {"mm,mm", "m,mm"} and pr["pshufw"] == {"i,mm,mm"} and pr["pinsrw"] == {"i,r32,mm"} and pr["movq2dq"] == {"mm,x"} and pr["emms"] == {""} and pr["movd"] == {"mm,m"},
         "an inline MMX probe's form is read from its rows' labels (%s)" % dict((k, sorted(v)) for k, v in pr.items() if k[0] in "pme"))
     refs = [["silicon", "pmaxsw", "mm,mm", {"vpx": 3}], ["silicon", "pmaxsw", "x,x", {"vpx": 2}], ["silicon-vex", "vpaddd", "m,y,y", {"x264": 4}], ["vex", "vpaddd", "i,x", {"x264": 1}]]
     g = referee_gaps(refs, {"vpaddd": {"i,x"}, "pminsw": {"x,x"}}, pr)

@@ -11,633 +11,34 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 | `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |
 | `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |
 | `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |
+| | a set with a `*` read a part of the rule alone: `align*`, whether the instruction stops at an address that is not aligned; `mmx87*`, the x87 tag word and TOP (for EMMS that is all of it) | the result |
 | `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |
 | `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |
 
 | `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ | that the manual was read by another person |
 | `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows, over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689) |
 
-A set is said for a form if one of its functions runs it.
+A set is said for a form if one of its rows runs it, on a processor that read every row of the set. 56 functions more hold bytes that are no instruction, which each processor refused; they are no form and have no line.
 **Not in this table yet:** a comparison with a second model of the instruction set (D692).
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 117 sets, read by 6 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 6 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
-| x86isa and processors | 121 | 121 | 0 | 292,805 |
-| x86isa alone | 1,338 | 1,338 | 0 | 11,079,079 |
-| processors alone | 4,097 | 1,024 | 3,073 | 255,054 |
-| **nothing of these** | 601 | 495 | 106 | 2,989 |
+| x86isa and processors | 167 | 167 | 0 | 79,422 |
+| x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
+| processors alone | 4,698 | 1,519 | 3,179 | 258,043 |
+| **nothing of these** | 0 | 0 | 0 | 0 |
 
-**One of the two alone** holds 5,435 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,990 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
-- `blendvps` `x,x,x`, VEX or legacy, 2 in the corpus
-- `extractps` `i,x,m`, VEX or legacy, 3 in the corpus
-- `extractps` `i,x,r32`, VEX or legacy, 0 in the corpus
-- `mfence` (no operand), VEX or legacy, 8 in the corpus
-- `mpsadbw` `i,x,x`, VEX or legacy, 6 in the corpus
-- `pblendvb` `x,x,x`, VEX or legacy, 4 in the corpus
-- `phaddsw` `x,x`, VEX or legacy, 4 in the corpus
-- `phminposuw` `x,x`, VEX or legacy, 4 in the corpus
-- `pmovsxbd` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovsxbd` `x,x`, VEX or legacy, 0 in the corpus
-- `pmovsxbq` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovsxbq` `x,x`, VEX or legacy, 0 in the corpus
-- `pmovsxbw` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovsxbw` `x,x`, VEX or legacy, 308 in the corpus
-- `pmovsxdq` `m,x`, VEX or legacy, 4 in the corpus
-- `pmovsxdq` `x,x`, VEX or legacy, 0 in the corpus
-- `pmovsxwd` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovsxwd` `x,x`, VEX or legacy, 10 in the corpus
-- `pmovsxwq` `m,x`, VEX or legacy, 1 in the corpus
-- `pmovsxwq` `x,x`, VEX or legacy, 0 in the corpus
-- `pmovzxbd` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovzxbd` `x,x`, VEX or legacy, 0 in the corpus
-- `pmovzxbq` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovzxbq` `x,x`, VEX or legacy, 0 in the corpus
-- `pmovzxbw` `m,x`, VEX or legacy, 76 in the corpus
-- `pmovzxbw` `x,x`, VEX or legacy, 38 in the corpus
-- `pmovzxdq` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovzxdq` `x,x`, VEX or legacy, 58 in the corpus
-- `pmovzxwd` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovzxwd` `x,x`, VEX or legacy, 47 in the corpus
-- `pmovzxwq` `m,x`, VEX or legacy, 0 in the corpus
-- `pmovzxwq` `x,x`, VEX or legacy, 0 in the corpus
-- `ptest` `x,x`, VEX or legacy, 9 in the corpus
-- `roundpd` `i,x,x`, VEX or legacy, 4 in the corpus
-- `roundsd` `i,x,x`, VEX or legacy, 8 in the corpus
-- `roundss` `i,x,x`, VEX or legacy, 8 in the corpus
-- `vcmpeq_ospd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_ospd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_ospd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_ospd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_osps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_osps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_osps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_osps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_ossd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_ossd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_osss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_osss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uspd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uspd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uspd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_uspd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_usps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_usps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_usps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_usps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeq_ussd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_ussd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_usss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeq_usss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqpd` `m,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpeqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqpd` `y,y,y`, VEX or legacy, 3 in the corpus
-- `vcmpeqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpeqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqps` `y,y,y`, VEX or legacy, 2 in the corpus
-- `vcmpeqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpeqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_ospd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_ospd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_ospd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_ospd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_osps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_osps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_osps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_osps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_ossd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_ossd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_osss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalse_osss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalsepd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalsepd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalsepd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalsepd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalseps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalseps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalseps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalseps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpfalsesd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalsesd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalsess` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpfalsess` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqpd` `m,y,y`, VEX or legacy, 2 in the corpus
-- `vcmpge_oqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpge_oqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgepd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgepd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgepd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgepd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgeps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgeps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgeps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgeps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgesd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgesd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgess` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgess` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqpd` `m,y,y`, VEX or legacy, 4 in the corpus
-- `vcmpgt_oqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqpd` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpgt_oqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqps` `m,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpgt_oqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqps` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpgt_oqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgt_oqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgtpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgtps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgtps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpgtsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpgtss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqpd` `m,y,y`, VEX or legacy, 2 in the corpus
-- `vcmple_oqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqpd` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vcmple_oqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqps` `m,y,y`, VEX or legacy, 1 in the corpus
-- `vcmple_oqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqps` `y,y,y`, VEX or legacy, 3 in the corpus
-- `vcmple_oqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmple_oqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplepd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplepd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmplepd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplepd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpleps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpleps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpleps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpleps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmplesd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplesd` `x,x,x`, VEX or legacy, 3 in the corpus
-- `vcmpless` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpless` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqpd` `m,y,y`, VEX or legacy, 14 in the corpus
-- `vcmplt_oqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqpd` `y,y,y`, VEX or legacy, 8 in the corpus
-- `vcmplt_oqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqps` `m,y,y`, VEX or legacy, 8 in the corpus
-- `vcmplt_oqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqps` `y,y,y`, VEX or legacy, 3 in the corpus
-- `vcmplt_oqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmplt_oqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpltpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpltpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpltpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpltpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpltps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpltps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpltps` `x,x,x`, VEX or legacy, 5 in the corpus
-- `vcmpltps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpltsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpltsd` `x,x,x`, VEX or legacy, 19 in the corpus
-- `vcmpltss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpltss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_oqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ospd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ospd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ospd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ospd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_osps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_osps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_osps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_osps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ossd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ossd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_osss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_osss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_uspd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_uspd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_uspd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_uspd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_usps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_usps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_usps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_usps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ussd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_ussd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_usss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneq_usss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqpd` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpneqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpneqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqps` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpneqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpneqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqpd` `m,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpnge_uqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqps` `m,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpnge_uqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnge_uqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngepd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngepd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngepd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngepd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngeps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngeps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngeps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngeps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngesd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngesd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngess` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngess` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqpd` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpngt_uqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqps` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vcmpngt_uqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngt_uqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngtpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngtps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngtps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpngtsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpngtss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqpd` `m,y,y`, VEX or legacy, 11 in the corpus
-- `vcmpnle_uqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqps` `m,y,y`, VEX or legacy, 9 in the corpus
-- `vcmpnle_uqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnle_uqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlepd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlepd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnlepd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlepd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnleps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnleps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnleps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnleps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnlesd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlesd` `x,x,x`, VEX or legacy, 6 in the corpus
-- `vcmpnless` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnless` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqpd` `y,y,y`, VEX or legacy, 4 in the corpus
-- `vcmpnlt_uqps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqps` `y,y,y`, VEX or legacy, 3 in the corpus
-- `vcmpnlt_uqsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnlt_uqss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnltpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnltpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnltpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnltpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnltps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnltps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnltps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnltps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpnltsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnltsd` `x,x,x`, VEX or legacy, 6 in the corpus
-- `vcmpnltss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpnltss` `x,x,x`, VEX or legacy, 2 in the corpus
-- `vcmpord_spd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpord_spd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpord_spd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpord_spd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpord_sps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpord_sps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpord_sps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpord_sps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpord_ssd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpord_ssd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpord_sss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpord_sss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpordpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordpd` `y,y,y`, VEX or legacy, 2 in the corpus
-- `vcmpordps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpordps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordps` `y,y,y`, VEX or legacy, 2 in the corpus
-- `vcmpordsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpordss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_uspd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_uspd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptrue_uspd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_uspd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptrue_usps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_usps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptrue_usps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_usps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptrue_ussd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_ussd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_usss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrue_usss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptruepd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptruepd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptruepd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptruepd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptrueps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrueps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptrueps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptrueps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmptruesd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptruesd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptruess` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmptruess` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_spd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_spd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunord_spd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_spd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunord_sps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_sps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunord_sps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_sps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunord_ssd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_ssd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_sss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunord_sss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordpd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordpd` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunordpd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordpd` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunordps` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordps` `m,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunordps` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordps` `y,y,y`, VEX or legacy, 0 in the corpus
-- `vcmpunordsd` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordsd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordss` `m,x,x`, VEX or legacy, 0 in the corpus
-- `vcmpunordss` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vextractps` `i,x,m`, VEX or legacy, 27 in the corpus
-- `vextractps` `i,x,r32`, VEX or legacy, 0 in the corpus
-- `vmovhlps` `x,x,x`, VEX or legacy, 36 in the corpus
-- `vmovlhps` `x,x,x`, VEX or legacy, 20 in the corpus
-- `vmpsadbw` `i,x,x,x`, VEX or legacy, 4 in the corpus
-- `vmpsadbw` `i,y,y,y`, VEX or legacy, 6 in the corpus
-- `vpcmpb` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpd` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpeqb` `m,y,k`, EVEX, 94 in the corpus
-- `vpcmpeqb` `m,y,k{%k}`, EVEX, 22 in the corpus
-- `vpcmpeqb` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpeqb` `y,y,k`, EVEX, 17 in the corpus
-- `vpcmpeqb` `z,z,k`, EVEX, 21 in the corpus
-- `vpcmpeqb` `z,z,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpeqd` `z,z,k`, EVEX, 13 in the corpus
-- `vpcmpeqq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpeqq` `z,z,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpequb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpequd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpequq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpequw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpeqw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpgtb` `x,x,k`, EVEX, 2 in the corpus
-- `vpcmpgtb` `y,y,k`, EVEX, 1 in the corpus
-- `vpcmpgtb` `y,y,k{%k}`, EVEX, 12 in the corpus
-- `vpcmpgtb` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpgtd` `m,z,k`, EVEX, 2 in the corpus
-- `vpcmpgtd` `z,z,k`, EVEX, 3 in the corpus
-- `vpcmpgtq` `y,y,y`, VEX or legacy, 8 in the corpus
-- `vpcmpgtq` `z,z,k`, EVEX, 1 in the corpus
-- `vpcmpgtw` `z,z,k`, EVEX, 33 in the corpus
-- `vpcmpleb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpled` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpleq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpleub` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpleud` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpleuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpleuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmplew` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpltb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltb` `z,z,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpltd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltub` `m,x,k`, EVEX, 0 in the corpus
-- `vpcmpltub` `x,x,k`, EVEX, 24 in the corpus
-- `vpcmpltub` `y,y,k`, EVEX, 70 in the corpus
-- `vpcmpltub` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpltud` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpltud` `y,y,k`, EVEX, 0 in the corpus
-- `vpcmpltud` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltuq` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpltuq` `y,y,k`, EVEX, 0 in the corpus
-- `vpcmpltuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltuw` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpltuw` `y,y,k`, EVEX, 2 in the corpus
-- `vpcmpltuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltw` `z,z,k`, EVEX, 4 in the corpus
-- `vpcmpneqb` `z,z,k`, EVEX, 18 in the corpus
-- `vpcmpneqd` `z,z,k`, EVEX, 12 in the corpus
-- `vpcmpneqq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnequb` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpnequd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnequq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnequw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpneqw` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpnleb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnled` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleq` `m,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleub` `z,z,k`, EVEX, 43 in the corpus
-- `vpcmpnleud` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleuw` `y,y,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpnleuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnlew` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpnltb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltub` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltud` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpq` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpub` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpud` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpuq` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpuw` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpw` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpermilpd` `i,x,x`, VEX or legacy, 2 in the corpus
-- `vpermpd` `i,y,y`, VEX or legacy, 54 in the corpus
-- `vphaddsw` `x,x,x`, VEX or legacy, 3 in the corpus
-- `vphaddsw` `y,y,y`, VEX or legacy, 3 in the corpus
-- `vphminposuw` `x,x`, VEX or legacy, 7 in the corpus
-- `vpmaxsb` `y,y,y`, VEX or legacy, 3 in the corpus
-- `vpmovb2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovb2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovb2m` `z,k`, EVEX, 28 in the corpus
-- `vpmovd2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovd2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovd2m` `z,k`, EVEX, 0 in the corpus
-- `vpmovq2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovq2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovq2m` `z,k`, EVEX, 0 in the corpus
-- `vpmovsxbd` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxbd` `m,y`, VEX or legacy, 0 in the corpus
-- `vpmovsxbd` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxbd` `x,y`, VEX or legacy, 0 in the corpus
-- `vpmovsxbq` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxbq` `m,y`, VEX or legacy, 0 in the corpus
-- `vpmovsxbq` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxbq` `x,y`, VEX or legacy, 0 in the corpus
-- `vpmovsxbw` `m,x`, VEX or legacy, 58 in the corpus
-- `vpmovsxbw` `m,y`, VEX or legacy, 8 in the corpus
-- `vpmovsxbw` `x,x`, VEX or legacy, 39 in the corpus
-- `vpmovsxbw` `x,y`, VEX or legacy, 180 in the corpus
-- `vpmovsxdq` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxdq` `m,y`, VEX or legacy, 0 in the corpus
-- `vpmovsxdq` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxdq` `x,y`, VEX or legacy, 0 in the corpus
-- `vpmovsxwd` `m,x`, VEX or legacy, 7 in the corpus
-- `vpmovsxwd` `m,y`, VEX or legacy, 8 in the corpus
-- `vpmovsxwd` `x,x`, VEX or legacy, 23 in the corpus
-- `vpmovsxwd` `x,y`, VEX or legacy, 21 in the corpus
-- `vpmovsxwq` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxwq` `m,y`, VEX or legacy, 0 in the corpus
-- `vpmovsxwq` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovsxwq` `x,y`, VEX or legacy, 0 in the corpus
-- `vpmovw2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovw2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovw2m` `z,k`, EVEX, 12 in the corpus
-- `vpmovzxbd` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxbd` `m,y`, VEX or legacy, 14 in the corpus
-- `vpmovzxbd` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxbd` `x,y`, VEX or legacy, 0 in the corpus
-- `vpmovzxbq` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxbq` `m,y`, VEX or legacy, 0 in the corpus
-- `vpmovzxbq` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxbq` `x,y`, VEX or legacy, 0 in the corpus
-- `vpmovzxbw` `m,x`, VEX or legacy, 70 in the corpus
-- `vpmovzxbw` `m,y`, VEX or legacy, 548 in the corpus
-- `vpmovzxbw` `x,x`, VEX or legacy, 38 in the corpus
-- `vpmovzxbw` `x,y`, VEX or legacy, 114 in the corpus
-- `vpmovzxdq` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxdq` `m,y`, VEX or legacy, 0 in the corpus
-- `vpmovzxdq` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxdq` `x,y`, VEX or legacy, 16 in the corpus
-- `vpmovzxwd` `m,x`, VEX or legacy, 8 in the corpus
-- `vpmovzxwd` `m,y`, VEX or legacy, 25 in the corpus
-- `vpmovzxwd` `x,x`, VEX or legacy, 6 in the corpus
-- `vpmovzxwd` `x,y`, VEX or legacy, 193 in the corpus
-- `vpmovzxwq` `m,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxwq` `m,y`, VEX or legacy, 2 in the corpus
-- `vpmovzxwq` `x,x`, VEX or legacy, 0 in the corpus
-- `vpmovzxwq` `x,y`, VEX or legacy, 0 in the corpus
-- `vpsllvd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vpsllvd` `y,y,y`, VEX or legacy, 1 in the corpus
-- `vpsravd` `x,x,x`, VEX or legacy, 0 in the corpus
-- `vpsravd` `y,y,y`, VEX or legacy, 10 in the corpus
-- `vpsrlvd` `x,x,x`, VEX or legacy, 4 in the corpus
-- `vpsrlvd` `y,y,y`, VEX or legacy, 4 in the corpus
-- `vptest` `x,x`, VEX or legacy, 6 in the corpus
-- `vptest` `y,y`, VEX or legacy, 9 in the corpus
-- `vptestmb` `z,z,k`, EVEX, 1 in the corpus
-- `vptestmd` `m,z,k`, EVEX, 8 in the corpus
-- `vptestmd` `z,z,k`, EVEX, 43 in the corpus
-- `vptestmd` `z,z,k{%k}`, EVEX, 16 in the corpus
-- `vptestmq` `z,z,k`, EVEX, 4 in the corpus
-- `vptestmw` `z,z,k`, EVEX, 18 in the corpus
-- `vptestnmb` `x,x,k{%k}`, EVEX, 0 in the corpus
-- `vptestnmb` `z,z,k`, EVEX, 23 in the corpus
-- `vptestnmd` `z,z,k`, EVEX, 18 in the corpus
-- `vptestnmq` `z,z,k`, EVEX, 0 in the corpus
-- `vptestnmw` `m,y,k{%k}`, EVEX, 0 in the corpus
-- `vptestnmw` `z,z,k`, EVEX, 0 in the corpus
-- `vroundpd` `i,y,y`, VEX or legacy, 10 in the corpus
-- `vroundps` `i,y,y`, VEX or legacy, 1 in the corpus
-- `vroundsd` `i,x,x,x`, VEX or legacy, 4 in the corpus
-- `vroundss` `i,x,x,x`, VEX or legacy, 2 in the corpus
-- `vzeroall` (no operand), VEX or legacy, 46 in the corpus
-- `xlatb` (no operand), VEX or legacy, 1 in the corpus
+None.
 
 ## Forms that one vendor's processors have read
 
@@ -694,6 +95,100 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vpclmulqdq` `i,x,x,x`, EVEX: AMD
 - `vpclmulqdq` `i,y,y,y`, EVEX: AMD
 - `vpclmulqdq` `i,z,z,z`, EVEX: AMD
+- `vpcmpb` `i,z,z,k`, EVEX: AMD
+- `vpcmpd` `i,z,z,k`, EVEX: AMD
+- `vpcmpeqb` `m,y,k`, EVEX: AMD
+- `vpcmpeqb` `m,y,k{%k}`, EVEX: AMD
+- `vpcmpeqb` `x,x,k`, EVEX: AMD
+- `vpcmpeqb` `y,y,k`, EVEX: AMD
+- `vpcmpeqb` `z,z,k`, EVEX: AMD
+- `vpcmpeqb` `z,z,k{%k}`, EVEX: AMD
+- `vpcmpeqd` `z,z,k`, EVEX: AMD
+- `vpcmpeqq` `z,z,k`, EVEX: AMD
+- `vpcmpeqq` `z,z,k{%k}`, EVEX: AMD
+- `vpcmpequb` `z,z,k`, EVEX: AMD
+- `vpcmpequd` `z,z,k`, EVEX: AMD
+- `vpcmpequq` `z,z,k`, EVEX: AMD
+- `vpcmpequw` `z,z,k`, EVEX: AMD
+- `vpcmpeqw` `z,z,k`, EVEX: AMD
+- `vpcmpgtb` `x,x,k`, EVEX: AMD
+- `vpcmpgtb` `y,y,k`, EVEX: AMD
+- `vpcmpgtb` `y,y,k{%k}`, EVEX: AMD
+- `vpcmpgtb` `z,z,k`, EVEX: AMD
+- `vpcmpgtd` `m,z,k`, EVEX: AMD
+- `vpcmpgtd` `z,z,k`, EVEX: AMD
+- `vpcmpgtq` `z,z,k`, EVEX: AMD
+- `vpcmpgtw` `z,z,k`, EVEX: AMD
+- `vpcmpleb` `z,z,k`, EVEX: AMD
+- `vpcmpled` `z,z,k`, EVEX: AMD
+- `vpcmpleq` `z,z,k`, EVEX: AMD
+- `vpcmpleub` `z,z,k`, EVEX: AMD
+- `vpcmpleud` `z,z,k`, EVEX: AMD
+- `vpcmpleuq` `z,z,k`, EVEX: AMD
+- `vpcmpleuw` `z,z,k`, EVEX: AMD
+- `vpcmplew` `z,z,k`, EVEX: AMD
+- `vpcmpltb` `z,z,k`, EVEX: AMD
+- `vpcmpltb` `z,z,k{%k}`, EVEX: AMD
+- `vpcmpltd` `z,z,k`, EVEX: AMD
+- `vpcmpltq` `z,z,k`, EVEX: AMD
+- `vpcmpltub` `m,x,k`, EVEX: AMD
+- `vpcmpltub` `x,x,k`, EVEX: AMD
+- `vpcmpltub` `y,y,k`, EVEX: AMD
+- `vpcmpltub` `z,z,k`, EVEX: AMD
+- `vpcmpltud` `x,x,k`, EVEX: AMD
+- `vpcmpltud` `y,y,k`, EVEX: AMD
+- `vpcmpltud` `z,z,k`, EVEX: AMD
+- `vpcmpltuq` `x,x,k`, EVEX: AMD
+- `vpcmpltuq` `y,y,k`, EVEX: AMD
+- `vpcmpltuq` `z,z,k`, EVEX: AMD
+- `vpcmpltuw` `x,x,k`, EVEX: AMD
+- `vpcmpltuw` `y,y,k`, EVEX: AMD
+- `vpcmpltuw` `z,z,k`, EVEX: AMD
+- `vpcmpltw` `z,z,k`, EVEX: AMD
+- `vpcmpneqb` `z,z,k`, EVEX: AMD
+- `vpcmpneqd` `z,z,k`, EVEX: AMD
+- `vpcmpneqq` `z,z,k`, EVEX: AMD
+- `vpcmpnequb` `z,z,k`, EVEX: AMD
+- `vpcmpnequd` `z,z,k`, EVEX: AMD
+- `vpcmpnequq` `z,z,k`, EVEX: AMD
+- `vpcmpnequw` `z,z,k`, EVEX: AMD
+- `vpcmpneqw` `z,z,k`, EVEX: AMD
+- `vpcmpnleb` `z,z,k`, EVEX: AMD
+- `vpcmpnled` `z,z,k`, EVEX: AMD
+- `vpcmpnleq` `m,z,k`, EVEX: AMD
+- `vpcmpnleq` `z,z,k`, EVEX: AMD
+- `vpcmpnleub` `z,z,k`, EVEX: AMD
+- `vpcmpnleud` `z,z,k`, EVEX: AMD
+- `vpcmpnleuq` `z,z,k`, EVEX: AMD
+- `vpcmpnleuw` `y,y,k{%k}`, EVEX: AMD
+- `vpcmpnleuw` `z,z,k`, EVEX: AMD
+- `vpcmpnlew` `z,z,k`, EVEX: AMD
+- `vpcmpnltb` `z,z,k`, EVEX: AMD
+- `vpcmpnltd` `z,z,k`, EVEX: AMD
+- `vpcmpnltq` `z,z,k`, EVEX: AMD
+- `vpcmpnltub` `z,z,k`, EVEX: AMD
+- `vpcmpnltud` `z,z,k`, EVEX: AMD
+- `vpcmpnltuq` `z,z,k`, EVEX: AMD
+- `vpcmpnltuw` `z,z,k`, EVEX: AMD
+- `vpcmpnltw` `z,z,k`, EVEX: AMD
+- `vpcmpq` `i,z,z,k`, EVEX: AMD
+- `vpcmpub` `i,z,z,k`, EVEX: AMD
+- `vpcmpud` `i,z,z,k`, EVEX: AMD
+- `vpcmpuq` `i,z,z,k`, EVEX: AMD
+- `vpcmpuw` `i,z,z,k`, EVEX: AMD
+- `vpcmpw` `i,z,z,k`, EVEX: AMD
+- `vpmovb2m` `x,k`, EVEX: AMD
+- `vpmovb2m` `y,k`, EVEX: AMD
+- `vpmovb2m` `z,k`, EVEX: AMD
+- `vpmovd2m` `x,k`, EVEX: AMD
+- `vpmovd2m` `y,k`, EVEX: AMD
+- `vpmovd2m` `z,k`, EVEX: AMD
+- `vpmovq2m` `x,k`, EVEX: AMD
+- `vpmovq2m` `y,k`, EVEX: AMD
+- `vpmovq2m` `z,k`, EVEX: AMD
+- `vpmovw2m` `x,k`, EVEX: AMD
+- `vpmovw2m` `y,k`, EVEX: AMD
+- `vpmovw2m` `z,k`, EVEX: AMD
 - `vpshufb` `m,y,y`, VEX or legacy: Intel
 - `vpshufb` `y,y,y`, VEX or legacy: Intel
 - `vpshufd` `i,m,x`, VEX or legacy: Intel
@@ -719,6 +214,18 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vpshuflw` `i,x,x`, VEX or legacy: Intel
 - `vpshuflw` `i,y,y`, VEX or legacy: Intel
 - `vpshuflw` `i,y,y`, EVEX: AMD
+- `vptestmb` `z,z,k`, EVEX: AMD
+- `vptestmd` `m,z,k`, EVEX: AMD
+- `vptestmd` `z,z,k`, EVEX: AMD
+- `vptestmd` `z,z,k{%k}`, EVEX: AMD
+- `vptestmq` `z,z,k`, EVEX: AMD
+- `vptestmw` `z,z,k`, EVEX: AMD
+- `vptestnmb` `x,x,k{%k}`, EVEX: AMD
+- `vptestnmb` `z,z,k`, EVEX: AMD
+- `vptestnmd` `z,z,k`, EVEX: AMD
+- `vptestnmq` `z,z,k`, EVEX: AMD
+- `vptestnmw` `m,y,k{%k}`, EVEX: AMD
+- `vptestnmw` `z,z,k`, EVEX: AMD
 - `vshuff32x4` `i,m,y,y`, EVEX: AMD
 - `vshuff32x4` `i,m,z,z`, EVEX: AMD
 - `vshuff64x2` `i,m,y,y`, EVEX: AMD
@@ -740,12 +247,12 @@ The model covers each. No vector runs it, and no set that a processor has read a
 
 | rows | lines | in the corpus |
 |---:|---:|---:|
-| 1 | 303 | 50 |
-| 2 to 5 | 1,809 | 499 |
-| 6 to 20 | 1,735 | 800 |
-| more | 231 | 133 |
+| 1 | 361 | 74 |
+| 2 to 5 | 2,177 | 568 |
+| 6 to 20 | 1,895 | 822 |
+| more | 256 | 155 |
 
-19 lines more are held by a set whose rows are written in C.
+9 lines more are held by a set whose rows are written in C.
 A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
 
 ## Forms that x86isa was asked, and that were not computed a third time
@@ -768,7 +275,7 @@ A row asks one state. A form with few rows shares its rule with others in most c
 
 ## Forms whose limits nobody moved
 
-732 lines: 9 that stand on both, 4 that stand on x86isa alone, 118 that stand on processors alone, 601 that stand on nothing.
+131 lines: 10 that stand on both, 3 that stand on x86isa alone, 118 that stand on processors alone.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them.
 
 ## Forms with no tier in COVERAGE.md

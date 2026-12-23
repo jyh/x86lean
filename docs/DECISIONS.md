@@ -50184,3 +50184,28 @@ The list is of a whole run at this tree: 51452117743, 205,179 cases, the three c
 **Red first.** gemini's two drives, 9 and 14 edits, were run again on the cured file: every edit is red and the two controls are green. The self-test has 227 arms (196 before). Of 16 mutants of the new code 15 are red; the sixteenth is the same rule in other words (no list and an empty list are refused alike).
 
 **What it does not do.** The list says that a command is run, not that its script still asks what it asked. A person who changes ci.yml and the list in one commit is read by the reader of that commit. A step that leaves a tracked file changed is not looked for: a last step that wants a clean tree would do it, and has not been tried on a hosted machine. Nothing here was run at GitHub before this commit.
+
+## D699 — Row 444 (O4): the evidence page said sets for forms that their FILES hold and no ROW runs, and readings of rows that a processor passed over (12-23, paris z116)
+**What a reader found** (reader-gemini, line 210, of D691: 4 HIGH, 2 MEDIUM; gemini scored it and added a MEDIUM; each one held, asked again here on the tree of D695). The page's question is what holds the rule of ONE form, and at least 14 of its lines named a set that never ran the form:
+- **Bytes that are no instruction.** Two sets have rows that a processor must refuse, on purpose. At such a label objdump prints `<unknown>` and goes on INSIDE the bytes, and the page read what it found there: `adcb` and `orb` with an immediate, 257 instructions of the corpus, stood on "x86isa and processors" by two bytes out of the middle of a gather. In another set it was the PUSHFQ of the harness behind the label.
+- **A plant.** `nop` (41,574 instructions) stood on two sets that hold it only as the thing put in an instruction's place to see the rows fail.
+- **One `.S` file, two sets.** `aes_ops.S` is built into two probes, and each was said for all ten forms of the file, VPCLMULQDQ on YMM registers among them for a processor that does not have it.
+- **A green step that passed over rows.** A probe prints `SKIP` or `UNREAD` for an instruction that the processor lacks, and ends well. The Core i7-8700B was written down as having read three sets of which it had passed over 3, 1 and 6 rows. The harvester could not have seen it: it fetched the first 90 kB of each log, for the processor's name.
+- And three of T0's four rows were not read at all, for the space between their words.
+
+The first two are older than the page: `form_sweep.py` had them since the silicon join was made, where they hid nothing, for vectors held those forms.
+
+**The rule now: a set is said for a form only where a ROW of the set runs it, on a processor that read EVERY row of the set.**
+1. Bytes that objdump calls unknown at a label give no form. The page says how many functions are so.
+2. A bare NOP is no probed form, and what only `#ifdef PLANT` compiles is not read.
+3. `run_by` keeps, for each set, the functions that its rows name. Of 5,715 pairs of a form and a set ten had none, the ten of the shared file, so the finding was whole and not a sample. And the other way: a function that a row runs and that gives no form is refused, unless its bytes are no instruction.
+4. The harvester reads each log whole. A set with one row passed over on a leg was not read there.
+5. **A set that reads a part of a rule and not its result does not count** (gemini, scoring the same line). `align` asks whether an instruction stops at an address that is not aligned; `mmx87` asks for the x87 tag word and TOP. They stand in the table with a `*`, bring no vendor and hold no line, but for EMMS, whose whole effect `mmx87` reads. `align` alone had put 171,875 instructions on "both".
+
+**The file of readings was made again from the forge,** each of its runs asked anew (`--write --again`), and not mended by hand. That showed a fault of mine on the other side: the harvester refused every tree older than the youngest set that is written by hand, so row 436's own probe run was thrown away. A set that no step of an OLDER workflow runs was not written yet; in today's it is still a fault. So that run counts, and it was an AMD EPYC 9V74.
+
+**Red first.** The arms are made of the bytes and the lines that were found (`vg_dq_z` and `z_aps_z` whole). Of 17 mutants of the new code 16 are red; the last one is the call to the forge, which no self-test makes.
+
+**The page after it:** 167 lines and 79,422 instructions of the corpus stand on x86isa and processors; before, 183 lines and 293,128. 1,292 lines and 11,292,462 instructions stand on x86isa alone. No form stands on nothing (D693 P3 HELD; the page has 6,157 lines and not 6,156, one of them from D694). 122 sets stand as their rows are today, 118 read by both vendors. `limits` says `rows` for 4,580 of the 4,698 lines that stand on processors alone (D695 P3 HELD).
+
+⛔ **What D695 said on the same credits** was wrong in the same places: its `limits` column had `rows` for those lines. It is derived from the page's own sets, so it is right when they are.

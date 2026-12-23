@@ -30,6 +30,9 @@ THIRD, LIMITS = os.path.join(ROOT, "docs", "THIRD.tsv"), os.path.join(ROOT, "hwp
 HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors\tthird\tlimits"
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
+# The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, the forms of which that is all)}. They stand in the table
+# with a `*` and never count as the processors' half of the evidence.
+PART = {"align_probe": ("whether the instruction stops at an address that is not aligned", ()), "mmx87_probe": ("the x87 tag word and TOP", ("emms",))}
 
 
 def corpus_forms(data, tab):
@@ -108,6 +111,21 @@ def placed(sources, sets):
     return out, lost
 
 
+def run_by(at, per, cs):
+    """(`at` with the functions that a row of the set runs and no other, how many credits went). Two sets can be built with one `.S` file, and a file can hold what
+    no row asks. `per` is {probe: {function: rows}}; a set that is not there is written by hand, and `cs` has its C text, which must name the function."""
+    named = lambda fn, c: re.search(r"\b(?:%s|%s)\b" % (re.escape(fn), re.escape(re.sub(r"^x_|_[ua]$", "", fn))), c)
+    out, gone = {}, 0
+    for f, d in at.items():
+        out[f] = {}
+        for b, fns in d.items():
+            keep = {fn for fn in fns if (per[b].get(fn) if b in per else named(fn, cs[b]))}
+            gone += not keep
+            if keep:
+                out[f][b] = keep
+    return out, gone
+
+
 def newest_record():
     """(number, cases of its whole run) of the newest record: the larger of its `cases=` lines, for the main table is a part of the whole."""
     n, p = max((int(m[1]), p) for p in glob.glob(os.path.join(ROOT, "docs", "DIFFERENTIAL-P2-BATCH*.md")) for m in [re.search(r"BATCH(\d+)\.md$", p)] if m)
@@ -156,11 +174,13 @@ def lines(corpus, vecs, probes, standing, tab, rows=None, cases=None, limits=Non
     out, rows, cases, limits = [], rows or {}, cases or {}, limits or ()
     for f in sorted(set(corpus) | set(vecs) | set(probes), key=lambda f: (f[0].split()[-1], f[0], f[1], f[2])):
         read = {b: standing.get(b, {}) for b in probes.get(f, ())}
-        who = sorted({H.vendor(p) for ps in read.values() for p in ps})
-        held = [b for b, ps in read.items() if ps]
+        some = sorted(b for b, ps in read.items() if ps and b in PART and f[0] not in PART[b][1])
+        held = [b for b, ps in read.items() if ps and b not in some]
         nrows = "%d%s" % (sum(rows[b].get(fn, 0) for b in held if b in rows for fn in probes[f][b]), "+" if any(b not in rows for b in held) else "") if held else "0"
+        who = sorted({H.vendor(p) for b in held for p in read[b]})
+        short = lambda b: b[:-6] if b.endswith("_probe") else b
         out.append((f[0], f[1], EVEX if f[2] else OTHER, corpus.get(f, 0), tier_of(tab, f[0], f[2], f[1]), len(vecs.get(f, ())),
-                    " ".join(sorted(b[:-6] if b.endswith("_probe") else b for b in held)), nrows, "+".join(who), sum(cases.get(v, 0) for v in vecs.get(f, ())),
+                    " ".join(sorted(map(short, held)) + [short(b) + "*" for b in some]), nrows, "+".join(who), sum(cases.get(v, 0) for v in vecs.get(f, ())),
                     "+".join(w for w, is_so in (("cases", any(cases.get(v) for v in vecs.get(f, ()))), ("rows", any(b in limits for b in held))) if is_so)))
     return out
 
@@ -178,7 +198,7 @@ def name(ln):
     return "`%s`%s" % (ln[0], " `%s`" % ln[1] if ln[1] else " (no operand)")
 
 
-def page(ls, nsets, nproc):
+def page(ls, nsets, nproc, refused=0):
     """docs/EVIDENCE.md. Every number is counted here from the lines."""
     kinds = ["both", "x86isa alone", "processors alone", "nothing"]
     n = collections.Counter((kind(x), x[2]) for x in ls)
@@ -202,11 +222,13 @@ def page(ls, nsets, nproc):
          "| `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |",
          "| `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |",
          "| `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |",
+         "| | a set with a `*` read a part of the rule alone: %s | the result |" % "; ".join("`%s*`, %s%s" % (b[:-6], w, " (for %s that is all of it)" % ", ".join(x.upper() for x in fs) if fs else "") for b, (w, fs) in sorted(PART.items())),
          "| `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |",
          "| `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |", "",
          "| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ | that the manual was read by another person |",
          "| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows, over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689) |", "",
-         "A set is said for a form if one of its functions runs it.",
+         "A set is said for a form if one of its rows runs it, on a processor that read every row of the set."
+         + (" %d functions more hold bytes that are no instruction, which each processor refused; they are no form and have no line." % refused if refused else ""),
          "**Not in this table yet:** a comparison with a second model of the instruction set (D692).", "",
          "## The counts", "", "%s lines, %s of them forms that the corpus holds. %d sets, read by %d different processors." % (f"{len(ls):,}", f"{len(seen):,}", nsets, nproc), "",
          "| the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |", "|---|---:|---:|---:|---:|"]
@@ -228,11 +250,11 @@ def page(ls, nsets, nproc):
 
 def derive():
     data = json.load(open(F.DOC + ".json", encoding="utf-8"))
-    vs, ps = {}, {}
+    vs, ps, dead = {}, {}, set()
     vecs = F.vectors()
     F.vector_forms(vecs, vs)
     texts = F.probe_texts()
-    F.probe_forms(texts, glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")], ps)
+    F.probe_forms(texts, glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")], ps, dead)
     sets, rows = H.today_rows({g: out.encode("utf-8") for g, rc, out in texts if rc == 0 and out})
     at, lost = placed(ps, sets)
     if lost:
@@ -245,6 +267,10 @@ def derive():
         if b and rc == 0:
             per[b], left = asked(g, out, {fn for d in at.values() for fn in d.get(b, ())} if sets[b]["asm"] else ())
             odd += ["%s: %d rows of no function" % (g, left)] if left or not per[b] else []
+    cs = {b: "".join(open(os.path.join(ROOT, "hwprobe", x), encoding="utf-8").read() for x in H.BY_HAND.get(b, ())) for b in sets if b not in per}
+    at, _gone = run_by(at, per, cs)
+    have, none = {(b, fn) for d in at.values() for b, fns in d.items() for fn in fns}, {fn for _src, fn in dead}
+    odd += ["%s: a row runs `%s`, and no form is read from it" % (b, fn) for b, d in sorted(per.items()) for fn, n in sorted(d.items()) if n and (b, fn) not in have and fn not in none and "nop" not in fn and fn != "ctrl"]     # a NOP is a plant, and mk_mmxmov_rows.py's `ctrl` is its rows with no instruction
     odd += ["%s: no form is read from it" % b for b in sorted(set(sets) - {b for d in at.values() for b in d})]
     if odd:
         raise SystemExit("⛔ evidence_table REFUSES: %s" % "; ".join(odd))
@@ -253,7 +279,7 @@ def derive():
     ls = lines(corpus_forms(data, tab), vs, at, st, tab, per, done, {b for b, d in sets.items() if d["gen"] and notes[d["gen"].split()[0]]})
     if len(ls) < 1000 or sum(x[5] for x in ls) != len(vecs):
         raise SystemExit("⛔ evidence_table REFUSES: %d lines, %d of %d vectors placed" % (len(ls), sum(x[5] for x in ls), len(vecs)))
-    return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}))
+    return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}), sum((b, fn) not in have and fn in none for b, d in per.items() for fn, n in d.items() if n))
 
 
 def main(argv):
@@ -320,6 +346,9 @@ def selftest():
     sets = {"a_probe": {"gen": "mk_a_rows.py", "asm": ["a_ops.S"], "steps": ["x"]}, "b_probe": {"gen": "mk_b_rows.py --set-b", "asm": ["a_ops.S"], "steps": ["x"]}}
     at, lost = placed({**ps, ("q", "", False): {("a_ops.S", "w")}}, sets)
     say(at["vpaddd", "m,x,x", True] == {"b_probe": {"e"}} and at["q", "", False] == {"a_probe": {"w"}, "b_probe": {"w"}} and not lost, "a generator is its set, and a shared .S file is each of its sets")
+    two = {("vaes", "x,x,x", False): {"a_probe": {"e_vaes"}, "b_probe": {"e_vaes"}}, ("vclmul", "i,y,y,y", False): {"a_probe": {"e_cl_00", "e_cl_01"}, "b_probe": {"e_cl_00", "e_cl_01"}}, ("movaps", "m,x", False): {"c_probe": {"x_movaps_u"}}, ("plant", "", False): {"c_probe": {"x_bad"}}}
+    say(run_by(two, {"a_probe": {"e_vaes": 3}, "b_probe": {"e_cl_01": 2, "e_cl_00": 0}}, {"c_probe": "  {F(movaps, 1)},"}) == ({("vaes", "x,x,x", False): {"a_probe": {"e_vaes"}}, ("vclmul", "i,y,y,y", False): {"b_probe": {"e_cl_01"}}, ("movaps", "m,x", False): {"c_probe": {"x_movaps_u"}}, ("plant", "", False): {}}, 3),
+        "two sets built with one .S file have each its own rows' functions, and a function that nothing asks is no set's")
     say(placed({("q", "", False): {("new_ops.S", "w")}}, sets)[1] == ["new_ops.S"], "a source that is no set's is named, not passed over")
     say(placed({f: {("mmx87_probe.c", "emms")} for f in [("emms", "", False)]}, {"mmx87_probe": {"gen": None, "asm": [], "steps": ["x"]}})[0] == {("emms", "", False): {"mmx87_probe": {"emms"}}}, "a probe written by hand in C is its own set")
     amd, intel, v = "AMD EPYC 1", "Intel(R) 2", ("1", "a" * 12, "2026-12-23")
@@ -332,6 +361,10 @@ def selftest():
     say([kind(by[k]) for k in (("addq", "r64,r64", OTHER), ("vpaddd", "m,x,x", EVEX), ("kmovw", "r32,k", OTHER))] == ["x86isa alone", "processors alone", "nothing"], "what a line stands on")
     gone = {(x[0], x[1], x[2]): x for x in lines(c, vs, at, {"a_probe": {}, "b_probe": {amd: v}}, tab, per)}
     say(gone["vpaddd", "m,x,x", OTHER][6:] == ("", "0", "", 0, "") and kind(gone["vpaddd", "m,x,x", OTHER]) == "nothing", "a set whose rows have changed since they were read holds nothing")
+    half = {(x[0], x[1]): x for x in lines({}, {}, {("movaps", "m,x", False): {"align_probe": {"x"}, "b_probe": {"e"}}, ("movdqa", "m,x", False): {"align_probe": {"y"}}, ("emms", "", False): {"mmx87_probe": {"z"}}, ("movd", "mm,m", False): {"mmx87_probe": {"w"}}},
+                                                       {"align_probe": {amd: v, intel: v}, "b_probe": {amd: v}, "mmx87_probe": {intel: v}}, tab, per, {}, {"b_probe"})}
+    say([half[k][6:9] for k in (("movaps", "m,x"), ("movdqa", "m,x"), ("emms", ""), ("movd", "mm,m"))] == [("b align*", "1", "AMD"), ("align*", "0", ""), ("mmx87", "0+", "Intel"), ("mmx87*", "0", "")] and kind(half["movdqa", "m,x"]) == "nothing",
+        "a set that reads a part of the rule is starred, brings no vendor and holds no line; for EMMS the x87 part is the whole")
     stale = lines(c, vs, at, {"a_probe": {amd: v}, "b_probe": {}}, tab, per, {}, {"b_probe"})
     say(all(x[10] == "" for x in stale), "a set whose limits were moved and whose rows nobody has read as they stand says nothing")
     t, m = tsv(ls), page(ls, 2, 2)
@@ -357,6 +390,7 @@ def selftest():
     say(asked("mk_a_rows.py", '  {"f", f_at, 2, %s},\n  {"r1", f, 0},\n  {"r2", h, 0},\n' % B) == ({"f": 1}, 1), "a row of a function that is not there is counted as nobody's")
     say(asked("mk_tiny_rows.py", '  {"s", ct_s, ct_s_at, 1, 2, %s},\n  {"a", ct_a, ct_a_at, 1, 2, %s},\n  {"r1", 1, 0x8ull},\n  {"r2", 1, 0x8ull},\n  {"r3", 0, 0x8ull},\n' % (B, B)) == ({"ct_s": 1, "ct_a": 2}, 0), "a row that names its operation by index is that operation's")
     say(asked("mk_mmxsil_rows.py --set-b", '  {"pminsw_rr_e0", OP_PMINSW, 0},\n  {"pminsw_rm_e0", OP_PMINSW, 1},\n  {"pminsw_rr_e1", OP_PMINSW, 0},\n') == ({"pminsw_rr": 2, "pminsw_rm": 1}, 0), "an MMX row is its label's")
+    say("8 functions more hold bytes that are no instruction" in page(ls, 2, 2, 8) and "no instruction" not in m, "the page says how many functions are no form, where there are any")
     say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")
     cells = [int(x.replace(",", "")) for ln in m.split("\n") if re.match(r"\| (x86isa|processors|\*\*nothing)", ln) for x in ln.split("|")[2:3]]
     say(sum(cells) == len(ls) and len(cells) == 4, "the four counts of the page are its lines (%s)" % cells)

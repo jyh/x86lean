@@ -5,6 +5,8 @@ A reading of a processor stood in a run's log, which the forge keeps for 90 days
 hwprobe/READINGS.tsv: one line for each (set, its rows, processor) with the run, the commit and the date of the newest reading.
 
     harvest_readings.py --write --runs N      ask the forge for the N newest green runs of hwprobe.yml, and add what they read
+    harvest_readings.py --write --run ID ...  the same of these runs
+    harvest_readings.py --write --again       ask again for every run that the file names, and write only what they say now
     harvest_readings.py --check               no network: the file is well formed, and what it says of today's rows
     harvest_readings.py --selftest
 
@@ -12,6 +14,8 @@ WHAT A SET IS, from hwprobe.yml's own text and no list: a line `python3 mk_X_row
 turned into `probe`, and the `gcc` line that makes the probe names its `.S` file. A set whose rows are written by hand in C is in BY_HAND.
 A SET WAS READ on a leg if at least one step runs its probe bare (no word after it), every such step SUCCEEDED, and the run is green. A leg without
 AVX-512 skips the step, so it has not read the set. The processor is the one that the job's log prints, never the runner's label.
+⛔ A GREEN STEP CAN PASS OVER ROWS (D699): a probe prints `SKIP` or `UNREAD` for an instruction that the processor does not have, and ends well. A set with one
+such line on a leg was not read there, for a reading says every row.
 ⛔ ITS ROWS are the generator's output and the `.S` file, hashed together. A reading counts for the rows that it read: when they change, the old line
 stays and no longer speaks for the set.
 ⛔ NOT READ: a run by hand with another draw (its values are not the shipped rows); a throwaway workflow or an old one (it lacks a set of BY_HAND, or its
@@ -45,8 +49,9 @@ _HEADER = re.compile(r"python3 (mk_\w*rows\.py)((?: --set-[\w-]+)*) > (\w*rows\w
 _RUN = re.compile(r"(?:^|[\s;&|(!])\./(\w+)((?:[ \t]+[^\s>;|&)]+)*)[ \t]*(?=$|[>;|&)\n])", re.M)
 
 
-def sets_of(text):
-    """{probe: {"gen": "mk_X_rows.py [--set-y]" or None, "asm": [the .S files], "steps": [names of the steps that run it bare]}} from hwprobe.yml's text."""
+def sets_of(text, old=False):
+    """{probe: {"gen": "mk_X_rows.py [--set-y]" or None, "asm": [the .S files], "steps": [names of the steps that run it bare]}} from hwprobe.yml's text.
+    `old` says that it is not today's text: there a set of BY_HAND that no step runs was not written yet (D699). In today's it is a fault."""
     import yaml
     steps = ((yaml.safe_load(text) or {}).get("jobs") or {}).get("referee", {}).get("steps") or []
     out, left = {}, set()
@@ -72,6 +77,7 @@ def sets_of(text):
                     out[b]["steps"].append(nm)
             elif b.endswith("probe"):
                 left.add(b)
+    out = {b: d for b, d in out.items() if d["steps"] or not (old and b in BY_HAND)}
     lost = sorted(left) + sorted("%s (no step runs it)" % b for b, d in out.items() if not d["steps"])
     if lost or len(out) < 2:
         raise SystemExit("⛔ harvest_readings REFUSES: hwprobe.yml has %d sets, and these are not to be placed: %s" % (len(out), ", ".join(lost)))
@@ -123,12 +129,25 @@ def rows_of(sets, top, memo=None, printed=None):
         return dict(ex.map(one, sorted(sets)))
 
 
-def read_on(sets, steps):
-    """The probes that a leg read. `steps` is [(name, conclusion)] of a job that is green."""
+def passed_over(log):
+    """The probes of which a step of this log passed over a row."""
+    out = set()
+    for part in re.split(r"(?m)^(?=##\[group\]Run )", re.sub(r"(?m)^\S+Z ", "", log)):
+        head, _, body = part.partition("##[endgroup]")
+        ln = re.search(r"(?m)^(?:SKIP|UNREAD) .*|^.*\bskipped [1-9].*", body)
+        who = set(re.findall(r"\./(\w*probe\w*)", head))
+        if ln and not who:
+            raise SystemExit("⛔ harvest_readings REFUSES: a step passes over a row and names no probe: %r" % ln.group(0)[:90])
+        out |= who if ln else set()
+    return out
+
+
+def read_on(sets, steps, less=()):
+    """The probes that a leg read. `steps` is [(name, conclusion)] of a job that is green, `less` the probes that passed over a row on it."""
     said = collections.defaultdict(list)
     for nm, c in steps:
         said[nm].append(c)
-    return sorted(b for b, d in sets.items() if d["steps"] and all(said.get(nm) == ["success"] for nm in d["steps"]))
+    return sorted(b for b, d in sets.items() if d["steps"] and b not in less and all(said.get(nm) == ["success"] for nm in d["steps"]))
 
 
 def head_of(log):
@@ -200,14 +219,15 @@ def git(*a, binary=False):
 def harvest(runs, got):
     """`got` with what the runs read, the newest reading of each (set, rows, processor)."""
     memo, placed, trees, skipped = {}, {}, {}, collections.Counter()
+    today = open(os.path.join(ROOT, WORKFLOW), encoding="utf-8").read()
 
     def legs(r):
         js = json.loads(gh("api", "repos/%s/actions/runs/%d/jobs?per_page=100&filter=latest" % (REPO, r["databaseId"])))["jobs"]
         out = []
         for j in js:
             if j["name"].startswith("referee") and j["conclusion"] == "success":
-                log = gh("api", "--allow-escape-sequences", "-H", "Range: bytes=0-90000", "repos/%s/actions/jobs/%d/logs" % (REPO, j["id"]))
-                out.append(([(s["name"], s["conclusion"]) for s in j["steps"]], *head_of(log)))
+                log = gh("api", "--allow-escape-sequences", "repos/%s/actions/jobs/%d/logs" % (REPO, j["id"]))
+                out.append(([(s["name"], s["conclusion"]) for s in j["steps"]], *head_of(log[:90000]), passed_over(log)))
         return r, out
     with concurrent.futures.ThreadPoolExecutor(6) as ex:
         read = list(ex.map(legs, runs))
@@ -221,7 +241,7 @@ def harvest(runs, got):
                 subprocess.run(["tar", "x", "-C", td], input=git("archive", sha, binary=True), check=True)
                 text = open(os.path.join(td, WORKFLOW), encoding="utf-8").read()
                 try:
-                    placed[text] = placed.get(text) or sets_of(text)
+                    placed[text] = placed.get(text) or sets_of(text, text != today)
                     trees[sha] = placed[text], rows_of(placed[text], td, memo)
                 except SystemExit as e:
                     trees[sha] = str(e), None
@@ -229,11 +249,13 @@ def harvest(runs, got):
         if rows is None:
             skipped["a tree whose sets are not to be placed: " + sets[:260]] += 1
             continue
-        for steps, proc, draw in out:
+        for steps, proc, draw, less in out:
             if draw != 0 or not proc or not vendor(proc):
                 skipped["a leg with draw %s on %s" % (draw, proc)] += 1
                 continue
-            for b in read_on(sets, steps):
+            for b in sorted(less & set(sets)):
+                skipped["%s on %s, which passed over a row" % (b, proc)] += 1
+            for b in read_on(sets, steps, less):
                 key, val = (b, rows[b], proc), (str(r["databaseId"]), sha[:12], r["createdAt"][:10])
                 if key not in got or (val[2], int(val[0])) > (got[key][2], int(got[key][0])):
                     got[key] = val
@@ -256,9 +278,29 @@ def main(argv):
     if argv == ["--check"]:
         report(standing(load(), today_rows()[1]))
         return 0
+    if argv == ["--write", "--again"]:
+        had = load()
+        runs = [json.loads(gh("run", "view", i, "-R", REPO, "--json", "databaseId,headSha,headBranch,createdAt")) for i in sorted({v[0] for v in had.values()})]
+        got = harvest(runs, {})
+        for k in sorted(set(had) - set(got)):
+            print("  taken out: %s" % "\t".join(k + had[k]))
+        with open(FILE, "w", encoding="utf-8") as fh:
+            fh.write(text_of(got))
+        report(standing(got, today_rows()[1]))
+        return 0
     if len(argv) == 3 and argv[0] == "--write" and argv[1] == "--runs" and argv[2].isdigit():
         runs = json.loads(gh("run", "list", "-R", REPO, "--workflow", "hwprobe.yml", "--status", "success", "--limit", argv[2], "--json", "databaseId,headSha,headBranch,createdAt"))
         runs = [r for r in runs if "legs" not in r["headBranch"]]
+        got = harvest(runs, load())
+        with open(FILE, "w", encoding="utf-8") as fh:
+            fh.write(text_of(got))
+        report(standing(got, today_rows()[1]))
+        return 0
+    if len(argv) > 2 and argv[:2] == ["--write", "--run"] and all(x.isdigit() for x in argv[2:]):
+        runs = [json.loads(gh("run", "view", i, "-R", REPO, "--json", "databaseId,headSha,headBranch,createdAt,workflowName,conclusion")) for i in argv[2:]]
+        bad = [r["databaseId"] for r in runs if r["workflowName"] != "hwprobe" or r["conclusion"] != "success" or "legs" in r["headBranch"]]
+        if bad:
+            raise SystemExit("⛔ harvest_readings REFUSES: no green run of hwprobe.yml on a branch that stays: %s" % bad)
         got = harvest(runs, load())
         with open(FILE, "w", encoding="utf-8") as fh:
             fh.write(text_of(got))
@@ -307,6 +349,16 @@ def selftest():
     say(read_on(s2, good) == ["a_probe", "a_probe_b"], "a leg whose steps succeeded has read both sets")
     say(read_on(s2, good[:3] + [("again", "skipped")]) == ["a_probe_b"], "one skipped step of a set, and the leg has not read it")
     say(read_on(s2, good[:3]) == ["a_probe_b"] and read_on(s2, good + [("again", "success")]) == ["a_probe_b"], "a step that is not in the job, or stands there twice, is no reading")
+    say(read_on(s2, good, {"a_probe"}) == ["a_probe_b"], "a set that passed over a row on a green leg was not read there")
+    group = lambda cmd, *ls: "2026-12-23T20:40:02.99Z ##[group]Run %s\n2026-12-23T20:40:02.99Z \x1b[36;1m%s\x1b[0m\n2026-12-23T20:40:02.99Z ##[endgroup]\n" % (cmd, cmd) + "".join("2026-12-23T20:40:03.05Z %s\n" % x for x in ls)
+    say(passed_over(group("./a_probe > a.out", "ok 5") + group("./b_probe", "SKIP sha256msg1 SHA-NI absent by CPUID: not read on this processor") + group("./c_probe", "UNREAD rdtscp         the processor does not have it")
+                    + group("./d_probe", "rows 32 (fault 26, run 6, measured 0, skipped 3) disagreements 0") + group("./e_probe", "rows 35 (skipped 0) disagreements 0", "nothing to SKIP here")) == {"b_probe", "c_probe", "d_probe"},
+        "a step that passes over a row names its probe, in each of the three ways that a probe says it; a count of 0 is none")
+    say(passed_over(group("echo 'UNREAD x' && ./a_probe", "ok")) == set() and refuses(lambda: passed_over(group("cat out", "SKIP x")), "names no probe"), "the words of a command are no row, and a row passed over by nobody is refused")
+    late = yaml.safe_load(yaml.safe_dump(two)); gone = late["jobs"]["referee"]["steps"].pop()["name"]
+    say(refuses(lambda: sets_of(yaml.safe_dump(late)), gone + " (no step runs it)") and gone not in sets_of(yaml.safe_dump(late), True) and len(sets_of(yaml.safe_dump(late), True)) == len(s2) - 1, "a set written by hand that no step runs is a fault today, and in an older workflow it was not written yet")
+    late["jobs"]["referee"]["steps"].append({"name": "x", "run": "python3 mk_new_rows.py > new_rows.h\n./other_probe"})
+    say(refuses(lambda: sets_of(yaml.safe_dump(late), True), "other_probe, new_probe (no step runs it)"), "an older workflow is refused for every other set that has no place")
     lin = "2026-12-23T20:40:02.99Z draw 0\n2026-12-23T20:40:03.05Z \x1b[36;1m  grep -m1 'model name' /proc/cpuinfo\x1b[0m\n2026-12-23T20:40:03.12Z model name\t: AMD EPYC 9V74 80-Core Processor  \n"
     mac = "2026-12-23T20:38:16.07Z draw 7\n2026-12-23T20:38:16.09Z Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz\n"
     say(head_of(lin) == ("AMD EPYC 9V74 80-Core Processor", 0) and head_of(mac) == ("Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz", 7) and head_of("nothing") == (None, None), "the processor and the draw are read from the log's head, on both systems")
