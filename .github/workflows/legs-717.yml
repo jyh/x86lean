@@ -1,0 +1,42 @@
+name: legs-717
+
+# Row 436, D686's P4: the two files whose moved limits never end, with an alarm for each move. Throwaway, never merged.
+on:
+  push:
+    branches: ['paris/legs-717']
+permissions:
+  contents: read
+jobs:
+  thr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { leg: const-md, part: 0, of: 3 }
+          - { leg: const-md, part: 1, of: 3 }
+          - { leg: const-md, part: 2, of: 3 }
+          - { leg: const-rs, part: 0, of: 3 }
+          - { leg: const-rs, part: 1, of: 3 }
+          - { leg: const-rs, part: 2, of: 3 }
+          - { leg: var-md, part: 0, of: 1 }
+          - { leg: var-rs, part: 0, of: 1 }
+          - { leg: const-0, part: 0, of: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move the limits
+        env: { BUDGET: '300', LEG: '${{ matrix.leg }}', PART: '${{ matrix.part }}', OF: '${{ matrix.of }}' }
+        run: |
+          python3 --version; mode=${LEG%-*}; part=${LEG#*-}
+          case "$LEG" in
+            const-md) names="evexmd:12";;
+            const-rs) names="evexrs:12";;
+            var-md) names="evexmd:4";;
+            var-rs) names="evexrs:4";;
+            *) names=$(ls hwprobe/mk_evex*_rows.py | sed 's|.*/mk_||; s|_rows.py||' | grep -vxE 'evexmd|evexrs' | awk -v k="$part" 'NR % 6 == k');;
+          esac
+          python3 lab/thr4.py "$PWD" "$RUNNER_TEMP/$LEG.jsonl" "$mode" 4 $names
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'thr-${{ matrix.leg }}-${{ matrix.part }}', path: '${{ runner.temp }}/*.jsonl', retention-days: 7 }
