@@ -314,6 +314,7 @@ jobs:
 
       # Row 404 (D665): the differential says THAT a step stopped and never why, so a stop whose reason no theorem states can become another claim
       # with every gate green. Place by place, over the text of X86/ and Tests/. STATIC: it builds nothing.
+      # Row 412 (D669): a stop in a helper is one place for all its callers, so scripts/stop_callers.tsv pins each call: an arm that leaves is red.
       - name: Every stop of the model has its reason in a theorem
         run: |
           python3 scripts/check_stop_reasons.py --selftest
