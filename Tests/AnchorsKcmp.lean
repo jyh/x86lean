@@ -17,7 +17,7 @@ set_option exponentiation.threshold 512
 
 /-! ## D573 — `stepKCmp`, a compare, a test or a sign extraction written into a k register
 
-⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). The 119 rows below, run by
+⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). The 155 rows below (119 of D573, then 36 of D686, whose elements are one apart), run by
 `hwprobe/kcmp_probe.c` (set BW's frame: set AT's with k0-k7 seeded and read back), are derived by `hwprobe/mk_kcmp_rows.py`
 from the SDM's Operation sections (two's complement for the signed forms, the imm8 predicate table, `IF k2[j] OR *no
 writemask*`, `DEST[MAX_KL-1:KL] := 0`), so no expectation reads the Lean model. They are `vpcmp[u]{b,w,d,q}` with an imm8
@@ -1345,6 +1345,402 @@ theorem d573_n_vptestnmw_y_k7_18_m_k3_pin :
         kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
       let t := step ⟨.kcmp .k3 (.ptestmm true .w .l256 .k7 (.hi .x2) { base := some .rbx }), 6⟩ s
       kcAgrees t s 6 { s.kmask with k7 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltb_z_k2_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltb_z_k2_1_2_k0_near · vpcmpb $1, %zmm2, %zmm1, %k2 · x86isa refuses it
+    (0x8eff007f80d46d0e92ff007f80dff8d9fbff007f8067140b04ff007f804e322082ff007f806d358a52ff007f805ae1485dff007f808f6df125ff007f800f73dc, 0x8d00ff807fd46e0d9100ff807fdff9d8fa00ff807f67150a0300ff807f4e331f8100ff807f6d36895100ff807f5ae2475c00ff807f8f6ef02400ff807f0f74db, 0x60e5433c527790db2a06eba4c915083e9408d4ab7474816d16564606c7550c1ab5012423f24d384bba9e04b845af8d4a3f664ca7b9b022d6356f790dcbb169eb, 0x4c5214168f6ef948ef8183893a4adc12bdf43116a40e4b522aa3c6ffb165a4990e1619e624c50ca2d21e16ac82ffd18a038c6bb4267f10d591c48ebd09e42366, 0xd4877dca93f4fb06659ba5224a89d10e2c3ea433f5d32115b78e4b65895a2a427bd640c4a9bd0946b5114c52a6633acc8fa9b9acecdac588f26c988213c378da, 0xc4f37d6ebaf468fad30f5b4e953266836f5ec6a9a7f9d29cbd8915bfde889b29f64033d97ffc2b80d55ab3e17cdebe8619bb6fe0cef94cb3505aa1330267af6a, 0x000, 0xd19c5fe7deb669a7, 0xe8e858f376021e1a, 0xffffffffffffffff, 0x22f8543f5d4f6ccc, 0x9c8e9a3028442a28, 0xf4d9576bf7f5b623, 0x2d2700a6d1b7354d, 0x3896f4d4d93b518d, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x4a4a4a4a4a4a4a4a)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt false .b .l512 .k2 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k2 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpleb_z_k3_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpleb_z_k3_18_3_k0_near · vpcmpb $2, %zmm3, %zmm18, %k3 · x86isa refuses it
+    (0x894a83ad4e7f166251ce03150e2007611941c8cd69ca1d36a3da2af922c2c1f63ca8df16a1b36bc339048905bff0759f3562545692d7e049b16101bb056202b8, 0x71ff75240af14838c80a6fa963d74fc8d00c3038e116af6a1be4582acfc0e328e37229e851ee5e84200d1a924ae90e7865d75d9fe82c96ad5af8cd84bcfc3aee, 0x2700ff807f109fc95d00ff807fdf5bd03c00ff807f2123589100ff807f9f4ccd1e00ff807fdd6c15db00ff807fa6852f9a00ff807faaeff6be00ff807f36aebc, 0x537694a521b15fcd3dea1085209154e0b74800ebb356ed1747d34021d5b259f74fa085180bcaf5df341b7cc0f2fb5dc4a23df006ac42beaf70d4204e44971011, 0x28ff007f80109eca5eff007f80df5ad13dff007f8021225992ff007f809f4bce1fff007f80dd6b16dcff007f80a684309bff007f80aaeef7bfff007f8036adbd, 0x262b4ae22d843d3ef6359eb8ece06f4aaa609489e7264248cf736cb8a3337119b66c961c3ad8b9446ad4c43677d302d3d4d88239a96f6c3f4b18f400ac0b1430, 0x8d5, 0x9d8c18cfe0708439, 0xc264968217c57716, 0x6fb029f7c1113bf2, 0xffffffffffffffff, 0xeaf374128d0e3c5f, 0x85846e7249431930, 0x9e6f566b69b4b045, 0x5aba9efe2c113a6f, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x4e4e4e4e4e4e4e4e)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le false .b .l512 .k3 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k3 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltb_z_k6_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltb_z_k6_1_2_k0_near · vpcmpb $5, %zmm2, %zmm1, %k6 · x86isa refuses it
+    (0x5fff007f80d48f2baeff007f803e8cb360ff007f803196e1ebff007f80ce1ae7a2ff007f80a4bf281fff007f8073be0b31ff007f809e3ee220ff007f8053a1b2, 0x5e00ff807fd4902aad00ff807f3e8db25f00ff807f3197e0ea00ff807fce1be6a100ff807fa4c0271e00ff807f73bf0a3000ff807f9e3fe11f00ff807f53a2b1, 0x677c5981de9d9e54c331537ade7229a4c52a6be1092121b667c1c0711715426dd806151010a6912c1a2a7b89b97a37b7b16cd060ae71463043daff6cb8029ec4, 0xe3f259f02b7cd52aeefbf65a9a73dd697650560519aa3e5210aef6dfc80aa8993e762a908cdf6b893b56645acdf97e1d6d9a05d2aca31b77e30464c48c44def4, 0x1e454c8217f44e33d4c905f1d62ff5661ca62aa7edcd64ed06eb0fcdd9bd9d2e8a354bd7c54a6ad05090f1d2a6ebb0fd6e81fc05026fddb05fb8323379f07d90, 0x021fc611e17558151c4e6b2054af9d0162157afa4671dc8d1ddffcbc968b59bee87bbfdb98df5f4b0fe6b54ec56a15842c88b560adef5e3812492a44d983346a, 0x000, 0xb8d8128d02cbb968, 0xf322403a0df9f21c, 0x8223c343fe9df0f1, 0x5f2010e366e81d4f, 0x41e8a203d719c795, 0xbbdfff3ab0a4545a, 0xffffffffffffffff, 0x458e84f33503ccd1, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0xb5b5b5b5b5b5b5b5)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt false .b .l512 .k6 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k6 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnleb_z_k7_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnleb_z_k7_18_3_k0_near · vpcmpb $6, %zmm3, %zmm18, %k7 · x86isa refuses it
+    (0x03f6201f54200c25eb90576682d24ed6bb6605dbaaf303d1a3be263d5702f540ad64151b76762c8b027e0e31e8acedf1a537208bc83384cdfa1c95d3d801727e, 0x3212e6c7e7f6ccd9c3bc884e759281e21ebd40d4abd607555c650a7f10592bb415147eee933782252e71f46ecb50b9777809d90c552c15e23caf7babb6b01dbe, 0xa600ff807f4865e5fc00ff807f0df2a34000ff807fcb501c3900ff807f1716a1de00ff807ff5ccea1500ff807f1ef9a89e00ff807fedc92efa00ff807f37b348, 0xadd3ecd402d58d757f60bd475e4113fca4fa08665f0f81a21c6b79f0a1244bea641c4b2f87aeb4e83b9911a4c2d8187bde1807a8490cf184cfd93f668c34742d, 0xa7ff007f804864e6fdff007f800df1a441ff007f80cb4f1d3aff007f801715a2dfff007f80f5cbeb16ff007f801ef8a99fff007f80edc82ffbff007f8037b249, 0x126de649bb0510cd068270fb43183ba7de802e76ad66abe6854fab63110c895dcdbfaf309dd450622d81e0c2c311804c3b8e79fca7c5b052a9a25b0440b37947, 0x8d5, 0xe7ed15eb7b7752b9, 0xad0baba6dbe1f885, 0x13bf01f8415abab0, 0x8425ed1c79e7f504, 0x8faf4b1116bd7544, 0xc17cc6cf9cf91c4a, 0x37f2d1b9a7a0bf8f, 0xffffffffffffffff, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0xb1b1b1b1b1b1b1b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle false .b .l512 .k7 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k7 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltub_z_k3_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltub_z_k3_1_2_k0_near · vpcmpub $1, %zmm2, %zmm1, %k3 · x86isa refuses it
+    (0xe1ff007f80bd9356f7ff007f8031e84886ff007f8002aa3d87ff007f809e51ecd6ff007f803706d47cff007f80f35d5d9eff007f8078c38204ff007f804f5257, 0xe000ff807fbd9455f600ff807f31e9478500ff807f02ab3c8600ff807f9e52ebd500ff807f3707d37b00ff807ff35e5c9d00ff807f78c4810300ff807f4f5356, 0xb9f85b22ab13e07f053bae65c65954b1e71fa3432778051d21b4115d8b1ff6f7d125f0c61d8300079127e403e21704a5915dace3e54288598392ecacbca60940, 0x9c4dbcaaff600e7f5861c45655d49a2d0671a694432fe40e56fb78496d00aab259114255f9b62353cd96e33b25bf2a5a2721ecf6330090c1a7fb547bd61b10c3, 0x4c9f8b828093e608c485a54936248e5de9de2f62e7ac2741aa507a6b7a74686f40b8561fd6aba667886ed5e2bd4d515f2efead8443215f19b6f295d0d6355af6, 0x2289ef4fdc655d7871ff40f98deb5f14e05de48e63ba3ef9e58388879b3019a9b70b0783b31fab0ac20002ab076633a5c60606804c4ed4764945a706bcc70d35, 0x000, 0x913c4cd2aecbf91f, 0x6eb006877791b0f4, 0xa8ba563b49386838, 0xffffffffffffffff, 0x194443d2990616ef, 0x66f32d8209e81038, 0xf3dfab10d7a6643f, 0x953d95b64dd420bc, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x3232323232323232)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt true .b .l512 .k3 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k3 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpleub_z_k4_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpleub_z_k4_18_3_k0_near · vpcmpub $2, %zmm3, %zmm18, %k4 · x86isa refuses it
+    (0x32a0ae31ef0af02115be456830ea3c05ddce8489837bc1acceef397a16e79a33a7d67f7ee772f11fd107826cabe03b3c7d88105c82426034cc68f903a635f621, 0x87351208183d2554bca7862fd575c094d63781df4680126dcf275c56f7a767b655742966347f62f8b4870c5aa2aa8c0656ab8945e412a031f6b1bf7fcbf784c4, 0x9c00ff807fd21b6d1a00ff807f62d7b96e00ff807fa8ed705c00ff807f772ab96600ff807fb15f34bc00ff807fd015d38100ff807fee1c269100ff807f0c6db8, 0xfdacae691196c9fe84c83704891a3370d43b1374558d9d02b01da71ecfefa01a3234af13967f2c65439b5500137c4cd63e4d22e4d25371c2d2a9880805b21a9a, 0x9dff007f80d21a6e1bff007f8062d6ba6fff007f80a8ec715dff007f807729ba67ff007f80b15e35bdff007f80d014d482ff007f80ee1b2792ff007f800c6cb9, 0xce0bcdcccd1c4acdd81fbed7177dfe2e8ee73c10792aae0985f1389121809fa3f5a8c9a47910fb24b85d3bd486e245890f580f768db0576f1965952bec9ed2bd, 0x8d5, 0xbbbc8eb826d19ecd, 0x786ac8321bd88290, 0x638998ae6b41884a, 0xf6edec7704e7124f, 0xffffffffffffffff, 0xa396efac75508a8c, 0x2d36120d4bcc36ff, 0x1a31b1f13b95f314, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x3636363636363636)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le true .b .l512 .k4 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k4 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltub_z_k7_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltub_z_k7_1_2_k0_near · vpcmpub $5, %zmm2, %zmm1, %k7 · x86isa refuses it
+    (0x74ff007f80c1257340ff007f804621937cff007f806cb93e4fff007f80ac287b7fff007f807a970705ff007f809a1ccc91ff007f80a72de52bff007f80fdf3e0, 0x7300ff807fc126723f00ff807f4622927b00ff807f6cba3d4e00ff807fac297a7e00ff807f7a98060400ff807f9a1dcb9000ff807fa72ee42a00ff807ffdf4df, 0x26e7ec4583dc41edfa45e24ebc056bede19f3c866ad87fc52a79adcfb3a9b44718245ca3320fafb16ee3a6037a0acf5e9d0e804ce20d8aca2567c3411f6c95db, 0x1a1ccfbda153fbb1e1d1c0967a52fbeae56954461f268b7f4c1120f66a94c3201cbf9b12c774043653bf6db42fe0def6cd0f756911894ec830c30f5e703a3225, 0x6e5b5a057b19386fd426892cfdef75d24fccc24b848d0c26eed40436903d8db62155a4611264ccbfd739022b250998317cabdacc36cab61709187a7e14cdd953, 0x2bf288f313e5d6c26da3eb7be28770319bfb23c9863fce8cb447aac052ebaa13dd026ca3130d86256b62324c8dc60985a2dc5579b0f13cb73ec13f056dca2057, 0x8d5, 0x9b0420a8849a625d, 0xcb8072b543911aea, 0xb06681ff15adfad9, 0x073608bc4859c615, 0xf9770f33cc519dcb, 0x5d2825c4b84c08f1, 0xac7ff18d9893c8bf, 0xffffffffffffffff, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0xcdcdcdcdcdcdcdcd)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt true .b .l512 .k7 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k7 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnleub_z_k1_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnleub_z_k1_18_3_k0_near · vpcmpub $6, %zmm3, %zmm18, %k1 · x86isa refuses it
+    (0x18ebff32a3b125db0eee0885a5036372a58203b0eaff30f2f0d465c2a4a503526c2353ed0741b28eb92d06dd310042e3ce5fcba915874a16b6d53f15d29cb62c, 0xf22544b7ee85a57bea901d15e64873dfb0428659a247d6d20d9a19081ed5db21ad49aa5a0e8c6ddcd511c2c8bcfc7039c435e4dc8bb028cde8f427074df53ebf, 0x3000ff807fef32b40800ff807f9e5681e000ff807fa805f6a700ff807f5e581ef700ff807fe746d95400ff807f486c0c2c00ff807fd3891a7800ff807ff6850b, 0xb8bb4c4ebccfef289407f978ed477931a40314f629065e913305fd7c54d67be561671c6e9635df29855a66a0d19342009c8087d4cf93ea3b944ab83031ab255f, 0x31ff007f80ef31b509ff007f809e5582e1ff007f80a804f7a8ff007f805e571ff8ff007f80e745da55ff007f80486b0d2dff007f80d3881b79ff007f80f6840c, 0x29a15f04ccee294ff0b7e15419d1568afe9dd1e4303e5f50535992837d3ec8779556973926eaa6e0d3c7898b8d97084b92eb85468f99fc0121ea6ccccaae5ba1, 0x8d5, 0xd3339d3869c0953c, 0xffffffffffffffff, 0x97a00e6acdaf39df, 0x1c47130e1a032a79, 0x3556cb590c310171, 0x86ba72c0b2a98661, 0xa8f4622498037b6b, 0x12408313fbb93424, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0xc9c9c9c9c9c9c9c9)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle true .b .l512 .k1 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k1 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltw_z_k4_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltw_z_k4_1_2_k0_near · vpcmpw $1, %zmm2, %zmm1, %k4 · x86isa refuses it
+    (0xed89ffff00007fff80006a63583a44cdf60cffff00007fff800027e561823cdcb590ffff00007fff8000c7b3992e2ca0fdc1ffff00007fff80001f609afdb476, 0xed880000ffff80007fff6a63583b44ccf60b0000ffff80007fff27e561833cdbb58f0000ffff80007fffc7b3992f2c9ffdc00000ffff80007fff1f609afeb475, 0x2a8f3ec5e1da4ce55b1c9fd9ddd2aec1fd4a68b550a5b1e650eb6bb63484980b1e48c0adfe413ea602aa89b4ebc85a7781590aa7b350133f968f5790b3ff9651, 0xf478ad9e98f5084204699822799e4d004664ce404f7c8ddeeb9ec855d59c603cc352fb07926cd086a6fb74c31922cc2ebde57af1f8e2f1fe76be21b8bb3a7fad, 0xfdd5561f229fc3ad5c404eb683f3deaabf7b06c0893d8f7f28e79392c72ac017017919ee32e79d851c69270049bc2dd28bd21d3f6cd7b0393fa95db8997f31d5, 0xa4d4cd07d6f6e628234c29be718b25f034227c4081ad94940dbcc609fd292e0b47d0bbd9fd8b21e2cd1e112d6d592ccd0e01f9d985c2ffb4afcb4b0f36b38ff3, 0x8d5, 0xc02c84d8fc17f4fb, 0xc049be323e2d7807, 0xc26df4930f9971fd, 0x33a841980634ff8d, 0xffffffffffffffff, 0x748ff27f17c99875, 0xdaf72e910543563c, 0xf793b804f6fb7770, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000004a4a4a4a)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt false .w .l512 .k4 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k4 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmplew_z_k5_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmplew_z_k5_18_3_k0_near · vpcmpw $2, %zmm3, %zmm18, %k5 · x86isa refuses it
+    (0xdc05817b16e923cb9a1d796095d4f2bb39a7c05612312ae4f498a9f87cca04aa3d47edb2764d7a15f5c747e2a71497ddc046b56324d75847ec544566abf2af62, 0x86c228546d8ef3371bdbce393d5adb116c413f04b4914cb47d7bee4c70cbe10414d693a87db9c745443e399b713f1e1b2591e6a2a365ae27752b017b149abf33, 0xe7e10000ffff80007fff7ed752e9f05268300000ffff80007fffd5444105335842ce0000ffff80007fff332ec8700904caf90000ffff80007fff20a02eff3b6a, 0xb8c5ba2da061d3b8e3b3221d4e55f41a64d3a6b3bdcc38bddf25e04dbf87ad18393c0a38742d9b959375b21dad5ac78b23f61ff814aaf07fa717cb8b8573b2e0, 0xe7e2ffff00007fff80007ed752e8f0536831ffff00007fff8000d5444104335942cfffff00007fff8000332ec86f0905cafaffff00007fff800020a02efe3b6b, 0x1be3d2df046dd57f596f7dcd206b5a7f10701f6d63397c78a0736a046f7464d2cd08dc35c61dd60601a6d1891e71afd4b569f7095d9f48869a55c6a3c206f12f, 0x000, 0xa511e01927be449f, 0xedbf1f2e4207325b, 0x436698bdf9550569, 0x862556e43db9b6e2, 0x476f78bf95b1c229, 0xffffffffffffffff, 0x9eebf5a7dc2029f2, 0xc5ae64c11e8eabe3, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000004e4e4e4e)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le false .w .l512 .k5 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k5 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltw_z_k1_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltw_z_k1_1_2_k0_near · vpcmpw $5, %zmm2, %zmm1, %k1 · x86isa refuses it
+    (0xf4d0ffff00007fff80005580a3a83736a5ceffff00007fff800004100c63bac9f64effff00007fff8000ca1549fd10832e52ffff00007fff8000c354cc7a65ad, 0xf4cf0000ffff80007fff5580a3a93735a5cd0000ffff80007fff04100c64bac8f64d0000ffff80007fffca1549fe10822e510000ffff80007fffc354cc7b65ac, 0x5caa40e0ae98c0403528ba01a52dec3c7ede6800477f307183ba00c1d6140756f78008d4e6300f06be8c712c219695b2df3fd9e95b78e42a38246251c13a7144, 0x35659fac1bbb64dd33a1cb54b63997443e9799b00f1dc16eff5081a08f3e1a4479daf2439a63a4a07e89c5768a5afa28d6da23e96ff1c2e36aeb58c65caa3a16, 0x2929a8a9b00ba277ce495590ea88d832075215558db4dd1c3bd9f75ba8561d9fc05759ee08947107fa15bf34a75cfe7a7fc230f7a33a2916dee9a66daaecfc02, 0xeb97fc0981259729c9bf12a3591d607f20d31607aec312034ff41c05b56ffa0120e43574b3716939cb007663ef32926d9dcd44c6a4f639d7820ca3554efabd36, 0x8d5, 0xad6703f00bfdb002, 0xffffffffffffffff, 0x74ffc2d525a47fe4, 0xd328176ab2843872, 0x3982618d4f828ebc, 0xe70f13551539c42a, 0xbfb32e1901274a23, 0x56a36416d0df5c8f, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000b5b5b5b5)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt false .w .l512 .k1 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k1 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnlew_z_k2_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnlew_z_k2_18_3_k0_near · vpcmpw $6, %zmm3, %zmm18, %k2 · x86isa refuses it
+    (0xada7443e29b1b19fed092bc541540d7f119867eff1f56f02ba86085db30f426102239155177d8f125cb2634e91e113f1b0febc5e35b34150603dc5dbec65d411, 0x56ab149fa9e49ccfc9f3277c1deca13861b12ee5b4cf01590b2905936892721c97ba3c22e6f2055d1581da52ac45443ed4724f0a2c45bcdfa22202ef2aae3003, 0x31f60000ffff80007fffe9ca7187c001ff050000ffff80007fff42abae3c8793087c0000ffff80007ffff011a692304e849b0000ffff80007fffa285f65bba93, 0x87a312900c52edf85077de8f26e2e4fb0ca65f21e41630b6670429fbb8b54d676555146d3736bfc3ac4e78eeadbad00cd98bdf65148d9d215b551f4ba3251346, 0x31f7ffff00007fff8000e9ca7186c002ff06ffff00007fff800042abae3b8794087dffff00007fff8000f011a691304f849cffff00007fff8000a285f65aba94, 0x2101b27159b97e7be40aab0e0240a200b8b0d829f3ddd6f1c96f3ebcb8803c2288912a5554e2e3fc008e7b83c16cbce6b6a908a5eb2a3048f622a202c4119856, 0x000, 0xe6ae199a71898475, 0x5de24b58e5e13760, 0xffffffffffffffff, 0xa92c50476642d321, 0x61620648ca77734c, 0x2ea780ce5f635b72, 0xec0a376d1f9346ac, 0xdf7900fffce06cad, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000b1b1b1b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle false .w .l512 .k2 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k2 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltuw_z_k5_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltuw_z_k5_1_2_k0_near · vpcmpuw $1, %zmm2, %zmm1, %k5 · x86isa refuses it
+    (0xc1d2ffff00007fff8000382fcb57de656f49ffff00007fff800021797662081a1c7cffff00007fff8000c3f7f4e11a1702cfffff00007fff8000f727b3f148f3, 0xc1d10000ffff80007fff382fcb58de646f480000ffff80007fff2179766308191c7b0000ffff80007fffc3f7f4e21a1602ce0000ffff80007ffff727b3f248f2, 0x095a12b685241270a1f678995d58984cc2678104e24d5558090cc41d5e34fdd2007a815cb58f973ed73d57bf06685205ba24f71d04eb1c5b00be0ae2c53426e8, 0xc40528b2f779b06ef2d0894721fd79d2162badf2efb3eb1dd971b8129741e2e03e24e2f39f7908f55df6eda189fd86db358fd79f80b4ad503dbf8f1788c24775, 0x08095df556e19922a68d27da18ccbafb010ae82f0178515be6e8d6ed50297e19ad9d2919f9996fe6cf47912875f76de67c79bf3dd3c4bba6a8be656a15e6975a, 0x77ef96e4ef92d09e82ed7135e0162e0ada6ac3c8c615b000f68ec933961b70a627b0648508c5bada4ca5f75c065ad9c345ec47150a78b3a23c18ea7bd08dd59c, 0x8d5, 0x05b0660af58ccc89, 0xa8c72157aee98e67, 0x0ccfaaa6e365cb30, 0x25ddc6c07515c1b0, 0xe5f953c2340d3fd1, 0xffffffffffffffff, 0xfaef730c57878b2c, 0x8181ddba9b65f1c2, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000032323232)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt true .w .l512 .k5 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k5 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpleuw_z_k6_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpleuw_z_k6_18_3_k0_near · vpcmpuw $2, %zmm3, %zmm18, %k6 · x86isa refuses it
+    (0xe533753ded3914d139d4eba62ee8ea838810ed6aefeabe6fc9d03ae88efcdedfdd3cc93b65e19f7edce1c68117cb9921f2187b0d851ae18f5032d96c34792955, 0x6b97a57fd4b80ebad546f0e4397be13948113e66dac5df76bcfc2d412d26e49eb7f4942776968f16a6fed76c7f48bdbade9c63bf0ee91b8ef1a4281341d59f6b, 0x177c0000ffff80007fff9f0cdb8e49bdde480000ffff80007fff6ef18de51eba19ab0000ffff80007fff609a366ead6dfde00000ffff80007fff7ed6e6023169, 0xef28c05c0e35449950d44f3341b23be21c75df7a6ce5fb0257e67757a4ff544b676aeff635722cddcb02ff7cc08dd7abc37cecb639ef7fa6f30597fc6f3f2d41, 0x177dffff00007fff80009f0cdb8d49bede49ffff00007fff80006ef18de41ebb19acffff00007fff8000609a366dad6efde1ffff00007fff80007ed6e601316a, 0x51a335a41998e39503d21e7c0e30a9e1210d01e5f006088f7c37bb4fa70909226e365139d97be2b2407c02e0aabb378e7400f4be3de5254eab9ec5e3d8cbce02, 0x8d5, 0x2cf7d4a11e8e7f8e, 0xf695a96bf8f0d677, 0xbd0c4d1f1946aa8e, 0x18f1f495814c81b0, 0xa4252a83515e046a, 0x491c7fa4ddf2f58b, 0xffffffffffffffff, 0xf97265e6f62aaaef, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000036363636)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le true .w .l512 .k6 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k6 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltuw_z_k2_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltuw_z_k2_1_2_k0_near · vpcmpuw $5, %zmm2, %zmm1, %k2 · x86isa refuses it
+    (0xe969ffff00007fff800071f9abf1affd9117ffff00007fff80009e48b1e19f9f8514ffff00007fff800085e9540712022610ffff00007fff8000abff8880b220, 0xe9680000ffff80007fff71f9abf2affc91160000ffff80007fff9e48b1e29f9e85130000ffff80007fff85e954081201260f0000ffff80007fffabff8881b21f, 0x1431411bbcfc38b9fcc19f8d764a8eeb3779d6ca514ab9140ac2f25fc2c9980a8159cde9a4ad3ea8dc6556555ec4b47ba52b930be51870a8c5b95bc4c116bfbe, 0xaaa4e79fe58756e8c444bc25fbc425f554e3ad7b5b0a0aa56e56ef6a8468041764343053786ca44ebb36e162a945d239c09c92e2aac3054f48dd24f7663a13e0, 0x859f3fa2595c7c3b934db6567849909351d033ab429e5b190433efc76f3a9f9237cf0009ee5cd9e89d7970363bc5f00743245a8d780f15d9b33388b07d73d367, 0x28b5ede96f85fb4313961f37823649bfb5a92f43b1478e2ab71c01bc747c979fe606f14e194f54fd5ab1aca846329605a0fcedededcca38c641851bcd8badbba, 0x8d5, 0xe361f31bfb485c8b, 0x0d60ce167eb9ac58, 0xffffffffffffffff, 0xa96ca68ad75c8b63, 0xe93375b71d25ed14, 0xa34f301ab6e03952, 0xca6df89b66a7b0fc, 0x410863848bd44ab5, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000cdcdcdcd)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt true .w .l512 .k2 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k2 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnleuw_z_k3_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnleuw_z_k3_18_3_k0_near · vpcmpuw $6, %zmm3, %zmm18, %k3 · x86isa refuses it
+    (0xabf3a9702be8e5e3315f447ba9b3cb7d64541340a10816e814bcba457c7b4e09d050db33cd2ea87dd42f986c99c9262f39a91d294566d4411c74d8bedbe2fb33, 0x84d385b305c65dc830268186922b5ba60d187e07ac9ff39bfc0cf77781ebe6ed1e227bc79c26a4a819ef429dc934ff27633835c1b4d368fc09bde4416a646fd7, 0x618c0000ffff80007fff14bbb64de812b77d0000ffff80007fff8f6e9de48c998bf60000ffff80007fffdde2ecfb1428aa090000ffff80007fff2030fec25f11, 0xc7bc4e930c64ff876c379c93ff27f913995ed950e50a5b56f960c8274c9c5c11778e7fb0da2e4e62e676a1b08db8b21f15ea92c9a0ca75e360c3249b8e415ac8, 0x618dffff00007fff800014bbb64ce813b77effff00007fff80008f6e9de38c9a8bf7ffff00007fff8000dde2ecfa1429aa0affff00007fff80002030fec15f12, 0xe3afa737634bc57d6ce9f6792984602e3577369627bda1a0e30c43c8ea6720fd311b822e2e3cb5ff8d33b79234d8e93be53b3f89b933a645f7d80186b5c1e480, 0x000, 0x58e013a4f97adf7a, 0xe1a8f185aa639afa, 0xcc0bb76205c79005, 0xffffffffffffffff, 0xd91ffa23371990fa, 0x69a2a64e79f4e0c9, 0x8ed631e58f9dd5e0, 0xfe3e80c1f7b1085d, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000c9c9c9c9)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle true .w .l512 .k3 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k3 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltd_z_k6_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltd_z_k6_1_2_k0_near · vpcmpd $1, %zmm2, %zmm1, %k6 · x86isa refuses it
+    (0x89a47454ffffffff000000007fffffff8000000059beb3fce92cc79899f92bb260a9cc4dffffffff000000007fffffff80000000d10209fe02a4b0cbf8495131, 0x89a4745300000000ffffffff800000007fffffff59beb3fce92cc79999f92bb160a9cc4c00000000ffffffff800000007fffffffd10209fe02a4b0ccf8495130, 0x149a256635b8f4d962d9f30004b800f5cac6f7c46a5e86893df8be6a4ab090a5718a47c450cd5cbd119aee61e47b4fb41c7b0d573e9826c8488137507d45ca0e, 0x2b13aa7262b3a65aaa5fdd128247655ce3adb1e725ee0bbe6bfb21e8010786be8cb875da5cff44ccb6cc2f5aa0946dd976b9995c57a36997306c6c37ed987e13, 0xf780d764f3cb3b8dfb7bebaf5ad24eff9f32ae6370966efdf4872900b51459934c631d3f3ccc2e4e4669b26d3f8df934a8e0c48f64e9cc8261bdcd31608b038c, 0x996049929b2073e239d8b5a1fa675f95e60daa413e843f2416b308d9b9fcb61ec9078b646a96f14d2c352a9c3a21bcac9eaa308bdc9d8cf24f5e704fddaa4c85, 0x000, 0xada81906b34f13c8, 0x77cffa1dc50e9d47, 0xb17d7d9bdef9c656, 0x292067b10c02c2a4, 0x6bbfda745e5ec6ec, 0x5c0c5e7b981b9926, 0xffffffffffffffff, 0x5daa61aec945addb, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000000004a4a)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt false .d .l512 .k6 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k6 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpled_z_k7_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpled_z_k7_18_3_k0_near · vpcmpd $2, %zmm3, %zmm18, %k7 · x86isa refuses it
+    (0x976041a9220d7ba9d3c606c4dc2ef722ebb7c93698e09bf1079f4b4f4470b8bf9cfe88550af9f69f9d3717775fc34e29b364dbd91c9435c668b1950173810421, 0x60bc616799058131063799ce861325e48daabe0758760ea86ec5ea1455756e5774afed1f8448e433b42d22eb01af4e8d25ebf13aca7b98f487159d2926ca11d1, 0xa5e7571000000000ffffffff800000007fffffff548fb71b7b34762691b41e8cd71df02700000000ffffffff800000007fffffff4546cee7390d8edd2cf42154, 0x9a8afdbaaa57424b87164c936c841704b0923073678ced91e40834193d845646f28434610f1b70e1c4f7d300c84014a3aacc866e4fcc6e02bc4641a49593112a, 0xa5e75711ffffffff000000007fffffff80000000548fb71b7b34762591b41e8dd71df028ffffffff000000007fffffff800000004546cee7390d8edc2cf42155, 0x053e6618d57773eaeef44805c5036bd7b8f9f5164d8f4027c13e02e8089d7a6942add92a81cbf7ad8715b56c6401b6f9a2657e504416bb90e4dce35af53ab016, 0x000, 0xda7e6e95a3023968, 0xa5f166c31fd42bff, 0xf0c1d9738b9440fa, 0xef6ec5c8c4ca5cf3, 0x0c82c47cfff576d0, 0xb709397eda53db48, 0xdcd52d159f14a2ad, 0xffffffffffffffff, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000000004e4e)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le false .d .l512 .k7 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k7 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltd_z_k3_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltd_z_k3_1_2_k0_near · vpcmpd $5, %zmm2, %zmm1, %k3 · x86isa refuses it
+    (0x0612904bffffffff000000007fffffff800000002a2c67e8a9d93700ed801cd0ce2ab699ffffffff000000007fffffff8000000095cc76950882e1bd4ec37b34, 0x0612904a00000000ffffffff800000007fffffff2a2c67e8a9d93701ed801ccfce2ab69800000000ffffffff800000007fffffff95cc76950882e1be4ec37b33, 0x6719889675e6d307accf4fa7503c056009a613581c9df193cd15f3e9861779d46084a0bbffef0922c1640decef9209b9821f9a3b05c5e51088dad030bb2cb5e9, 0x882f09a524a86580c2ce8e35cf20b1bbb3d810e9ee0bb91a233c1a318d86d3146041c53ba1ddb2218124c51899875b9411079e6fb1ea3278bc7d78ad86b1719c, 0xd9892622c2779007756ce7e46c2af0a0e56f54a4b2fa5389c1b4c0e85f72d49b70dbbc54cfb3f110feea98965f5bdc387ff1f9cd7399b156ff46685a8970f4f7, 0xf5a4988de7c7390f0d76ffbe8ebc28f82d8362708e983618f43f763996b9df0eef27f5e0086b10932ca0e1ac261b3df7e54dc14958431ad5af50b0cdd78265f5, 0x000, 0xfcc024116d1d6673, 0xef7e19f1ecf28088, 0xeef08976109afb87, 0xffffffffffffffff, 0x3c07d26020ace5f7, 0x72d66a59dc22b5e9, 0xb3386ede71aa3460, 0x45f09b3054004f75, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000b5b5)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt false .d .l512 .k3 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k3 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnled_z_k4_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnled_z_k4_18_3_k0_near · vpcmpd $6, %zmm3, %zmm18, %k4 · x86isa refuses it
+    (0xdb00eddb87e37022df8f2218eb182e8699e9fafa787767e1cd581a4efab57e8394514ea1f65dc88d629260b5c128c90793e0ee664320767f1a1e77bd01e7d9b3, 0x81d35e5cf71fda90750939da8189b2f633a833d6730f7b270cf71493ff17d9e9ddbdd6451dfaa3b412f49cd259becf01447dd1a5dba51455fcdcdf4b51dd58a5, 0xb81e53d600000000ffffffff800000007fffffff8271c1907a1764baec9d3350b836de6400000000ffffffff800000007fffffff1fee8ff39805297af4c34a28, 0x7ff4cb0e02fefff4eeb0bcbdd656b412d6bc5b0638da5c2a6bdce6eb818dafd266343899b49c6ef4145043b8f91929ec83b26210e7c8f53686146c9377a7924a, 0xb81e53d7ffffffff000000007fffffff800000008271c1907a1764b9ec9d3351b836de65ffffffff000000007fffffff800000001fee8ff398052979f4c34a29, 0x57e31c14d7e82d57e52f67969b40a4602a7e934bfc921ab4a89e3f3dc3d8115ad79415c2b6db42b5e9335ec73b13cca4c6cee4151dee82f9ec1537b5e144cf0d, 0x000, 0x39e2e08ce9970e9f, 0x8ebc0d149984acc8, 0xed05dd0c2ca63c27, 0x43e42275b41c0868, 0xffffffffffffffff, 0x605fc0fb987b1863, 0x572eda8b1534fdaf, 0xdfe1e508f945f424, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000b1b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle false .d .l512 .k4 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k4 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltud_z_k7_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltud_z_k7_1_2_k0_near · vpcmpud $1, %zmm2, %zmm1, %k7 · x86isa refuses it
+    (0x87ed2126ffffffff000000007fffffff80000000fbbd848c92e87cc7beff6c5be7370b22ffffffff000000007fffffff80000000b7a69ed034079a1bb57575a6, 0x87ed212500000000ffffffff800000007ffffffffbbd848c92e87cc8beff6c5ae7370b2100000000ffffffff800000007fffffffb7a69ed034079a1cb57575a5, 0x25cff2c3e210f04c54768b32afae2022bfb0126e89a146d28186589e9ebacc51ce0a6f27bd3c4696a91618de183b10122ded7ca84edcd5e35b901450ac8b74c5, 0x507646d3a8b08f311ad0b836cdc16238f662ed14a1fdd21d00f5fbb7403b682946b1964c863d2d193ca498c1b5f2463554d2372d20096abdb6afa21839e3e74a, 0xa1fd2ba929abfe100254ad67ede562cabf7a51a28ffcad18486251871b7458cbf2b7fa2f498b2b47afbed2ade86c47ec027a5b8ff99a8602b3ad1a8d4b8b4015, 0x4bd9f35c87da3b04e9ec728b7fb2631112551ba7fefe5b755a1d6243d9ea575d76d31d5eee14966878247bad8efd4c510bf334da696ab640196c549447519d8d, 0x8d5, 0x7fb8991e6c3a306a, 0xdffc1300fa684f5c, 0x899adb60d1cf3c19, 0x3079eb9124f70783, 0xe171afc6eeb368cf, 0xb15217a4a670c655, 0x5b5d0e2a2f0f462f, 0xffffffffffffffff, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000000003232)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt true .d .l512 .k7 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k7 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpleud_z_k1_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpleud_z_k1_18_3_k0_near · vpcmpud $2, %zmm3, %zmm18, %k1 · x86isa refuses it
+    (0xe171eb01336622ff52ca1c8d594e25cd4ea930c27f2552eca91b9f3247b83726fb42fabe9651bfb0af897552a096f6d09c6a5dd9a818f02048b28ee8c042619a, 0xfea1a278a92166f7d485b78638a1c9ad68825484566d15f505d24d1370d39a06315dd28688ec47e5288c9968d7197e2526a62c0d14217dcf216caf44ee337763, 0x69a54f7a00000000ffffffff800000007fffffff3c272913edd6c69319fbfd0d38b853e100000000ffffffff800000007fffffff33c9e819587f71027c80af56, 0x2e04dabcffc58616cc6816ec872c74652f1e191511addd75ca27dc69df4734240ab8e2570ce611e3feb25d96c0cbef2e7d41492498e20bf11597bf4b59b8d711, 0x69a54f7bffffffff000000007fffffff800000003c272913edd6c69219fbfd0e38b853e2ffffffff000000007fffffff8000000033c9e819587f71017c80af57, 0x41156f6a946ad985ab3caab8b3ca82e5075c568ab64559e0efdf8f07bf10f6ab43a01e288f9d6a4fa8915062b11d79daf24ea14338546abcf0438e8b4105931e, 0x000, 0x614f5d468ae4d63e, 0xffffffffffffffff, 0x3febe8e422d53663, 0x08198631c1b262b0, 0xec8411329f797ef4, 0xfe3fd5a67f8320d9, 0xac008e58f30615f4, 0xbac09817c7d032af, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000000003636)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le true .d .l512 .k1 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k1 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltud_z_k4_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltud_z_k4_1_2_k0_near · vpcmpud $5, %zmm2, %zmm1, %k4 · x86isa refuses it
+    (0x0c843f4dffffffff000000007fffffff80000000a69307de3bf72fe948d6595a0654c271ffffffff000000007fffffff80000000a61e8f1e00690dc07397d39f, 0x0c843f4c00000000ffffffff800000007fffffffa69307de3bf72fea48d659590654c27000000000ffffffff800000007fffffffa61e8f1e00690dc17397d39e, 0x8ad597ca3384e6669eb5e56e6debfe59efe350c03ff25d58b33901ef99f87d750396c9abda66d4a4ad2c4c9238393010cb19339f72d432639b569d29197d5720, 0xb623df2e719293f0d5b6adcc2f9f4342b5805f418441373bb2d03fbea16d7fec6220ce2e2b5ffff0d02dbbc30d5f3ee2de25317bffec65c8dcc7cb670c49e625, 0x0f0b30dcfda75656489700dff6ddc1977e56d68e108f8bb216effd07e6f137cbb1d22c03e23a5e78db26eee288da4cf4be71aa5ab14eec6d0cafb0747cbf7ced, 0x7fb92aa5ecb474c34c943db9e3d2bb928139b28e49e813c288d60eadec175161cb7bad556d0ae5f4cfadf820edf0abd62afebcf38ba3ffa00cb79eee622654ba, 0x8d5, 0xfc398a200dc9cded, 0x351b06f26ee6de1a, 0xb8417519b0fef1bc, 0x557bc5f0b64ab1ea, 0xffffffffffffffff, 0x93ef012e56ef4e7a, 0x05878368723b9296, 0xff8808a7ef1138ec, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000cdcd)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt true .d .l512 .k4 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k4 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnleud_z_k5_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnleud_z_k5_18_3_k0_near · vpcmpud $6, %zmm3, %zmm18, %k5 · x86isa refuses it
+    (0x49a8a81fcef89b4ebff842c43de5078a9dfc28a85da1802ddb300b50da8bc5dab6992bebdb751091e7e78b69fddf659010ce00a5f98f2218c6bd208cf7e500c5, 0x0d7ea1f84a4b9abe02be872710aa4e72d0377c9d8aa7a5d727b0bebc9f00c45f23de80aa34be10513ca8cac12aa3bb8aae7f2265388194a4c2d05a5fa3ddad91, 0xf3aa1c0300000000ffffffff800000007fffffffeaa0a8d1961ffb8a8c7c5a5cd1d17fb400000000ffffffff800000007fffffff6e50c5a666a4054bc93b9955, 0x04bcd7c8b6b05ade7a73bd85fa62292b2209e20eda537a4ad69947f53c7c9c62f6a753f58c4026026a2bcc4f0a532a1493499be49adf70717e1720cbf7d27523, 0xf3aa1c04ffffffff000000007fffffff80000000eaa0a8d1961ffb898c7c5a5dd1d17fb5ffffffff000000007fffffff800000006e50c5a666a4054ac93b9956, 0xbbb1f51e518718e4c24ee28c6e75be6bb9d9f2a047b5e5a2a7e5afe0f748fa6eead5a92ae9e2635357a07c4bea0989dc4a4f215111fb97c87534747fb8e7792d, 0x000, 0x8e07ecf2ac52700f, 0xbba43a35ae3af532, 0x0a3112e66493559a, 0x65009c293f8a4285, 0xdaecbd1756d9315e, 0xffffffffffffffff, 0xc871e7ba78716079, 0x0be861665300a7dc, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000c9c9)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle true .d .l512 .k5 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k5 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltq_z_k1_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltq_z_k1_1_2_k0_near · vpcmpq $1, %zmm2, %zmm1, %k1 · x86isa refuses it
+    (0x47f3eb7ec2a99e04ffffffffffffffff00000000000000007fffffffffffffff8000000000000000a873e33c3bad3cc54f58dddf639668754339df959591225c, 0x47f3eb7ec2a99e030000000000000000ffffffffffffffff80000000000000007fffffffffffffffa873e33c3bad3cc54f58dddf639668764339df959591225b, 0xe8c3f516c33fb2a9a75b520a3af2dff6065286fd16e75c45ed222249ae14a0265d43d1298b9a3d779d643bdc75a7cadc7b8f93ab126bb02e9727b05b7044da93, 0xd1c408c234facadc26e3034c0440a32004897be1f33a9796bb808306afb26c91755bd78ba27cb96cef9ef66d03ff765f1e406505b52eff286c9d51af51707acb, 0x6d67ac3b75bfbad6293266a4d0f3d09c3037717c42b7da978d2615ddc938dcc3b05970f66a56d79b35462e1f7eeb23c380c39645398f11608e941da45fd27c64, 0x1fa7ac31c4a2545357137c522673c2445d1ca9f7e6edcafa3cfc8302fc19eaa83b91e9676ee0d45bd0211febe67cbe33ab9c2a9c035f5b6f1583107045b9844e, 0x8d5, 0x11834e6a0a258745, 0xffffffffffffffff, 0xbf30eaa675497573, 0x1ff8a3a97b0a97cf, 0xde784bf791536917, 0x2a61be7dbf48bcdd, 0xbde9a960e4beed29, 0x7ecb6eb92f9390e9, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000004a)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt false .q .l512 .k1 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k1 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpleq_z_k2_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpleq_z_k2_18_3_k0_near · vpcmpq $2, %zmm3, %zmm18, %k2 · x86isa refuses it
+    (0x72185aec416b8dc983cd21f82ceed1494f8ae2f79dc3d5978a24e3187b5a54a140de0b5ae9b9f41989c54f11f974f5764a9cddf45d9827726f1210b0739e606c, 0xa2e56eb3afbfe2df8f9f9da5455ba7ca507657cb085c891f008a8dd574b9601abe4785797d380c6f51b1053140adc424f4813ef1123bc9d0efa941d6f9dfda46, 0xcf8fb97f697518df0000000000000000ffffffffffffffff80000000000000007fffffffffffffff2c2ddc151cce381dd844c00e3ff7df0a137718474738d3bc, 0x10190fe0a1a1361c760e3783ddfff7bf2fa229548878d4229c05e36d99ad408459e7310ab2d47368f663062fa21ee293042d0492ac8407e3700c2f9871ba0092, 0xcf8fb97f697518e0ffffffffffffffff00000000000000007fffffffffffffff80000000000000002c2ddc151cce381dd844c00e3ff7df09137718474738d3bd, 0x1b75a640929149417b092fa7fdcdf2663d076ff3ef42c9d31803677dfe6fa6e1627c211281b01ebfd635ec33b67f2d955f7efd5ca3c88aeb5dc05bf69ef55ae3, 0x000, 0x0eb68e6a440e7d43, 0x6a0b2cd20b37f307, 0xffffffffffffffff, 0x12402fea7bc8f36a, 0xf0d71c2557878db7, 0xfc97bdccb02c8ed5, 0x80832363254519e2, 0x0a9b97f12d2ee65c, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000004e)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le false .q .l512 .k2 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k2 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltq_z_k5_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltq_z_k5_1_2_k0_near · vpcmpq $5, %zmm2, %zmm1, %k5 · x86isa refuses it
+    (0x3bed8d47ca02fb0effffffffffffffff00000000000000007fffffffffffffff8000000000000000b4a8e02fda32c32ede3773276d288aaf43f146ae9d367912, 0x3bed8d47ca02fb0d0000000000000000ffffffffffffffff80000000000000007fffffffffffffffb4a8e02fda32c32ede3773276d288ab043f146ae9d367911, 0xa062894e4c1b43632bc35f75a5a27debd8092bcf7954a1c6524cbb03262c133827484e40ef473f6974e5dc3c733b01e1bfd0001e9853f967b6041aff426331b8, 0x1b025be626f8289dcd265129adb0194dca516dc47a3c35c9602d73b47adb26758a59d32ae2cebdae9cc1a20b6d63f44530dd0f1a3fc6bfe4f7a1cb121098e235, 0xea8879ababa49781c61108c69316ff87f5715bc639474a5a6cd150a32462add7c6cae2ef3b92933a9d6d75e0e73c6fa442759a3e9de00d226ac97eabd4b8fdbd, 0xbe3150aa3e6e87d05f27a54c0234a4c94f879115700a2e8b52cbdc517e5dd8713695700b87458b1a26126dd4392b0fb48e00fb43ca08aa4395528cd75ade8639, 0x8d5, 0x216f4e04907e6a3b, 0x04c777c183d7e76b, 0x53b7461909acc4a2, 0x7530529de330e1c7, 0x4a0b378d535c7248, 0xffffffffffffffff, 0x9e9f0da1a46aa250, 0xf9b358c22b3fb365, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000000000b5)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt false .q .l512 .k5 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k5 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnleq_z_k6_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnleq_z_k6_18_3_k0_near · vpcmpq $6, %zmm3, %zmm18, %k6 · x86isa refuses it
+    (0x8788d6de500bffda6aec840dc4a9fa1d76bc670132b5583adbea88d697e93bb908ca67fb846d9b274692062d1bbb9c1d9fd3a63cd09001582a0a88afd35e9135, 0xf573b4f23d434709e38fe35bd267b2f0d778d206c97b87d325658c056fc6fc2b51283afbfa7452971bbe2a7ce189e5c5ca9f31f66fdbb778408d83b4121bc0d1, 0x08ec7400e7ecbdfe0000000000000000ffffffffffffffff80000000000000007fffffffffffffff4d09ddc38c44bdc4bc91fc5779fe666d2c29c37886108ddb, 0x1c03ecc2782780326ae74a25792bcf03f5dd26e22312edaf70e4f7e63eb25ce79400232d9ee006843ed9f080cd9c6b52100368463fe00a5abb726871ef3eda87, 0x08ec7400e7ecbdffffffffffffffffff00000000000000007fffffffffffffff80000000000000004d09ddc38c44bdc4bc91fc5779fe666c2c29c37886108ddc, 0x667af3e1f5401d256c0a732cdf35815819049003f15f8be055b95b85a7029362c4fc82dad4f5f228b3d70f0cd8cd096446f50433834f0fea403da711f06af8bc, 0x8d5, 0xc843af7e642c7ef7, 0xdb6b9b5fcdaae766, 0x0985b8dbf988727a, 0xcf450e355654b536, 0x730792b8924ad234, 0x893ed2328615f768, 0xffffffffffffffff, 0x38c6b88dc655f3f3, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000000000b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle false .q .l512 .k6 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k6 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpltuq_z_k2_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpltuq_z_k2_1_2_k0_near · vpcmpuq $1, %zmm2, %zmm1, %k2 · x86isa refuses it
+    (0x2304953cf3820596ffffffffffffffff00000000000000007fffffffffffffff80000000000000005ca58257b434fced02ac620dc7e39de32fcfd8e11038b135, 0x2304953cf38205950000000000000000ffffffffffffffff80000000000000007fffffffffffffff5ca58257b434fced02ac620dc7e39de42fcfd8e11038b134, 0x7d543d5b425b93a18fda9fdd98263d29ad3e2d7ef2e77410b2666e782b753a316414c799956eb47423eba4cc0e26b51b9a0a1ac2e1731b0b00058376585a7970, 0xc8f88ad6b00e89e0473a8ffd74fda7cd76d8fba5b4efc55102b7a29a9359abe2e260c2d4f8a3066671c9c07307c05642341952f28278fad8d4803063aa8a2e98, 0xffcf39bab3ca72c61d83a0000f5a7fbba88f89abb772a13fb0825d4f066d00df5d53a0f33426f0cf08d13f836f498a556cf211b817082eadc462f0fcb927bae3, 0x258f205772e9e3b29f6c58cd1f3ddcddff770c20d63864a409046e182bb1af2b509e08695a2d0650af97e6f1d1f421ab0c9954e05f96f6501967966792c28f5c, 0x000, 0xe6bd6d1d6416d1e6, 0xe8b29896b6948a3a, 0xffffffffffffffff, 0x262c0e2a202cc3a9, 0x1c1ccd5909c801ed, 0x13bfb4daec5cce02, 0x4c975784460fef59, 0xabcbe41bdf7d51d5, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000000000032)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .lt true .q .l512 .k2 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k2 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpleuq_z_k3_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpleuq_z_k3_18_3_k0_near · vpcmpuq $2, %zmm3, %zmm18, %k3 · x86isa refuses it
+    (0xd79eb031dde70efffb65ad714bcf28eedeffbeba7c92fa20ce5443d8318dcece22f4544a744cf1ac71e6ff6276f34da711c95012d9232bbb5910ea185c9c3030, 0x7cb74e3cde192cf332926901cee1e87aaecf11a7105f2a763bf8ef5648ca8a46b2e279d6c54fb23186bf4b864d8696234dac5004a8182b40829d7ce0a620b813, 0x3e0007408ef83f3a0000000000000000ffffffffffffffff80000000000000007fffffffffffffff3085b807fd702112e9a12c6a3dbf1e25abd0d6ca00657389, 0x2ac55ffa6231bf5018445a39901127a86a4840e77b3171226b16d0f637d70bab1181635d865c3d977754efce0e75715ec65c87065436b4cf1df380ceeb2bd231, 0x3e0007408ef83f3bffffffffffffffff00000000000000007fffffffffffffff80000000000000003085b807fd702112e9a12c6a3dbf1e24abd0d6ca0065738a, 0x2bd29a2119afbf86e2b9528737e78e1501083b3edb2514d202e23c16df25812dc6c9282fdc0f402f0a5563035972f3657ca650bab0e2c1c788d492b91968176f, 0x8d5, 0x526726bab34e2ea4, 0x0b90f1339317d30b, 0xbc438ade3595e063, 0xffffffffffffffff, 0x01c7be61398b1d2e, 0x12828cf72ad095e0, 0x3dbb36f2e06aa27e, 0xd4cd97e5f5664f07, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x0000000000000036)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .le true .q .l512 .k3 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k3 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnltuq_z_k6_1_2_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnltuq_z_k6_1_2_k0_near · vpcmpuq $5, %zmm2, %zmm1, %k6 · x86isa refuses it
+    (0xd33a4604aec3531dffffffffffffffff00000000000000007fffffffffffffff8000000000000000b0b7d9be2cd24d7437b3e885a50b948fa459b8c18b73bcac, 0xd33a4604aec3531c0000000000000000ffffffffffffffff80000000000000007fffffffffffffffb0b7d9be2cd24d7437b3e885a50b9490a459b8c18b73bcab, 0x0ae098827d6335a59bb95345e7d0d9c0db6c0082c463ef606364c15d0eea21255fccd623d2f92d0d203f96b057be941632f53188827192c0c74fbefd758de99b, 0xcbb50543990e149fa8503d1cb88fdbf08e38f45dc2ce86a4fe987bbaebf6e718b2d3486a9e27b6a47889c3091f906605e66629b601218aa2317ace0313f0cf07, 0x12d6bef2fd8c1bcfcaaa7c8fb71761a0a73845099c86026cddbc5ba970f353dc10fd1c9ddd0f430fd5ad0a596c35c095fd0ac9f32d16c76519e0a99053643452, 0xa9fea7da53997b520eb64a733df7964719009041ac08bdf42ef6b5048f25f3ec28e4400fc62f2bfbac290704042425d368d362a0f096ebab123718f6c08771c4, 0x8d5, 0xccae55033cb8ebd4, 0x1b4d763fbbe6ceb3, 0x76e8cdd28be4ccf7, 0xcb6aa508b595fb94, 0xfd02231061cbf219, 0x5c8c6edd085e3e37, 0xffffffffffffffff, 0x47591dcdfdc8435b, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000000000cd)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nlt true .q .l512 .k6 (.lo .x1) (.lo .x2)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k6 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_i_vpcmpnleuq_z_k7_18_3_k0_near_pin :
+  ([  -- hwprobe's c_i_vpcmpnleuq_z_k7_18_3_k0_near · vpcmpuq $6, %zmm3, %zmm18, %k7 · x86isa refuses it
+    (0x079eb94717c55cae604a563fd4009ef3e0b04a3a36da1af23970c1eb3238d2123eb40d503647bb51700275f66745904234665a399e5f4bad4e5ce5bf4b7fc0ed, 0xc592bf99068bae1889becc90b95d1270ea7fc9b11a9a411bbaa62908554a26f3325bd75b77df2c960e4c47a91892aa27d83ba3a4d5c018142381e34564a95200, 0x7318157225a396e70000000000000000ffffffffffffffff80000000000000007fffffffffffffff01539b2ba02e9e8a2cded62de025fb58ae6414471319ebae, 0xc8067109332045b55c0797cca3d52bb8cddfc8e117b55ae80ce3781c8b9beb810eb68bcccfdf1669f3907e78ee22a5931aa686a127e672db18a1810051a181c9, 0x7318157225a396e8ffffffffffffffff00000000000000007fffffffffffffff800000000000000001539b2ba02e9e8a2cded62de025fb57ae6414471319ebaf, 0xbf0b9e8fef00b1d36f04d160a55c3018004c7227d4f59f67e2a821f90009e11193e25d07a026a7c5baad9fede1d6c0adeb28038638d45cbd61610a7199c11dc4, 0x000, 0xad76f95c18eff615, 0x2975ee57775fde17, 0x9920bf5f7d668ebe, 0xf32fbc10f839e1ea, 0x58c8364417553575, 0x66bfc6da939e462d, 0xa9c1dfab392c4d9e, 0xffffffffffffffff, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000000000c9)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .nle true .q .l512 .k7 (.hi .x2) (.lo .x3)), 7⟩ s
+      kcAgrees t s 7 { s.kmask with k7 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_n_vpcmpgtb_z_k4_1_2_k0_near_pin :
+  ([  -- hwprobe's c_n_vpcmpgtb_z_k4_1_2_k0_near · vpcmpgtb %zmm2, %zmm1, %k4 · x86isa refuses it
+    (0x75ff007f80c56335a9ff007f80f61fb59dff007f802ccfd4c3ff007f806dc26f72ff007f8081f83910ff007f80db926d45ff007f806f52d731ff007f8032f32f, 0x7400ff807fc56434a800ff807ff620b49c00ff807f2cd0d3c200ff807f6dc36e7100ff807f81f9380f00ff807fdb936c4400ff807f6f53d63000ff807f32f42e, 0x8c2b9b20f6640b40bd9201726bf8f8b564c0c6659b5a87244a537bc73c5212ee54083516fbd1e16ecddab87df437505c14d3f469531dd030f1d44f516b738365, 0x1cec84be3e41d56b44675c764d72d8193426f77b583e011f2873ae07e88591619f68c6397784bcb568113713dc955a4b7f0848e36ee07b314da1759372f2e719, 0xba8cdbfabd634cd0ec26b822449d0c5e69a64b0c45128b009343f4883bc0468cd08b3078ed32f0ef4d05034f03b0e8328327cac406e7f691ae3040f03ceb35fa, 0xfd52791c5c3cdd9739262b039e5924e2f0569d908648685aecec92012f93717a50f07604de543fa7ca3a4af697860cefbb790b376ba9dc33ab686d9bea00ae1b, 0x000, 0x5a2721553d242c54, 0x2cfc679b3152244c, 0xdd1910d20c5d1114, 0xc9d7be8250a549e4, 0xffffffffffffffff, 0xea162418d27603fc, 0x8d7bae3560e8597a, 0xec7bb9d15eb54f66, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0xb1b1b1b1b1b1b1b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .gt false .b .l512 .k4 (.lo .x1) (.lo .x2)), 6⟩ s
+      kcAgrees t s 6 { s.kmask with k4 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_n_vpcmpgtw_z_k6_2_17_k0_near_pin :
+  ([  -- hwprobe's c_n_vpcmpgtw_z_k6_2_17_k0_near · vpcmpgtw %zmm17, %zmm2, %k6 · x86isa refuses it
+    (0x9325175aa67cdda1e2f3a9209b39ae9decb4a833edfc6d38937a550bc5486874e7709e9f03ce382b4932eff3c1101d8168584fab22680af2085a17a7e83dcd91, 0xe042ffff00007fff800002a883900ff38364ffff00007fff8000a1a713c04967ecf5ffff00007fff800003e62ce9c8871680ffff00007fff8000f5120da7de36, 0x3ee9a46a4aabcd0a856cc16154d9b1d7112cd18e244d3d2bee9cd37d836e422bc7fa7c6a104d38a4e31ac15bf224f802d4e8a9ed16948d53af6ea7d04b9b8fa2, 0xe0410000ffff80007fff02a883910ff283630000ffff80007fffa1a713c14966ecf40000ffff80007fff03e62ceac886167f0000ffff80007ffff5120da8de35, 0x49f9ed7c5d8fd3c824cb2f707d8d78790c49bdcb5a61187d02176e601af260e4b43d237d6362100a7e94082e836474edca53b14bccd513dbfa5ea4cbe10fb580, 0xde2ef72635fb82a9364194868824520c996d00717bbb82807a3f553f1c74d6bdbe68b8d009f46e2d0f0c1b06be41154703bc3b8e11e9ff42c7aa14b21ed1862b, 0x8d5, 0x6679b40a21dd7a38, 0xdf326dac23e86a62, 0x9c6e08de2649eeba, 0x9497595cde170435, 0xf4f14ffb590bfb24, 0xc51a0c37c9abbce6, 0xffffffffffffffff, 0x2ff5d146520aa667, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000b1b1b1b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .gt false .w .l512 .k6 (.lo .x2) (.hi .x1)), 6⟩ s
+      kcAgrees t s 6 { s.kmask with k6 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_n_vpcmpgtd_z_k1_1_2_k0_near_pin :
+  ([  -- hwprobe's c_n_vpcmpgtd_z_k1_1_2_k0_near · vpcmpgtd %zmm2, %zmm1, %k1 · x86isa refuses it
+    (0xa9aa1b44ffffffff000000007fffffff80000000b5aba11cb4b4bc9b78cfef18ba1b64f0ffffffff000000007fffffff8000000058433d0fd5d41bcecde0b023, 0xa9aa1b4300000000ffffffff800000007fffffffb5aba11cb4b4bc9c78cfef17ba1b64ef00000000ffffffff800000007fffffff58433d0fd5d41bcfcde0b022, 0x8337bd3e443b6a9d5b064d8ad22bfb7e87c6f12b12fdcb477829a75c254bec85a84aeeec777f0c2fec6c04b6d4871c805d29b7a8fab7f8f9ffc10135450b9915, 0x9f63a9476158417ec00aaa14b05fcb1e51ad963c9cebf17d86a561588fafd053b80516e58c39222ef887fb4e67b45f32f9dc6dfbdb213cdb0401063d14055f39, 0x74f8ef08af50eedea3148a0b7538a6c179c649ad8ef497339c10d8a665625ab2e6532bad1fad900b92bdc726a583b44d62d903a78c832387cd7e48e912d79b2f, 0x4a076f8f4d402155b1e4eba0a7bb08b76efcbfc089719db6f4af1cab919f1da50766c7acf02eb4ca663fce105cee03d728a8b975c66f96d433c8fb7e6801e274, 0x000, 0x17174cc4b4720945, 0xffffffffffffffff, 0xaddc4cd63a14a2ec, 0xd3fc01b4c44f9ab8, 0x6dad6681e9fe0fc7, 0x00c0f1b711106807, 0x4d2b387547060884, 0x466693665c6c0d3f, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x000000000000b1b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .gt false .d .l512 .k1 (.lo .x1) (.lo .x2)), 6⟩ s
+      kcAgrees t s 6 { s.kmask with k1 := w }) = true := by decide
+
+set_option maxRecDepth 8000 in
+theorem d573_n_vpcmpgtq_z_k3_2_17_k0_near_pin :
+  ([  -- hwprobe's c_n_vpcmpgtq_z_k3_2_17_k0_near · vpcmpgtq %zmm17, %zmm2, %k3 · x86isa refuses it
+    (0xe66080ee74cfc3bae6c9579a1051d46175dabc646a0aea00e536235ac4a53fb65270f6dd0a07eaf07d781d05e1d32fff3fb7884a91424aa0fecb7386c70111e7, 0x2e4287c216d6a370ffffffffffffffff00000000000000007fffffffffffffff800000000000000017f7d5f3542f249f92bbb2bac686aa4973e9eabde8f99c8c, 0x8a2d3944071cd85f3d45ad773b305dd2a0356727c835e82d16d784150237554b7cc0b31bc5ac88c7e31b2a10f29b255aa5f287974d0984de6efe178f61da565c, 0x2e4287c216d6a36f0000000000000000ffffffffffffffff80000000000000007fffffffffffffff17f7d5f3542f249f92bbb2bac686aa4a73e9eabde8f99c8b, 0x5353cf9d6df574cc2e66902fa0c2f20bd4507f37f00fb0eabff2b17e2453e469eed9518d84d0334564d4c170d35d3098a48453d3c4db77339c72c4c48d7d011f, 0xe870250830d39e7c8c6e33e550d0dd32edb5ceafe250c7b6e27d483b8b40c4977f9cc74b4330c3c00928e1e367beec70b6f90ef08bcdfcf5869c6397c4ab2e28, 0x000, 0x57e31d675872f5e2, 0xec7da9d46f220867, 0x5a7071f41a31238c, 0xffffffffffffffff, 0x0919813fd0a3a100, 0xdde6da84fd0932e0, 0x116b215b2f72b1e2, 0xf9eb90423ab20df5, 0xab0d6fd03294f657b91b7ddf40a20466c7298bed4fb01274d63899fb5dbf2082e446a8096bcd2f91f254b61879db3d9f0162c42688e94bad0f71d23496f85abb, 0x00000000000000b1)
+  ] : List (BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 512 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 512 × BitVec 64)).all
+    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>
+      let s : Cpu := { emPre z1 z2 z3 z17 z18 z19 f 0 .l512 mi with
+        kmask := { k0 := k0, k1 := k1, k2 := k2, k3 := k3, k4 := k4, k5 := k5, k6 := k6, k7 := k7 } }
+      let t := step ⟨.kcmp .k0 (.pcmp .gt false .q .l512 .k3 (.lo .x2) (.hi .x1)), 6⟩ s
+      kcAgrees t s 6 { s.kmask with k3 := w }) = true := by decide
 
 -- ⟦D573 SET-BX PINS END⟧
 

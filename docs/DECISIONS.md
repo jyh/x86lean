@@ -48830,3 +48830,35 @@ The model has both rules as the manual gives them (`zlaneIdx`, `valignrApply`). 
 - **P1 HELD on five processors of two vendors.** Set BE's 972 rows and set AZ's 384, the 36 new ones among them, 0 disagreements on each: an AMD EPYC 9V45 (run 51338654686, the whole probe) and, in a run of the two sets alone on ten machines (51341062729), Intel Xeon Platinum 8370C, Xeon Platinum 8573C and Xeon 6975P-C, AMD EPYC 9V45 and 9V74. In each the planted row is refused. The other five machines have no AVX-512.
 - **P2 HELD:** both modules build on a hosted machine, the 18 new theorems by `decide` (run 51338741784). No model file changes.
 - **P3 OWED:** the K.
+
+## D686 — Row 436, the rest (O4): the limits that D684 left out, and the integer compares into a mask that had none; SEALED before the probe (12-23, paris z112)
+D684 moved the constants in 44 files, all of them named `mk_evex*_rows.py`. It had left out the two slowest, three that hold inputs alone, and every limit that is an expression; and the name itself had left out 55 files, the integer compares into a mask among them.
+
+### 1. What was read
+Every move is one step, one at a time, as in D684. The rows are built again; a move is SEEN when a wanted value changes or the file's two derivations disagree on a row. A move that makes the generator read past a vector asks no row, and is counted apart.
+
+| what | moves | seen | unseen | past a vector |
+|---|---|---|---|---|
+| limits that are expressions, the 46 `mk_evex*` files | 588 | 378 | 127 | 83 |
+| constants, 49 other files | 1,032 | 802 | 174 | 56 |
+| expressions, the same 49 | 634 | 408 | 124 | 102 |
+
+The two slow files: section 4. The unseen ones were read by hand. **Not asked:** five files without a `build` (`bound`, `klogic`, `kmask`, `mmxsil`, `packss_mm`), and a function that a file imports from another (it is moved in its own file, over that file's rows).
+
+- **The three with inputs alone have no gap.** `mk_evexkw` and `mk_evexkv` share one select, whose five moves (a lane fewer, a lane more, the mask read from the next bit or the one before, a byte kept above the length) are each seen by 16 rows or more; `mk_evexlo` compares a function with its own renaming and has no limit.
+- **One gap: the ordered integer compares into a mask.** `mk_kcmp_rows.py` draws its elements equal, less, greater or split, at random. Two were one apart in 32 of 2,638 pairs, by chance, all of them bytes; at words, doublewords and quadwords in none of 1,102. So LT with `x < y - 1`, LE with `x <= y + 1` or GT with `x > y + 1` agreed with every row wider than a byte. Of the 36 limits (LT, LE, NLT, NLE, signed and unsigned, and VPCMPGT, at four widths) the rows held 5.
+- **Read and left:** the smallest NaN (fraction 1) is in no row of VSCALEF, VRNDSCALE, VREDUCE, VRANGE or the SAE compares. The model asks one function, `SoftFloat.isNaN`, and x86isa answers for it at that value in the SSE vectors. A scatter or a compressing store never ends exactly at the edge of the probe's page; the model has no pages.
+
+x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only witness.
+
+### 2. The design
+1. **36 near rows** in set BX's file, on 36 functions that are there: no new bytes, no new assembly. Lanes: x = y + 1, x = y - 1, x = y, and the four pairs that are one apart in one order and the whole range apart in the other (the top value beside the one below it, and 0 beside all ones, both ways).
+2. Each has a random stream of its own and they stand after the 119, which do not move (the same rows to the byte, and so set `evexkr`'s, which reads them).
+3. **Three wrong rules** for the self-test, each limit moved by a step, and an arm that wants all 36 limits held: 5 of 36 over the old rows, 36 of 36 now.
+4. 36 theorems in `Tests/AnchorsKcmp.lean`, by the generator, additions only.
+
+### 3. Predictions, sealed
+- **P1:** every processor with AVX-512 that the probe draws reads the 36 new rows as wanted, and the 119 as before. WRONG IF any differs: then the model is wrong, not the row.
+- **P2:** the 36 theorems elaborate by `decide`; no model file changes.
+- **P3, the K:** `Tests.AnchorsKcmp` in ku by 28 to 33 % (36 rows beside 119).
+- **P4:** the two slow files have no gap: what is unseen there says the same thing in another way.

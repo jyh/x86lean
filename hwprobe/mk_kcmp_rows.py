@@ -21,6 +21,12 @@ pair whose top bits differ, so that the signed and the unsigned orders disagree;
 tests' zero case). A case the second element cannot take (nothing below it with its top bit) is drawn at random. The
 selftest reads the coverage back from the rows.
 
+THE NEAR ROWS (D686). The random cases above put two elements ONE APART by chance alone (32 of 2,638 pairs, every one of
+them bytes), so a predicate whose limit stood one off agreed with nearly every row. 36 more rows run the functions that
+are there already on seeds of their own: lt, le, nlt and nle, signed and unsigned, and the named gt, on each width at .512.
+Their elements are x = y + 1, x = y - 1, x = y, and the four pairs that are one apart in one order and the whole range
+apart in the other. They stand after every older row, from streams of their own, so no older row moves.
+
 THE EXPECTATION, derived independently of the Lean model: `textbook` below is written from the SDM's Operation sections
 (VPCMPB/VPCMPUB, VPCMPD/VPCMPUD, VPCMPQ/VPCMPUQ, VPCMPW/VPCMPUW: `CMP := SRC1[i+w-1:i] OP SRC2[i+w-1:i]` under the
 predicate table, two's complement for the signed forms; VPCMPEQB/W/D/Q and VPCMPGTB/W/D/Q: `=` and signed `>`;
@@ -184,10 +190,11 @@ def textbook(op, seeds, kseed, defect=None):
         if fam == "pcmp":
             p = (pred + 1) % 8 if defect == "w5-imm-off" else pred
             x, y = (a[j], b[j]) if u else (sx(a[j], w), sx(b[j], w))
-            cmp = {0: x == y, 1: x < y, 2: x <= y, 3: False, 4: x != y, 5: not x < y, 6: not x <= y, 7: True}[p]
+            lt, le = x < y - (defect == "w6-lt-one-lower"), x <= y + (defect == "w7-le-one-higher")
+            cmp = {0: x == y, 1: lt, 2: le, 3: False, 4: x != y, 5: not lt, 6: not le, 7: True}[p]
         elif fam == "named":
             x, y = (a[j], b[j]) if u else (sx(a[j], w), sx(b[j], w))
-            cmp = x == y if pred == "eq" else x > y
+            cmp = x == y if pred == "eq" else x > y + (defect == "w8-gt-one-higher")
         elif fam == "ptestm" or (fam == "ptestnm" and defect == "w4-testnm-as-testm"):
             cmp = (a[j] & b[j]) != 0
         elif fam == "ptestnm":
@@ -205,9 +212,32 @@ WRONG = [
     ("(w3) the destination's bits at and above len/w kept", "w3-high-kept"),
     ("(w4) VPTESTNM read as VPTESTM", "w4-testnm-as-testm"),
     ("(w5) imm8 read one off (lt as le)", "w5-imm-off"),
+    ("(w6) lt and nlt with the limit one lower (x < y - 1)", "w6-lt-one-lower"),
+    ("(w7) le and nle with the limit one higher (x <= y + 1)", "w7-le-one-higher"),
+    ("(w8) gt with the limit one higher (x > y + 1)", "w8-gt-one-higher"),
 ]
 
 ROWS = []
+NEAR = [op for op in OPS if op[5] == 512 and not op[9] and op[8] is not None
+        and (op[1] == "pcmp" and op[2] in (1, 2, 5, 6) or op[1] == "named" and op[2] == "gt")]
+
+
+def near(op):
+    """D686's row of one function: elements one apart, on both sides, in both orders (module docstring, THE NEAR ROWS)."""
+    fn, _fam, _pred, _u, w, ln, dst, s1, s2, _wm, _t = op
+    rnd = random.Random("near_" + fn)
+    seeds = {r: bytes(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
+    top, full = 1 << (w - 1), (1 << w) - 1
+    edge = {3: (top, top - 1), 4: (top - 1, top), 5: (0, full), 6: (full, 0)}
+    for j in range(ln // w):
+        y = rnd.choice((0, top)) + rnd.randrange(1, top - 1)        # y - 1, y and y + 1 have one sign
+        x, y = edge.get(j % 8) or (y + {0: 1, 1: -1, 2: 0, 7: 1}[j % 8], y)
+        seeds[s1], seeds[s2] = put(seeds[s1], w, j, x), put(seeds[s2], w, j, y)
+    kseed = [rnd.getrandbits(64) for _ in range(8)]
+    kseed[dst] = M64
+    want = list(kseed)
+    want[dst] = textbook(op, seeds, kseed)
+    return (fn + "_near", op, seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, want)
 
 
 def build():
@@ -236,6 +266,7 @@ def build():
         want = list(kseed)
         want[dst] = textbook(op, seeds, kseed)
         ROWS.append((op[0], op, seeds, kseed, f, want))
+    ROWS.extend(near(op) for op in NEAR)
 
 
 def disagreements(defect):
@@ -467,7 +498,7 @@ def anchors_block():
     lines = [BEGIN]
     for name, op, seeds, kseed, f, want in ROWS:
         _fn, fam, pred, u, w, ln, dst, s1, s2, wm, text = op
-        n = len(BYTES[name]) // 2
+        n = len(BYTES[_fn]) // 2
         regs = ", ".join(AA.hx(seeds[r]) for r in REGS)
         ks = ", ".join("0x%016x" % x for x in kseed)
         lines += ["", "set_option maxRecDepth 8000 in", "theorem d573_%s_pin :" % name[2:],
@@ -500,8 +531,8 @@ def summary():
     for _name, op, *_ in ROWS:
         n[op[1]] = n.get(op[1], 0) + 1
     return ("rows %d functions %d plant %s plant-op %s\n" % (len(ROWS), len(OPS), PLANT_ROW, OPS[0][0])
-            + "set BX: %d rows, one function each (%s); %d write-masked, %d with a memory source"
-            % (len(ROWS), ", ".join("%s %d" % kv for kv in n.items()), sum(1 for op in OPS if op[9]),
+            + "set BX: %d rows (%s), %d of them near rows on functions that have a row already; %d write-masked, %d with a memory source"
+            % (len(ROWS), ", ".join("%s %d" % kv for kv in n.items()), len(NEAR), sum(1 for op in OPS if op[9]),
                sum(1 for op in OPS if op[8] is None)))
 
 
@@ -534,7 +565,13 @@ def selftest():
         ok = ok and cond
 
     build()
-    arm(len(ROWS) == len(OPS) == len({r[0] for r in ROWS}) == 119, "119 rows, one function each, names distinct (%d)" % len(ROWS))
+    arm(len(OPS) == 119 and [r[0] for r in ROWS[:119]] == [op[0] for op in OPS] and len(ROWS) == len({r[0] for r in ROWS}) == 119 + 36,
+        "119 rows, one function each, then 36 near rows on 36 of them, names distinct (%d)" % len(ROWS))
+    lim = {(d, op[1], op[2], op[3], op[4]) for d in ("w6-lt-one-lower", "w7-le-one-higher", "w8-gt-one-higher") for _n, op, sd, ks, _f, wt in ROWS
+           if textbook(op, sd, ks, d) != wt[op[6]]}
+    need = {(d, "pcmp", p, u, w) for d, ps in (("w6-lt-one-lower", (1, 5)), ("w7-le-one-higher", (2, 6))) for p in ps for u in (False, True) for w in SZ} | {
+        ("w8-gt-one-higher", "named", "gt", False, w) for w in SZ}
+    arm(need <= lim and len(need) == 36, "each ordered predicate's limit moved by one is refused at each width, signed and unsigned (%d of %d)" % (len(need & lim), len(need)))
     arm(sorted(BYTES) == sorted(op[0] for op in OPS), "BYTES has exactly one entry per function")
     eb = {op[0]: bytearray.fromhex(BYTES.get(op[0], "00" * 8)) for op in OPS}
     arm(all(eb[op[0]][0] == 0x62 for op in OPS), "every row's bytes are an EVEX encoding (0x62)")
