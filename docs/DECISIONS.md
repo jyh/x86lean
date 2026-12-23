@@ -49897,3 +49897,29 @@ Hosted run 51349421033: its emission beside a binary built from record 68's tree
 - **P4 HELD:** at binary32 the new quotient is 16,777,220/3 units, rounded to 5,592,407 with UE and PE; at binary64 it is 2^51 + 1 units and raises nothing.
 
 The tree: 198 jobs, no error; the axiom gate is clean over 14,769 and 10,884 declarations.
+
+## D691 — Row 444 (O4): the evidence of each form on one page; SEALED before the build (12-23, paris z115)
+**The commission** (council, 2026-12-23): x86lean publishes its evidence form by form and stops growing for breadth. A person who asks of ONE instruction what makes this rule believable finds the answer in four places today: COVERAGE.md (the tier), FORM-COVERAGE.md (the forms that nothing ran), the batch records, and the logs of the probe, which the forge keeps for 90 days.
+
+**The page.** `docs/EVIDENCE.tsv`, one line for each form, and `docs/EVIDENCE.md`: what each column means and what it does not, the counts, and the lines that stand on ONE mechanism. `scripts/evidence_table.py` writes both; `--check` is red on a page that is not what it writes.
+
+**A line's key is (mnemonic, operand shape, encoding).** `form_sweep.py` has the first two. `vpaddd` of three XMM registers is one shape and two encodings, and the model has a rule for each, so a probe of the VEX one says nothing about the EVEX one. The lines are the forms that the census corpus holds and the model covers, and the forms of the vectors and probes beside them.
+
+| column | its source | what it is not |
+|---|---|---|
+| tier | the tables of COVERAGE.md, by mnemonic | a proof that the rule is the processor's |
+| x86isa | the vectors of this form, and their cases in the last whole record | a second reading of the manual: x86isa is one more model |
+| processors | the sets of `hwprobe` that run this form, and the vendors that read them as they stand today | every value: the rows are chosen |
+
+Three columns wait: the third computation (rows 424 and 426), the limits that were moved (D683 to D689), and Rattle's model (row 397), which is a check against slips and no witness.
+
+**The readings get a file, `hwprobe/READINGS.tsv`.** One line for each set and processor: the run, the commit, the date, and the hash of the set's rows. `scripts/harvest_readings.py` takes it from the forge and not from a decision note: a set was read on a machine if every step of the job that runs its probe succeeded and none was skipped, and the machine is the brand that the job's log prints. **A reading counts for the rows that it read:** the hash is asked of today's generator, and a set whose rows have changed since is said to be unread.
+
+**Predictions, sealed**
+- **P1:** each generator that `hwprobe.yml` runs is mapped to one probe by the workflow's own text; what is left over is named and not passed over.
+- **P2:** each set has a reading of its rows of today by an Intel and by an AMD processor.
+- **P3:** FORM-COVERAGE.md stays the same to the byte.
+- **P4:** at least 2,535 lines, the corpus's pairs of today. More than half stand on processors alone.
+- **P5:** two forms of the corpus have no mechanism, the two that FORM-COVERAGE.md names (`xgetbv`, `rdseedl` with a 32-bit register). If the encoding splits a form whose EVEX side no probe has, that is a finding, and I expect none, because each EVEX set was made from its own list.
+
+WRONG IF a line says that a vendor read a form, and the log of the run that it names has no such set.
