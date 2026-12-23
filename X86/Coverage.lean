@@ -53,7 +53,7 @@ def Tier.toString : Tier → String
   | .bound => "T-bound"
 
 /-- How this model came to trust the DECODING of a form.  Every row is trusted:
-the AST beside each test is written by hand, its bytes and length are assembled
+the AST beside each test is written by hand, or by a script from a table in the generated files of `Tests/`, its bytes and length are assembled
 by clang (checked in CI), and x86isa or a processor decodes those bytes when the
 test runs (D639, TRUSTBASE.md).  Whether the AST is what the bytes encode rests
 on that alone.  The constructor name `xed` is kept from the first plan, which
