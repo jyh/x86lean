@@ -1,0 +1,45 @@
+name: legs-721
+# Throwaway (rows 444 and 446): the new pins built by the kernel, the coverage table and the vector runs written again, and the page's scripts on Linux.
+on:
+  push:
+    branches: [paris/legs-721]
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with: {auto-config: false, build: false, test: false}
+      - name: the pins of set U, and the executable
+        run: lake build Tests.AnchorsVexSilU x86lean-diff
+      - name: the coverage table is what the model writes
+        if: ${{ !cancelled() }}
+        run: lake env .lake/build/bin/x86lean-diff coverage docs/COVERAGE.md && git diff --exit-code docs/COVERAGE.md
+      - name: a wrong pin is refused by the kernel (the control)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY'
+          p = "Tests/AnchorsVexSilU.lean"; s = open(p, encoding="utf-8").read()
+          i = s.index("theorem d423_vpshufd128_m_i1b_pins"); j = s.index(".vexshufm .d .x3 { base := some .rbx } 0x1b", i)
+          open(p, "w", encoding="utf-8").write(s[:j] + s[j:].replace("0x1b", "0x1a", 1))
+          PY
+          rc=0; lake build Tests.AnchorsVexSilU > wrong.txt 2>&1 || rc=$?
+          grep -m3 "error" wrong.txt; test "$rc" != 0
+          git checkout Tests/AnchorsVexSilU.lean
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        what: ["harvest_readings.py --selftest", "evidence_table.py --selftest", "form_sweep.py --selftest", "form_sweep.py --check", "check_ci_shards.py --selftest"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          python3 -c "import yaml" || python3 -m pip install --quiet pyyaml
+          OD=$(command -v llvm-objdump || ls /usr/bin/llvm-objdump-* | sort -V | tail -1); mkdir -p "$RUNNER_TEMP/od"; ln -sf "$OD" "$RUNNER_TEMP/od/objdump"; export PATH="$RUNNER_TEMP/od:$PATH"
+          python3 scripts/${{ matrix.what }}
