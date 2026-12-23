@@ -49542,6 +49542,7 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 
 1. **Why a listed theorem comes back as new.** The list holds a hash of each statement as the kernel has it. `{ s with rip := .. }` is there with every field of `Cpu`, so a new field gives a new hash to a statement whose text did not move. Between the two commits (the branch adds `sys`), of the 504 theorems whose statement has the same text (and whose name is found once): 73 of the 77 with a record update have a new hash, and none of the 427 without one.
 2. **`Tests/TheoremsUsed.lean`: fifty theorems, one for each.** Each takes its theorem to a concrete state, discharges every hypothesis there, and reads one value off the result (a stop: the whole state). A theorem with a use is not asked for again, whatever its hash does.
+   - **Each row can fail:** every one of the fifty expected values was changed at once, and fifty theorems went red by name (run 51220230371). They stand on the three standard axioms. The module reads 35,201 ku.
 3. **What is left:** 264 theorems on the list have no use, and 2 of them have a record update in their statement. So the next new field brings back about two, not forty.
 
 **What a green does not say:** one state each. That the hypotheses can hold is shown; that they hold wherever the theorem is wanted is not.
