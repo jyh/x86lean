@@ -9,8 +9,10 @@ nothing to compare its length against.  This script gives it something: clang
 assembles the vector's own `asm` string and the disassembly's byte count is the
 authority.
 
-It is the decode-trust column of the coverage table, made checkable for the 43
-forms the differential run actually executes.
+It is the decode-trust column of the coverage table, made checkable for every vector
+that the differential run executes: the main table's and the VEX twins'. The list of
+lengths and the assembled file must name the same vectors, so that one which is missing
+from either is a finding and an empty list is not CLEAN (row 414).
 """
 import re, subprocess, sys, os, tempfile
 import scratch  # scratch dirs that get removed (591 MB leak, 2026-09-09)
@@ -224,7 +226,21 @@ for line in open(exp, encoding="utf-8"):
     if len(parts) == 3:
         expected[parts[0]] = (int(parts[1]), parts[2])
 
-bad, checked = [], 0
+def roster_findings(listed, assembled):
+    """The vectors that one of the two lists names and the other does not; and an empty list, which agrees with everything it is asked about."""
+    out = [f"{v}: assembled, and not in the list of lengths" for v in sorted(set(assembled) - set(listed))]
+    out += [f"{v}: in the list of lengths, and not assembled" for v in sorted(set(listed) - set(assembled))]
+    return out + ([] if listed else ["the list of lengths names no vector"])
+
+
+# On every invocation, like the parser's own gate above: each list loses a vector, then all of them.
+_ids = ["a", "b", "c"]
+if (roster_findings(_ids, _ids) or len(roster_findings(_ids[1:], _ids)) != 1 or len(roster_findings(_ids, _ids[1:])) != 1
+        or len(roster_findings([], _ids)) != 4 or len(roster_findings([], [])) != 1):
+    print("⛔ the comparison of the two lists of vectors fails its own arms"); sys.exit(2)
+
+assembled = [m.group(1) for m in (re.match(r'^([^\s:]+):', ln) for ln in open(asm, encoding="utf-8")) if m]
+bad, checked = roster_findings(expected, assembled), 0
 for vid, (elen, ebytes) in expected.items():
     if vid not in labels:
         bad.append(f"{vid}: no label in the assembled object"); continue
