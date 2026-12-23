@@ -311,7 +311,7 @@ def differ(want, x, y):
 def records(path, names):
     """{case id: (its length in bytes, PRE, POST)} of the named vectors; an oracle file has no PRE line."""
     out, cur = {}, None
-    with open(path) as g:
+    with open(path, encoding="utf-8") as g:
         for l in g:
             if l.startswith('CASE '):
                 t = dict(x.split('=', 1) for x in l.split()[1:])
@@ -328,7 +328,7 @@ def records(path, names):
 def declared(path):
     """The entries as `x86lean-diff declared` prints them: vector, field, states (comma-separated), tab-separated; the count last."""
     out, n, lines = {}, None, 0
-    for l in open(path).read().splitlines():
+    for l in open(path, encoding="utf-8").read().splitlines():
         t = l.split('\t')
         if t[0] == 'ENTRIES':
             n = int(t[1])
@@ -519,7 +519,7 @@ def selftest():
             for i, r in recs.items())
     good = {'l': text(base[0], True), 'o': text(base[1], False),
             'd': ''.join(f"{v}\t{k}\t{','.join(map(str, s))}\n" for (v, k), s in base[2].items()) + f'ENTRIES\t{len(base[2])}\n'}
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(prefix='x86lean-') as tmp:
         for name, change, want in (
                 ('the three files, whole', {}, 0),
                 ('a model value changed in the file', {'l': lambda x: x.replace('fptag=0000', 'fptag=0001', 1)}, 1),
@@ -537,7 +537,7 @@ def selftest():
                 if f is None:
                     os.path.exists(names[-1]) and os.remove(names[-1])
                 else:
-                    open(names[-1], 'w').write(f(good[k]))
+                    open(names[-1], 'w', encoding="utf-8").write(f(good[k]))
             rc, said = check(*names)
             ok[0] += rc == want
             ok[1] += 1
