@@ -50167,6 +50167,12 @@ The list is of a whole run at this tree: 51452117743, 205,179 cases, the three c
 - **P3:** over this tree both gates print the same two counts, so no module of the model or of the tests has a twin. WRONG IF the new counts are larger: then each one more is a proof that nobody's gate had read.
 - **P4:** the whole gate takes no more than 10 s longer.
 
+### BUILT: what the predictions read (12-23, paris z116; runs 51452563476 and 51457890539)
+- **P1 HELD:** the new gate is as wanted in every arm; at the two twins it is red in both orders and names `twin`.
+- **P2 HELD:** the old gate finds the axiom at one order and not at the other, where it prints CLEAN over "the 1 declarations in [TwinAxiom, TwinClean]".
+- **P3 MISSED, and the gate says now what it was.** Over the model both read 14,769. Over the test modules the new one reads 10,976 and the old one 10,952. The 24 are equation lemmas of the model's functions (`X86.Cc.eval.eq_1` to `eq_16`, `X86.Size.bytes`, `X86.Ea.offset`, `X86.Mem.writeSize`, `X86.mxcsrMove`), which Lean makes anew in each module that unfolds the function. No theorem that a person wrote stands twice, and each of the 24 rests on the three axioms alone. The gate prints how many stand twice, and their names, on every run.
+- **P4 HELD:** 2.7 s for the whole gate, and the old one takes no less.
+
 ## D697 — Row 445 again (O4): a count of commands can not say which command went, so the commands themselves are committed (12-23, paris z116)
 **What two readers found in D690** (reader-gemini, line 208: 2 MEDIUM, 2 LOW, 2 NOTE; gemini, 3 MEDIUM and 2 LOW beside them). No such edit stands in ci.yml. Each is an edit of ci.yml alone that left all 17 checks green:
 - 228 of the 315 kernel pins deleted: the floor left that step out, and check 17 asks for a script's name and not for each of its calls.

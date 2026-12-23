@@ -21,19 +21,37 @@ lake env .lake/build/bin/x86lean-axioms --expect-violation X86Native
 # nothing and must be CLEAN. (A field written `(fun _ => p) ax` is reduced by `inductive` and keeps no axiom, as `#print axioms` says; `PLift` keeps it.)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/x86lean-axreach-XXXXXX")
 trap 'find "$tmp" -delete' EXIT
-reach() {   # reach NAME EXPECT BODY
-  printf 'import X86Native\nopen X86Native\n%s\n' "$3" > "$tmp/$1.lean"
+fixture() {   # fixture NAME BODY: one compiled module
+  printf 'import X86Native\nopen X86Native\n%s\n' "$2" > "$tmp/$1.lean"
   python3 scripts/lean_route.py lean -R "$tmp" -o "$tmp/$1.olean" "$tmp/$1.lean" > "$tmp/$1.log" 2>&1 || {
     echo "axiom-gate: ⛔ SELFTEST FAILED — the fixture $1 did not compile:" >&2; cat "$tmp/$1.log" >&2; exit 1; }
-  rc=0; lake env bash -c 'LEAN_PATH="$LEAN_PATH:$1" exec .lake/build/bin/x86lean-axioms "$2"' _ "$tmp" "$1" > "$tmp/$1.out" 2>&1 || rc=$?
-  if [ "$rc" != "$2" ]; then
-    echo "axiom-gate: ⛔ SELFTEST FAILED — $1: rc $rc, expected $2" >&2; cat "$tmp/$1.out" >&2; exit 1
-  fi
-  echo "axiom-gate: SELFTEST ok — $1: rc $rc"
 }
+scan() {   # scan EXPECT MODULE...
+  want=$1; shift
+  rc=0; lake env bash -c 'LEAN_PATH="$LEAN_PATH:$1" exec .lake/build/bin/x86lean-axioms "${@:2}"' _ "$tmp" "$@" > "$tmp/out" 2>&1 || rc=$?
+  if [ "$rc" != "$want" ]; then
+    echo "axiom-gate: ⛔ SELFTEST FAILED — $*: rc $rc, expected $want" >&2; cat "$tmp/out" >&2; exit 1
+  fi
+  echo "axiom-gate: SELFTEST ok — $*: rc $rc"
+}
+reach() { fixture "$1" "$3"; scan "$2" "$1"; }   # reach NAME EXPECT BODY
 reach AxByProof   1 'theorem t : True := (fun _ => trivial) @addByteZf_native'
 reach AxByValue   1 'def v : Nat := (fun _ => 0) @addByteZf_native'
 reach AxByType    1 'theorem t : Nonempty (PLift ((fun _ => True) @addByteZf_native)) := ⟨⟨trivial⟩⟩'
 reach AxByField   1 'inductive J | mk (h : PLift ((fun _ => True) @addByteZf_native)) : J'
 reach AxByCtor    1 'def k : Type := CarriesNative'     # X86Native's: only the walk from an inductive type to its constructors finds the axiom
 reach AxReachNone 0 'theorem t : 1 + 1 = 2 := rfl'
+
+# ⭐ D696: ONE NAME AND ONE STATEMENT IN TWO MODULES. Lean's import keeps one of the two proofs and says nothing. The gate reads what each file holds, so the
+# proof that rests on an axiom is found whichever of the two the import keeps; and it says which declaration, not only that two readings disagree (rc 2).
+fixture TwinClean 'theorem twin : 1 + 1 = 2 := rfl'
+fixture TwinAxiom 'theorem twin : 1 + 1 = 2 := (fun _ => rfl) @addByteZf_native'
+fixture TwinSame 'theorem twin : 1 + 1 = 2 := by decide'
+scan 0 TwinClean
+scan 0 TwinClean TwinSame
+grep -q '1 of the declarations stand under a name' "$tmp/out"
+scan 1 TwinAxiom
+scan 1 TwinClean TwinAxiom
+grep -q 'twin  ⟵' "$tmp/out"
+scan 1 TwinAxiom TwinClean
+grep -q 'twin  ⟵' "$tmp/out"
