@@ -6903,10 +6903,43 @@ def divideStates (signed byRdx : Bool) (base : Nat) : List Cpu :=
     let s := mkArith lo hi d k
     { s with regs := { s.regs with rsi := d, rbp := d, r14 := d, r15 := d } })
 
-/-- D678: the states that come after the uncoupled ones, for the forms that have any. -/
+/-- ⭐⭐ D681 (row 432) — THE COUNTS AT WHICH A PACKED SHIFT CHANGES: the last one in range and the first out of it at 16, 32 and 64 bits. No case shifted a
+dword by 31 or a quadword by 63. The count stands in XMM1, XMM3, MM1 and at 0x2000 and 0x2010, its upper half 0, because x86isa reads all 128 bits of it. The
+operands, in XMM0, XMM2, XMM5, MM0 and MM2, have an end bit set at both ends of a lane. -/
+def packedCountStates (base : Nat) : List Cpu :=
+  withIndex base ([15, 16, 31, 32, 63, 64].zipIdx.map fun (n, j) =>
+    let a : BitVec 64 := 0x8001C0035A5B9001
+    let b : BitVec 64 := 0x7FFE9001A5A50003
+    let s := mkPre a n j
+    let q (hi lo : BitVec 64) : BitVec 128 := (hi.setWidth 128 <<< 64) ||| lo.setWidth 128
+    let xs := ((((s.xmm.set .x0 (q b a)).set .x2 (q a b)).set .x5 (q b a)).set .x1 (q 0 n)).set .x3 (q 0 n)
+    { s with mem := ((s.mem.writeSize .q 0x2008 0).writeSize .q 0x2010 n).writeSize .q 0x2018 0
+             xmm := xs
+             mmx := { s.mmx with mm0 := a, mm2 := b, mm1 := n } })
+
+/-- D681: the forms that run `packedCountStates`: a legacy packed shift by a register or by memory. -/
+def isPackedCountVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .vshiftx .. | .vshiftm .. | .mmshiftx .. | .mmshiftm .. => true
+  | _ => false
+
+/-- ⭐ D681 (row 432): a byte shifted or rotated by exactly 7, the last count at which CF is defined: it comes out 1 in the first state and 0 in the second,
+where it was 1. -/
+def byteCountStates (base : Nat) : List Cpu :=
+  withIndex base [mkPre 0xC2C2C2C2C2C2C2C2 7 0, mkPre 0x8181818181818181 7 1]
+
+/-- D681: the forms that run `byteCountStates`. -/
+def isByteCountVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .shift _ .b _ .cl | .rot _ .b _ .cl => true
+  | _ => false
+
+/-- D678, D681: the states that come after the uncoupled ones, for the forms that have any. -/
 def edgeStates (v : Vec) (base : Nat) : List Cpu :=
   if isBranchEdgeVec v then branchEdgeStates base
   else if isBitEdgeVec v then bitEdgeStates base
+  else if isPackedCountVec v then packedCountStates base
+  else if isByteCountVec v then byteCountStates base
   else match v.instr.op with
     | .muldiv .div .. => divideStates false false base
     | .muldiv .idiv _ (.reg .rdx _) => divideStates true true base
@@ -6920,7 +6953,8 @@ MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through F
 base moved (`fsBareBase`), and not the shared ones. ⭐ D651: the forms that read a flag run `flagStates` after them, at
 91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones, and D637's draws `envStates`. ⭐ D653: every vector but those nine runs the two `decoupleStates` last;
 multiply and divide run `mulDivEdgeStates` before them, and the counts from CL `shiftClEdgeStates`. ⭐ D678: after the uncoupled two, the indirect branches and RET run
-`branchEdgeStates`, one bit string `bitEdgeStates`, and DIV and IDIV `divideStates`. No earlier case moves: each list is the old one with states after it. -/
+`branchEdgeStates`, one bit string `bitEdgeStates`, DIV and IDIV `divideStates`, and (D681) the packed shifts by a register or memory
+`packedCountStates` and the byte shifts by CL `byteCountStates`. No earlier case moves: each list is the old one with states after it. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   -- D653: the two uncoupled states, after whatever the vector runs. A form whose memory operand is relative to RIP keeps the shared RIP in them: at

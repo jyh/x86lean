@@ -1988,6 +1988,22 @@ def wrongDshiftClearsUpper (i : Instr) (s : Cpu) : Cpu :=
       if n > 16 then { t with regs := t.regs.set r (t.regs.get r &&& 0xFFFF) } else t
   | _ => step i s
 
+/-- D681: a packed logical shift of dwords or quadwords that takes the last count in range, 31 or 63, for too large. -/
+def wrongPackedLastCount (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .vshiftx op w _ c =>
+      let n := s.getXmm c
+      if op != .sra && w != .w16 && n == BitVec.ofNat 128 (w.bits - 1) then (step i (s.setXmm c 64)).setXmm c n else step i s
+  | _ => step i s
+
+/-- D681: a byte shift whose CF is 0 at a count of 7, where the manual still defines it. -/
+def wrongByteLastCount (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .shift _ .b _ .cl =>
+      let t := step i s
+      if s.regs.rcx.toNat % 32 == 7 then { t with flags := { t.flags with cf := false } } else t
+  | _ => step i s
+
 /-- `v` with bits `a` and `b` exchanged. -/
 def swapBits (a b : Nat) (v : BitVec 64) : BitVec 64 :=
   (v &&& ~~~(1#64 <<< a ||| 1#64 <<< b)) ||| bitAt (v.getLsbD a) b ||| bitAt (v.getLsbD b) a
@@ -6177,6 +6193,8 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("an indirect branch checks its target at 57 bits (D678)", wrongBranch57, "refused")
   , ("a bit string checks its byte at 49 bits (D678)", wrongBitString49, "refused")
   , ("a 16-bit shld of more than 16 clears the rest of the register (D679)", wrongDshiftClearsUpper, "rax")
+  , ("a packed shift takes its last count for too large (D681)", wrongPackedLastCount, "xmm0")
+  , ("a byte shift clears CF at a count of 7 (D681)", wrongByteLastCount, "cf")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
   -- P1 BATCH 13.  ⚠️ `wrongMovbeNoReversal`'s field is the DATA WINDOW and not
@@ -6732,7 +6750,7 @@ def main (args : List String) : IO UInt32 := do
       writeLines out (emitAll step n)
       IO.println s!"emitted {allVectors.length} vectors × {(preStates 1 n).length} pre-states \
 + {caseCount n - allVectors.length * (preStates 1 n).length} designed cases (`statesFor`: the MXCSR loads, the compares, \
-CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the counts from CL, the two uncoupled, and the edges of D678) = {caseCount n} cases → {out}"
+CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the counts from CL, the two uncoupled, and the edges of D678 and D681) = {caseCount n} cases → {out}"
       return 0
   | ["emit-acl2", out] =>
       let n := 8
