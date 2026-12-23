@@ -882,4 +882,6 @@ Tests.FlagsKept 864 @on runner-pool
 Tests.TheoremsUsed 489 @on runner-pool
 # D671 (row 411): run 51250904640 read this unit three times at eac3367c (62.3, 65.2, 61.3); the larger pass x 3
 Tests.TheoremsUsed2 196 @on runner-pool
+# D671 (row 411): run 51252282670 read this unit three times at 1e2d4f90 (135, 135, 133); the larger pass x 3
+Tests.TheoremsUsed3 405 @on runner-pool
 X86.Sys 50 @on runner-pool

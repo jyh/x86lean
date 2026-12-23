@@ -372,4 +372,6 @@ Tests.FlagsKept @ku 18204
 Tests.TheoremsUsed @ku 35700
 # D671 (row 411): the NEW module's ku, from run 51250904640 at eac3367c
 Tests.TheoremsUsed2 @ku 19586
+# D671 (row 411): the NEW module's ku, from run 51252282670 at 1e2d4f90
+Tests.TheoremsUsed3 @ku 30966
 X86.Sys @ku 46
