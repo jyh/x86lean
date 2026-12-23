@@ -1,0 +1,1263 @@
+name: legs-700
+
+# Every step of ci.yml's `build` job, past the first red, so that one run shows all of them. Never merged.
+on:
+  push:
+    branches: ['paris/legs-700']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          test: false
+
+      - name: Build everything (model, native tier, tests, executables)
+        run: lake build X86 X86Native Tests x86lean-diff x86lean-axioms
+
+      # ── the vacuity census (O114, D518), REPORT-ONLY ─────────────────────
+      # salt's census and gate, ported (scripts/vacuity_census.py; the port's hunks are listed in D518). A theorem
+      # whose hypotheses can never all hold is accepted by the kernel like any other; TIER B asks that a NEW theorem
+      # with a hypothesis be USED (a witness is a use), TIER A that every bundle used as a hypothesis have an
+      # unconditional inhabitant, a DECLARED-OPEN row or a baseline row. The corpus at adoption is the baseline
+      # (scripts/vacuity/baseline-*.tsv), as salt's was, and those lists only shrink (the --base-ref ratchet).
+      # REPORT-ONLY, TWICE: `continue-on-error` AND the gate's own --report-only, so this step cannot fail the job.
+      # Its verdict line is in the step summary and the two tables are uploaded, to be read before it binds; making
+      # it bind is the owner's word, not this file's. It sits DIRECTLY after the build, so a red gate below cannot
+      # hide its report; it reads the oleans the build just wrote (no rebuild). Measured on the runner at this step's
+      # first run (D518 §3): the step 32 s, the census 15 s at 1.76 GiB peak, the plants 16 s at 1.63 GiB.
+      # ⚠️ `continue-on-error` hides a FAILED step from the check list: the job still reads success. Under
+      # --report-only the gate exits non-zero only when it cannot judge (rc 2: an input it cannot read, a census
+      # under half the list), and so do the selftest, the plants and the census on their own failures: a failure
+      # here is a BLIND census, never a RED verdict. The step after this one turns that outcome into an error
+      # annotation and a summary line; the check list still reads green (report-only), so read the annotations.
+      - name: Vacuity census and gate (O114, report-only)
+        if: ${{ !cancelled() }}
+        id: vacuity
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          BASE: ${{ github.base_ref || 'master' }}
+        run: |
+          set -o pipefail   # the gate's own rc (2 = an input it cannot read) must survive the `| tee` below
+          P="$RUNNER_TEMP/vacuity"; mkdir -p "$P"
+          python3 scripts/vacuity_census.py selftest
+          python3 scripts/vacuity_census.py plants
+          python3 scripts/vacuity_census.py census --out "$P/head"
+          # A census that read nothing (a wrong tree, no rows) must not read as a green gate: the head's table lists
+          # the corpus's theorems that carry a hypothesis, and the baseline list is, row for row, a census of master
+          # at adoption. The one-half is TYPED, a sanity floor and not a measurement (salt's, carried).
+          H=$(wc -l < "$P/head-theorems.tsv"); B=$(wc -l < scripts/vacuity/baseline-theorems.tsv)
+          if [ "$H" -lt $((B / 2)) ]; then
+            echo "VACUITY CENSUS TOO SMALL: $H theorem rows against a baseline list of $B (a census that read nothing is not a green gate)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE" --report-only | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Vacuity census BLIND (the report-only step failed)
+        if: ${{ steps.vacuity.outcome == 'failure' }}
+        run: |
+          echo "::error title=Vacuity census BLIND (report-only)::the census step failed, so this run has NO vacuity verdict; the job stays green because the step is report-only (D518 section 4). Read the step's log."
+          echo "VACUITY CENSUS BLIND: the report-only step failed; no verdict this run (the check list stays green; D518 section 4)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the vacuity census tables
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: vacuity-census-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/vacuity/head-theorems.tsv
+            ${{ runner.temp }}/vacuity/head-bundles.tsv
+          retention-days: 7
+          if-no-files-found: warn
+
+      # ── the trust gates ──────────────────────────────────────────────────
+      - name: Axiom allowlist over the model library
+        if: ${{ !cancelled() }}
+        run: ./scripts/axiom_gate.sh
+
+      - name: Axiom gate RED-FIRST drive (the gate must be seen to fail)
+        if: ${{ !cancelled() }}
+        run: ./scripts/axiom_gate_selftest.sh
+
+      - name: Native tier isolation
+        if: ${{ !cancelled() }}
+        run: ./scripts/check_tier_isolation.sh
+
+      # ── the model gates ──────────────────────────────────────────────────
+      - name: Encoding cross-check (every `Instr.len` against a real assembler)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_encodings.py
+
+      # ⭐ D297 (x86 SaltBench S3). The asm front end maps a disassembler's AT&T text onto the
+      # AST. Its selftest assembles every vector's own `asm`, translates it, and asks Lean
+      # for `==` with the hand-written `instr` on the declared core (29 mnemonics + the O60 widening's 10) and a refusal everywhere
+      # else, on EVERY disassembler the runner has (GNU here, where macOS gives LLVM).
+      - name: Asm front end (B2) — every core vector translates EQUAL, every other is refused
+        if: ${{ !cancelled() }}
+        run: python3 scripts/asm_front.py --selftest
+
+      # ⭐⭐ D128. The availability table keys itself by the `asm` column and
+      # MEASURES through the `hx` column, and until this step nothing said they
+      # were the same instruction. Needs no ACL2 — clang and objdump only — so it
+      # runs here rather than behind the oracle. Red-first, and on BOTH
+      # disassemblers where the runner has them (GNU wraps its byte column at
+      # seven bytes where LLVM does not; D89).
+      - name: Oracle probe encodings — the `hx` that RUNS is the `asm` that NAMES it
+        if: ${{ !cancelled() }}
+        run: python3 scripts/oracle_availability.py --check-encodings
+
+      # ⛔ THIS STEP WAS NAMED "seven planted bugs" UNTIL P1 BATCH 14, when there
+      # were thirty-eight. The banner the command PRINTS has been derived from
+      # `selftestArms.length` since D29 caught exactly this drift one layer down;
+      # the step NAME beside it was still a literal, and had been wrong for seven
+      # batches. A number in a label nothing reads is D41's rule in the CI file.
+      # ⭐⭐⭐ STEP 9 MOVED TO ITS OWN SHARDED JOB (see `selftest` below).  What
+      # stays here is the PARTITION GATE, which runs no arm at all — it is a
+      # property of the shard arithmetic — so it costs milliseconds and it is the
+      # thing that makes sharding safe: it fails if shards 1..N do not name every
+      # arm exactly once.  Sharding a coverage gate is how a coverage gate
+      # silently stops covering, and this is what stands in the way of that.
+      - name: Shard partition gate (shards 1..20 name every selftest arm exactly once)
+        if: ${{ !cancelled() }}
+        run: lake env .lake/build/bin/x86lean-diff selftest-shards 20
+
+      # ⛔⛔ D226: WHAT THE SHARDING DROPPED, RESTORED. Until 289a330 (D92, 09/04) this job ran
+      # `x86lean-diff selftest` with no argument, and that command runs the arms AND THEN two
+      # things no arm does: the leak check over every case (`undefinedLeaked`, oracle leaks
+      # must be 0) and the `undefined` column against what the model draws. D92's sharding
+      # said "every arm still runs on every push" and that was true; `selftest-shard` runs
+      # ARMS ONLY, so the other two left CI that day and every shard kept reporting PASS.
+      # They survived only in the local differential runs (oracle-leaks=0 in each record).
+      # `undefined-column` runs both, plus D226's red arm for the leak check's cursor conjunct:
+      # a planted draw count that reads a drawn bit must be caught on exactly the cases that
+      # draw. ~1m40s on the developer box over 85,008 cases (1012 vectors x 84 pre-states,
+      # nRandom 4; the differential emits nRandom 8, 88 pre-states, 89,056 cases).
+      - name: Oracle leak check, its cursor plant, and the undefined column (D226)
+        if: ${{ !cancelled() }}
+        run: lake env .lake/build/bin/x86lean-diff undefined-column
+
+      # ROW 130: THE INDEXED COMPARATOR AGAINST THE LINEAR ONE IT REPLACED. `compareRecs`
+      # was a `find?` per record (95.5 % of a selftest arm's time, sampled) and is now a
+      # first-match id index. This step holds it to the old body, kept as
+      # `compareRecsListRef`: a duplicate-id fixture must read first-match, a last-match
+      # mutant must fail that arm, and over three wrong models the full report must be
+      # byte-equal. Every shard and the differential run trust `compareRecs`, so its
+      # contract is checked here, once, beside the other comparator gates.
+      - name: The indexed comparator renders byte-equal to the linear reference (row 130)
+        if: ${{ !cancelled() }}
+        run: lake env .lake/build/bin/x86lean-diff compare-index-selftest
+
+      # ⛔ THE LOCAL RUNNER'S ARGUMENT READER, DRIVEN RED (D173). `ci_local.py` is
+      # how every gate in this workflow is exercised on a developer box, and an
+      # unrecognised flag used to make it RUN `--job build` instead of answering.
+      # The guard is armed here because the runner itself is never run by CI, so
+      # nothing else would ever drive it.
+      - name: The local CI runner refuses an unknown flag instead of running a job
+        if: ${{ !cancelled() }}
+        run: python3 scripts/ci_local.py --selftest
+
+      # ⛔ PyYAML IS DECLARED, NOT ASSUMED.  Checks 5-8 of the shard gate parse
+      # ci.yml as YAML (a regex over YAML would be a second parser disagreeing
+      # with the one GitHub actually uses), and that is the ONLY non-stdlib
+      # import in any CI-run script here.  Betting on the runner image would make
+      # the gate's availability an unmeasured assumption; the gate itself REFUSES
+      # if the import fails, so this line is what keeps that refusal theoretical.
+      - name: The one non-stdlib dependency the gates need
+        if: ${{ !cancelled() }}
+        run: python3 -c "import yaml" || python3 -m pip install --quiet pyyaml
+
+      # ⛔ `--selftest` FIRST, and it is not decoration: checks 5-8 guard the CI-3
+      # SKIP SEAM, whose worst failure is an INVERTED `if:` -- the shards would
+      # run only when the gate said SKIP, i.e. never on a changed artifact, and
+      # CI would report green having tested nothing. The plants drive that
+      # inversion, a missing `if:`, a missing `needs:`, a depth-1 gate checkout,
+      # and a gate that never runs `--decide`, each against a control.
+      - name: The CI matrix agrees with the shard count it passes
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_ci_shards.py --selftest
+          python3 scripts/check_ci_shards.py
+
+      # ⛔ A SCRIPT HANDED AN UNKNOWN FLAG MUST REFUSE, NOT RUN. Measured 2026-09-09:
+      # 32 of 42 scripts fell through to their main path, so a mistyped flag made a
+      # gate print CLEAN about the wrong subject — and made `threads_ab.py` start a
+      # 300-second profiler run that orphaned past its caller. The gate is STATIC:
+      # it reads source and never invokes anything, because the census that found
+      # this by invoking is what started that profiler.
+      - name: Flag strictness (an unknown flag must refuse, not run)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_flag_strictness.py --selftest
+          python3 scripts/check_flag_strictness.py
+
+      # ⛔ NO PROBE FUNCTION NAME IS DEFINED TWICE (row 244, D541). The silicon join attributes a probed row to a set BY NAME,
+      # and two seals on the Z3 stack (set BK's `v_`, set BL's `p_`) called a prefix unused after reading `FN(` labels only, while the older
+      # probes define theirs with `.globl SYM(name)`. The gate reads every definition shape in every hwprobe/*.S and every
+      # generator's declared encodings; its selftest plants a duplicate in each shape first. STATIC: it invokes nothing.
+      - name: Probe names (no hwprobe function name defined in two sources)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_probe_names.py --selftest
+          python3 scripts/check_probe_names.py
+
+      # Row 404 (D665): the differential says THAT a step stopped and never why, so a stop whose reason no theorem states can become another claim
+      # with every gate green. Place by place, over the text of X86/ and Tests/. STATIC: it builds nothing.
+      # Row 412 (D669): a stop in a helper is one place for all its callers, so scripts/stop_callers.tsv pins each call: an arm that leaves is red.
+      - name: Every stop of the model has its reason in a theorem
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_stop_reasons.py --selftest
+          python3 scripts/check_stop_reasons.py
+
+      # ⛔ NEVER BARE `lake` ON A SHARED SEAT (fleet law 2026-08-06, two OOM incidents; desk MB).
+      # Every elaboration a script starts goes through scripts/lean_route.py, which takes
+      # ../saltbuild.sh where it exists and bare lake here, where it cannot. The gate is STATIC; its
+      # selftest runs first, and the helper's own selftest drives the route, the wrapper's stdout
+      # grammar and the rc-2 refusal against a fake wrapper.
+      - name: Lean route (no bare lake in any tracked script)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/lean_route.py --selftest
+          python3 scripts/check_lean_route.py --selftest
+          python3 scripts/check_lean_route.py
+
+      # ⛔ EVERY TEXT-MODE FILE OPEN NAMES ITS ENCODING (QUEUE PORT-1, D247). Without it a script reads in the
+      # LOCALE's encoding: UTF-8 here and on macOS, cp1252 on Windows, and these sources are full of non-ASCII.
+      # 203 calls were given `encoding="utf-8"` in one pass, each file verified by syntax tree. The gate
+      # is STATIC, and it prints what it does not gate: binary opens, and subprocess `text=True` calls.
+      - name: Encoding (every text-mode open in a tracked script names its encoding)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_encoding.py --selftest
+          python3 scripts/check_encoding.py
+
+      # ⭐ P1 SEAL (D68). Tests.Coverage is gated PER DECLARATION now, in absolute
+      # milliseconds, because D62 proved the ROW is not its unit and every
+      # refinement since batch 14 went into the margin instead of the
+      # denominator. `--selftest` drives the four ways this gate could stop
+      # looking — a declaration over, the tail over, a gated declaration that is
+      # no longer in the profile, and declarations gated with no tail ceiling —
+      # plus the control, and it runs FIRST so a stuck gate cannot report a pass.
+      - name: Shared-reduction red probe (7 conjuncts + control)
+        if: ${{ !cancelled() }}
+        run: ./scripts/sharing_redprobe.sh
+
+      # ⭐⭐⭐ P2 BATCH 13. `vshiftLane`'s `cnt ≥ w` guard has TWO reasons and only
+      # one of them is a theorem: the SDM's saturation rule, which
+      # Tests/Coverage.lean asserts, and the fact that the unguarded LEFT shift
+      # takes the toolchain down at a count a register operand can hold
+      # (`INTERNAL PANIC: Nat.shiftl exponent is too big`, in the interpreter AND
+      # in the kernel). A declaration that panics cannot be a red arm inside Lean
+      # -- it kills the process rather than failing to elaborate -- so it is a
+      # probe, and the probe PLANTS the unguarded spelling instead of describing
+      # it. The held-out arm is the one that matters: the two RIGHT shifts
+      # saturate quietly at any count, so removing the guard is invisible to
+      # every psrl/psra vector and a partial removal would look like a pass.
+      - name: Packed-shift count guard, driven red (2 red arms + control + held out)
+        if: ${{ !cancelled() }}
+        run: ./scripts/shift_guard_redprobe.sh
+
+      # ⭐⭐ P2 ITEM 1 (D70, D71, D72). Four theorems landed with the segment
+      # base, and each of them is the kind that can be green because it is EMPTY
+      # rather than because it is true: an AST walk with a `_ => []` default, a
+      # canonicity sweep that bounds a NAMED departure from x86isa, and the
+      # window claim the whole OBSERVABILITY of the batch rests on -- an address
+      # outside the watched windows reads as zeros in both models and reports
+      # agreement about nothing. Each is planted alone and required to report
+      # `false`, with an unplanted positive control in the same run. 17 seconds.
+      - name: Segment-base red probe (4 arms + control)
+        if: ${{ !cancelled() }}
+        run: ./scripts/segment_redprobe.sh
+
+      # ⭐ P1 SEAL (D66). The demand-side census maps objdump mnemonics onto the
+      # roster, and that mapping is where a coverage number inflates itself --
+      # strip a suffix too eagerly and `movsbl` becomes the string move `movs`,
+      # which the model HAS. The mapping and every line-level rule are driven
+      # here; the census itself needs a corpus of downloaded binaries and runs
+      # locally, so what CI gates is the instrument, not the reading.
+      # ⭐ P1 SEAL (D66, D69). The census needs a corpus of downloaded binaries,
+      # so CI gates the INSTRUMENT (the mapping arms) and the STALENESS of the
+      # published reading — not the reading itself, which cannot be re-derived
+      # here. The staleness check needs no corpus: it recomputes the model's
+      # mnemonic identity and refuses if the document was generated against a
+      # different one.
+      # ⭐⭐ THE ASSEMBLY COLUMN CLASS (the Captain, 09/03 16:5x) added the
+      # per-function hand-written/compiler split, its two routes, and the
+      # ISA-extension buckets -- and the RED PROBE is what says the new arms can
+      # fail: it breaks each rule in memory, one at a time, and requires the
+      # selftest to go red. It writes nothing into the tree.
+      - name: Demand-census mapping + scope partition + staleness (both halves) + red probe
+        if: ${{ !cancelled() }}
+        run: |
+          # D391: the census reads LLVM objdump's one-line raw format (D385) and ubuntu's objdump is GNU's, so D388's
+          # one-command arm printed its forms-read half NOT RUN here. Put LLVM's objdump first on PATH for THIS step,
+          # print which one ran, and REFUSE a NOT RUN line, so a runner without LLVM objdump reds instead of passing.
+          LLVM_OD=$(command -v llvm-objdump || ls /usr/bin/llvm-objdump-* 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$LLVM_OD" ]; then sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq llvm >/dev/null; LLVM_OD=$(command -v llvm-objdump); fi
+          mkdir -p "$RUNNER_TEMP/llvm-od" && ln -sf "$LLVM_OD" "$RUNNER_TEMP/llvm-od/objdump"
+          export PATH="$RUNNER_TEMP/llvm-od:$PATH"
+          echo "objdump for the census: $LLVM_OD -> $(objdump --version | grep -m1 -i llvm)"
+          rc=0; python3 scripts/demand_census.py --selftest > "$RUNNER_TEMP/census-selftest.txt" || rc=$?
+          cat "$RUNNER_TEMP/census-selftest.txt"; test "$rc" -eq 0
+          if grep -F 'NOT RUN here' "$RUNNER_TEMP/census-selftest.txt"; then echo "::error::the forms-read half did not run"; exit 1; fi
+          python3 scripts/demand_census.py --check
+          python3 scripts/census_redprobe.py
+
+      # D524 (row 229): the EVEX encoding sweep's SELFTEST (synthetic listings: the full-column parse, the reg/mem and
+      # length key, the masked exclusion, a control, a plant, the baseline and its STALE arm, a symlink read once). The
+      # sweep itself reads the corpus, which no runner has, so it runs locally like the census's regeneration.
+      - name: EVEX encoding sweep selftest (D524)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/encoding_sweep.py --selftest
+
+      # D599 (row 310): the covered instances whose operand shape or address no differential vector runs. The corpus half is committed; `--check` derives the
+      # page from it and from Tests/Vectors.lean as it is now, so a vector added or dropped reds it until the page is written again (`--write`, no corpus).
+      # It reads the vectors back through objdump in LLVM's one-line format (D385), so it takes the LLVM objdump the census step above linked: with
+      # ubuntu's GNU objdump first on PATH both commands refuse, rc 1, which a Mac's preflight cannot see (its objdump is LLVM's).
+      - name: Form coverage selftest and page (D599)
+        if: ${{ !cancelled() }}
+        run: |
+          export PATH="$RUNNER_TEMP/llvm-od:$PATH"
+          python3 scripts/form_sweep.py --selftest
+          python3 scripts/form_sweep.py --check
+
+      # Z4-0 (D555): the EVEX element-width table (`X86/EvexElem.lean`), which Z4-B's broadcast reader and Z2's masking
+      # layer both read. No catch-all arm (so Lean refuses a new arm with no row), every arm and kind sampled, every
+      # credited EVEX mnemonic present, the broadcast column against x86isa's catalogue (the committed extract; no
+      # runner has the listing) and the broadcast and `{k1}` sets against this runner's clang. Needs the built library.
+      - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_evex_elem.py --selftest
+          python3 scripts/check_evex_elem.py
+          # D571 §9 (set BW, part BW-W): the committed population (every census-credited 3a mnemonic, with the mask width
+          # the model's table gives it) is re-derived from the BUILT model by check_evex_elem's emitter; a table that
+          # differs is refused.
+          python3 hwprobe/mk_evexkw_rows.py --check-population
+          # D579 (set CA): and the store kinds that take an opmask, with their widths, re-derived the same way.
+          python3 hwprobe/mk_evexkst_rows.py --check-population
+          # D581 (set CC): and the gathers and scatters: the set's names, the model's two constructors and the census's table.
+          python3 hwprobe/mk_evexvs_rows.py --check-population
+
+      # Z2-3a (D571): the masking layer's two tables (`EvexOp.dstZ?`, `EvexOp.mxcsr` in `X86/EvexElem.lean`) read against
+      # `stepEvex`: each destination row against its arm's write, every `withSimd` call against `mxcsr`. Reads sources
+      # only (comments and strings stripped), so it needs no built library.
+      - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_evex_mask.py --selftest
+          python3 scripts/check_evex_mask.py
+
+      # Row 188 (D510): the primitive census's selftest and its silicon join over THIS tree. Neither ran in any job, so
+      # the join's seven refusals sat unseen from 12-02 to 12-05 (D491 §1), and D491's selftest arms the join's rule on
+      # hand-built sets only. The join assembles with clang and reads objdump's text, so it takes the LLVM objdump the
+      # step above linked, and refuses to run on another.
+      - name: Primitive census selftest + its silicon join over this tree
+        if: ${{ !cancelled() }}
+        run: |
+          export PATH="$RUNNER_TEMP/llvm-od:$PATH"
+          objdump --version | grep -q -i llvm || { echo "::error::the silicon join reads LLVM objdump's text; $(command -v objdump) is not it"; exit 1; }
+          python3 scripts/primitive_census.py --selftest
+          python3 scripts/primitive_census.py --silicon-join --work "$RUNNER_TEMP/pc-silicon"
+
+      # ⭐ P1 SEAL (D67). The README's Lean example is an INVITATION -- a reader
+      # copies it to find out whether this model is usable -- and the one that
+      # shipped at the seal did not compile: `open X86` with no `import X86`.
+      # The head that wrote it had just corrected three errors of exactly this
+      # kind in the draft it replaced.
+      - name: README lean blocks compile (+selftest)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_readme_lean.py --selftest
+          python3 scripts/check_readme_lean.py
+
+      # P1 BATCH 14 (D41): the per-batch narrative in the generated coverage
+      # document, gated against the differential records — two artifacts that
+      # are not maintained by the same edit.
+      - name: Coverage prose names every batch that has a differential record
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_coverage_prose.py
+
+      # P1 BATCH 16 (D48): every comment that cites a declaration by name and
+      # file must be telling the truth. Three phantom citations were standing
+      # when this was written, the oldest from batch 11 — each naming a gate
+      # that would have been load-bearing if it existed. `--selftest` checks
+      # BOTH directions: a phantom is caught, a real citation is not flagged.
+      - name: Named cross-references in comments point at something real
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_citations.py --selftest
+          python3 scripts/check_citations.py
+
+      # 2026-09-11 (G1): the same shape one level out again. `check_citations`
+      # gates a comment naming a DECLARATION; `check_corpus_claims` gates prose
+      # naming a DATA CORPUS; this gates a TABLE whose whole value is that every
+      # cell carries its provenance. `docs/TACAS-G1-POSITIONING.md` compares this
+      # work against x86isa, K and Sail, and it is the one place a referee can
+      # check our claims about someone else's system against the source and we
+      # cannot — so an unmarked cell there is the most expensive unmarked cell in
+      # the campaign.
+      # ⛔ WHY IT EXISTS: the rule was PROSE, and prose does not refuse. §2 said
+      # "Five OWED cells", named seven, and the TABLE carried FIFTEEN — because
+      # §1b wrote its fills into its own narrative and left the table's cells
+      # reading OWED, and §2 was then kept in step with §1b rather than with the
+      # table. Three registers, one load-bearing, and the debt list tracked the
+      # wrong one. Every error ran the same way: under-reporting the debt.
+      # `--selftest` runs its CONTROL FIRST, then plants an unmarked cell, an
+      # over-declared count, an under-declared count, a missing declaration, and
+      # drops the declared exemption to prove the exemption is load-bearing.
+      # 2026-09-11 (D202 / CLAIM-2): the sibling of the two steps below, and the
+      # one that closes a defect they could not see. `docs/CLAIMS.tsv` carries each
+      # published number WITH THE COMMAND THAT DERIVES IT, so the denominator is
+      # not prose beside the claim — it IS the claim's derivation. Measured: all
+      # seven §1 quantities were CORRECT and none stated its denominator, and
+      # re-deriving with the obvious command disagreed on three of seven.
+      # ⛔ There is no `--update`: a gate that rewrites its expectations from the
+      # thing it measures is a recorder that always agrees.
+      - name: Every published number re-derives from its own stated command
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_claims.py --selftest
+          # D587: every python command of THIS job is read, run, or named by preflight.sh; each rule against a plant
+          python3 scripts/preflight_flags.py --selftest
+          # D602: a gate whose build was refused is UNREAD, never an expected red
+          python3 scripts/preflight_pool.py --selftest
+          python3 scripts/label_fit.py --selftest
+          python3 scripts/check_claims.py
+
+      # 2026-10-02: the paper prints Lean listings (Section 3, "The Semantics by Example").
+      # A listing is a copy of source, so it is generated from a marker that names its file
+      # and anchors, and this step fails when any printed listing differs from its source.
+      - name: Every Lean listing in the paper equals its source
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_listings.py --selftest
+          python3 scripts/check_listings.py
+
+      - name: Every positioning-table cell carries its provenance
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_positioning_table.py --selftest
+          python3 scripts/check_positioning_table.py
+
+      # D218/D219: a differential record must name the pinned reference-model revision; the records
+      # that predate the pin are exempt by explicit bounds, never by default.
+      - name: Every differential record names the pinned reference model
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_record_revision.py --selftest
+          python3 scripts/check_record_revision.py
+
+      # 2026-09-09: the sibling of the step above, one level out. `check_citations`
+      # gates a comment that names a DECLARATION; this gates prose that names a
+      # DATA CORPUS. It exists because `b5d1522` measured `unfolding_calibration`'s
+      # `--counters` input and reported the answer as if it were the `--walk` one,
+      # landed, and pushed to both tiers: the arithmetic was right and the FILE was
+      # wrong, and no gate here joined a prose claim to the tool that consumes it.
+      # ⛔ The half with teeth is not the prose scan — it is the ROLE REFUSAL the
+      # gate exports into `load_walk`/`load_counters`, which before this ACCEPTED
+      # each other's corpora (one silently returning a well-formed 12-commit walk,
+      # the other an empty dict). `--selftest` drives 9 distinct red arms and the
+      # controls that prove they are distinct.
+      - name: Prose that names a data corpus agrees with the tool that consumes it
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_corpus_claims.py --selftest
+          python3 scripts/check_corpus_claims.py
+
+      # D146: `scripts/deterministic_cost.py` measures the two candidate
+      # DETERMINISTIC proxies for the kernel-delta gate (elaborator heartbeats,
+      # which D146 refuted with a plant, and the kernel's own `[kernel] unfolded
+      # declarations` counters, which are the live candidate). The measurement
+      # itself needs a worktree walk and does not belong in CI; its REWRITER
+      # does, because that is the part that can silently drop work.
+      # ⛔ It wrapped two PROSE lines that begin with the word `theorem` at
+      # column 0 inside doc comments — the wrapper landed inside the comment
+      # where it is inert, the module still compiled, and two declarations would
+      # have gone unmeasured in a table that looked complete. The arms include
+      # the two real shapes out of `Tests/Coverage.lean`, a positive control
+      # (the same names OUTSIDE a comment must still be wrapped), and the two
+      # refusals that caught it (a wrapped name that never reports; any
+      # elaboration error).
+      # ⛔ THE STEP NAME CARRIES NO ARM COUNT. It said "(17 arms)" for one
+      # sitting and the selftest grew to 23 in the next, so the name became a
+      # false claim about its own step — the shape of
+      # [[feedback-a-citation-is-an-ungated-claim]]. The tool prints `N/N arms
+      # pass` and that number is derived; a number typed here is not.
+      - name: Deterministic-cost rewriter, diagnostics parser and sign statistic
+        if: ${{ !cancelled() }}
+        run: python3 scripts/deterministic_cost.py --selftest
+
+      # QUEUE item 4b (D155): the same counter, calibrated over WINDOWS instead of
+      # adjacent pairs. Its load-bearing rule is that a ratio computed only over
+      # the windows that RESOLVED is computed over the windows with the biggest
+      # deltas — so the tool reports the resolved FRACTION beside every ratio and
+      # marks the rows where it is 1.0. The arms plant that selection and require
+      # the k=1 ratio to sit above the unselected one.
+      # ⛔ One arm exists so the scoring can lose: on a corpus where cost really is
+      # per-batch, the NULL must beat the counter. Without it, "ku beats the null"
+      # would be a fact about the comparison rather than about the counter.
+      - name: Unfolding calibration — the selection rule and the null, driven red
+        if: ${{ !cancelled() }}
+        run: python3 scripts/unfolding_calibration.py --selftest
+
+      # QUEUE item 4c (D148): `scripts/threads_ab.py` measures whether the gated
+      # number's variance is an artefact of Lean's own within-module parallelism.
+      # The MEASUREMENT needs a quiet box and does not belong in CI; its parse
+      # and its positive-control logic do, because a control that silently stops
+      # scoring turns the whole A/B into a table of tidy numbers about nothing.
+      - name: Threads A/B parse and positive-control logic
+        if: ${{ !cancelled() }}
+        run: python3 scripts/threads_ab.py --selftest
+
+      # QUEUE item 4d (D151): `scripts/user_cost_budget.py` scores the child's
+      # `user` CPU — recorded per module by `kernel_cost.py` at zero extra cost —
+      # against the profiler's `type checking` ms that the merge gate reads, over
+      # a re-run of the SAME twelve-commit walk the shipped budgets came from.
+      # The WALK needs a worktree and ~70 minutes and does not belong in CI. The
+      # REPORT does, and specifically its two arithmetic traps:
+      # ⛔ `user` charges elaboration AND kernel, so on `Tests.Coverage` it is a
+      # ~57,000 ms number where the gated one is ~25,000 ms. A report in
+      # PERCENTAGES ALONE would announce a 2.3x tightening for a candidate
+      # carrying exactly the same milliseconds of noise — an improvement
+      # manufactured by a larger denominator. The arms plant precisely that case
+      # and require it to read `abs 1.00x`, with a held-out arm (a genuinely
+      # steadier candidate) that must read tighter on BOTH columns.
+      # ⛔ And `getrusage` accounts per PROCESS while the gate has per-DECLARATION
+      # budgets, so four of the twenty-three gated units are not expressible by
+      # the candidate at all; an arm requires them NAMED rather than omitted,
+      # because a table that drops them reports agreement about units nobody
+      # measured.
+      - name: User-CPU budget report (denominator artifact, coverage, shared rule)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/user_cost_budget.py --selftest
+
+      # D151: `scripts/kernel_delta_budget.txt` opens with "DO NOT EDIT BY HAND:
+      # every number below is derived" — and until now NOTHING CHECKED THAT. The
+      # committed corpus is right there beside it, so the claim costs a second to
+      # make true: re-register from `docs/kernel-delta-history-2026-09-04.jsonl`
+      # and require the bytes to match.
+      # ⛔ WHAT THIS PROVES, EXACTLY, because the distinction has bitten this
+      # repository before: it proves the FILE IS THE SCRIPT'S OUTPUT on the
+      # committed readings — i.e. nobody hand-edited a budget and the rule has not
+      # drifted from the numbers it produced. It proves NOTHING about whether the
+      # rule is the right rule, and a byte-for-byte re-derivation gate that is read
+      # as saying more than that is how a generated file's hand-written paragraph
+      # comes to read as generated. [[feedback-a-derivation-gate-wraps-a-false-sentence]]
+      # ⚠️ It also pins the `budget_info` refactor (D151), which made ONE rule serve
+      # the shipped quantity and item 4d's candidate: if that extraction had moved
+      # the rule by a rounding step, this step is what would have said so.
+      - name: Delta budgets are DERIVED from the committed corpus, not hand-written
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/kernel_delta_history.py --register-budget /tmp/kdb-check.txt \
+            --readings docs/kernel-delta-history-2026-09-04.jsonl
+          diff scripts/kernel_delta_budget.txt /tmp/kdb-check.txt
+
+      # P1 BATCH 16 (D47): the README's headline numbers, gated against the
+      # GENERATED coverage table and the per-batch differential records. They
+      # had been stale for four batches — and the sentence beneath them said
+      # they were "a snapshot", which is what made the staleness read as
+      # design. `--selftest` mutates every claim AND one source, because a gate
+      # that compared the README to itself would pass every README mutation.
+      - name: README headline numbers agree with the generated coverage table
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_readme_snapshot.py --selftest
+          python3 scripts/check_readme_snapshot.py
+
+      # ⭐⭐⭐ CLAIM-1 (D239 §5, helm ruling 2026-09-13). The step above and
+      # `claimed_forms.py` both read the README and both are aimed at NUMBERS; the
+      # sources sentence makes a claim about ROLES — which models this repository
+      # RUNS — and nothing read it. It once said three executable models when one
+      # has ever been executed.
+      # ⛔ THE BYTE-FOR-BYTE HALF IS TRANSPORT ONLY AND MUST NOT BE READ AS THE GATE:
+      # re-deriving a sentence from a table proves the file matches its generator and
+      # says nothing about whether the generator tells the truth. The load is carried
+      # by the per-row claim against the TREE and by two-way closure, and `--selftest`
+      # carries the arm the helm required by name — THE TABLE LIES AND THE RENDERING
+      # STAYS GREEN — so a future edit cannot quietly reduce this to (i).
+      - name: README's sources sentence agrees with what the tree actually runs
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_source_roles.py --selftest
+          python3 scripts/check_source_roles.py
+
+      # ⭐⭐⭐ P2 VECTOR WAVE, BATCH 0. The record's sixteen `xmmN=` fields are
+      # produced TWICE — by `Cpu.renderXmms` and by `x86l-xmms` — because
+      # neither toolchain can read the other's source. Same duplicate the watch
+      # windows are, same loud-but-expensive failure: any drift makes every
+      # record differ and costs a four-minute ACL2 run to discover. This asks
+      # the same question in 20 ms, and drives BOTH sides separately plus the
+      # WIDTH, because a gate that only checked names would pass a half-width
+      # reading — the failure that silently halves the observation.
+      - name: XMM record format agrees across the Lean/ACL2 boundary
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_xmm_format.py --selftest
+          python3 scripts/check_xmm_format.py
+
+      # ⭐⭐⭐ SUB-GROUP B0 (D266). MXCSR joined the record as six per-flag keys and a control
+      # half, printed on both sides, and the pre-state crosses the other way as `:mxcsr`. A key
+      # printed from the wrong BIT would move a declared divergence (`mxcsr.ie`) onto another
+      # flag, so the selftest mutates a bit as well as a name.
+      - name: MXCSR record format agrees across the Lean/ACL2 boundary
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_mxcsr_format.py --selftest
+          python3 scripts/check_mxcsr_format.py
+
+      # D673 (row 422): the check itself needs an x86isa run, so `scripts/run_differential.sh` makes it. Here its arms, over made records.
+      - name: The declared differences' second computation, its arms
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_declared_values.py --selftest
+
+      # D674 (row 424): the third computation of the SSE arithmetic, held to the 958 rows that processors have read.
+      - name: The exact SSE arithmetic against the hardware referee's rows
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_sse_arith.py --selftest
+
+      # D675 (row 426): the same for the other cases. Their values are asked at each differential run; here the judge and the reader.
+      - name: The third computation of the integer cases, its arms
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_int_cases.py --selftest
+
+      # ⭐⭐ ROW 77 STEP b (D401). The MMX file and its x87 alias (tag word, TOP) joined the record as
+      # mm0..mm7, fptag and fptop, printed on both sides, and the pre-state crosses the other way as
+      # :mmxs/:fptag/:fptop, loaded on every case. The selftest mutates a WIDTH as well as a name.
+      - name: MMX record format agrees across the Lean/ACL2 boundary
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_mmx_format.py --selftest
+          python3 scripts/check_mmx_format.py
+
+      # ⭐ ROW 170 (D463). Set AS's FAULT rows are forms "whose fault a theorem states": each row's AST class
+      # (declared in hwprobe/align_probe_theorems.tsv, checked against every vector with its opcode bytes) is
+      # matched to the *_unaligned_faults statements by constructor, literals, side conditions and the address
+      # predicate at RBX + disp; a RUN row must fall under none. The selftest reds one mutant per way to fail.
+      # ⭐ ROW 171 (D479): --check holds Tests/AlignProbeTheorems.lean to the gate's own --emit output, so the build
+      # (the `Tests` target, above) is the KERNEL applying every match the gate reads from text, with the address
+      # derived from RBX's residue. TRANSPORT here; the build is the check of the matches.
+      - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check_align_probe_theorems.py --selftest
+          python3 scripts/check_align_probe_theorems.py
+          python3 scripts/check_align_probe_theorems.py --check
+
+      # B0's kernel pins are GENERATED from hwprobe/mk_rows.py, the rows the x86-64 referee runs.
+      # Transport only: this proves Tests/Anchors.lean carries the generator's block; the kernel
+      # checks the model against it and the hwprobe job checks the rows against a processor.
+      - name: B0's kernel pins are hwprobe's rows, byte for byte
+        if: ${{ !cancelled() }}
+        run: |
+          python3 hwprobe/mk_anchors.py --selftest
+          python3 hwprobe/mk_anchors.py --check
+          # D330: the MULX pins are hwprobe's INTEGER rows (mk_int_rows.py), by the same transport rule.
+          python3 hwprobe/mk_int_anchors.py --selftest
+          python3 hwprobe/mk_int_anchors.py --check
+          # D336: the V1b pins (PSHUFB, PALIGNR, PINSRD/Q, PEXTRD/Q) are hwprobe's SHUFFLE rows, by the same rule.
+          python3 hwprobe/mk_shuf_anchors.py --selftest
+          python3 hwprobe/mk_shuf_anchors.py --check
+          # D335: the packed-integer arithmetic pins are hwprobe's SIMD rows (mk_simda_rows.py), same rule.
+          python3 hwprobe/mk_simda_anchors.py --selftest
+          python3 hwprobe/mk_simda_anchors.py --check
+          # D373: set B (pminsw pmulhw pmulhuw pavgb), its pins in Tests/AnchorsSimdB.lean, same rule.
+          python3 hwprobe/mk_simda_anchors.py --set-b --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-b --check
+          # D338: the SHA-NI pins are hwprobe's SHA rows (mk_sha_rows.py), same rule; the generator's own selftest
+          # holds its textbook SHA-256 to FIPS 180-4's digests and every known-answer row to the rule.
+          python3 hwprobe/mk_sha_rows.py --selftest
+          python3 hwprobe/mk_sha_anchors.py --selftest
+          python3 hwprobe/mk_sha_anchors.py --check
+          # D342: the AES-NI / VPCLMULQDQ / VEX-shuffle pins are hwprobe's AES rows (mk_aes_rows.py), same rule; the
+          # generator's selftest holds its textbook AES-128 to FIPS-197 and its textbook CLMUL to the white paper's vectors.
+          python3 hwprobe/mk_aes_rows.py --selftest
+          python3 hwprobe/mk_aes_anchors.py --selftest
+          python3 hwprobe/mk_aes_anchors.py --check
+          # D446: set AR (VPCLMULQDQ at VEX.256), its own rows and its own unit (Tests/AnchorsAesY.lean).
+          python3 hwprobe/mk_aes_rows.py --set-y --selftest
+          python3 hwprobe/mk_aes_anchors.py --set-y --selftest
+          python3 hwprobe/mk_aes_anchors.py --set-y --check
+          # D449: set AP's referee and the T-bound pins (Tests/AnchorsBound.lean).
+          python3 hwprobe/mk_bound_rows.py --selftest
+          python3 hwprobe/mk_bound_rows.py --anchors --check-anchors
+          # D345: the VEX-silicon pins are hwprobe's VEX-silicon rows (mk_vexsil_rows.py), same rule; the generator's
+          # selftest holds every row's rule to an independent textbook and both FP references to the host's binary32.
+          python3 hwprobe/mk_vexsil_rows.py --selftest
+          python3 hwprobe/mk_vexsil_anchors.py --selftest
+          python3 hwprobe/mk_vexsil_anchors.py --check
+          # D348: the second VEX-silicon path's pins are hwprobe's vexsilb rows (mk_vexsilb_rows.py), same rule.
+          python3 hwprobe/mk_vexsilb_rows.py --selftest
+          python3 hwprobe/mk_vexsilb_anchors.py --selftest
+          python3 hwprobe/mk_vexsilb_anchors.py --check
+          # D350: the VEX memory-operand pins are hwprobe's vexsilc rows (mk_vexsilc_rows.py), same rule.
+          python3 hwprobe/mk_vexsilc_rows.py --selftest
+          python3 hwprobe/mk_vexsilc_anchors.py --selftest
+          python3 hwprobe/mk_vexsilc_anchors.py --check
+          python3 hwprobe/mk_vexsild_rows.py --selftest
+          python3 hwprobe/mk_vexsild_anchors.py --selftest
+          python3 hwprobe/mk_vexsild_anchors.py --check
+          # D361 (V10): the VEX memory pins of the silicon rows are hwprobe's vexsile rows (mk_vexsile_rows.py), same rule.
+          python3 hwprobe/mk_vexsile_rows.py --selftest
+          python3 hwprobe/mk_vexsile_anchors.py --selftest
+          python3 hwprobe/mk_vexsile_anchors.py --check
+          # D371: the VEX movd/movq pins are hwprobe's vexsilf rows (mk_vexsilf_rows.py), same rule.
+          python3 hwprobe/mk_vexsilf_rows.py --selftest
+          python3 hwprobe/mk_vexsilf_anchors.py --selftest
+          python3 hwprobe/mk_vexsilf_anchors.py --check
+          # D374: the VEX twins' pins are hwprobe's vexsilg rows (mk_vexsilg_rows.py), same rule.
+          python3 hwprobe/mk_vexsilg_rows.py --selftest
+          python3 hwprobe/mk_vexsilg_anchors.py --selftest
+          python3 hwprobe/mk_vexsilg_anchors.py --check
+          # D375: the lane insert/extract pins are hwprobe's vexsilh rows (mk_vexsilh_rows.py), same rule.
+          python3 hwprobe/mk_vexsilh_rows.py --selftest
+          python3 hwprobe/mk_vexsilh_anchors.py --selftest
+          python3 hwprobe/mk_vexsilh_anchors.py --check
+          # D376: movntdqa and the VEX half-moves are hwprobe's vexsili rows (mk_vexsili_rows.py), same rule.
+          python3 hwprobe/mk_vexsili_rows.py --selftest
+          python3 hwprobe/mk_vexsili_anchors.py --selftest
+          python3 hwprobe/mk_vexsili_anchors.py --check
+          # D379: pabs and pmulld are hwprobe's vexsilj rows (mk_vexsilj_rows.py), same rule.
+          python3 hwprobe/mk_vexsilj_rows.py --selftest
+          python3 hwprobe/mk_vexsilj_anchors.py --selftest
+          python3 hwprobe/mk_vexsilj_anchors.py --check
+          # D384: wave E's pins, set C (mk_simda_rows.py --set-c) and its VEX twins (mk_vexsilk_rows.py), one unit.
+          python3 hwprobe/mk_simda_anchors.py --set-c --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-c --check
+          # D414: part C at xmm, set D (mk_simda_rows.py --set-d), its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-d --reach
+          python3 hwprobe/mk_simda_anchors.py --set-d --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-d --check
+          # D419: D409's five at xmm, set E (mk_simda_rows.py --set-e), its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-e --reach
+          python3 hwprobe/mk_simda_anchors.py --set-e --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-e --check
+          # D420: PHADDW/PHADDD at xmm (set F) and their VEX twins (set R, vexsilr), each its own unit.
+          python3 hwprobe/mk_simda_rows.py --set-f --reach
+          python3 hwprobe/mk_simda_anchors.py --set-f --selftest
+          python3 hwprobe/mk_simda_anchors.py --set-f --check
+          python3 hwprobe/mk_vexsilr_rows.py --selftest
+          python3 hwprobe/mk_vexsilr_anchors.py --selftest
+          python3 hwprobe/mk_vexsilr_anchors.py --check
+          # D421: the non-temporal stores (set S, vexsils), its own unit.
+          python3 hwprobe/mk_vexsils_rows.py --selftest
+          python3 hwprobe/mk_vexsils_anchors.py --selftest
+          python3 hwprobe/mk_vexsils_anchors.py --check
+          # D422: the VEX twins of D419's five (set T, vexsilt), its own unit.
+          python3 hwprobe/mk_vexsilt_rows.py --selftest
+          python3 hwprobe/mk_vexsilt_anchors.py --selftest
+          python3 hwprobe/mk_vexsilt_anchors.py --check
+          # D423: VPSHUFB ymm and the 0F 70 group at VEX (set U, vexsilu), its own unit.
+          python3 hwprobe/mk_vexsilu_rows.py --selftest
+          python3 hwprobe/mk_vexsilu_anchors.py --selftest
+          python3 hwprobe/mk_vexsilu_anchors.py --check
+          # D424: VPERMQ and the immediate blends (set V, vexsilv), its own unit.
+          python3 hwprobe/mk_vexsilv_rows.py --selftest
+          python3 hwprobe/mk_vexsilv_anchors.py --selftest
+          python3 hwprobe/mk_vexsilv_anchors.py --check
+          # D425: the AVX2 broadcasts (set W, vexsilw), its own unit.
+          python3 hwprobe/mk_vexsilw_rows.py --selftest
+          python3 hwprobe/mk_vexsilw_anchors.py --selftest
+          python3 hwprobe/mk_vexsilw_anchors.py --check
+          # D426: VPERM2I128/VPERM2F128 (set X, vexsilx), its own unit.
+          python3 hwprobe/mk_vexsilx_rows.py --selftest
+          python3 hwprobe/mk_vexsilx_anchors.py --selftest
+          python3 hwprobe/mk_vexsilx_anchors.py --check
+          # D427: PMOVZX/PMOVSX at legacy, VEX.128 and VEX.256 (set Y, vexsily), its own unit.
+          python3 hwprobe/mk_vexsily_rows.py --selftest
+          python3 hwprobe/mk_vexsily_anchors.py --selftest
+          python3 hwprobe/mk_vexsily_anchors.py --check
+          # D428: the cheap remainder (set Z, vexsilz), its own unit.
+          python3 hwprobe/mk_vexsilz_rows.py --selftest
+          python3 hwprobe/mk_vexsilz_anchors.py --selftest
+          python3 hwprobe/mk_vexsilz_anchors.py --check
+          # D429: the variable blends (set AA, vexsilaa), its own unit.
+          python3 hwprobe/mk_vexsilaa_rows.py --selftest
+          python3 hwprobe/mk_vexsilaa_anchors.py --selftest
+          python3 hwprobe/mk_vexsilaa_anchors.py --check
+          # D609: the six VEX blends with a memory second source (set CR, vexsilbm), derived twice, 11 wrong rules; its pins
+          python3 hwprobe/mk_vexsilbm_rows.py --selftest
+          python3 hwprobe/mk_vexsilbm_anchors.py --selftest
+          python3 hwprobe/mk_vexsilbm_anchors.py --check
+          # D430: part A (set AB, vexsilab), its own unit.
+          python3 hwprobe/mk_vexsilab_rows.py --selftest
+          python3 hwprobe/mk_vexsilab_anchors.py --selftest
+          python3 hwprobe/mk_vexsilab_anchors.py --check
+          # D431: part B (set AC, vexsilac), its own unit.
+          python3 hwprobe/mk_vexsilac_rows.py --selftest
+          python3 hwprobe/mk_vexsilac_anchors.py --selftest
+          python3 hwprobe/mk_vexsilac_anchors.py --check
+          # D432: part A (set AD, mxcsr), its own unit.
+          python3 hwprobe/mk_mxcsr_rows.py --selftest
+          python3 hwprobe/mk_mxcsr_anchors.py --selftest
+          python3 hwprobe/mk_mxcsr_anchors.py --check
+          # D657, D658 (set CT): tiny results with MXCSR.UM clear, 28 rows derived twice, seven wrong rules; the model's pins are the same answers
+          python3 hwprobe/mk_tiny_rows.py --selftest
+          python3 hwprobe/mk_tiny_rows.py --check-anchors
+          # D433: the movmsk family (set AE, movmsk), its own unit.
+          python3 hwprobe/mk_movmsk_rows.py --selftest
+          python3 hwprobe/mk_movmsk_anchors.py --selftest
+          python3 hwprobe/mk_movmsk_anchors.py --check
+          # D434: the cheap FP twins (set AF, vexfp), its own unit.
+          python3 hwprobe/mk_vexfp_rows.py --selftest
+          python3 hwprobe/mk_vexfp_anchors.py --selftest
+          python3 hwprobe/mk_vexfp_anchors.py --check
+          # D435: FMA3 (set AG, fma), its own unit.
+          python3 hwprobe/mk_fma_rows.py --selftest
+          python3 hwprobe/mk_fma_anchors.py --selftest
+          python3 hwprobe/mk_fma_anchors.py --check
+          # D436: the compares (set AH), the conversions (set AI) and the MMX<->XMM moves (set AJ), each its own unit;
+          # mk_cmp_anchors.py --check also gates X86/Syntax.lean's predicate words.
+          python3 hwprobe/mk_cmp_anchors.py --selftest
+          python3 hwprobe/mk_cmp_anchors.py --check
+          python3 hwprobe/mk_cvt_anchors.py --selftest
+          python3 hwprobe/mk_cvt_anchors.py --check
+          python3 hwprobe/mk_mmxmov_anchors.py --selftest
+          python3 hwprobe/mk_mmxmov_anchors.py --check
+          # D436: the compares' rows (set AH, cmp); its anchors are above.
+          python3 hwprobe/mk_cmp_rows.py --selftest
+          # D436: the conversions' rows (set AI, cvt); its anchors are above.
+          python3 hwprobe/mk_cvt_rows.py --selftest
+          # D436 B4: the MMX<->XMM moves' values (set AJ, mmxmov).
+          python3 hwprobe/mk_mmxmov_rows.py --selftest
+          # D437: the cheap residue's integer half (set AK1, resid), and its pins (the model step), its own unit.
+          python3 hwprobe/mk_resid_rows.py --selftest
+          python3 hwprobe/mk_resid_anchors.py --selftest
+          python3 hwprobe/mk_resid_anchors.py --check
+          # D437: the cheap residue's FP half (set AK2, resfp), and its pins, its own unit.
+          python3 hwprobe/mk_resfp_rows.py --selftest
+          python3 hwprobe/mk_resfp_anchors.py --selftest
+          python3 hwprobe/mk_resfp_anchors.py --check
+          # D438: the string compares (set AM, pcmp), and their pins, their own unit.
+          python3 hwprobe/mk_pcmp_rows.py --selftest
+          python3 hwprobe/mk_pcmp_anchors.py --selftest
+          python3 hwprobe/mk_pcmp_anchors.py --check
+          # D438: the gathers (set AL), and their pins, their own unit.
+          python3 hwprobe/mk_gather_rows.py --selftest
+          python3 hwprobe/mk_gather_anchors.py --selftest
+          python3 hwprobe/mk_gather_anchors.py --check
+          # D483: set AT, the four EVEX integer moves (Z1-2), and their pins, their own unit.
+          python3 hwprobe/mk_evexmov_rows.py --selftest
+          python3 hwprobe/mk_evexmov_anchors.py --selftest
+          python3 hwprobe/mk_evexmov_anchors.py --check
+          # D484: set AU, the rest of class B (Z1-3), and its pins, their own unit.
+          python3 hwprobe/mk_evexb_rows.py --selftest
+          python3 hwprobe/mk_evexb_anchors.py --selftest
+          python3 hwprobe/mk_evexb_anchors.py --check
+          # D485: set AV, class A's family A1 (Z1-4), the 56 vbinApply kinds, and its pins, their own unit.
+          python3 hwprobe/mk_evexa_rows.py --selftest
+          python3 hwprobe/mk_evexa_anchors.py --selftest
+          python3 hwprobe/mk_evexa_anchors.py --check
+          # D487: set AW, class A's family A2 (Z1-5), the shifts, and its pins, their own unit.
+          python3 hwprobe/mk_evexs_rows.py --selftest
+          python3 hwprobe/mk_evexs_anchors.py --selftest
+          python3 hwprobe/mk_evexs_anchors.py --check
+          # D488: set AX, class A's family A3 (Z1-6), the moves (its generators import set AT's), and its pins, their own unit.
+          python3 hwprobe/mk_evexmova_rows.py --selftest
+          python3 hwprobe/mk_evexmova_anchors.py --selftest
+          python3 hwprobe/mk_evexmova_anchors.py --check
+          # D489: set AY, class A's family A4 (Z1-7), the broadcasts, and its pins, their own unit.
+          python3 hwprobe/mk_evexbc_rows.py --selftest
+          python3 hwprobe/mk_evexbc_anchors.py --selftest
+          python3 hwprobe/mk_evexbc_anchors.py --check
+          # D490: set AZ, class A's family A5 (Z1-8), the in-lane imm shuffles, dups, abs and clmul, and its pins, their own unit.
+          python3 hwprobe/mk_evexsh_rows.py --selftest
+          python3 hwprobe/mk_evexsh_anchors.py --selftest
+          python3 hwprobe/mk_evexsh_anchors.py --check
+          # D492: set BA, class A's family A6 (Z1-9), the cross-lane permutes, and its pins, their own unit.
+          python3 hwprobe/mk_evexperm_rows.py --selftest
+          python3 hwprobe/mk_evexperm_anchors.py --selftest
+          python3 hwprobe/mk_evexperm_anchors.py --check
+          # D493: set BB, class A's family A7 (Z1-9, second half), the widening moves, and its pins, their own unit.
+          python3 hwprobe/mk_evexpmovx_rows.py --selftest
+          python3 hwprobe/mk_evexpmovx_anchors.py --selftest
+          python3 hwprobe/mk_evexpmovx_anchors.py --check
+          # D494: set BC, class A's family A8 (Z1-10), FP arithmetic, FMA3 and the packed conversions, and its pins, their own unit.
+          python3 hwprobe/mk_evexfp_rows.py --selftest
+          python3 hwprobe/mk_evexfp_anchors.py --selftest
+          python3 hwprobe/mk_evexfp_anchors.py --check
+          # D522: set BD, class C's family C4 (Z3-C4), the EVEX.128 moves, inserts and extracts, and its pins, their own unit.
+          python3 hwprobe/mk_evexc4_rows.py --selftest
+          python3 hwprobe/mk_evexc4_anchors.py --selftest
+          python3 hwprobe/mk_evexc4_anchors.py --check
+          # D525: set BE, class C's family C3 (Z3-C3), the block moves and block shuffles, and its pins, their own unit.
+          python3 hwprobe/mk_evexblk_rows.py --selftest
+          python3 hwprobe/mk_evexblk_anchors.py --selftest
+          python3 hwprobe/mk_evexblk_anchors.py --check
+          # D526: set BF, class C's family C1 (Z3-C1), the VNNI dot products, and its pins, their own unit.
+          python3 hwprobe/mk_evexvnni_rows.py --selftest
+          python3 hwprobe/mk_evexvnni_anchors.py --selftest
+          python3 hwprobe/mk_evexvnni_anchors.py --check
+          # D527: set BG, class C's family C2 (Z3-C2), the full-width variable permutes, and its pins, their own unit.
+          python3 hwprobe/mk_evexperm2_rows.py --selftest
+          python3 hwprobe/mk_evexperm2_anchors.py --selftest
+          python3 hwprobe/mk_evexperm2_anchors.py --check
+          # D529: set BH, class C's family C5 (Z3-C5), the bitwise ternary logic, and its pins, their own unit.
+          python3 hwprobe/mk_evexternlog_rows.py --selftest
+          python3 hwprobe/mk_evexternlog_anchors.py --selftest
+          python3 hwprobe/mk_evexternlog_anchors.py --check
+          # D531: set BI, class C's family C6 (Z3-C6), the VBMI2 concatenating shifts, and its pins, their own unit.
+          python3 hwprobe/mk_evexvbmi2_rows.py --selftest
+          python3 hwprobe/mk_evexvbmi2_anchors.py --selftest
+          python3 hwprobe/mk_evexvbmi2_anchors.py --check
+          # D532: set BJ, class C's family C7 (Z3-C7), the EVEX down-converts, and its pins, their own unit.
+          python3 hwprobe/mk_evexdown_rows.py --selftest
+          # D534: set BK, class C's family C8 (Z3-C8), the EVEX word shifts and rotates, and its pins, their own unit.
+          python3 hwprobe/mk_evexshrot_rows.py --selftest
+          python3 hwprobe/mk_evexshrot_anchors.py --selftest
+          python3 hwprobe/mk_evexshrot_anchors.py --check
+          # D536: set BL, class C's family C11a (Z3-C11a), the quadword multiply and the multishift, and its pins, their own unit.
+          python3 hwprobe/mk_evexqmul_rows.py --selftest
+          python3 hwprobe/mk_evexqmul_anchors.py --selftest
+          python3 hwprobe/mk_evexqmul_anchors.py --check
+          # D537: set BM, class C's family C11b (Z3-C11b), the GF(2) affine transform, and its pins, their own unit.
+          python3 hwprobe/mk_evexgf_rows.py --selftest
+          python3 hwprobe/mk_evexgf_anchors.py --selftest
+          python3 hwprobe/mk_evexgf_anchors.py --check
+          # D538: set BN, class C's family C11c (Z3-C11c), the conflict and the count, and its pins, their own unit.
+          python3 hwprobe/mk_evexcd_rows.py --selftest
+          python3 hwprobe/mk_evexcd_anchors.py --selftest
+          python3 hwprobe/mk_evexcd_anchors.py --check
+          # D540: set BO, class C's family C9 (Z3-C9), the quadword alignment, and its pins, their own unit.
+          python3 hwprobe/mk_evexalign_rows.py --selftest
+          python3 hwprobe/mk_evexalign_anchors.py --selftest
+          python3 hwprobe/mk_evexalign_anchors.py --check
+          # D542: set BP, class C's family C10a (Z3-C10a), the round-to-scale at scale 0, and its pins, their own unit.
+          python3 hwprobe/mk_evexrnd_rows.py --selftest
+          python3 hwprobe/mk_evexrnd_anchors.py --selftest
+          python3 hwprobe/mk_evexrnd_anchors.py --check
+          # D543: set BQ, class C's family C10b (Z3-C10b), the 2^-14 approximations, refereed by a RANGE (set AP's method),
+          # and its pins (the model's own values on every row it runs whole), their own unit.
+          python3 hwprobe/mk_evexbound_rows.py --selftest
+          python3 hwprobe/mk_evexbound_anchors.py --selftest
+          python3 hwprobe/mk_evexbound_anchors.py --check
+          python3 hwprobe/mk_evexdown_anchors.py --selftest
+          python3 hwprobe/mk_evexdown_anchors.py --check
+          # D556: set BR (Z4-B), embedded broadcast {1toN} on the 19 credited mnemonics in demand, and its pins, their own unit.
+          python3 hwprobe/mk_evexbcst_rows.py --selftest
+          python3 hwprobe/mk_evexbcst_anchors.py --selftest
+          python3 hwprobe/mk_evexbcst_anchors.py --check
+          # D557: set BS (Z4-R), embedded rounding {er} on the 20 credited FP mnemonics in demand, its pins and the erOk
+          # certificate (clang's answer on every A8 register kind), their own unit.
+          python3 hwprobe/mk_evexer_rows.py --selftest
+          python3 hwprobe/mk_evexer_anchors.py --selftest
+          python3 hwprobe/mk_evexer_anchors.py --check
+          # D584 (set CD): the rows derived twice, 15 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexsae_rows.py --selftest
+          python3 hwprobe/mk_evexsae_anchors.py --selftest
+          python3 hwprobe/mk_evexsae_anchors.py --check
+          # D585 (set CE): VCMPPS/PD into a mask, derived twice, 14 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexkf_rows.py --selftest
+          python3 hwprobe/mk_evexkf_anchors.py --selftest
+          python3 hwprobe/mk_evexkf_anchors.py --check
+          # D586 (set CF): VMIN, VMAX and VGETMANT, derived twice, 24 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexmm_rows.py --selftest
+          python3 hwprobe/mk_evexmm_anchors.py --selftest
+          python3 hwprobe/mk_evexmm_anchors.py --check
+          # D588 (set CG): VPSHUFBITQMB and VFPCLASS into a mask, derived twice, 23 wrong models, the committed ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexkc_rows.py --selftest
+          python3 hwprobe/mk_evexkc_anchors.py --selftest
+          python3 hwprobe/mk_evexkc_anchors.py --check
+          # D589 (set CH): {er}, {sae} and {1toN} under a write mask, the select derived twice, 13 wrong models, ops.S and bytes equal clang's
+          python3 hwprobe/mk_evexkm_rows.py --selftest
+          python3 hwprobe/mk_evexkm_anchors.py --selftest
+          python3 hwprobe/mk_evexkm_anchors.py --check
+          # D592 (set CJ): a broadcast in a compare into a mask and in a blend, derived twice, 15 wrong models; D593 (set CK): the compressions, 11; their pins
+          python3 hwprobe/mk_evexkb_rows.py --selftest
+          python3 hwprobe/mk_evexcp_rows.py --selftest
+          python3 hwprobe/mk_evexkb_anchors.py --selftest
+          python3 hwprobe/mk_evexkb_anchors.py --check
+          python3 hwprobe/mk_evexkd_anchors.py --selftest
+          python3 hwprobe/mk_evexkd_anchors.py --check
+          # D594 (set CL): the packed add, subtract and multiply under a write mask, the flags of the selected elements, derived twice, 12 wrong models; its pins
+          python3 hwprobe/mk_evexfk_rows.py --selftest
+          python3 hwprobe/mk_evexfk_anchors.py --selftest
+          python3 hwprobe/mk_evexfk_anchors.py --check
+          # D595 (set CM): VPMAXUD at EVEX, plain, masked and from a broadcast, derived twice, 21 wrong models; its pins
+          python3 hwprobe/mk_evexmd_rows.py --selftest
+          python3 hwprobe/mk_evexmd_anchors.py --selftest
+          python3 hwprobe/mk_evexmd_anchors.py --check
+          # D596 (set CN): VRNDSCALE at every scale, VREDUCE and VRANGE, plain, {sae} and masked {sae}, derived twice, 38 wrong models
+          python3 hwprobe/mk_evexrs_rows.py --selftest
+          python3 hwprobe/mk_evexrs_anchors.py --selftest
+          python3 hwprobe/mk_evexrs_anchors.py --check
+          # D597 (set CO): VSCALEF and VDIV, plain, {er} and masked {er}, derived twice, 28 wrong models
+          python3 hwprobe/mk_evexsd_rows.py --selftest
+          python3 hwprobe/mk_evexsd_anchors.py --selftest
+          python3 hwprobe/mk_evexsd_anchors.py --check
+          # D608 (sets CP and CQ): the 119 corpus forms under or into a mask that no probe of their mnemonic had run: 62 by set BW-W's method, 57 derived twice, 16 wrong models
+          python3 hwprobe/mk_evexkv_rows.py --selftest
+          python3 hwprobe/mk_evexkd_rows.py --selftest
+          # D615: D333's 852 bit-string rows on which x86isa's rule differs, pinned; five wrong rules, each red on every function
+          python3 hwprobe/mk_bitstr_anchors.py --selftest
+          python3 hwprobe/mk_bitstr_anchors.py --check
+          # D611 and D616: a sealed set at another draw of its random values, and three sets at other designed values
+          python3 hwprobe/redraw.py --selftest
+          python3 hwprobe/redesign.py --selftest
+          # D608 §6 (set CS): the seven rows of sets BX and BY whose write mask selected every element
+          python3 hwprobe/mk_evexkr_rows.py --selftest
+          # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
+          python3 hwprobe/mk_kmask_rows.py --selftest
+          python3 hwprobe/mk_kmask_rows.py --check
+          # D569: set BV (Z2-2), the opmask logic and flags, 47 mnemonics in set BU's frame, derived twice; its asm and its pins.
+          python3 hwprobe/mk_klogic_rows.py --selftest
+          python3 hwprobe/mk_klogic_rows.py --check
+          # D571: set BW (Z2-3a step 1b, part BW-L), the masking layer in set AT's frame with k0-k7; its selftest also
+          # refuses a committed evexk_ops.S that differs from its --asm.
+          python3 hwprobe/mk_evexk_rows.py --selftest
+          python3 hwprobe/mk_evexk_rows.py --check
+          python3 hwprobe/mk_evexkw_rows.py --selftest
+          # D573: set BX (Z2-4a step 1b), integer results into a mask in set BW's frame; its selftest also refuses a
+          # committed kcmp_ops.S that differs from its --asm, and --check gates Tests/AnchorsKcmp.lean's pins.
+          python3 hwprobe/mk_kcmp_rows.py --selftest
+          python3 hwprobe/mk_kcmp_rows.py --check
+          # D574: set BY (Z2-5a step 1b), a blend selected by a mask and a mask into a vector in set BW's frame; its selftest
+          # also refuses a committed ksel_ops.S that differs from its --asm, and --check gates Tests/AnchorsKsel.lean's pins.
+          python3 hwprobe/mk_ksel_rows.py --selftest
+          python3 hwprobe/mk_ksel_rows.py --check
+          # D578: set BZ (Z2-5b), the byte and word moves in set AT's frame (its generators import set AT's, as set AX's do);
+          # --check gates Tests/AnchorsEvexMovB.lean's pins.
+          python3 hwprobe/mk_evexmovb_rows.py --selftest
+          python3 hwprobe/mk_evexmovb_anchors.py --selftest
+          python3 hwprobe/mk_evexmovb_anchors.py --check
+          # D579: set CA (Z2-3b), the masked stores in set BW's frame with a fault handler and a guard page; its selftest also
+          # refuses a committed evexkst_ops.S that differs from its --asm, and --check gates Tests/AnchorsKstore.lean's pins.
+          python3 hwprobe/mk_evexkst_rows.py --selftest
+          python3 hwprobe/mk_evexkst_rows.py --check
+          # D581: set CC (Z2-7), the gathers and scatters in set BW's frame with a fault the handler repairs; its selftest also
+          # refuses a committed evexvs_ops.S that differs from its --asm, and --check gates the pins of Tests/AnchorsEvexGather.lean
+          # and Tests/AnchorsEvexScatter.lean.
+          python3 hwprobe/mk_evexvs_rows.py --selftest
+          python3 hwprobe/mk_evexvs_rows.py --check
+          # D580: set CB, the EVEX forms at registers 0-15 as renamings of forms refereed at 16-31; its selftest re-derives its
+          # population from the census and the committed .S files, and refuses a committed evexlo_ops.S that differs.
+          python3 hwprobe/mk_evexlo_rows.py --selftest
+          # D441: set AN, D440's class (5) (tail).
+          python3 hwprobe/mk_tail_rows.py --selftest
+          python3 hwprobe/mk_tail_anchors.py --selftest
+          python3 hwprobe/mk_tail_anchors.py --check
+          python3 hwprobe/mk_vexsilk_rows.py --selftest
+          python3 hwprobe/mk_vexsilk_anchors.py --selftest
+          python3 hwprobe/mk_vexsilk_anchors.py --check
+          # D393: wave F's pins, the five VEX unpacks (mk_vexsill_rows.py), one unit.
+          python3 hwprobe/mk_vexsill_rows.py --selftest
+          python3 hwprobe/mk_vexsill_anchors.py --selftest
+          python3 hwprobe/mk_vexsill_anchors.py --check
+          # D394: wave G's pins, the VEX scalar floating-point forms (mk_vexsilm_rows.py), one unit.
+          python3 hwprobe/mk_vexsilm_rows.py --selftest
+          python3 hwprobe/mk_vexsilm_anchors.py --selftest
+          python3 hwprobe/mk_vexsilm_anchors.py --check
+          # D407/D408: the MMX silicon pins, set A (Tests/AnchorsMmxSil.lean) and set B (Tests/AnchorsMmxSilB.lean), same
+          # rule. Neither arm ran anywhere until D408, though the Lean file's header said `--check` gated it.
+          python3 hwprobe/mk_mmxsil_rows.py --reach
+          python3 hwprobe/mk_mmxsil_rows.py --set-b --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --check
+          python3 hwprobe/mk_mmxsil_anchors.py --set-b --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-b --check
+          # D411: set C (Tests/AnchorsMmxSilC.lean), the same rule.
+          python3 hwprobe/mk_mmxsil_rows.py --set-c --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-c --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-c --check
+          # D412: set D (Tests/AnchorsMmxSilD.lean), the same rule.
+          python3 hwprobe/mk_mmxsil_rows.py --set-d --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-d --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-d --check
+          # D414: set E (part C at %mm) and set D's VEX twins (vexsiln), each its own unit.
+          python3 hwprobe/mk_mmxsil_rows.py --set-e --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-e --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-e --check
+          python3 hwprobe/mk_vexsiln_rows.py --selftest
+          python3 hwprobe/mk_vexsiln_anchors.py --selftest
+          python3 hwprobe/mk_vexsiln_anchors.py --check
+          # D415: set F (part D at %mm) and the VEX.128 vpinsr/vpextr rows (vexsilo), each its own unit; set N's legacy
+          # rows are mk_shuf_anchors.py's third block, checked by its --check/--selftest above.
+          python3 hwprobe/mk_mmxsil_rows.py --set-f --reach
+          python3 hwprobe/mk_mmxsil_anchors.py --set-f --selftest
+          python3 hwprobe/mk_mmxsil_anchors.py --set-f --check
+          python3 hwprobe/mk_vexsilo_rows.py --selftest
+          python3 hwprobe/mk_vexsilo_anchors.py --selftest
+          python3 hwprobe/mk_vexsilo_anchors.py --check
+          # D417 step (c): the VEX logical shifts, set p (register count, imm8) and set q (m128 count), each its own unit.
+          python3 hwprobe/mk_vexsilp_rows.py --selftest
+          python3 hwprobe/mk_vexsilp_anchors.py --selftest
+          python3 hwprobe/mk_vexsilp_anchors.py --check
+          python3 hwprobe/mk_vexsilp_anchors.py --set-q --selftest
+          python3 hwprobe/mk_vexsilp_anchors.py --set-q --check
+          # The pins are only right if the RULE that selected them still is. `--check`
+          # cannot see that: it compares the file to the generator, and PINNED is declared.
+          # ARM 3 reds when a vector is added to a form without a STREAMS line, which is the
+          # one change that silently alters which rows are reached. ~1 s, no Lean.
+          # --selftest-static, NOT --selftest: ARMS 1-2 need run/reach_streams.out, which is
+          # untracked by design and does not exist on a runner, so the full selftest would red
+          # EVERY run. The static mode declares what it did not measure beside its verdict.
+          python3 hwprobe/reach_table.py --selftest-static
+
+      # P1 BATCH 15 (D45): the watch windows are declared in BOTH Lean and the
+      # ACL2 driver, because neither toolchain can read the other's source.
+      # The drift fails loud — every record differs — but only after a
+      # four-minute oracle run; this catches it in 20 ms.  `--selftest` mutates
+      # each side's FIRST and LAST window, because the first version of the
+      # parser silently read only the first and its selftest passed anyway.
+      - name: Watch windows agree across the Lean/ACL2 boundary
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_windows.py --selftest
+
+      # ── the roster gate (plan v1 §5: K's list is P1's fence) ─────────────
+      # ⛔⛔ THIS NAME IS QUOTED, AND THE QUOTES ARE THE WHOLE REPAIR. Unquoted,
+      # the bare `sparse: ` inside it is a YAML mapping key, and the FILE DOES NOT
+      # PARSE — GitHub created ZERO jobs for it from `aa11e35` (09/02) to P2 vector
+      # batch 1, forty-nine commits, and every run showed as an instant "failure"
+      # that reads like a blip rather than an absence. See D88.
+      - name: "Fetch the K semantics (sparse: `semantics/` only, 15 MB of 2.8 GB)"
+        if: ${{ !cancelled() }}
+        run: ./scripts/setup_k_roster.sh
+
+      - name: P1 roster derivation selftest (13 SDM facts, driven red-first)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/k_roster.py --selftest
+
+      - name: P1 roster is DERIVED from K's tree, not written
+        if: ${{ !cancelled() }}
+        run: python3 scripts/k_roster.py --check
+
+      # ⭐⭐ P2's roster is the JOIN of K's SIMD forms with the demand census,
+      # and BOTH its inputs are in the repository -- K's tree, which the step
+      # above already fetched, and the census's committed JSON. So unlike the
+      # census (whose reading needs a downloaded corpus and can only be gated
+      # for staleness), this document is re-derived byte-for-byte here.
+      - name: P2 roster derivation selftest (the join, in both directions)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/p2_roster.py --selftest
+
+      - name: P2 roster is DERIVED from K + the census, not written
+        if: ${{ !cancelled() }}
+        run: python3 scripts/p2_roster.py --check
+
+      # ⭐⭐⭐ P2 BATCH 34 (D157). THE BUILDABLE RESIDUE, AND THE SPLIT THAT SAYS
+      # WHICH OF IT NEEDS A ROUNDING RULE. The queue asked for "the buildable
+      # groups the census has surfaced" for three sittings and named none,
+      # because the roster's ranked table shows its top forty rows and every
+      # unclaimed row there is VEX or scalar FP. The residue is not blocked on
+      # either: 24 of the 64 unclaimed SSE-legacy pairs that EXECUTE need no
+      # rounding at all.
+      #
+      # ⛔ ITS THIRD GATE IS THE ONE TO KEEP. It re-derives the soft-float
+      # commission's own PUBLISHED sub-group totals from the live census and
+      # refuses if they move — the defect that commission's §2 records about
+      # itself, where its price grew 44% while it sat docketed because the price
+      # was a sentence and not a derived number. What it proves is that the
+      # document and the census AGREE, not that either is right.
+      - name: The buildable residue's rounding split, driven red-first
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/p2_residue.py --selftest
+          python3 scripts/p2_residue.py --check
+
+      # ⭐⭐ D158. The batch-size price. The TIMING arms need a Lean toolchain and
+      # are a local instrument (`--selftest`, `--calibrate`); what runs here is the
+      # cheap half, and it is the half that would have caught the defect. The rule
+      # this replaced was never a wrong measurement — it was PROSE, keyed to the
+      # wrong quantity, sitting in the most-read planning doc and copied verbatim
+      # into two banks because it read like arithmetic. Arm 3 makes the queue's own
+      # law ("a price names the tool that prints it") enforceable for this price;
+      # arms 1-2 fire if the budget line is renamed or the pinned literals move,
+      # either of which would leave the sizing tool reading a default.
+      - name: The vector batch-size price names its tool, and its inputs still parse
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/p2_batch_size.py --check
+
+      # ⭐⭐ P2 BATCH 12 (D105). The run-index CERTIFICATE that `vectorCoverage`
+      # checks. Same discipline as the coverage table one step below, and for a
+      # stronger reason: this file is IMPORTED BY THE MODEL TIER, so a stale one
+      # does not merely publish a wrong number — it makes `Tests/Coverage.lean`
+      # fail to build. ⛔ The generator imports `Tests.Vectors` and never
+      # `Tests.Coverage`, so it can always be rebuilt to regenerate the file it
+      # invalidated; without that the pair would deadlock a fresh checkout.
+      - name: Vector run-index certificate is GENERATED, not written
+        if: ${{ !cancelled() }}
+        run: |
+          lake env .lake/build/bin/x86lean-diff runs Tests/VectorRuns.lean
+          git diff --exit-code Tests/VectorRuns.lean \
+            || { echo "⛔ Tests/VectorRuns.lean is stale — regenerate it with"; \
+                 echo "   lake exe x86lean-diff runs Tests/VectorRuns.lean"; exit 1; }
+
+      - name: Coverage table is GENERATED, not written
+        if: ${{ !cancelled() }}
+        run: |
+          lake env .lake/build/bin/x86lean-diff coverage docs/COVERAGE.md
+          git diff --exit-code docs/COVERAGE.md \
+            || { echo "⛔ docs/COVERAGE.md is stale — regenerate it with"; \
+                 echo "   lake exe x86lean-diff coverage docs/COVERAGE.md"; exit 1; }
+
+      # P1 BATCH 19 (D56, D57, D58): the coverage NUMBERS, derived rather than
+      # asserted. They were a hand-maintained literal for eighteen batches — a
+      # running sum of eighteen `awk` rules that nothing had ever checked
+      # partition the roster — and the literal was ELEVEN LOW. This derives the
+      # claim from the vectors' own assembly text and the roster rows' own
+      # encodings, two sources neither of which comes from the other, and gates
+      # all six published numbers against it.
+      #
+      # ⛔ `--selftest` breaks the two halves SEPARATELY (the resolver, then the
+      # comparison) and breaks the comparison in BOTH DIRECTIONS. A gate that
+      # fired only on over-claims would have passed this repository for eighteen
+      # batches, because the defect it exists to catch was an under-claim.
+      - name: Coverage numbers are DERIVED from the vectors and the roster
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/claimed_forms.py --selftest
+          python3 scripts/claimed_forms.py --check
+
+  # ⭐⭐⭐ THE HARNESS SELFTEST, SHARDED.  Ninety arms over 825 vectors at ~2.6 min
+  # per arm is hours, and BOTH numbers grow every batch — it was the dominant
+  # cost of this workflow and the reason the first real run took most of a
+  # morning.  The arms are independent by construction, so this parallelises
+  # perfectly.
+  #
+  # ⛔ NO ARM IS TRIMMED TO BUY TIME.  Every arm still runs on every push; they
+  # merely run beside each other.  Which arms belong to which shard is computed
+  # by the binary from `selftestArms.length`, never written down here, so adding
+  # an arm cannot leave it uncovered — and the `Shard partition gate` step in the
+  # `build` job proves shards 1..10 name every arm exactly once.
+  #
+  # ⚠️ THE `6` APPEARS TWICE — in `matrix.shard` and in the command — and
+  # `scripts/check_ci_shards.py` is what holds those two to each other. A matrix
+  # shorter than the divisor would silently stop running whole residue classes of
+  # arms, which is exactly the failure this gate exists to prevent.
+  # ⚖️ CI-3, RULED BY THE HELM 2026-09-11: the selftest shards may SKIP, keyed on
+  # a CONTENT DIGEST and never on a path list -- "a digest cannot be fooled by a
+  # path nobody enumerated; a path list can."  The two ruled conditions:
+  #   (1) THE SKIP RECORDS WHAT IT MATCHED -- the digest AND the prior green sha
+  #       it inherits.  Here that record lands in THREE places: this job's log,
+  #       the run's STEP SUMMARY page, and the `selftest` job showing as SKIPPED
+  #       rather than green.  "An unrecorded skip makes a job that never ran
+  #       report GREEN, not UNKNOWN."
+  #   (2) THE DIGEST COVERS EVERYTHING THE SHARD CONSUMES -- Lean sources,
+  #       lakefile, toolchain pin, manifest, AND this workflow file, which is the
+  #       shard runner (the matrix count and the two commands live here).  The
+  #       derivation of that set, from measuring what a shard actually executes,
+  #       is the module docstring of scripts/selftest_skip.py.
+  # ⛔ INVERTED DEFAULT: unknown digest, unreachable API, no green run, or a
+  # green sha absent from the clone all MEASURE.  A skip is only ever emitted on
+  # a positive match against a NAMED green run.  fetch-depth: 0 is REQUIRED --
+  # the decision reads the tree at the prior green sha, and a depth-1 checkout
+  # does not have it (CI-1 is this repo's record of that exact trap).
+      - name: The generated roster, written again
+        if: ${{ !cancelled() }}
+        run: python3 scripts/p2_roster.py && git diff --stat && git diff docs > generated.diff; wc -l generated.diff
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: generated, path: generated.diff, retention-days: 7 }
