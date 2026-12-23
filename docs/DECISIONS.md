@@ -48897,9 +48897,13 @@ x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a proce
 - **CJ and CQ get no rows.** Every integer compare into a mask asks one function of the model, `cmpPredHolds`, and D686's 36 rows hold each of its limits. What CJ and CQ have of their own is the broadcast and the mask, and an element one apart says nothing about these.
 - **The near rows stand after every older row,** from random streams of their own: the 3,884 older rows of the four files are the same, compared as built. 38 rows more, 2 functions more.
 - **Each limit, moved by one, is a wrong rule of the self-test now,** and an arm asks that the near rows refuse it and no older row does. So the arm says too that the gap was one.
-- **Left open:** set AF (VADDPS and its kin) has one row that overflows and none that ends exactly at the overflow exponent. Whether the differential holds that edge has not been looked at.
+- **Looked at after the seal, and held:** set AF (VADDPS and its kin) has three rows that overflow and none that ends exactly at the overflow exponent. One function of the model, `roundPack`, decides overflow for every operation: 28 rows of `mk_rows.py` hold the choice between infinity and the greatest value at MXCSR's four modes, on processors, and D683's first pair is the exact edge at both widths, against x86isa.
 
 **Sealed:**
 - **P1:** every processor that the probe draws reads the 38 rows as wanted, and the older ones as before. WRONG IF one differs: then the model is wrong, not the row.
 - **P2:** the four pin modules elaborate by `decide`; no model file changes.
 - **P3, the K:** `Tests.AnchorsVexSilY` in ku by 9 to 15 %, `Tests.AnchorsTail` and `Tests.AnchorsResid` by 1 to 4 %, `Tests.AnchorsCmp` by less than 1 %.
+
+**READ (12-23, paris z114; run 51432680392 at 9e32c8ef):**
+- **P1 HELD on two processors of two vendors.** AMD EPYC 9V74: sets AN, Y, AK1 and AH read 898, 162, 134 and 2,728 rows with 0 disagreements. The hosted Intel Mac: the same four sets green, and the near rows of AN, AK1 and AH read by name in its listings. The planted row of each set is refused, and so is the planted instruction.
+- **P2 and P3 OWED:** the build and the K (run 51432688319).
