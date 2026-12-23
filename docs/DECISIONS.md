@@ -49604,6 +49604,7 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 1. **`Tests/TheoremsUsed2.lean`: fifty theorems of `X86/Theorems.lean`,** each taken to one state, every hypothesis discharged there, one value read off the result, as in D666. It imports `X86` alone.
    - **Most are frame theorems** (`flags = s.flags`), which any state satisfies if both sides are empty there. So the state has CF and ZF set, a 7 in memory and 12 in RAX, and each use reads one of those.
    - **Each can fail:** all fifty expected values were changed at once, and fifty theorems went red by name; the unchanged file elaborates. They stand on the three standard axioms.
+   - **Cost:** 19,586 ku, 392 a theorem, where row 411 had priced 700; three passes of 62, 65 and 61 ms (run 51250904640).
 2. **92 rows leave the list of D518:** these fifty, and 42 of the 52 theorems that `Tests/TheoremsUsed.lean` uses. The other ten were never on it. A listed theorem that has a use is asked for nothing, so its row only hid the day it loses that use.
 3. **What is left:** 394 rows, of which 212 have no use (by the census table of 12-22): 100 of `X86.Theorems`, 13 of `X86.Syntax`, 10 of `X86.Program`, the others of 35 modules, most of them tests.
 

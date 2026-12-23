@@ -370,4 +370,6 @@ Tests.AnchorsStops @ku 279806
 Tests.FlagsKept @ku 18204
 # D666 (row 409): the NEW module's ku, 35,201 at 68102c4a (run 51220230371), and this with D668's two theorems, from run 51228612431 at 1e9b95ab
 Tests.TheoremsUsed @ku 35700
+# D671 (row 411): the NEW module's ku, from run 51250904640 at eac3367c
+Tests.TheoremsUsed2 @ku 19586
 X86.Sys @ku 46
