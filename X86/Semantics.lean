@@ -164,11 +164,9 @@ v0.x non-goal (plan v1 §1).  Halting is the honest answer: the model declines t
 say what happens, which is different from — and much safer than — quietly
 jumping somewhere impossible.
 
-⚠️ NAMED GAP, since it is now the only unchecked RIP write: the FALL-THROUGH
-`rip + len` is not checked.  x86isa checks it too (`:rip-increment-error`).  It
-is unreachable in the P0 vectors (RIP is 0x400000 and instructions are short) so
-the differential run has not exercised it, and an unexercised fix is a guess —
-it is recorded in docs/DECISIONS.md as a P1 item rather than written blind. -/
+⭐ THE FALL-THROUGH `rip + len` IS NOT CHECKED, AND THAT IS DECIDED (D680; D9 called it a gap).
+x86isa refuses an instruction that ends at the last canonical byte (`:rip-increment-error`); a
+processor completes it, and the fault belongs to the fetch after it. No vector stands there. -/
 def setRipChecked (s : Cpu) (v : BitVec 64) : Cpu :=
   if canonical v then { s with rip := v }
   else s.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)")

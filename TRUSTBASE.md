@@ -161,6 +161,8 @@ return (D9), and the byte that a bit-string instruction touches (D331). Every ot
 where a processor raises `#GP` or `#SS` on a non-canonical one (D418). Two theorems of `Tests/Coverage.lean`
 (`segmentedAddressesAreCanonical`, `stackAddressesAreCanonical`) keep the differential's segmented operands and its implicit stack
 addresses canonical. For its other operands no theorem says so, and x86isa would be the first to refuse one.
+Nor is the address of the NEXT instruction checked: an instruction that ends at the last canonical byte completes here and leaves RIP outside
+the range, where x86isa refuses the instruction (D680). What the next fetch does is not in this model.
 
 Under an opmask, the bytes an access needs are its SELECTED elements' for the masked moves: on silicon an element the mask
 leaves out may lie on a page with no access, and the move completes as the model says. Set CA reads it for

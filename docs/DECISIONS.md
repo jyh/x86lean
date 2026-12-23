@@ -148,7 +148,7 @@ is a v0.x non-goal.
 it too (`:rip-increment-error`). It is unreachable in the P0 vectors (RIP is
 0x400000 and instructions are short), so the differential run has not exercised
 it — and an unexercised fix is a guess. It is a P1 item, written down rather than
-written blind.
+written blind. **Answered by D680 (12-23): it stays unchecked, and that is what a processor does.**
 
 **Why this decision exists at all:** the differential run found it. See
 `docs/DIFFERENTIAL-P0.md`.
@@ -49739,3 +49739,12 @@ reader-gemini read `bb9dbfde..6d6aed40` (2 HIGH, 2 MEDIUM, 2 LOW). Its second HI
 - **P3:** the wrong model is caught in `rax` in 94 cases. Before the cure it was caught in none.
 - **P4:** no entry of `knownDivergences` lists a state twice.
 - **P5, the K:** `X86.Serialize` and `Tests.Nonvacuity` move by a little; `step` does not change.
+
+## D680 — D9's named gap (O4): the address of the next instruction stays unchecked, and x86isa is the stricter one (12-23, paris z110)
+Since P0 the notes have called it a gap that `step` does not ask whether `rip + len` is canonical, because x86isa asks. Nobody had asked x86isa at the edge, or said which of the two is right.
+
+- **x86isa, asked by hand** (eight cases that end at the last canonical byte or one short of it; no Lean): one short of the edge all four forms run. Ending at the edge, `addq` and `nop` are refused whole, and so is `jmp .-14`, whose target is legal; `jne` taken from the same place runs. So the check stands on the way of some forms and not of others.
+- **This model** completes such an instruction and leaves RIP at 0000800000000000H. It does not say what the fetch after it does.
+- **A processor completes it too, for the one instruction of which a public source speaks.** Linux v6.12, `arch/x86/include/asm/page_64.h`, above `task_size_max`: on Intel CPUs a SYSCALL at the highest canonical address "will enter the kernel with a non-canonical return address". The fault belongs to what comes next. For AMD the same comment speaks of a bug at that page and not of the rule.
+- **Decided:** no check is added. It would make this model refuse what the source above says a processor runs. The comment at `Cpu.setRipChecked` and `TRUSTBASE.md` say so now.
+- **Not asked of a processor, and a Linux process can not ask:** for this reason the kernel leaves the last page below the edge unmapped. No vector stands there, so no declared difference is needed.
