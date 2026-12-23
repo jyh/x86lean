@@ -48826,7 +48826,7 @@ The model has both rules as the manual gives them (`zlaneIdx`, `valignrApply`). 
 - **P2:** the 18 new theorems elaborate by `decide`; no model file changes.
 - **P3, the K:** `Tests.AnchorsEvexBlk` in ku by 2 to 4 %, `Tests.AnchorsEvexShuf` by 2 to 4 %.
 
-### 4. READ BY ONE VENDOR, AND BUILT (12-23, paris z111)
-- **P1 HELD on an AMD EPYC 9V45** (run 51338654686, the Linux leg): set BE's 972 rows and set AZ's 384, the 36 new ones among them, 0 disagreements; the planted rows are refused. The leg on an Intel Mac has no AVX-512. **OWED: an Intel processor that has it,** which a later draw of the Linux leg gives or does not.
+### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z111)
+- **P1 HELD on five processors of two vendors.** Set BE's 972 rows and set AZ's 384, the 36 new ones among them, 0 disagreements on each: an AMD EPYC 9V45 (run 51338654686, the whole probe) and, in a run of the two sets alone on ten machines (51341062729), Intel Xeon Platinum 8370C, Xeon Platinum 8573C and Xeon 6975P-C, AMD EPYC 9V45 and 9V74. In each the planted row is refused. The other five machines have no AVX-512.
 - **P2 HELD:** both modules build on a hosted machine, the 18 new theorems by `decide` (run 51338741784). No model file changes.
 - **P3 OWED:** the K.
