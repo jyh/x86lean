@@ -1,8 +1,11 @@
 /-
-# Tests.TheoremsUsed4 — D671 (row 411): the last 39 theorems of `X86/` that had a hypothesis and no use, each used at one point
+# Tests.TheoremsUsed4 — D671 (row 411): 37 theorems of the model's other modules that had a hypothesis and no use, each used at one point
 
 The form, the state `u` and the limits are `Tests/TheoremsUsed2.lean`'s. The thirteen on `lockIllegal` take a memory operand without the prefix: a
-register would meet their hypothesis whatever it said. Four under "Programs" are relations of a thing with itself; they have no value to read off.
+register would meet their hypothesis whatever it said. `agreeOutside_rfl` and `agreeOutside_trans` are used inside one use, on a read of memory.
+
+Two theorems of `X86/Program.lean` are NOT here and stay on the adoption list: `loaded_empty` and `holdsBytes_nil` speak of every member of an empty
+list. Their hypothesis can never hold, on purpose, so no use could say anything.
 
 ⚠️ ONE POINT EACH. A use says that the hypotheses can hold, never that the theorem is the one wanted. LANE. Personal lane, public sources only.
 -/
@@ -80,9 +83,6 @@ theorem table_entry_in_region_used : Region 0x2000 1024 (0x2000 + BitVec.ofNat 6
 theorem read_of_agreeOutside_disjoint_used : u.mem.read 0x2000 = 7 :=
   (read_of_agreeOutside_disjoint (agreeOutside_trans (agreeOutside_rfl (Below 0x1000) u.mem) (agreeOutside_rfl _ _))
     (region_disjoint_below (b := 0x2000) (len := 8) (by decide) (by decide)) 0x2000 ⟨0, by decide, by decide⟩).trans (by decide)
-theorem agreeOutside_trans_used : AgreeOutside (Below 0x1000) u.mem u.mem := agreeOutside_trans (agreeOutside_rfl _ u.mem) (agreeOutside_rfl _ _)
-theorem calleeSaved_rfl_used : CalleeSaved u u := calleeSaved_rfl u
-theorem loaded_empty_used : Loaded ⟨[]⟩ u.mem := loaded_empty u.mem
-theorem holdsBytes_nil_used : HoldsBytes u.mem 0x2000 [] := holdsBytes_nil u.mem 0x2000
+theorem calleeSaved_rfl_used : u.getReg .q .rbx = 10 := (calleeSaved_rfl u .rbx (by simp)).trans (by decide)
 
 end X86.Tests.Used4

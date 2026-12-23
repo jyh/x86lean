@@ -181,7 +181,9 @@ tyHash	name
 3013873389	X86.atTable_of_congr
 4138056496	X86.below_span
 2711513137	X86.call_ret
+3736715310	X86.holdsBytes_nil
 1311399658	X86.live_of_not_stopped
+3505243151	X86.loaded_empty
 1127632216	X86.readN_bytes
 100290987	X86.readSize_of_agreeOutside_disjoint
 1146272384	X86.region_disjoint_of_le
