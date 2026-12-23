@@ -1,0 +1,41 @@
+name: legs-707
+
+# D686 (row 436): set BX alone, on twelve hosted machines, for processors of two vendors with AVX-512; and its Lean module built. Never merged.
+on:
+  push:
+    branches: ['paris/legs-707']
+permissions:
+  contents: read
+jobs:
+  leg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - working-directory: hwprobe
+        run: |
+          python3 mk_evexmov_rows.py > evexmov_rows.h; gcc -O1 -Wall -o evexmov_probe evexmov_probe.c evexmov_ops.S
+          c=0; ./evexmov_probe --cpuid > c.out || c=$?; b=$(sed -n 's/^brand //p' c.out)
+          for v in "" plant plant-op; do
+            python3 mk_kcmp_rows.py ${v:+--$v} > kcmp_rows${v:+_$v}.h; sed "s/\"kcmp_rows.h\"/\"kcmp_rows${v:+_$v}.h\"/" kcmp_probe.c > kcmp_build${v:+_$v}.c
+            gcc -O1 -Wall -o kcmp_probe${v:+_$v} kcmp_build${v:+_$v}.c kcmp_ops.S
+          done
+          if [ $c = 3 ]; then echo "LEG absent on $b"; exit 0; fi
+          q=0; ./kcmp_probe_plant > p.out || q=$?; o=0; ./kcmp_probe_plant-op > po.out || o=$?; r=0; ./kcmp_probe > o.out || r=$?
+          echo "LEG rc $r · plant rc $q (want 1) · plant-op rc $o (want 2) · near rows listed $(grep -c '_near' o.out) · $(tail -1 o.out) · cpuid rc $c · $b"
+          grep -E '^DIFF|^REFUSED|^     k' o.out | head -12 || true
+          [ $r = 0 ] && [ $q = 1 ] && [ $o = 2 ] && grep -qx "rows 155 disagreements 0" o.out
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          rc=0; lake build Tests.AnchorsKcmp > build.log 2>&1 || rc=$?
+          echo "BUILD rc $rc · $(grep -c '^theorem d573_.*_near_pin' Tests/AnchorsKcmp.lean) near theorems"; grep -A8 -E 'error|Build completed' build.log | cut -c1-260 | head -40; exit $rc
