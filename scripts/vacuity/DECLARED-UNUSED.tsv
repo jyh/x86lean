@@ -1,7 +1,7 @@
 # O114 (D668): theorems with a hypothesis that nothing uses ON PURPOSE. A row stands in for a use in the vacuity gate's Tier B.
 # The way to green is a use, `Tests/TheoremsUsed.lean` for one. A row here is for a theorem that is honestly open: without this list it
 # would get a witness that says nothing, or be deleted.
-#   theorem   the full Lean name
+#   theorem   the census's `name`: the full Lean name, a private one with its `_private.<module>.0.` prefix (the gate's finding prints it)
 #   reason    why it has no use, and what would give it one
 #   reader    a seat that did not write the theorem and has read the reason (the gate asks that the cell is filled; review asks who)
 #   date      when it was read
