@@ -49532,6 +49532,11 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
    - A helper `def` of the tests is read entry by entry; a structure's defaults are read; and a named reason beside one that is no text is refused (an `and` and an `or` without brackets had let it through).
    - A hypothesis that can not hold is not seen here. The vacuity census asks for that (D518, D666).
 
+9. **The third read (gemini, who did not build the gate) found the edit that passes the gate and the build:** an arm of `step` that no longer calls the helper in which a stop stands. The helper's stop is one place, held once for all its callers, so nothing misses a caller that leaves. Every one of the 99 calls of `withSimd` taken out at once reads CLEAN.
+   - **Three arms had no theorem at all that they refuse:** `jmp` relative, a taken `jcc`, and `loop`, at a target that is not canonical. `d665_jmp_rel_noncanonical`, `d665_jcc_noncanonical` and `d665_loop_noncanonical` state it, with one witness for the three.
+   - **What the third one says of the model:** LOOP has written the counter when it refuses, so the state that it stops in holds RCX less one. The other stops of this section leave the state as it was. A processor's fault is precise. The model claims nothing about a state that it stops in, so this is no wrong answer; the check belongs before the write, with the next change of `step`.
+   - **Not cured here: the gate itself.** gemini's cure is to pin, for each helper that stops, the arms that call it, so that a caller that leaves is a finding. This was the author's second revision after two reads; the third is for a head that did not build it.
+
 **What a green does not say:** that a row's claim reaches the place (the gate reads text; a wildcard arm asks for one row, whatever it stands for), that a pin is over every state, or that nothing was written before the stop. **Owed by the x87 branch when it meets this gate:** the texts of `errPending` and `errRaised`, which its theorems give by name only.
 
 ## D666 — Row 409 (O4, O114): the fifty theorems that had a hypothesis and no use are each used at one state (12-22, paris z103)
