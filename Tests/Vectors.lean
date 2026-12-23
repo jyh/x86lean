@@ -6896,10 +6896,10 @@ def divideStates (signed byRdx : Bool) (base : Nat) : List Cpu :=
     let (hi, d) : BitVec 64 × BitVec 64 :=
       if byRdx then (y ||| 0xFFFFFFFF, y)
       else if signed then
-        ( (r >>> 4 &&& low) ||| (if k % 2 == 1 then ~~~low else 0)
+        ( (r >>> 4 &&& low) ||| (if k % 2 == 1 then 0xF0F0F0F0F0F0F0F0 else 0)
         , (y &&& 0x3F3F3F3F3F3F3F3F) ||| (if k / 2 % 2 == 1 then 0x8080808080808080 else 0x4040404040404040) )
-      else ((y ||| 1) &&& r &&& ~~~1, y ||| 1)
-    let lo : BitVec 64 := if byRdx then r ||| 0x80000001 else (r &&& ~~~0xFF00) ||| ((hi &&& 0xFF) <<< 8)
+      else ((y ||| 1) &&& r &&& 0xFFFFFFFFFFFFFFFE, y ||| 1)
+    let lo : BitVec 64 := if byRdx then r ||| 0x80000001 else (r &&& 0xFFFFFFFFFFFF00FF) ||| ((hi &&& 0xFF) <<< 8)
     let s := mkArith lo hi d k
     { s with regs := { s.regs with rsi := d, rbp := d, r14 := d, r15 := d } })
 
