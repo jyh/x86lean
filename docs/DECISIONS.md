@@ -49495,7 +49495,8 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 **The same read found two stops that no test held:** RDRAND and RDSEED at 8 bits, which D637 added after the census behind D655. `d663_random_at_8_bits` states both, for every live state. Nothing yet goes red when a new stop has no test (row 404).
 
 **A nineteenth row, SEALED before it was run** (reader-gemini at d76c8b75, MED-1). The exit `x + 0` had no guard: a model that calls every `x + 0` tiny under a clear UM, a normal `x` included, agreed with all 46 rows. `g3_subss_least_normal_zero_um0` is the least normal number minus zero. **Prediction:** it runs, gives the number back and raises nothing, on every part. A NOP passes it too, since `x - 0` is `x` in the register that held `x`; that is declared, and the row is there for the model. **The plant:** that wrong model is wrong on this row alone.
-@@G3@@
+
+**READ** (hosted run 51202041541): as sealed on nine machines, 6 processor models (AMD EPYC 7763 64-Core Processor 3 times; AMD EPYC 9V74 80-Core Processor twice; INTEL XEON PLATINUM 8573C; Intel Core i7-8700B CPU @ 3.20GHz; Intel Xeon 6973P-C; Intel Xeon Platinum 8370C CPU @ 2.80GHz). The planted model is wrong on this row alone, its twin at the exit `0 + x` on the first guard alone, and the one at the FMA's exit on the second. The whole tree builds again with 0 errors and the axiom gate is CLEAN. `Tests.AnchorsMxcsr` is at 1,277,988 unfoldings with it.
 **CHECKED on hosted machines** (run 51196570507, before the nineteenth row):
 - Six planted defects over the 46 rows of sets CT and CU: each of the three exits as it was, 2 rows wrong; all three, 6; a zero product that always says tiny, 1 (the second guard); the 8-bit stop taken out, its theorem red and no row. Each on exactly the rows named in advance, and the pin's own words are the reason.
 - The whole tree builds with 0 errors and the axiom gate is CLEAN over 14771 and 10766 declarations.
