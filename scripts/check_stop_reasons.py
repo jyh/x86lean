@@ -39,6 +39,8 @@ DECLARED = [
     ("stepVex", "vexbin", "a VEX twin not taken (D339)", "vexbin_every_kind_taken"),
     ("stepVex", "vexbin256", "ymm: a VEX.256 twin not taken (D344)", "vexbin_every_kind_taken"),
 ]
+# the two definitions that handle a reason and give none, by file and the name written there: another `halt` or `render` is read like any code
+CARRIERS = {("X86/State.lean", "halt"), ("X86/Serialize.lean", "MsErr.render")}
 HOLE = "\x00"
 REASON = re.compile(r'\.(%s)\s+(s!)?"((?:[^"\\]|\\.)*)"' % KINDS, re.S)
 PRE = r"(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|scoped|local|partial|unsafe|nonrec)\s+)*"
@@ -271,13 +273,14 @@ def census(files):
         t = files[f]
         for kind, name, a, b in parsed[f]:
             fn, line = name.split(".")[-1], lambda x: t.count("\n", 0, x) + 1
-            if kind in STATED or kind in ("inductive", "structure") or fn in ("halt", "render"):
+            if kind in STATED or kind in ("inductive", "structure") or (f, name) in CARRIERS:
                 continue
-            spans = []
+            spans, top = [], a
+            a = t.index(name, a) + len(name)  # what the definition is called is no stop
             if fn in named:
                 for m in REASON.finditer(t, a, b):
                     spans.append((m.start(), m.end()))
-                    spots.append((f, line(m.start()), fn, arms_of(t, a, m.start()), (m.group(1), text_of(m.group(2), m.group(3))), None))
+                    spots.append((f, line(m.start()), fn, arms_of(t, top, m.start()), (m.group(1), text_of(m.group(2), m.group(3))), None))
             else:
                 for m in re.finditer(r"\.halt\b\s*|\bms\s*:=\s*some\s*", t[a:b]):
                     pos = a + m.end()
@@ -286,7 +289,7 @@ def census(files):
                     nm = [n.group(0) for n in call.finditer(unquoted(t[pos:end]))]
                     if len(re.findall(r"(?:\.|\bMsErr\.)(?:%s)\b" % KINDS, unquoted(t[pos:end]))) == len(lit) and lit or nm:
                         spans.append((a + m.start(), end))
-                        arms = arms_of(t, a, a + m.start())
+                        arms = arms_of(t, top, a + m.start())
                         spots += [(f, line(a + m.start()), fn, arms, r, None) for r in lit]
                         spots += [(f, line(a + m.start()), fn, arms, r, n) for n in nm for r in named[n]]
                     else:
@@ -503,6 +506,7 @@ def selftest():
     red("a second reason in one halt", "neither", model=MODEL + '  | .nd c => s.halt (if c then .byDesign "misaligned" else .byDesign "neither")\n', count=2)
     red("a stop in an abbrev", "hidden", model='abbrev hid (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
     red("a stop in an indented partial def", "hidden", model='  partial def hid (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
+    red("a stop in a def that is called halt", "hidden", model='def Foo.halt (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
     for name, line in (("`halt` without its state", '  | .nh => halt s (.byDesign "x")\n'), ("`ms := Option.some`", '  | .nh => { s with ms := Option.some (.byDesign "x") }\n'),
                        ("a reason bound to a name first", '  | .nh => let e := MsErr.byDesign "x"; s\n')):
         un = run(model=MODEL + line)[4]
