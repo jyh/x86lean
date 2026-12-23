@@ -1,0 +1,21 @@
+name: legs-726
+
+# Row 450 (O4): a rule that a row file takes from another row file, each limit of it moved by a step, asked over THIS file's rows. No Lean, no processor. Never merged.
+on:
+  push:
+    branches: ['paris/legs-726']
+permissions:
+  contents: read
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: python3 --version; nproc; python3 lab/names.py ${{ matrix.k }}
+      - run: BUDGET=150 python3 lab/thr6.py "$PWD" out${{ matrix.k }}.jsonl 4 $(python3 lab/names.py ${{ matrix.k }})
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "out${{ matrix.k }}", path: "out*.jsonl", retention-days: 7 }
