@@ -22,16 +22,16 @@ A set is said for a form if one of its functions runs it.
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 116 sets, read by 5 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 117 sets, read by 6 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 121 | 121 | 0 | 292,805 |
 | x86isa alone | 1,338 | 1,338 | 0 | 11,079,079 |
-| processors alone | 4,083 | 1,010 | 3,073 | 251,795 |
-| **nothing of these** | 615 | 509 | 106 | 6,248 |
+| processors alone | 4,097 | 1,024 | 3,073 | 255,054 |
+| **nothing of these** | 601 | 495 | 106 | 2,989 |
 
-**One of the two alone** holds 5,421 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,435 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
@@ -612,20 +612,6 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vpmovzxwq` `m,y`, VEX or legacy, 2 in the corpus
 - `vpmovzxwq` `x,x`, VEX or legacy, 0 in the corpus
 - `vpmovzxwq` `x,y`, VEX or legacy, 0 in the corpus
-- `vpshufb` `m,y,y`, VEX or legacy, 273 in the corpus
-- `vpshufb` `y,y,y`, VEX or legacy, 1,460 in the corpus
-- `vpshufd` `i,m,x`, VEX or legacy, 5 in the corpus
-- `vpshufd` `i,m,y`, VEX or legacy, 7 in the corpus
-- `vpshufd` `i,x,x`, VEX or legacy, 456 in the corpus
-- `vpshufd` `i,y,y`, VEX or legacy, 470 in the corpus
-- `vpshufhw` `i,m,x`, VEX or legacy, 0 in the corpus
-- `vpshufhw` `i,m,y`, VEX or legacy, 0 in the corpus
-- `vpshufhw` `i,x,x`, VEX or legacy, 55 in the corpus
-- `vpshufhw` `i,y,y`, VEX or legacy, 35 in the corpus
-- `vpshuflw` `i,m,x`, VEX or legacy, 1 in the corpus
-- `vpshuflw` `i,m,y`, VEX or legacy, 0 in the corpus
-- `vpshuflw` `i,x,x`, VEX or legacy, 446 in the corpus
-- `vpshuflw` `i,y,y`, VEX or legacy, 51 in the corpus
 - `vpsllvd` `x,x,x`, VEX or legacy, 0 in the corpus
 - `vpsllvd` `y,y,y`, VEX or legacy, 1 in the corpus
 - `vpsravd` `x,x,x`, VEX or legacy, 0 in the corpus
@@ -708,16 +694,30 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vpclmulqdq` `i,x,x,x`, EVEX: AMD
 - `vpclmulqdq` `i,y,y,y`, EVEX: AMD
 - `vpclmulqdq` `i,z,z,z`, EVEX: AMD
+- `vpshufb` `m,y,y`, VEX or legacy: Intel
+- `vpshufb` `y,y,y`, VEX or legacy: Intel
+- `vpshufd` `i,m,x`, VEX or legacy: Intel
 - `vpshufd` `i,m,x`, EVEX: AMD
+- `vpshufd` `i,m,y`, VEX or legacy: Intel
 - `vpshufd` `i,m,y`, EVEX: AMD
 - `vpshufd` `i,m,z`, EVEX: AMD
+- `vpshufd` `i,x,x`, VEX or legacy: Intel
+- `vpshufd` `i,y,y`, VEX or legacy: Intel
+- `vpshufhw` `i,m,x`, VEX or legacy: Intel
 - `vpshufhw` `i,m,x`, EVEX: AMD
+- `vpshufhw` `i,m,y`, VEX or legacy: Intel
 - `vpshufhw` `i,m,y`, EVEX: AMD
 - `vpshufhw` `i,m,z`, EVEX: AMD
+- `vpshufhw` `i,x,x`, VEX or legacy: Intel
+- `vpshufhw` `i,y,y`, VEX or legacy: Intel
 - `vpshufhw` `i,y,y`, EVEX: AMD
+- `vpshuflw` `i,m,x`, VEX or legacy: Intel
 - `vpshuflw` `i,m,x`, EVEX: AMD
+- `vpshuflw` `i,m,y`, VEX or legacy: Intel
 - `vpshuflw` `i,m,y`, EVEX: AMD
 - `vpshuflw` `i,m,z`, EVEX: AMD
+- `vpshuflw` `i,x,x`, VEX or legacy: Intel
+- `vpshuflw` `i,y,y`, VEX or legacy: Intel
 - `vpshuflw` `i,y,y`, EVEX: AMD
 - `vshuff32x4` `i,m,y,y`, EVEX: AMD
 - `vshuff32x4` `i,m,z,z`, EVEX: AMD
@@ -742,7 +742,7 @@ The model covers each. No vector runs it, and no set that a processor has read a
 |---:|---:|---:|
 | 1 | 303 | 50 |
 | 2 to 5 | 1,809 | 499 |
-| 6 to 20 | 1,721 | 789 |
+| 6 to 20 | 1,735 | 800 |
 | more | 231 | 133 |
 
 19 lines more are held by a set whose rows are written in C.
@@ -768,7 +768,7 @@ A row asks one state. A form with few rows shares its rule with others in most c
 
 ## Forms whose limits nobody moved
 
-746 lines: 9 that stand on both, 4 that stand on x86isa alone, 118 that stand on processors alone, 615 that stand on nothing.
+732 lines: 9 that stand on both, 4 that stand on x86isa alone, 118 that stand on processors alone, 601 that stand on nothing.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them.
 
 ## Forms with no tier in COVERAGE.md
