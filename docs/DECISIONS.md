@@ -49693,6 +49693,7 @@ x86isa answered the 50 texts (XCHG's two orders are one text) at 93 states of re
 - **Six numbers of the page had no source on it.** They are those of the 51 vectors alone, from the artifact of run 51321276169, with x86isa asked on the seat's machine; that log is kept nowhere. The run was made again and gives the same six. The page names both runs.
 - **The main-table line** had left out its 2,189 declared differences; the line above it had them.
 - **CI run 51325246757 was red in `kernel-cost-selftest`,** which no one had foreseen: D673's checker opened a temporary directory without this repository's prefix. One word; no other script of this branch does it.
+- **The same run was red in `build` too, at the step that asks every script for the encoding of the files it opens:** six calls in the three checkers of D673 to D675. That red hid the 43 steps after it. The ones that need no Lean were then run by hand, and two more were red: the demand census and the form page still said 1,988 vectors. Both are written again; only the count and the stamp moved.
 
 ## D678 — Row 430 (O4): the edge of a canonical address, and the divides that barely run; SEALED before any code (12-23, paris z110)
 Record 66 noted that `callq *(%rsp)` runs in 2 of its 93 cases. Of 2,039 vectors, 61 stop somewhere; 18 of them are about the stop. Nine run in fewer than 30 cases: RET, `rep ret` and `callq *(%rsp)` in 2 of 93, `idivl %edx` in 1 of 113, DIV by RBP in 3, DIV by R15 and IDIV by R14 in 4, `idivw` in 24 and `idivl` in 29.
@@ -49725,6 +49726,14 @@ x86isa answered 754 hand-made cases (the 48 above without `callq *%rsp`, with tw
 - An address of plain data is not checked for its form (the departure named at `Ea.addr`), and neither is the fall-through (D9). x86isa checks both.
 - On a processor with five-level paging the 57-bit rule is the right one. The model, like x86isa, has the 48-bit one.
 
+### 6. BUILT AND RUN (record 67): what the predictions read (12-23, paris z111)
+Hosted run 51330469649 (the differential, the wrong models, the tree) and 51333496368 (the emission).
+- **P1 as D681 replaces it.** Of this note's own states: 756 cases, as sealed.
+- **P2 HELD:** the 203,694 old cases are record 66's bytes in the file that x86isa reads, and on this side with D679's 171 names undone.
+- **P3 HELD:** 0 unexplained, 3,291 declared differences as before, 20 new cases that stop.
+- **P4 HELD:** the first wrong model is caught in 14 cases and the second in 2.
+- **P5 HELD:** the page and the run list that the binary writes are the committed ones. **P6 OWED:** the K, with that of the branches below it.
+
 ## D679 — The read of D673 to D675 (O4): a destination that is undefined in its low 16 bits was excused whole; SEALED before any code (12-23, paris z110)
 reader-gemini read `bb9dbfde..6d6aed40` (2 HIGH, 2 MEDIUM, 2 LOW). Its second HIGH, the order of XADD, XCHG and CMPXCHG in `check_int_cases.py`, is D676's defect in the checker, and D676 cured it above the commit that was read. The first is older than that branch, and it is right.
 
@@ -49745,6 +49754,10 @@ reader-gemini read `bb9dbfde..6d6aed40` (2 HIGH, 2 MEDIUM, 2 LOW). Its second HI
 - **P3:** the wrong model is caught in `rax` in 94 cases. Before the cure it was caught in none.
 - **P4:** no entry of `knownDivergences` lists a state twice.
 - **P5, the K:** `X86.Serialize` and `Tests.Nonvacuity` move by a little; `step` does not change.
+
+### 4. BUILT AND RUN (record 67): what the predictions read (12-23, paris z111)
+- **P1 HELD:** 171 lines, 39, 39 and 93 of the three vectors, and with those undone record 66's bytes. **P2 HELD:** 0 unexplained. **P4 HELD:** the comparator counts a state listed twice as dead and refuses it (planted in a `#guard`), and it ends with rc 0 on the whole run. **P5 OWED:** the K.
+- **P3 MISSED in its number:** the wrong model is caught in `rax` in 82 cases, and 94 were sealed. 94 is the count over the differential's states, read again on record 65 (20, 20 and 54); the self-test runs four random states where the differential runs eight. Before the cure it was caught in none.
 
 ## D680 — D9's named gap (O4): the address of the next instruction stays unchecked, and x86isa is the stricter one (12-23, paris z110)
 Since P0 the notes have called it a gap that `step` does not ask whether `rip + len` is canonical, because x86isa asks. Nobody had asked x86isa at the edge, or said which of the two is right.
@@ -49781,6 +49794,12 @@ x86isa answered all 222 cases by hand-made input: 19,732 fields as the third com
 - **P2: 0 unexplained,** no new declared difference, and none of the 222 stops.
 - **P3:** the first wrong model is caught in `xmm0` in 4 cases, the second in `cf` in 3.
 - **P4:** of the 17 moves, the five of the last two kinds are seen on the new run, and so are the eight of the canonical address.
+
+### 5. BUILT AND RUN (record 67): what the predictions read (12-23, paris z111)
+- **P1 MISSED by 14:** 204,686 cases and not 204,672, 992 new and not 978, 177,716 in the main table and not 177,702. The seal counted nine byte shifts by CL from their assembly text, which left out the seven whose destination is in memory. The predicate in `Tests/Vectors.lean` reads the constructor and takes all sixteen. The run is the wider one and stays; the emission's own check refused the count (run 51330469649, job `emit`).
+- **P2 HELD:** 0 unexplained, no new declared difference, and none of the 236 states of this note stops.
+- **P3:** the first wrong model is caught in `xmm0` in 4 cases, as sealed; the second in `cf` in 5 cases and not 3: `shlb %cl, (%rbx)` is one of the seven, and gives two.
+- **P4:** **HELD for the packed counts, the byte shift and the widths at a branch; section 1 had two of its kinds miscounted.** Asked of the new cases, the drive sees 10 of the 17: the four packed counts, the byte shift's 7, and five widths of a canonical address (49, 54 and 57 bits at a branch, 49 and 54 at a bit string). Seven stay: RCL's turn, five moves of an aligned move's alignment (section 1 says 3), and 47 bits at a bit string (so the widths were 6 and not 8). The script can not read the last one, because it computes no case whose byte lies outside the records; x86isa's verdicts do refute it (D678 section 1: a width from 48 to 54 passes there).
 
 ## D682 — Row 431 (O4): one register in two places, asked of the families that D677 left out; no vector is added (12-23, paris z110)
 D677 gave 51 vectors to the forms where an order of reads and writes can matter, and left 190 families without a vector whose operands are one register, on a reading of the text: each writes one destination, last. This asks them once, outside the table, because rows in the table are paid for by the kernel at every build.
