@@ -28,6 +28,7 @@ import os
 import re
 import sys
 
+import every_command as E
 import portable as P
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,6 +50,8 @@ SKIPS = {
 CMD = re.compile(r"(?:^\s*(?:-\s*)?(?:run:\s*)?|[;&|({]\s*)(?:(?:if|then|elif|else|do|while|until|!|time)\s+|\w+=\S*\s+)*"
                  r"(python3\s+(?:scripts|hwprobe)/[\w.-]+\.py(?:(?!\s\d?>)[^;&|>)}\n])*)")
 WORD = re.compile(r"(?<![\w./-])python[\d.]*(?![\w.-])|(?<![\w/.-])(?:\./)?(?:scripts|hwprobe|tools|paper)/[\w./-]+\.py(?![\w-])")
+
+SHELL = re.compile(r"        shell: python3 scripts/every_command\.py (?:--jobs \d+ )?\{0\}")
 
 
 def uncomment(line):
@@ -89,6 +92,8 @@ def steps(yml):
             continue
         line = held + uncomment(line)
         held = ""
+        if SHELL.fullmatch(line):               # the step's shell, not a command of it (D688); in any other spelling it is a `python` word, UNREAD
+            continue
         if line.rstrip().endswith("\\"):
             held = line.rstrip()[:-1] + " "
             continue
@@ -230,6 +235,13 @@ def selftest():
     arm(bad(fix.replace(" --report-only", ""))[0][0] == "UNREAD", "and so is one whose `--report-only` went")
     for c in (RUNS[3], "python3 -m pip install --quiet pyyaml"):
         arm(bad(fix.replace("          " + c + "\n", "", 1)) == [("STALE", c)], "a rule whose command is gone is STALE: %s" % c)
+    # D688: the shell of a step of many commands is a key of the step; its commands are read as before
+    step = "      - name: many\n        shell: %s\n        run: |\n          python3 hwprobe/mk_a_rows.py --selftest\n          %s\n"
+    for sh in (E.SHELL, E.SHELL_JOBS % 4):
+        arm(bad(fix + step % (sh, "python3 hwprobe/mk_a_rows.py --selftest")) == [], "a step's shell is not a command: %s" % sh)
+        arm(bad(fix + step % (sh, "python3 scripts/new_gate.py --odd")) == [("UNREAD", "python3 scripts/new_gate.py --odd")], "and hides none of its step's")
+    for sh in ("python3 scripts/other_shell.py {0}", E.SHELL + " || true", "python3 {0}", "bash -c 'python3 scripts/every_command.py {0}'"):
+        arm([k for k, _c in bad(fix + step % (sh, "python3 hwprobe/mk_a_rows.py --selftest"))] == ["UNREAD"], "any other shell with a `python` in it is UNREAD: %s" % sh)
     sh = open(os.path.join(ROOT, "scripts", "preflight.sh"), encoding="utf-8").read()
     arm(all(re.search(r"^    %s\\ \*\).*rc=1 ;;$" % k, sh, re.M) for k in ("UNREAD", "STALE")), "preflight.sh fails (rc=1) on an UNREAD and on a STALE row")
     arm(re.search(r"^      if TMPDIR=\"\$ftmp\" \$cmd </dev/null >/dev/null 2>&1;", sh, re.M), "and runs a RUN command with no stdin (the plan is the loop's) and its own TMPDIR")
