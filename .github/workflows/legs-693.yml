@@ -1,0 +1,19 @@
+name: legs-693
+
+# D677: ten shapes of XADD, XCHG and CMPXCHG whose register is also in the address, asked of the processors of hosted machines. Never merged.
+on:
+  push:
+    branches: ['paris/legs-693']
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: { os: ['ubuntu-latest', 'ubuntu-22.04', 'ubuntu-24.04'], leg: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: grep -m1 'model name' /proc/cpuinfo; gcc -O1 -Wall -o own lab/own.c && ./own
