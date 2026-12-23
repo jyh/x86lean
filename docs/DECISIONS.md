@@ -49856,7 +49856,7 @@ Hosted run 51335486126, its emission, wrong models and whole differential. Its f
 **The cure.** The step "Build everything" has the id `tree`, and each step after it carries
 `if: ${{ !cancelled() && steps.tree.outcome == 'success' }}`. Two keep a condition of their own: the vacuity census's BLIND step, whose old one had no status function, and the upload of its tables (`always()`). The job is red if any step is, as before.
 
-**The gate.** Check 16 of `scripts/check_ci_shards.py`: each step after the build has that condition to the letter, or the one that its table names for it. Its first form read those conditions and nothing else. A reader (reader-gemini, 3 MEDIUM, 3 LOW, 1 NOTE) then hid every step with it green: an `if:` or a `continue-on-error` on the build, an `if:` on the job, a gate moved before the build, a second step with a named one's name. So it is now a list of what is ALLOWED: the job's keys, the two steps before the build, the build's three keys, and the keys of each later step; the census keeps its id and stands just before BLIND. What the list does not name is refused. Twenty-nine plants made from the real file, each red; most of the reader's and gemini's edits were green in the first form. Without PyYAML it refuses.
+**The gate.** Check 16 of `scripts/check_ci_shards.py`: each step after the build has that condition to the letter, or the one that its table names for it. Its first form read those conditions and nothing else. A reader (reader-gemini, 3 MEDIUM, 3 LOW, 1 NOTE) then hid every step with it green: an `if:` or a `continue-on-error` on the build, an `if:` on the job, a gate moved before the build, a second step with a named one's name. So it is now a list of what is ALLOWED: the job's keys, the two steps before the build, the build's three keys, and the keys of each later step; the census keeps its id and stands just before BLIND. What the list does not name is refused. (It named keys and names, not values, and fell again: D690.) Twenty-nine plants made from the real file, each red; most of the reader's and gemini's edits were green in the first form. Without PyYAML it refuses.
 
 **Asked of GitHub itself** (run 51342997514, a throwaway branch: the job's names, ids and conditions as they are, `true` for each command):
 
@@ -49898,6 +49898,47 @@ Hosted run 51349421033: its emission beside a binary built from record 68's tree
 
 The tree: 198 jobs, no error; the axiom gate is clean over 14,769 and 10,884 declarations.
 
+## D688 — Row 438 (O4): a step of CI's `build` job names every red command, not its first alone (12-23, paris z113)
+**The hole.** GitHub runs a step's `run:` as `bash -e`, which ends at the first red line. D685 made every step report; a step of many commands still named one red. The kernel pins have 315 commands in one step, and 32 steps have more than one.
+
+**The cure.** `scripts/every_command.py` is the `shell:` of the 24 steps that are lists of plain commands, so the commands stay in ci.yml, where its other readers (`preflight.sh`, `preflight_flags.py`, `ci_local.py`) want them. It runs each line whatever the others said, and names each red one at the end with its return code, and in one annotation. It is not a shell: a line is `python3 scripts/….py` or `python3 hwprobe/….py` and plain words, and anything else (a variable, a pipe, `&&`, `|| true`, a quote) is refused with rc 2 before any command runs. Run past a red, a script would go on with what the red line did not make.
+
+**What stays `bash -e`.** Nine steps are scripts: a variable, a PATH, a file that is written and then compared. Check 16 names each with its reason (`SCRIPTS`), and a red line there still hides the lines after it.
+
+**The gate.** Check 16 of `scripts/check_ci_shards.py` now reads commands too: a step of more than one command has that shell to the letter and lines that the tool takes; a step of one command is one plain command. So the two edits that passed D685, `|| true` behind a command and a step folded into its neighbour's line, are refused. A row of `SCRIPTS` whose step is gone, or has become plain commands, is red. 65 arms of check 16, of 135.
+
+**The pins run four at a time** (`--jobs 4`), and they alone. That asks that no two of them write one file, which run 51359154219 watches (inotify, over the checkout and `/tmp`).
+
+**Sealed before that run was read** (a throwaway branch, the real step's 315 commands under both shells, clean and with a red planted at command 2 and at command 314):
+- P1: the new shell names both planted reds and no other; the old one names command 2 and runs nothing after it.
+- P2: on the clean tree the new shell ends with 315 commands, 0 red, and takes no longer than the old one (427 s on master's last run).
+- P3: outside `__pycache__` no path is made more than once, and the tree is clean at the end.
+
+**Read** (12-23, paris z114; runs 51359154219 and 51430228012):
+- **P1 FAILED to the letter, and the tool is right.** The new shell named three red commands, not two: `mk_vexsilp_anchors.py`, planted once, is asked by two commands (`--check` and `--set-q --check`), and both were red. I had counted plants by command and planted them by file. Nothing that was not planted was named. The old shell named the first and ran nothing after it.
+- **P2 HELD:** 315 commands, 0 red, in 230 s; the old shell took 448 s on the same day. One at a time the new shell took 553 s on its own machine; how much of that is the machine and how much the shell, these runs do not say.
+- **P3 HELD, by another count than the sealed one.** "Made more than once" can not see a second command that opens a file which is there: that is a write and no creation. So the step ran twice, on two machines, with every event kept: a name that two commands could share is fixed, and a fixed name stands in both runs. Of 21,276 paths in each run, 151 are in both: the planted control of `/tmp`, `/var/tmp`, `/dev/shm` and `~/.cache`, and 147 compiled files, which Python writes under another name and moves into place. The tree is clean after both.
+
+A write to a place that was not watched would not be seen.
+
+**What it does not do.** That the commands of one step do not need each other is read by a person and not by the gate: of the 24, each is a self-test and its check, or a list of such pairs. The other jobs are as they were.
+
+## D690 — Row 445 (O4): what can hide every step of `build` at once is compared whole (12-23, paris z115)
+**The defect.** Check 16 (D685, D688) listed what may stand in CI's `build` job by KEY and by NAME. A reader changed the VALUES (reader-gemini, line 200: 4 HIGH, 2 MEDIUM; gemini scored it MEDIUM, since no such edit stands in the real file). Of the reader's nine edits seven passed the newer check of D688 as well: `defaults:` at the root of the file, a gate inside the build's own `run:`, a build that no line reaches, `test: true` on the action before the build, a gate in place of the excused upload, `set +e` in a script, one concurrency group for every run. Of twenty edits that gemini wrote without sight of the cure, fifteen passed.
+
+**The cure: three closed lists, and no more shapes to refuse.**
+1. What can hide or excuse every step at once is compared whole with a piece of ci.yml that stands in the check (`WHOLE`), each key and value: the root of the file but its other jobs, the job but its other steps, the two steps before the build and the build, and the one excused upload.
+2. Each of the nine steps that are scripts carries the hash of the whole step beside its reason. The hash says that a person read the step as it stands. All nine were read for this note: none excuses a red, beyond what `bash -e` hides.
+3. A plain step has a name, a condition and commands, and nothing else: no `env:`, no `uses:`. A command begins with a script of this repository or with the built executable, so `true` or `echo` before a gate is refused. That edit was on neither list.
+
+**A gate that is taken out.** Two rules. `FLOOR` is the number of commands of the plain steps, the kernel pins aside: 81. Fewer is red; more is not, so the floor goes slack as steps are added, and the clean line prints both numbers. Check 17 is derived and has no number: each `scripts/check_*` and `hwprobe/mk_*anchors*.py` on the disk is run by a workflow. Of 120, two are not, because they need the oracle; `run_differential.sh` runs them, and the check reads that it names them. So a new gate that nobody wired is red too.
+
+**Red first.** The nine edits, the twenty and the ones made here were asked of the old check and then of the new: every one is red now, and the real file is green. The self-test has 196 arms: 106 of check 16, 20 of check 17. Twenty-four mutants of the two checks, one rule each: the self-test names each. One of them lived at first (Python's `==`, for which `1` is `true`), because its plant changed two values and the other one gave it away.
+
+**A red of D688 found on the way.** `every_command.py` had the text `lake build` in its list of refused lines, and `check_lean_route.py`, which refuses a string that opens with that command, was red on it. Nothing had said so: a push to a branch with no pull request runs Scrub alone, and Scrub does not ask that gate. The list has `lake test` now.
+
+**What it does not do.** A person who changes the check and ci.yml in one commit is stopped by the reader of that commit and by nothing here. The hash can be moved without reading. What a gate does with its words is not read: `--selftest` alone, with the check itself left out, passes if the count stays. Check 17 does not read on which event a gate runs, or whether its red reaches anything. The other jobs are as they were.
+
 ## D691 — Row 444 (O4): the evidence of each form on one page; SEALED before the build (12-23, paris z115)
 **The commission** (council, 2026-12-23): x86lean publishes its evidence form by form and stops growing for breadth. A person who asks of ONE instruction what makes this rule believable finds the answer in four places today: COVERAGE.md (the tier), FORM-COVERAGE.md (the forms that nothing ran), the batch records, and the logs of the probe, which the forge keeps for 90 days.
 
@@ -49934,6 +49975,8 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 **Two things that the design said and the page does not have.** The cases of a form in the last record: a record counts them by table and not by vector, so the page has the vectors. And a tier for the EVEX forms: COVERAGE.md gives most of them none, which the page counts.
 
 **What it does not do.** A set is said for a form if one of its functions runs it; how many rows are that form's is not counted. A processor's line is as good as the harness in C, which the hash leaves out. The file of readings moves only when a person runs the harvester after a probe run; until then a set whose rows changed holds nothing, and the page says so and is red until it is written again.
+
+**In CI** the page has a step of its own in `build`. It puts LLVM's objdump first in PATH, so it is a script: the tenth that check 16 names with a hash (D690), and the floor there is 84 commands on this tree.
 
 ## D692 — Row 397 (O4): the processor rows on a second model of the instruction set, a check against slips and no witness (12-23, paris z115)
 **What was asked.** Many instructions of this model rest on processors alone, because x86isa refuses them. Anthropic released an x86 model in Lean on 2026-12-17 (github.com/anthropics/rattle, `x86-model`, Apache-2.0). The council allowed it as a second reference for those instructions, on 2026-12-23, under one condition: it is a check against slips and is never called a witness. Every program of `hwprobe` that the probe workflow builds was run on that model at commit `3237c149`, beside the processor of the same hosted machine. Nothing of it ran on a machine of ours, and nothing of it is copied.

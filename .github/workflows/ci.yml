@@ -147,6 +147,9 @@ jobs:
       # it, and one run names every red of this job. The condition names this step's id: over a tree that was not built
       # they are all skipped, and the build's own red is the one to cure. A new step without it is red in check 16 of
       # scripts/check_ci_shards.py. The job is red if any step is, as before.
+      # AND EVERY COMMAND OF A STEP (D688): GitHub's own shell ends a step at its first red line, so a step of more than one
+      # command has scripts/every_command.py as its shell. That runs each line, whatever the others said, and names every red one
+      # at the end. It takes plain commands only and refuses a script; the steps that are scripts are named in check 16.
       - name: Build everything (model, native tier, tests, executables)
         id: tree
         run: lake build X86 X86Native Tests x86lean-diff x86lean-axioms
@@ -312,6 +315,7 @@ jobs:
       # and a gate that never runs `--decide`, each against a control.
       - name: The CI matrix agrees with the shard count it passes
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_ci_shards.py --selftest
           python3 scripts/check_ci_shards.py
@@ -324,6 +328,7 @@ jobs:
       # this by invoking is what started that profiler.
       - name: Flag strictness (an unknown flag must refuse, not run)
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_flag_strictness.py --selftest
           python3 scripts/check_flag_strictness.py
@@ -334,6 +339,7 @@ jobs:
       # generator's declared encodings; its selftest plants a duplicate in each shape first. STATIC: it invokes nothing.
       - name: Probe names (no hwprobe function name defined in two sources)
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_probe_names.py --selftest
           python3 scripts/check_probe_names.py
@@ -343,6 +349,7 @@ jobs:
       # Row 412 (D669): a stop in a helper is one place for all its callers, so scripts/stop_callers.tsv pins each call: an arm that leaves is red.
       - name: Every stop of the model has its reason in a theorem
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_stop_reasons.py --selftest
           python3 scripts/check_stop_reasons.py
@@ -354,6 +361,7 @@ jobs:
       # grammar and the rc-2 refusal against a fake wrapper.
       - name: Lean route (no bare lake in any tracked script)
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/lean_route.py --selftest
           python3 scripts/check_lean_route.py --selftest
@@ -363,8 +371,13 @@ jobs:
       # LOCALE's encoding: UTF-8 here and on macOS, cp1252 on Windows, and these sources are full of non-ASCII.
       # 203 calls were given `encoding="utf-8"` in one pass, each file verified by syntax tree. The gate
       # is STATIC, and it prints what it does not gate: binary opens, and subprocess `text=True` calls.
+      - name: A step of many commands names each red one (the shell of those steps, driven red)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        run: python3 scripts/every_command.py --selftest
+
       - name: Encoding (every text-mode open in a tracked script names its encoding)
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_encoding.py --selftest
           python3 scripts/check_encoding.py
@@ -476,6 +489,7 @@ jobs:
       # runner has the listing) and the broadcast and `{k1}` sets against this runner's clang. Needs the built library.
       - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_evex_elem.py --selftest
           python3 scripts/check_evex_elem.py
@@ -493,6 +507,7 @@ jobs:
       # only (comments and strings stripped), so it needs no built library.
       - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_evex_mask.py --selftest
           python3 scripts/check_evex_mask.py
@@ -516,6 +531,7 @@ jobs:
       # kind in the draft it replaced.
       - name: README lean blocks compile (+selftest)
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_readme_lean.py --selftest
           python3 scripts/check_readme_lean.py
@@ -534,6 +550,7 @@ jobs:
       # BOTH directions: a phantom is caught, a real citation is not flagged.
       - name: Named cross-references in comments point at something real
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_citations.py --selftest
           python3 scripts/check_citations.py
@@ -565,6 +582,7 @@ jobs:
       # thing it measures is a recorder that always agrees.
       - name: Every published number re-derives from its own stated command
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_claims.py --selftest
           # D587: every python command of THIS job is read, run, or named by preflight.sh; each rule against a plant
@@ -579,12 +597,14 @@ jobs:
       # and anchors, and this step fails when any printed listing differs from its source.
       - name: Every Lean listing in the paper equals its source
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_listings.py --selftest
           python3 scripts/check_listings.py
 
       - name: Every positioning-table cell carries its provenance
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_positioning_table.py --selftest
           python3 scripts/check_positioning_table.py
@@ -593,6 +613,7 @@ jobs:
       # that predate the pin are exempt by explicit bounds, never by default.
       - name: Every differential record names the pinned reference model
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_record_revision.py --selftest
           python3 scripts/check_record_revision.py
@@ -610,6 +631,7 @@ jobs:
       # controls that prove they are distinct.
       - name: Prose that names a data corpus agrees with the tool that consumes it
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_corpus_claims.py --selftest
           python3 scripts/check_corpus_claims.py
@@ -711,6 +733,7 @@ jobs:
       # that compared the README to itself would pass every README mutation.
       - name: README headline numbers agree with the generated coverage table
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_readme_snapshot.py --selftest
           python3 scripts/check_readme_snapshot.py
@@ -728,6 +751,7 @@ jobs:
       # STAYS GREEN — so a future edit cannot quietly reduce this to (i).
       - name: README's sources sentence agrees with what the tree actually runs
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_source_roles.py --selftest
           python3 scripts/check_source_roles.py
@@ -742,6 +766,7 @@ jobs:
       # reading — the failure that silently halves the observation.
       - name: XMM record format agrees across the Lean/ACL2 boundary
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_xmm_format.py --selftest
           python3 scripts/check_xmm_format.py
@@ -752,6 +777,7 @@ jobs:
       # flag, so the selftest mutates a bit as well as a name.
       - name: MXCSR record format agrees across the Lean/ACL2 boundary
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_mxcsr_format.py --selftest
           python3 scripts/check_mxcsr_format.py
@@ -776,6 +802,7 @@ jobs:
       # :mmxs/:fptag/:fptop, loaded on every case. The selftest mutates a WIDTH as well as a name.
       - name: MMX record format agrees across the Lean/ACL2 boundary
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_mmx_format.py --selftest
           python3 scripts/check_mmx_format.py
@@ -789,6 +816,7 @@ jobs:
       # derived from RBX's residue. TRANSPORT here; the build is the check of the matches.
       - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/check_align_probe_theorems.py --selftest
           python3 scripts/check_align_probe_theorems.py
@@ -799,6 +827,7 @@ jobs:
       # checks the model against it and the hwprobe job checks the rows against a processor.
       - name: B0's kernel pins are hwprobe's rows, byte for byte
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py --jobs 4 {0}
         run: |
           python3 hwprobe/mk_anchors.py --selftest
           python3 hwprobe/mk_anchors.py --check
@@ -1300,6 +1329,7 @@ jobs:
       # document and the census AGREE, not that either is right.
       - name: The buildable residue's rounding split, driven red-first
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/p2_residue.py --selftest
           python3 scripts/p2_residue.py --check
@@ -1355,6 +1385,7 @@ jobs:
       # batches, because the defect it exists to catch was an under-claim.
       - name: Coverage numbers are DERIVED from the vectors and the roster
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
         run: |
           python3 scripts/claimed_forms.py --selftest
           python3 scripts/claimed_forms.py --check

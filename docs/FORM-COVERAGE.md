@@ -28,15 +28,7 @@ The census credits these by mnemonic too, under their own names: a processor ref
 the bytes its generator or its `.S` file declares; or the assembly text of a row that is inline in C; the MMX probes' from their rows' labels. Their addresses are the second table's.
 
 - **silicon, legacy:** 0 of 101,684 instances, over 0 (mnemonic, shape) pairs.
-- **silicon, VEX:** 13 of 108,812 instances, over 3 (mnemonic, shape) pairs.
+- **silicon, VEX:** 0 of 108,812 instances, over 0 (mnemonic, shape) pairs.
 - **silicon, EVEX:** 0 of 47,365 instances, over 0 (mnemonic, shape) pairs.
 - **VEX, differential:** 0 of 76,569 instances, over 0 (mnemonic, shape) pairs.
 - **bounded:** 0 of 182 instances, over 0 (mnemonic, shape) pairs.
-
-### Silicon, VEX
-
-| instances | form | columns |
-|---:|---|---|
-| 7 | `vpshufd` `i,m,y` | dav1d 7 |
-| 5 | `vpshufd` `i,m,x` | dav1d 4, x264 1 |
-| 1 | `vpshuflw` `i,m,x` | x264 1 |

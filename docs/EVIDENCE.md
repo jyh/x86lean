@@ -19,24 +19,35 @@ model of the instruction set.
 
 ## The counts
 
-6,153 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 5 different processors.
+6,156 lines, 2,673 of them forms that the corpus holds. 121 sets, read by 5 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 147 | 147 | 0 | 252,564 |
 | x86isa alone | 1,312 | 1,312 | 0 | 11,119,320 |
-| processors alone | 4,691 | 1,513 | 3,178 | 258,030 |
-| **nothing of these** | 3 | 3 | 0 | 13 |
+| processors alone | 4,683 | 1,505 | 3,178 | 254,784 |
+| **nothing of these** | 14 | 14 | 0 | 3,259 |
 
-**One of the two alone** holds 6,003 of 6,153 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,995 of 6,156 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each; no vector and no set runs it.
 
+- `vpshufb` `m,y,y`, VEX or legacy, 273 in the corpus
+- `vpshufb` `y,y,y`, VEX or legacy, 1,460 in the corpus
 - `vpshufd` `i,m,x`, VEX or legacy, 5 in the corpus
 - `vpshufd` `i,m,y`, VEX or legacy, 7 in the corpus
+- `vpshufd` `i,x,x`, VEX or legacy, 456 in the corpus
+- `vpshufd` `i,y,y`, VEX or legacy, 470 in the corpus
+- `vpshufhw` `i,m,x`, VEX or legacy, 0 in the corpus
+- `vpshufhw` `i,m,y`, VEX or legacy, 0 in the corpus
+- `vpshufhw` `i,x,x`, VEX or legacy, 55 in the corpus
+- `vpshufhw` `i,y,y`, VEX or legacy, 35 in the corpus
 - `vpshuflw` `i,m,x`, VEX or legacy, 1 in the corpus
+- `vpshuflw` `i,m,y`, VEX or legacy, 0 in the corpus
+- `vpshuflw` `i,x,x`, VEX or legacy, 446 in the corpus
+- `vpshuflw` `i,y,y`, VEX or legacy, 51 in the corpus
 
 ## Forms that one vendor's processors have read
 
