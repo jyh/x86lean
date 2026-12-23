@@ -875,7 +875,7 @@ Tests.AnchorsBitstr 34050 @on runner-pool
 # D636, D655 and D656 (T1, rows 395 and 381 c): the three NEW units' runner-pool ceilings, from CI run 51154662979 (a dispatch at 4b8978de), head ms x 3 or 50, the lines its kernel-delta verdict printed
 # D665 (row 404): run 51212192775 read this unit three times at 19824122 (699, 731, 751 ms) and at b02e63ad (1110, 1130, 1100), by turns on one runner; the larger pass x 3, for 2498.
 # Run 51217572092 read it three times at af9ac5a1, on another runner (1630, 1600, 1640): the larger pass x 3, for 3390. Its ku rose by 0.6 %, so the rest is the runner.
-# Run 51221158908 at ddb89503, with four theorems more: 1520, 1590, 1600, under this line
+# Run 51221158908 at ddb89503, with four theorems more: 1520, 1590, 1600; run 51241474539 at 63620fe0: 1530, 1510, 1510. Both under this line
 Tests.AnchorsStops 4920 @on runner-pool
 Tests.FlagsKept 864 @on runner-pool
 # D666 (row 409): run 51220230371 read this unit three times at 68102c4a (149, 137, 146), and run 51228612431 at 1e9b95ab with D668's two theorems (152, 163, 154); the larger pass x 3, for 447
