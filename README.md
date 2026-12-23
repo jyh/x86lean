@@ -131,7 +131,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
 - **Validation.** The differentially tested forms counted above are run
-  against ACL2 x86isa on 177716 generated cases
+  against ACL2 x86isa on 178177 generated cases
   with zero unexplained disagreements. A disagreement is one field of one case
   (a register, a flag, RIP, a memory window). Two classes are explained:
   disagreements inside SDM-undefined regions, recorded as such per form; and
@@ -387,7 +387,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 67 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 68 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding or is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`). The roster stands at
 **504 of the 525 rows** in [`p1/roster.tsv`](p1/roster.tsv) — which are 355 of
@@ -397,7 +397,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1749 vectors · 91 pre-states · 177716 cases · 0 unexplained · 2189 declared oracle divergences · 0 oracle leaks
+1749 vectors · 91 pre-states · 178177 cases · 0 unexplained · 2189 declared oracle divergences · 0 oracle leaks
 ```
 
 Every vector meets every pre-state, and some vectors have further cases of their
