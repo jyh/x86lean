@@ -49569,6 +49569,8 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 5. **A listed theorem whose hash moved is called RESTATED, not new.** On the census table of the second branch before D666 the fifty split into 40 restated and 10 new. The two theorems left on the list that update a record (`step_lea_ignores_seg`, `step_imulr_of`) have a use now, so the next field of the state brings back none that is on the list.
 6. **The list's ratchet says what else can look like growth:** a row that the base has pruned since the branch left it.
 
+**The step, as GitHub runs it.** Its text was taken out of ci.yml and run five ways on one built tree (run 51228612431): clean, rc 0 and B=0; a planted theorem that nothing uses, rc 1 and its name; the same theorem declared, rc 0; a declared row with no reader, and planted controls that do not elaborate, rc 1 each with "COULD NOT RUN" and no finding.
+
 **Arms.** Four runs through the gate itself (new, restated, declared, a row with no reader), the declared list's reader, and four mutants, each red. In `preflight_flags.py` the rule for a report step has no step left in ci.yml; it is driven on two planted ones, and is red without the rule.
 
 **What a green does not say:** that a use is a good one, or that a declared reason is; those two are read by a person or a seat.
