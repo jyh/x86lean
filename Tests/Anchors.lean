@@ -1245,6 +1245,15 @@ theorem xchg_memory_swaps_both_ways :
     let r := step ⟨.xchg .q (.mem { base := some .rbx }) (.reg .rax), 3⟩ s1
     (r.stopped, r.regs.rax, r.mem.readSize .q 0x100) = (false, 0xDEADBEEF, 1) := by decide
 
+/-- ⛔ D676: THE REGISTER MAY BE THE ADDRESS'S OWN. `xchg %rbx, (%rbx)` stores the old RBX at the old RBX, in both orders of the AST; with
+the register written first, the second order stored at `0x200`, the value just loaded. -/
+theorem xchg_with_its_own_base :
+    let s0 := mk { rbx := 0x100 }
+    let s1 := { s0 with mem := (s0.mem.writeSize .q 0x100 0x200).writeSize .q 0x200 7 }
+    let look (r : Cpu) := (r.stopped, r.regs.rbx, r.mem.readSize .q 0x100, r.mem.readSize .q 0x200)
+    (look (step ⟨.xchg .q (.mem { base := some .rbx }) (.reg .rbx), 3⟩ s1), look (step ⟨.xchg .q (.reg .rbx) (.mem { base := some .rbx }), 3⟩ s1))
+      = ((false, 0x200, 0x100, 7), (false, 0x200, 0x100, 7)) := by decide
+
 /-- ⛔ AND A `lock` ON A FORM THE MANUAL DOES NOT LIST IS #UD.  `mov` is the one
 a reader most expects to be lockable — `lock movq %rax, (%rbx)` looks exactly
 like the atomic store somebody wants — and it is not on the SDM's list. -/
@@ -1887,6 +1896,16 @@ RCX comes back holding `9`. -/
 theorem xadd_q_writes_both :
     let w := step ⟨.xadd .q (.reg .rax) .rcx, 4⟩ (mdState 9 0 4)
     (w.regs.get .rax, w.regs.get .rcx, w.flags.cf) = (13, 9, false) := by decide
+
+/-- ⛔ D676: XADD WITH THE ADDRESS'S OWN REGISTER, as base and as index. The sum goes to the address that was read; the model stored it at the
+address that the loaded value makes. x86isa was asked and stores at the old one. -/
+theorem xadd_with_its_own_address :
+    let s0 := mk { rbx := 0x100, rcx := 0x20 }
+    let s1 := { s0 with mem := (s0.mem.writeSize .q 0x100 0x200).writeSize .q 0x120 5 }
+    let b := step ⟨.xadd .q (.mem { base := some .rbx }) .rbx, 4⟩ s1
+    let i := step ⟨.xadd .q (.mem { base := some .rbx, index := some .rcx }) .rcx, 5⟩ s1
+    ((b.regs.rbx, b.mem.readSize .q 0x100, b.mem.readSize .q 0x200), (i.regs.rcx, i.mem.readSize .q 0x120, i.mem.readSize .q 0x105))
+      = ((0x200, 0x300, 0), (5, 0x25, 0)) := by decide
 
 /-- ⭐ SHLD BRINGS IN THE SOURCE'S TOP BITS.  At `.q`, `shldq $4` on
 `0x1234567800000000` with source `0xFEDCBA9876543210` gives

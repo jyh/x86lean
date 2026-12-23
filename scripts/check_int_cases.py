@@ -354,17 +354,21 @@ def adx(fl):
     return f
 
 
+def both(s, w, *writes):
+    """Two writes in the SDM's order, but memory first: the address is the old state's (D676)."""
+    for o, v in sorted(writes, key=lambda x: x[0][0] != 'm'):
+        s.put(o, w, v)
+
+
 def xchg(s, o, w):
     a, b = s.get(o[0], w), s.get(o[1], w)
-    s.put(o[0], w, b)
-    s.put(o[1], w, a)
+    both(s, w, (o[0], b), (o[1], a))
 
 
 def xadd(s, o, w):
     a, b = s.get(o[0], w), s.get(o[1], w)
     r = s.add(a, b, 0, w)
-    s.put(o[1], w, a)
-    s.put(o[0], w, r)
+    both(s, w, (o[1], a), (o[0], r))
 
 
 def cmpxchg(s, o, w):
@@ -374,8 +378,7 @@ def cmpxchg(s, o, w):
     if a == d:
         s.put(o[0], w, s.get(o[1], w))
     else:
-        s.put(acc, w, d)
-        s.put(o[0], w, d) if o[0][0] == 'm' else None
+        both(s, w, (acc, d), *([(o[0], d)] if o[0][0] == 'm' else []))
 
 
 def cmpxchg8b(s, o, w):
@@ -780,6 +783,12 @@ def selftest():
     a, b = (['v/0', 4, dict(pre), dict(pre), []] for _ in 'ab')
     bad, _ = judge(iter([a]), iter([b]), {'v': halt})
     say('both run what must stop', len(bad) == 1 and 'computed: it stops' in bad[0], bad[:1])
+    at = {'rbx': hexw(0x1fe0, 64), 'mem@0000000000001fe0': '01' + '00' * 63}
+    for t, want in (('xaddq %rbx, (%rbx)', '%02x%02x' % (0xe1, 0x1f)), ('xchgq (%rbx), %rbx', 'e01f'), ('xchgq %rbx, (%rbx)', 'e01f')):
+        s = State({**pre, **at}, 4)
+        read(t)(s)
+        g = s.done()
+        say(f'{t} stores where it loaded', (g['rbx'], g['mem@0000000000001fe0'][:4]) == (hexw(1, 64), want), g['mem@0000000000001fe0'][:16])
     none = [t for t in ('cpuid', 'rdtsc', 'popfq', 'ud1l %eax, %ecx', 'vpermq $1, %ymm0, %ymm1', 'addsd %xmm1, %xmm0', 'lock paddb %xmm1, %xmm0', 'paddz %xmm1, %xmm0',
                         'addz %rcx, %rax', 'addq %rzx, %rax') if read(t)]
     say('forms that are not computed are not read', not none, none or '10 of 10 give nothing')

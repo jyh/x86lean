@@ -49637,3 +49637,15 @@ paper planted one error at a time behind the sentences in which this repository 
 3. **Its first run found two errors, both in it:** the point at which a repeated string form moves on, which the model's comment warns of, and what `.` means after an address-size prefix in the assembler's text.
 
 **What a green does not say:** one seat wrote this and the model from one manual. No processor has read these rows: x86isa was the referee of these forms, and the self-test holds the judge and the reader, not the rules.
+
+## D676 — Row 429 (O4): XADD and XCHG stored at the address that they had just loaded, when the register is the address's own (12-23, paris z108)
+**The defect.** `xadd %rbx, (%rbx)` loads the quadword at RBX, puts it into RBX, and stores the sum at the OLD RBX. The model wrote the register first, and `writeOperand` forms the address from the state that it is given, so the sum went to the address that the loaded value makes. `xchg` did the same when the AST names the register first and the memory operand second. Every vector and theorem of the two forms uses a register that is not in the address, or a register destination. The defect is in every release up to this one.
+
+1. **How it was found.** D675's 62 faults had one that no case could see: XADD's two writes exchanged, which shows only when both operands are one register. Asked for its reason, the vectors gave a general one: **of 252 families of instructions with two register operands or an implied one, 205 have no vector in which two of them are the same register.** `xor %eax, %eax` is among them.
+   - 163 such shapes were put to x86isa directly, at 33 of the stored pre-states: 5,379 cases. Against the third computations of D674 and D675 it differs in the three defects that it is known for (D405, D409, and the indefinite's sign, D271), and in XADD, where the script had copied the model's order.
+2. **The cure.** In both arms a memory operand is written before a register. A register destination keeps the SDM's order, so `xadd %rax, %rax` still leaves the sum.
+   - Two anchors, base and index, both orders of XCHG's AST. The scan for the same pattern (an address formed after a register write in one arm of `step`) finds these two arms and no other.
+   - POP to memory through RSP is not this case: there the SDM forms the address after the increment, and the model and x86isa agree on it.
+3. **Owed:** the vectors. The shapes go into the table with the next batch (row 427), so that the differential asks for them at every run. Until then the model has been held to these two anchors on them, and not to x86isa.
+
+**What a green does not say:** the scan reads `step`'s text for a pattern; it does not prove that every address is the old state's.

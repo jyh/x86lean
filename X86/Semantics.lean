@@ -5028,8 +5028,12 @@ def step (i : Instr) (s : Cpu) : Cpu :=
       else
         let va := s.readOperand sz nr a
         let vb := s.readOperand sz nr b
-        let s := s.writeOperand sz nr a vb
-        ((s.writeOperand sz nr b va).setRip nr)
+        -- ⛔ D676: THE MEMORY OPERAND IS WRITTEN FIRST. Its address belongs to the state before the instruction, and `writeOperand`
+        -- forms it from the state that it is given: with the register first, `xchg %rbx, (%rbx)` read here as (reg, mem) stored at the
+        -- address that it had just loaded.
+        match b with
+        | .mem _ => (((s.writeOperand sz nr b va).writeOperand sz nr a vb).setRip nr)
+        | _ => (((s.writeOperand sz nr a vb).writeOperand sz nr b va).setRip nr)
 
   -- BSWAP (SDM Vol. 2A).  ⛔ "the result of BSWAP with a 16-bit operand size is
   -- undefined" — so this model REFUSES `.b` and `.w` rather than answering.
@@ -5664,8 +5668,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
         let b := s.getReg sz src
         let res := Flags.addResult sz a b
         let s := s.setFlags (Flags.add sz a b s.flags)
-        let s := s.setReg sz src a
-        (s.writeOperand sz nr dst res).setRip nr
+        -- ⛔ D676: a memory destination is written BEFORE the source register, for the address is the old state's: `xadd %rbx, (%rbx)`
+        -- stored its sum at the quadword that it had just read. x86isa stores at the old RBX (asked, D676).
+        match dst with
+        | .mem _ => ((s.writeOperand sz nr dst res).setReg sz src a).setRip nr
+        | _ => ((s.setReg sz src a).writeOperand sz nr dst res).setRip nr
 
   -- SHLD / SHRD (SDM Vol. 2A).  THREE BRANCHES, and the third is why this batch
   -- is not the shift group again.
