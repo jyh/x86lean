@@ -1,0 +1,78 @@
+name: legs-675
+
+# D671 (row 411) on hosted machines: the new module's ku and three passes of ms; the whole tree with its axiom gate and the vacuity gate, which binds here.
+# A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-675']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  cost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: ku, and three passes of ms
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/leg" HEAD~1
+          python3 - "$RUNNER_TEMP/leg" <<'PY' 2>&1 | tail -3
+          import json, os, sys
+          sys.path.insert(0, "scripts")
+          import ku_delta as k
+          wt = os.path.abspath(sys.argv[1]); mods = ["Tests.TheoremsUsed4"]
+          print("LEG", json.dumps(k.ku_of(wt, mods, build=k.shard_build(wt, mods))))
+          PY
+          cd "$RUNNER_TEMP/leg"
+          for p in 1 2 3; do python3 scripts/kernel_cost.py --emit-json --only-files Tests/TheoremsUsed4.lean 2> /dev/null | grep -oE '"Tests.TheoremsUsed4": [0-9.]+' | head -1 | sed 's/^/MS /'; done
+  tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build everything
+        run: |
+          set -o pipefail
+          lake build X86 X86Native Tests x86lean-diff x86lean-axioms 2>&1 | grep -E 'error|Build completed' | tail -5
+      - name: Axiom gate
+        run: ./scripts/axiom_gate.sh | tail -2
+      - name: The vacuity gate, which binds
+        run: |
+          python3 scripts/vacuity_census.py census --out "$RUNNER_TEMP/head" | tail -3
+          python3 - "$RUNNER_TEMP/head-theorems.tsv" <<'PY'
+          import collections, csv, sys
+          r = list(csv.DictReader(open(sys.argv[1]), delimiter="\t", quoting=csv.QUOTE_NONE)); n = [x for x in r if x["uses"] == "0"]
+          print("UNUSED", len(n), "of", len(r), "| in X86:", [x["user"] for x in n if x["module"].startswith("X86")], "| in the tests:", len({x["module"] for x in n if x["module"].startswith("Tests")}), "modules")
+          PY
+          rc=0; python3 scripts/vacuity_census.py gate --head "$RUNNER_TEMP/head" --base-ref origin/master > "$RUNNER_TEMP/gate.log" 2>&1 || rc=$?
+          grep -E '^(RED|STALE|vacuity gate: )' "$RUNNER_TEMP/gate.log" | cut -c1-300; exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: census-675, path: "${{ runner.temp }}/head-*.tsv" }
+  planted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The file as it stands
+        run: |
+          rc=0; lake build Tests.TheoremsUsed4 > build.log 2>&1 || rc=$?
+          echo "BUILD rc $rc"; grep -E '^error|Build completed' build.log > short.log || true; cut -c1-300 short.log; exit $rc
+      - name: Its planted twin, every value changed
+        if: always()
+        run: |
+          rc=0; lake env lean lab/Planted.lean > planted.log 2>&1 || rc=$?
+          echo "PLANT rc $rc"; python3 lab/judge.py; test $rc -eq 1
+      - name: Axioms
+        if: always()
+        run: |
+          lake env lean lab/Axioms.lean > ax.log 2>&1 || true
+          grep -oE 'depends on axioms: \[[^]]*\]|does not depend on any axioms|error.*' ax.log | sort | uniq -c

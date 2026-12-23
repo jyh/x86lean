@@ -1,0 +1,37 @@
+import Tests.TheoremsUsed4
+open X86.Tests.Used4
+#print axioms lockIllegal_rorx_used
+#print axioms lockIllegal_dshift_used
+#print axioms lockIllegal_muldiv_used
+#print axioms lockIllegal_blsx_used
+#print axioms lockIllegal_vinsr_used
+#print axioms lockIllegal_mulx_used
+#print axioms lockIllegal_imulr_used
+#print axioms lockIllegal_bzhi_used
+#print axioms lockIllegal_andn_used
+#print axioms lockIllegal_pbits_used
+#print axioms lockIllegal_bextr_used
+#print axioms lockIllegal_bitcnt_used
+#print axioms lockIllegal_adx_used
+#print axioms withSimd_zero_used
+#print axioms getReg_setReg_ne_used
+#print axioms halt_of_stopped_used
+#print axioms get_set_ne_used
+#print axioms addr_of_no_seg_used
+#print axioms writeView_d_clears_high_used
+#print axioms writeView_low_used
+#print axioms writeView_preserves_high_used
+#print axioms trunc_getLsbD_low_used
+#print axioms setVex128_hi_ne_used
+#print axioms getXmm_setXmmVex128_ne_used
+#print axioms getYmmHi_setXmmVex128_ne_used
+#print axioms rcpCanon_within_used
+#print axioms rsqrtCanon_within_used
+#print axioms runP_block_then_used
+#print axioms runP_final_used
+#print axioms runP_safe_used
+#print axioms region_disjoint_below_used
+#print axioms region_disjoint_of_le'_used
+#print axioms table_entry_in_region_used
+#print axioms read_of_agreeOutside_disjoint_used
+#print axioms calleeSaved_rfl_used
