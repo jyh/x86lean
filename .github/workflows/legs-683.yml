@@ -1,0 +1,25 @@
+name: legs-683
+
+# D672 (rows 418 and 420): the three gates and their self-tests over a built table. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-683']
+permissions:
+  contents: read
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          git checkout -q --detach 928b05ac4f7bb018410ab241fbe8576c75d2586b; git log --oneline -1
+          set -o pipefail; lake build x86lean-diff 2>&1 | grep -E 'error|Build completed' | tail -3
+      - run: python3 scripts/claimed_forms.py --selftest
+      - run: python3 scripts/claimed_forms.py --quiet --check
+      - run: |
+          python3 scripts/check_flag_strictness.py --selftest | tail -1; python3 scripts/check_flag_strictness.py
+          python3 scripts/check_positioning_table.py --selftest; python3 scripts/check_positioning_table.py
+          git status --short
