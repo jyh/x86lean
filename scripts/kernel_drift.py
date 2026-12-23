@@ -527,6 +527,15 @@ def exempt_reason(path):
     return None
 
 
+def idle_rules(rules, paths):
+    """The rules that are the first to match no path that reaches them (a `.lean` and a PROFILER_PATH are bucketed before): gone, or covered whole."""
+    used = set()
+    for p in paths:
+        if not p.endswith(".lean") and p not in PROFILER_PATHS:
+            used.add(next((i for i, (x, _) in enumerate(rules) if p == x or (x.endswith("/") and p.startswith(x))), None))
+    return [x for i, (x, _) in enumerate(rules) if i not in used]
+
+
 # ⛔ ROW 87: `--no-renames` on every changed-path diff here and in kernel_delta / kernel_delta_history. A rename-following
 # diff lists only a renamed file's NEW name, so a `.lean` moved to a docs path vanished from every "touches a .lean?" test.
 def _changed_paths(base, head, repo=ROOT):
@@ -2528,6 +2537,13 @@ def selftest():
     # ⛔ The bucket these arms guard used to be an `else`, so there was nothing to
     # drive: every path was exempt and the arm would have been "does the default
     # still default". The rules are an allowlist now, so each direction is real.
+    # D672 item 4: each rule still argues about something. A rule for a path that is gone excuses the next file of that name with nobody deciding it.
+    tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    idle = idle_rules(EXEMPT_RULES, tracked)
+    ok(len(tracked) > 100 and not idle, f"CONTROL — each of the {len(EXEMPT_RULES)} exemption rules is the one that excuses some tracked file"
+       + (f"; idle: {idle}" if idle else ""))
+    ok(idle_rules(EXEMPT_RULES + [("NOTES.md", "x"), ("docs/LIMITS.md", "x")], tracked) == ["NOTES.md", "docs/LIMITS.md"],
+       "RED-FIRST — a rule for a file that is not tracked is named, and so is one that an earlier rule covers whole")
     ok(all(w.strip() for _, w in EXEMPT_RULES) and len(EXEMPT_RULES) >= 4,
        f"CONTROL — every one of the {len(EXEMPT_RULES)} exemption rules carries a "
        f"stated reason (a rule with no reason is an `else` wearing a name)")
