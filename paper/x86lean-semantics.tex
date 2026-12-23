@@ -962,7 +962,7 @@ has scan\_writes\_no\_memory and no read-bound theorem for the scan. This paragr
 be a single-run invariant (Deep Review r2, F3)}
 
 \paragraph{The sample.}
-Six routines, four of them with two to seven labels, written by one author against one interface, are a sample.
+Six routines, four of them with two to seven labels, written by the project's own agents against one interface, are a sample.
 Against x86isa's eight verified program families, including full functional correctness for a
 copy loop of any length below $2^{14}$, this is a far weaker proof development (Section~\ref{sec:related}). A benchmark of such properties is later work. The repository also holds a program logic under development
 (\lean{X86/Logic.lean}), which this paper does not evaluate; its soundness and results are a second paper's subject.
@@ -1126,6 +1126,11 @@ stated as absent where one does not. The measurement that motivates it is modest
 project, claims about its artifacts and its sources that nothing checked were wrong, or could not be
 reproduced as stated, at least one time in three in each of the three samples we could count.
 
+\paragraph{How this was made.}
+Generative AI did most of the work that this paper reports, and drafted the paper. Claude models of Anthropic, used through Claude Code under the author's direction, wrote the semantics, the proofs, the tests, the scripts and this text. By the co-author lines of the commits they were Opus~5 until 22 September 2026 and Opus~5.5 after it, with a small part by Fable~5.1 and, in this text, by Opus~5.6. A review by a team of agents under Google's Gemini (gemini-4-argon-high, in Antigravity) read an earlier edition of the paper; Claude agents checked its findings at the sources and applied those that held. Where this paper says that something is written or proved by hand, it means by such an agent, and not by a program that generates it. The proofs are checked by the Lean kernel; the paper claims no reading of them by a person. The author is responsible for its content.
+\src{git log --no-merges, the Co-Authored-By lines, counted 2026-12-22 to 7e634fe: .lean files Opus 5 99 commits (to 2026-09-22), Opus 5.5 28 (from 09-23);
+scripts, hwprobe and CI Opus 5 267, Opus 5.5 51, Fable 5.1 2; paper/ to e118d3b4 Opus 5 37, Opus 5.5 41, Opus 5.6 9. The Gemini review: applied in 71abe6c2}
+
 % ---------------------------------------------------------------------------------------------
 % Mandatory for ETAPS 2027 papers: placed just before the references, outside the page limit
 % (docs/TACAS-PRICING.md 3a, read at etaps.org/2027/cfp/).
@@ -1137,7 +1142,7 @@ The model, its proofs, the differential harness and every record cited here are 
 \url{https://github.com/jyh/x86lean} under the Apache-2.0 licence, and archived on Zenodo at
 \url{https://doi.org/10.5281/zenodo.23105272}. Every figure this paper quotes from
 the manifest \texttt{docs/CLAIMS.tsv} names the commit it is pinned at and the command that re-derives
-it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v5} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
+it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v6} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
 x86isa at ACL2 commit \texttt{c8897a34}, pinned by \texttt{scripts/oracle\_revision.txt} and fetched
 by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the image at that commit was built
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
