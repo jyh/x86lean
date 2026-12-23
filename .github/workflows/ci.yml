@@ -1149,6 +1149,13 @@ jobs:
           python3 hwprobe/mk_vexsilp_anchors.py --check
           python3 hwprobe/mk_vexsilp_anchors.py --set-q --selftest
           python3 hwprobe/mk_vexsilp_anchors.py --set-q --check
+          # D641/D642/D643 (row 309, Stages 2, 3a & 3b): x87 upper state pins, X1 constants table, and X1+X2 silicon pins.
+          python3 hwprobe/mk_x87_rows.py --selftest
+          python3 hwprobe/mk_x87_rows.py --check-anchors-state
+          python3 hwprobe/mk_x87_rows.py --check-x87-consts
+          python3 hwprobe/mk_x87_rows.py --check-anchors-x1
+          python3 hwprobe/mk_x87_rows.py --check-anchors-x1-cmov
+          python3 hwprobe/mk_x87_rows.py --check-anchors-x2
           # The pins are only right if the RULE that selected them still is. `--check`
           # cannot see that: it compares the file to the generator, and PINNED is declared.
           # ARM 3 reds when a vector is added to a form without a STREAMS line, which is the

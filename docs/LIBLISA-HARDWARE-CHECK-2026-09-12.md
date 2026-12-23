@@ -175,4 +175,6 @@ matches with an output whose synthesis failed (`liblisa-semantics-tool-0.3.0/src
            (the first run per machine builds a ~590 MB cache in ~43 s; the tool then panics on the empty line at EOF
            with exit 101 AFTER answering — the check's line-count refusal is the gate, not that exit code)
   check    python3 scripts/liblisa_hardware_check.py vendor/liblisa/*.check.jsonl
+           AT COMMIT a832042e. Since 6dc843b4 (2026-09-17) `knownDivergences` has entries that this script has no proxy for, and it refuses
+           (rc 2) before it reads a result. Run again on 2026-12-22: at a832042e rc 0, 5 of 5 plants; at that day's tree rc 2. (Row 414.)
 ```

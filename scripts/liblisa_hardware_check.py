@@ -146,6 +146,7 @@ def main(argv):
     decl = declared_vecs()
     if decl is None or decl != set(PROXY):
         print("REFUSED: knownDivergences vecs %s != proxied vecs %s" % (sorted(decl or []), sorted(PROXY)))
+        print("  docs/LIBLISA-HARDWARE-CHECK-2026-09-12.md is a result at commit a832042e: run this there.")
         return 2
     if not args.results:
         ap.print_usage()

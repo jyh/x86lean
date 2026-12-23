@@ -511,7 +511,19 @@ theorem silicon_rows_name_ast_mnemonics :
       (Op.evex (.preduce true .l512 (.lo .x0) (.lo .x1) 0)).mnemonic, (Op.evex (.preduce false .l512 (.lo .x0) (.lo .x1) 0)).mnemonic,
       (Op.evex (.prange true .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic, (Op.evex (.prange false .l512 (.lo .x0) (.lo .x1) (.lo .x2) 0)).mnemonic,
       -- D597: scaling by a power of two (set CO), in the table's order.
-      (Op.evex (.pscalef true .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic, (Op.evex (.pscalef false .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic]
+      (Op.evex (.pscalef true .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic, (Op.evex (.pscalef false .l512 (.lo .x0) (.lo .x1) (.lo .x2))).mnemonic,
+      -- D640–D643 (row 309): x87 X1 + X2 (36 mnemonics, in the table's order).
+      (Op.x87 (.fldSt 0)).mnemonic, (Op.x87 (.fldMem .f32 {})).mnemonic, (Op.x87 (.fldMem .f64 {})).mnemonic, (Op.x87 (.fldMem .f80 {})).mnemonic,
+      (Op.x87 (.fstpSt 0)).mnemonic, (Op.x87 (.fstpMem80 {})).mnemonic,
+      (Op.x87 (.fild .i16 {})).mnemonic, (Op.x87 (.fild .i32 {})).mnemonic, (Op.x87 (.fild .i64 {})).mnemonic,
+      (Op.x87 (.fldConst .one)).mnemonic, (Op.x87 (.fldConst .zero)).mnemonic, (Op.x87 (.fldConst .pi)).mnemonic,
+      (Op.x87 (.fldConst .l2t)).mnemonic, (Op.x87 (.fldConst .l2e)).mnemonic, (Op.x87 (.fldConst .lg2)).mnemonic, (Op.x87 (.fldConst .ln2)).mnemonic,
+      (Op.x87 (.fxch 1)).mnemonic,
+      (Op.x87 (.fcmov .b 1)).mnemonic, (Op.x87 (.fcmov .e 1)).mnemonic, (Op.x87 (.fcmov .be 1)).mnemonic, (Op.x87 (.fcmov .u 1)).mnemonic,
+      (Op.x87 (.fcmov .nb 1)).mnemonic, (Op.x87 (.fcmov .ne 1)).mnemonic, (Op.x87 (.fcmov .nbe 1)).mnemonic, (Op.x87 (.fcmov .nu 1)).mnemonic,
+      (Op.x87 .fabs).mnemonic, (Op.x87 .fchs).mnemonic,
+      (Op.x87 (.fldcw {})).mnemonic, (Op.x87 (.fnstcw {})).mnemonic, (Op.x87 .fnstswAx).mnemonic, (Op.x87 .fxam).mnemonic,
+      (Op.x87 (.fnstenv {})).mnemonic, (Op.x87 (.fldenv {})).mnemonic, (Op.x87 .fwait).mnemonic, (Op.x87 .fnclex).mnemonic, (Op.x87 .fninit).mnemonic]
       := by decide
 
 /-- ⭐ Z3-C3 (D525 §7): every C3 arm, at EVERY value of its spelling parameter, spells a `siliconTable` row
@@ -1782,6 +1794,7 @@ def isMemDestVector (v : Vec) : Bool :=
     -- k register or a GPR.
     | .kop (.st ..) => true
     | .kop _ => false
+    | .x87 k => k.writesMem
     -- Z2-4a (D573), in the SAME COMMIT as the constructor: a result into a mask writes a k register, never memory
     -- (its `Ea` is a SOURCE).
     | .kcmp _ _ => false

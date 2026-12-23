@@ -257,6 +257,282 @@
 ],
 [
 "silicon",
+"fabs",
+"",
+{
+"glibc": 354
+}
+],
+[
+"silicon",
+"fchs",
+"",
+{
+"coreutils": 10,
+"glibc": 186
+}
+],
+[
+"silicon",
+"fcmovbe",
+"st,st",
+{
+"coreutils": 3,
+"glibc": 2
+}
+],
+[
+"silicon",
+"fcmove",
+"st,st",
+{
+"coreutils": 1,
+"glibc": 53
+}
+],
+[
+"silicon",
+"fcmovnbe",
+"st,st",
+{
+"coreutils": 1,
+"glibc": 8
+}
+],
+[
+"silicon",
+"fcmovne",
+"st,st",
+{
+"glibc": 11
+}
+],
+[
+"silicon",
+"fcmovnu",
+"st,st",
+{
+"glibc": 4
+}
+],
+[
+"silicon",
+"fildl",
+"m",
+{
+"coreutils": 12,
+"glibc": 43
+}
+],
+[
+"silicon",
+"fildll",
+"m",
+{
+"coreutils": 131,
+"ffmpeg": 1,
+"glibc": 11
+}
+],
+[
+"silicon",
+"filds",
+"m",
+{
+"coreutils": 2
+}
+],
+[
+"silicon",
+"fld",
+"st",
+{
+"coreutils": 103,
+"glibc": 879
+}
+],
+[
+"silicon",
+"fld1",
+"",
+{
+"coreutils": 12,
+"ffmpeg": 1,
+"glibc": 223
+}
+],
+[
+"silicon",
+"fldcw",
+"m",
+{
+"coreutils": 170,
+"glibc": 125,
+"vpx": 2
+}
+],
+[
+"silicon",
+"fldenv",
+"m",
+{
+"coreutils": 3,
+"glibc": 32
+}
+],
+[
+"silicon",
+"fldl",
+"m",
+{
+"coreutils": 2,
+"ffmpeg": 3,
+"glibc": 51
+}
+],
+[
+"silicon",
+"fldl2e",
+"",
+{
+"glibc": 2
+}
+],
+[
+"silicon",
+"fldl2t",
+"",
+{
+"glibc": 1
+}
+],
+[
+"silicon",
+"fldlg2",
+"",
+{
+"glibc": 2
+}
+],
+[
+"silicon",
+"fldln2",
+"",
+{
+"glibc": 3
+}
+],
+[
+"silicon",
+"flds",
+"m",
+{
+"coreutils": 72,
+"ffmpeg": 1,
+"glibc": 220
+}
+],
+[
+"silicon",
+"fldt",
+"m",
+{
+"coreutils": 140,
+"glibc": 2392
+}
+],
+[
+"silicon",
+"fldz",
+"",
+{
+"coreutils": 39,
+"glibc": 276
+}
+],
+[
+"silicon",
+"fnclex",
+"",
+{
+"glibc": 16
+}
+],
+[
+"silicon",
+"fnstcw",
+"m",
+{
+"coreutils": 65,
+"glibc": 57,
+"vpx": 1
+}
+],
+[
+"silicon",
+"fnstenv",
+"m",
+{
+"coreutils": 3,
+"ffmpeg": 1,
+"glibc": 32
+}
+],
+[
+"silicon",
+"fnstsw",
+"m",
+{
+"glibc": 3
+}
+],
+[
+"silicon",
+"fnstsw",
+"r16",
+{
+"ffmpeg": 2,
+"glibc": 189
+}
+],
+[
+"silicon",
+"fstp",
+"st",
+{
+"coreutils": 255,
+"ffmpeg": 2,
+"glibc": 2291
+}
+],
+[
+"silicon",
+"fstpt",
+"m",
+{
+"coreutils": 134,
+"glibc": 1142
+}
+],
+[
+"silicon",
+"fxam",
+"",
+{
+"glibc": 162
+}
+],
+[
+"silicon",
+"fxch",
+"st",
+{
+"coreutils": 196,
+"glibc": 1516
+}
+],
+[
+"silicon",
 "haddps",
 "x,x",
 {
@@ -1765,6 +2041,17 @@
 "m",
 {
 "glibc": 36
+}
+],
+[
+"silicon",
+"wait",
+"",
+{
+"coreutils": 3,
+"ffmpeg": 1,
+"glibc": 24,
+"vpx": 1
 }
 ],
 [

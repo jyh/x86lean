@@ -7,10 +7,24 @@
 Spec	ReadsOnly	-	2
 Spec	Total	-	1
 bcstHalt	stepKBcst	cmp / none	1
+errPending	stepX87	-	1
+errRaised	fpush	-	2
+errRaised	stepX87	fabs	1
+errRaised	stepX87	fchs	1
+errRaised	stepX87	fcmov	1
+errRaised	stepX87	fldSt	2
+errRaised	stepX87	fstpMem80	1
+errRaised	stepX87	fstpSt	1
+errRaised	stepX87	fxch	1
 evexShiftStop	stepEvex	shifti	1
 evexShiftStop	stepEvex	shiftim	1
 evexShiftStop	stepEvex	shiftx	1
 evexShiftStop	stepEvex	shiftxm	1
+fpush	stepX87	fild / i64	1
+fpush	stepX87	fldConst	1
+fpush	stepX87	fldMem / f32	1
+fpush	stepX87	fldMem / f64	1
+fpush	stepX87	fldMem / f80	1
 gatherStep	stepVex	vgather	1
 gatherStep	stepVex	vgather256	1
 mmxStop	step	mmbin	1
@@ -54,6 +68,7 @@ stepKSel	stepKBcst	sel / some (w, ea)	1
 stepP	runP	n + 1, s	1
 stepSysFlag	step	sysflag	1
 stepVex	step	vex	1
+stepX87	step	x87	1
 withSimd	step	vaddsub	1
 withSimd	step	varith	1
 withSimd	step	varithm	1

@@ -35,9 +35,10 @@ SaltBench together.
 ## Who made it
 
 The Lean code, the tests and the tools were written by Claude models of Anthropic
-under Jason Hickey's direction; the co-author lines of the commits name them. Agents on
-Google's Gemini models have audited it since December 2026, and some of its test
-states and probe rows are their designs; `docs/DECISIONS.md` says which. The public
+under Jason Hickey's direction, and most of the x87 part by Google's Gemini models; the
+co-author lines of the commits name them. Agents on Gemini have audited the rest since
+December 2026, and some of its test states and probe rows are their designs;
+`docs/DECISIONS.md` says which. The public
 sources of the semantics are in [`PROVENANCE.md`](PROVENANCE.md).
 
 ## What this is
@@ -47,7 +48,7 @@ in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards; what an instruction reads from
 outside that state (a clock, a random source) is drawn from an oracle that the
 state carries. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **89 of the 173**
+total function `step`. Theorems in `X86/` apply `step` to **89 of the 174**
 constructors of the instruction syntax `Op`, each for at least one form: they
 state the whole post-state as an equation for 47, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; the case in which
@@ -87,8 +88,8 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
 - **Scope.** The integer instruction set of 64-bit mode as a user program sees
   it, and the vector forms that [`docs/COVERAGE.md`](docs/COVERAGE.md) lists,
   from MMX and SSE to AVX2, FMA3 and AVX-512. The state is the general
-  registers, flags, RIP, the privilege level with IOPL, IF, NT and ID, the FS and GS bases, the MMX registers with the x87 tag
-  and top, the vector registers to 512 bits, MXCSR, the opmask registers, a
+  registers, flags, RIP, the privilege level with IOPL, IF, NT and ID, the FS and GS bases, the x87 and MMX registers
+  with their tags, top, control and status words, the vector registers to 512 bits, MXCSR, the opmask registers, a
   byte-addressed memory, and the undefined-bit oracle. Single-threaded, one
   instruction at a time.
 - **Instructions.** 253 mnemonics in 1698 differentially tested forms, covering
@@ -140,13 +141,14 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   processor, or another public model). Agreement is evidence
   gathered by execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
-  615 more mnemonics are implemented that ACL2 x86isa refuses to execute or
+  651 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on in the forms counted here, so no differential vector can exist for
   those forms. They began with
   `mulx`, the BMI group and `movnti`; the SSSE3/SSE4.1 shuffle, align, insert
   and extract mnemonics; the legacy packed-integer arithmetic; and the three
   SHA-NI SHA-256 mnemonics, whose rows also carry FIPS 180-4's "abc" block
-  computed by a textbook SHA-256. 499 of the 615 are vector forms spelled
+  computed by a textbook SHA-256. The x87 moves, constants, exchanges and
+  control words are among them (D640 to D643). 499 of the 651 are vector forms spelled
   with a leading `v` (VEX.128 or VEX.256, or EVEX where the mnemonic's row
   says so).
   Each is checked by
@@ -171,15 +173,16 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   under a write mask have no table there yet: the ones claimed are the `POP`
   lists of `hwprobe/mk_evexkw_rows.py` and `hwprobe/mk_evexfk_rows.py`, and the
   masked stores of D579.
-- **Whole classes that are out:** x87; AMD's FMA4 and XOP; the SHA-1
-  instructions; paging, and segmentation beyond the FS and GS bases; privileged
-  and system instructions, but for `cli`, `sti`, `pushfq` and `popfq`, whose
-  rules by privilege level are modelled (D636), `hlt`, and six forms whose
-  results are left open (`rdtsc`, `rdtscp`, `cpuid`, `xgetbv`, `rdrand`,
-  `rdseed`): the model says which bits they write and not what they read, so
-  two clock readings are not ordered here (D637); the delivery of
-  interrupts, and exceptions beyond the faults named below; memory ordering and
-  multi-threading; 32-bit and 16-bit modes.
+- **Whole classes that are out:** x87 arithmetic, its compares and its narrowing
+  stores (its moves, constants, exchanges and control words are modelled, D640
+  to D643); AMD's FMA4 and XOP; the SHA-1 instructions; paging, and segmentation
+  beyond the FS and GS bases; privileged and system instructions, but for `cli`,
+  `sti`, `pushfq` and `popfq`, whose rules by privilege level are modelled
+  (D636), `hlt`, and six forms whose results are left open (`rdtsc`, `rdtscp`,
+  `cpuid`, `xgetbv`, `rdrand`, `rdseed`): the model says which bits they write
+  and not what they read, so two clock readings are not ordered here (D637); the
+  delivery of interrupts, and exceptions beyond the faults named below; memory
+  ordering and multi-threading; 32-bit and 16-bit modes.
 - **How much of real code that leaves out** is counted in
   [`docs/DEMAND-CENSUS.md`](docs/DEMAND-CENSUS.md), over compiled user-space
   programs and the Linux kernel: how many instructions no row of the model
@@ -409,10 +412,10 @@ own, so there are more cases than vectors times pre-states.
 column and the undefined bits of every row in its tables; the AVX-512 and opmask
 lists at its end give mnemonics only.
 
-The batch, row, vector, pre-state, case and divergence counts above are gated, by
-`scripts/check_readme_snapshot.py` in CI, against the generated coverage table
-and the per-batch differential records; 355, 374 and 149 are gated in
-`docs/COVERAGE.md`, by `scripts/claimed_forms.py`. Until P1 batch 16 the counts
+The batch, row, vector, pre-state, case and divergence counts of the snapshot
+above are gated, by `scripts/check_readme_snapshot.py` in CI, against the generated
+coverage table and the per-batch differential records; so are 355, 374 and 149,
+which `scripts/claimed_forms.py` derives. Until P1 batch 16 the counts
 here were not gated, and they had
 been wrong for four batches — 388 forms, twelve batches, 527 vectors — while
 every other gate in the repository stayed green.

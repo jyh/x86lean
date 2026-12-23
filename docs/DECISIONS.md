@@ -49383,6 +49383,504 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 
 **The other is read too (bench, whose referee it is), and is true:** the theorem that SaltBench asks for is stated over `runP` (`X86/Program.lean`) and not over `Spec`, and the referee has the kernel replay the compiled proof.
 
+## D640 — Row 309 (O4), SEALED BEFORE ANY SILICON OR LEAN: x87 X1 and X2 (moves, constants, exchanges and control words)
+
+**Why and scope.** The corpus holds 15,693 userland x87 instructions (glibc 13,773, coreutils 1,897, ffmpeg 19, vpx 4) and 18 in the kernel, over 186 printed forms. Scope for this wave is X1 (moves, constants, exchanges) and X2 (control, environment, status, classify): NO floating-point arithmetic, NO narrowing store (X3, 143), NO floating-point compare (X4, 3,864). `ffreep` (3 userland instances) has no page in Intel SDM `325462-093US` and stays out. Target: **11,683** of 15,693 userland instances (residue 4,010) and **14** of 18 kernel instances (X1 3, X2 11).
+
+**Source read and logged (`PROVENANCE.md`).** Intel 64 and IA-32 Architectures SDM, Combined Volumes 1–4, Order Number `325462-093US` (September 2026), sha256/16 `a4a62e6a7ba11a76` (containing Vol. 1 `253665-093US`). Every volume, section and table number below refers to `325462-093US`.
+
+### 1. The forms
+- **X1 (10,791 userland, 3 kernel):**
+  - `fstp st(i)` (`DD D8+i`, i = 0..7; 2,548), `fldt m80fp` (`DB /5`; 2,532), `fxch st(i)` (`D9 C8+i`, i = 0..7; 1,712), `fstpt m80fp` (`DB /7`; 1,276), `fld st(i)` (`D9 C0+i`, i = 0..7; 982)
+  - `fabs` (`D9 E1`; 354), `fchs` (`D9 E0`; 196)
+  - `fldz` (`D9 EE`; 315), `fld1` (`D9 E8`; 236), and the five rounded constants (`fldl2t` `D9 E9`, `fldl2e` `D9 EA`, `fldpi` `D9 EB`, `fldlg2` `D9 EC`, `fldln2` `D9 ED`; 8)
+  - `flds m32fp` (`D9 /0`; 293), `fldl m64fp` (`DD /0`; 56)
+  - `fildll m64int` (`DF /5`; 143), `fildl m32int` (`DB /0`; 55), `filds m16int` (`DF /0`; 2)
+  - `fcmovCC st(i)` (all 8 conditions: `b`/`e`/`be`/`u` at `DA C0+i`/`C8+i`/`D0+i`/`D8+i` and `nb`/`ne`/`nbe`/`nu` at `DB C0+i`/`C8+i`/`D0+i`/`D8+i`, i = 0..7; 83)
+- **X2 (892 userland, 11 kernel):**
+  - `fldcw m2byte` (`D9 /5`; 297), `fnstsw %ax` (`DF E0`; 191) and `fnstsw m2byte` (`DD /7`; 3), `fxam` (`D9 E5`; 162), `fnstcw m2byte` (`D9 /7`; 123), `fnstenv m28byte` (`D9 /6`; 36), `fldenv m28byte` (`D9 /4`; 35), `wait`/`fwait` (`9B`; 29), `fnclex` (`DB E2`; 16), `fninit` (`DB E3`; 6 kernel).
+
+### 2. The state (decided: arm B)
+`Mmxs` already holds `mm0..mm7` (bits 63:0 of physical registers R0–R7), `fpTag` (16 bits) and `fpTop` (3 bits). Arm B adds **one new nested field on `Cpu`**, `x87 : X87 := {}`, holding `hi0..hi7 : BitVec 16` (bits 79:64 of physical R0–R7), `fcw : BitVec 16 := 0x037F`, and `fsw` without TOP (TOP stays `fpTop` in `Mmxs`; the full 16-bit status word is assembled on store). Per Vol. 1 §8.1.7, the architectural tag state is emptiness alone (11B vs non-empty): `fldenv` retains only emptiness per slot and `fnstenv` recomputes valid/zero/special from register contents (Vol. 2A `FXSAVE` Table 1-41). Every MMX write (`setMm`) sets `hi := 0xFFFF` on the written physical register (Vol. 1 §9.6.2).
+
+### 3. The four forks (all decided before silicon)
+1. **Undefined condition codes (C0, C2, C3, and C1 where Vol. 1 Table 8-1 / Vol. 2 leaves it undefined):** DECIDED. Supplied by the undefined-bit oracle, as AF is. Silicon rows mask them from comparison and print what each processor actually leaves in them (Q8).
+2. **The control word:** DECIDED. It is data: `fldcw` and `fldenv` store any word, a cleared mask bit included. The model halts, by name, only where an exception would be DELIVERED: a form raises an exception whose mask bit is clear, or a waiting form meets an exception already flagged and unmasked.
+3. **`fnstenv`'s pointers (FIP, FCS, FOP, FDP, FDS — bytes 12..27 of the 28-byte protected/64-bit image):** DECIDED. Not modelled; the oracle gives them, and `TRUSTBASE.md` says so. `fldenv` reads and drops them. Silicon rows compare bytes 0..11 and print bytes 12..27.
+4. **Reserved bits of the control word:** DECIDED BY RULE. The model stores what both vendors read back under Q5: a bit both read as a constant is that constant, a bit both store is stored, and any bit the two vendors read back differently comes from the oracle, with `TRUSTBASE.md` saying so.
+Also decided: arm B state, and `ffreep` stays out.
+
+### 4. Nine questions for silicon (Q1–Q9), sealed with rules and falsifiers BEFORE any hardware run
+
+- **Q1 — `fcmovCC` with a FALSE condition and an empty `ST(i)` or `ST(0)` (and C1 without fault).**
+  - *Manual (`325462-093US` Vol. 2A `FCMOVcc`, pp. 3-322–3-323; Vol. 1 Table 8-1, p. 8-5; §8.5.1.1, p. 8-26):* **SILENT** on whether `#IS` (stack underflow) is checked when `condition` is FALSE, and silent on C1 when no underflow occurs (Table 8-1 places `FCMOVcc` in the "Roundup or #IS" row while Vol. 2A says only `C1: Set to 0 if stack underflow occurred`).
+  - *Sealed prediction:* Following Vol. 2A's `Operation` (`IF condition TRUE THEN ST(0) := ST(i); FI`), when `condition` is FALSE, `fcmovCC` raises NO `#IS` (`IE=0, SF=0`), leaves `ST(0)` and its tag unchanged even if `ST(i)` or `ST(0)` is empty, and sets `C1 := 0`. When `condition` is TRUE and either `ST(i)` or `ST(0)` is empty, it raises `#IS` (`IE=1, SF=1, C1=0`), writes QNaN indefinite (`FFFF:C000000000000000`) to `ST(0)` and marks `ST(0)` non-empty. When `condition` is TRUE and both are non-empty, `ST(0) := ST(i)` verbatim (including SNaN/denormal/unsupported) and `C1 := 0`.
+  - *Falsifier:* Any `#IS` (`IE=1` or `SF=1`) or write to `ST(0)` when `condition` is FALSE; or absence of `#IS` when `condition` is TRUE and `ST(0)` or `ST(i)` is empty; or `C1` left at `1` when pre-seeded `1` and no fault occurs.
+
+- **Q2 — Stale sign bit reported by `fxam` on an empty register, after `fstp` and after `fninit`.**
+  - *Manual (`325462-093US` Vol. 2A `FXAM`, p. 3-405; `FST/FSTP`, p. 3-386; `FINIT/FNINIT`, p. 3-345):* `FXAM` states C1 is set to the sign bit of `ST(0)` regardless of whether the register is empty or full, and Empty yields `(C3, C2, C0) = (1, 0, 1)`. `FNINIT` leaves data registers unchanged and tags all empty with `TOP := 0`; `FSTP` marks old `ST(0)` empty and increments `TOP`. The manual does not trace the two-instruction sequence explicitly.
+  - *Sealed prediction:* Both in `fstp` followed by `fxam` (when the post-pop `ST(0)` is empty and holds a pre-seeded negative or positive value) and in `fninit` followed by `fxam` (when physical `R0` holds a pre-seeded negative or positive value), `fxam` sets `(C3, C2, C0) = (1, 0, 1)` (Empty) and sets `C1` to bit 79 (the stale sign bit) of the underlying register now at `ST(0)` (`1` for negative, `0` for positive).
+  - *Falsifier:* `C1 = 0` when the empty `ST(0)` holds a pre-seeded bit 79 = `1` (after `fstp` or `fninit`), or `(C3, C2, C0) ≠ (1, 0, 1)`.
+
+- **Q3 — Stack overflow and underflow (`#IS`, masked): destination of QNaN indefinite (`FFFF:C000000000000000`), TOP, tag emptiness, C1, `fxch` with one or both sides empty, and SF stickiness.**
+  - *Manual (`325462-093US` Vol. 1 §8.5.1, §8.5.1.1, Table 8-10, pp. 8-26–8-27; Vol. 1 §8.1.3.4, p. 8-6; Vol. 2A `FLD`, `FILD`, `FLD1..FLDZ`, `FSTP`, `FABS`, `FCHS`, `FXCH`):*
+    - *Overflow (masked):* push (`fld`, `flds`, `fldl`, `fldt`, `fild*`, `fld1..fldz`) when `R[(TOP-1) mod 8]` is non-empty sets `TOP := (TOP-1) mod 8`, writes `FFFF:C000000000000000` to new `ST(0)` (tag stays non-empty), sets `IE := 1, SF := 1, C1 := 1`. When `fld st(i)` has BOTH target full and `ST(i)` empty, overflow takes precedence (`C1 := 1`).
+    - *Underflow (masked):* `fld st(i)` with empty `ST(i)` and empty target decrements `TOP`, writes QNaN indefinite to new `ST(0)` (marks non-empty), sets `IE := 1, SF := 1, C1 := 0`. `fstpt m80fp` with empty `ST(0)` stores QNaN indefinite (10 bytes) to memory, pops (`TOP := (TOP+1) mod 8`, old `ST(0)` stays empty), sets `IE := 1, SF := 1, C1 := 0`. `fstp st(i)` with empty `ST(0)` writes QNaN indefinite to `ST(i)` (non-empty for `i ≠ 0`; for `i = 0` writes QNaN indefinite to old `ST(0)`'s data and then pops leaving it empty), pops (`TOP := (TOP+1) mod 8`), sets `IE := 1, SF := 1, C1 := 0`. `fabs`/`fchs` with empty `ST(0)` write QNaN indefinite to `ST(0)`, mark it non-empty, keep `TOP`, set `IE := 1, SF := 1, C1 := 0`.
+    - *`fxch` with one or both empty (Vol. 1 Table 8-10, p. 8-27):* loads each empty operand with QNaN indefinite (marking it non-empty), then exchanges `ST(0)` and `ST(i)`, keeps `TOP`, sets `IE := 1, SF := 1, C1 := 0`.
+    - *SF stickiness (Vol. 1 §8.1.3.4, §8.5.1):* an invalid-arithmetic-operand exception (`flds`/`fldl` of SNaN) sets `IE := 1` and does NOT clear a pre-existing `SF = 1`.
+  - *Falsifier:* Any disagreement in register/memory value, `TOP`, tag emptiness, `IE`, `SF`, or `C1` across these cases.
+
+- **Q4 — The five rounded constants (`fldl2t`, `fldl2e`, `fldpi`, `fldlg2`, `fldln2`) at all four RC values (RN=00, RD=01, RU=10, RZ=11): 20 values.**
+  - *Manual (`325462-093US` Vol. 2A `FLD1/.../FLDZ`, pp. 3-354–3-355; Vol. 1 §8.3.8, p. 8-21):* States an internal 66-bit constant is rounded by RC to 80-bit double extended precision, with no `#P` (`PE` unchanged) and `C1 := 0` (not roundup). **SILENT** on whether bit 66 of `fldlg2`'s internal constant is a sticky bit (OR of trailing bits) or a raw 66th bit. Computing all five constants to >200 bits by two independent series shows exact 64-bit rounding and literal 66-bit double-rounding agree on 19 of the 20 values and differ on ONE: `fldlg2` at RC = RN (`00`), where exact rounding (equivalently 64 significand + guard + sticky = 66 bits) gives `3FFD:9A209A84FBCFF799` while literal 66-bit intermediate rounding gives `3FFD:9A209A84FBCFF798`.
+  - *Sealed prediction:* All 20 values equal exact mathematical rounding to 64-bit significand under RC (64 + guard + sticky = 66 bits), with `PE` unchanged and `C1 := 0`. Specifically, **`fldlg2` at RC = RN (00) reads `3FFD:9A209A84FBCFF799`** (matching the IEEE guard+sticky 66-bit constant design and the 8087/287 nearest-even constant).
+  - *Falsifier:* `fldlg2` at RC = RN reading `3FFD:9A209A84FBCFF798` (literal 66-bit non-sticky), or any of the other 19 values differing, or `PE` set, or `C1 = 1`.
+
+- **Q5 — `fldcw` of reserved bits of FCW (bits 6, 7, 13, 14, 15, infinity control bit 12, and reserved PC = `01B`), read back by `fnstcw` and `fxsave64`.**
+  - *Manual (`325462-093US` Vol. 1 §8.1.5 Fig. 8-6, Table 8-2, §8.1.6, pp. 8-7–8-8; Vol. 2A `FLDCW`, p. 3-356):* Marks bits 6, 7, 13, 14, 15 and PC=`01B` reserved and bit 12 ignored; **SILENT** on read-back behavior.
+  - *Sealed prediction:* Bits 0..5, 8..11 (including PC=`01B`), and 12 (X) are stored as written; bit 6 is forced to `1`; bit 7 and bits 15:13 are forced to `0` — i.e., read-back equals `(written & 0x1F3F) | 0x0040`, identical on both vendors.
+  - *Falsifier:* Any reserved bit reading back differently from `(written & 0x1F3F) | 0x0040` on either vendor, or the two vendors disagreeing (in which case Fork 4's rule routes the differing bit(s) to the oracle).
+
+- **Q6 — `fldenv` with tags disagreeing with register contents, then `fnstenv`; plus the upper 16 bits of the 32-bit slots of `fnstenv` (bytes 2–3, 6–7, 10–11).**
+  - *Manual (`325462-093US` Vol. 1 §8.1.7, p. 8-9; §8.1.10 Fig. 8-9, p. 8-11; Vol. 2A `FLDENV`, p. 3-358; `FSTENV/FNSTENV`, p. 3-390; `FXSAVE` Table 1-41, p. 3-415):* §8.1.7 states `FLDENV` uses the loaded tag only for empty (`11B`) vs non-empty and sets non-empty tags from register contents. Fig. 8-9 leaves bits 31:16 of the 32-bit FCW, FSW, FTW and FDS slots blank (**SILENT** on what `fnstenv` writes there). Also Vol. 2A `FNSTENV` Description states all exceptions are masked after storing, while its `Operation` pseudo-code omits the masking.
+  - *Sealed prediction:*
+    1. After `fldenv` loads non-empty tags (`00B`) over registers containing normal, zero, infinity, QNaN, SNaN, denormal, pseudo-denormal, and unsupported encodings, `fnstenv` stores recomputed 2-bit tags matching Vol. 2A Table 1-41 (`00` valid for normal, `01` zero for `±0`, `10` special for inf/NaN/denormal/pseudo-denormal/unsupported), while any register loaded with `11B` reads back `11B` regardless of its data bits.
+    2. `fnstenv` stores the PRE-masking FCW into bytes 0–1 and then masks bits 0..5 of the live FCW (`FCW |= 0x003F`).
+    3. Into a buffer pre-filled with `0xA5`, `fnstenv` writes **`0xFFFF`** into bytes 2–3, 6–7, and 10–11 (upper 16 bits of the FCW, FSW, and FTW 32-bit slots). Bytes 12..27 are printed and not compared (Fork 3).
+  - *Falsifier:* Any tag not matching Table 1-41; live FCW not masked (`0x003F`) after `fnstenv`; or bytes 2–3, 6–7, or 10–11 reading `0x0000` or unchanged `0xA5A5` instead of `0xFFFF`.
+
+- **Q7 — Bits 79:64 after an MMX write (`movq (%rbx), %mm0`, `movd %eax, %mm0`), after `emms`, and after an MMX store (`movq %mm0, (%rbx)`), read via both `fxsave64` and `fstpt`.**
+  - *Manual (`325462-093US` Vol. 1 §9.6.2, p. 9-9; Vol. 2A `EMMS`, p. 3-282; `FXSAVE` Table 1-40, p. 3-414):* §9.6.2 states an MMX write sets bits 79:64 of the written register to all ones (`0xFFFF`), sets `TOP := 0`, and marks all tags valid (`00B`). `FXSAVE` Table 1-40 calls the high 16 bits "reserved" when saving MMX state, so Q7 reads them with `fstpt` as well.
+  - *Sealed prediction:*
+    1. `movq (%rbx), %mm0` and `movd %eax, %mm0` set `TOP := 0`, all tags non-empty (`0xFF`), `R0[63:0]` to the written quadword (zero-extended for `movd`), and **`R0[79:64] = 0xFFFF`** (identical via both `fxsave64` and `fstpt`), leaving `R1..R7[79:64]` unchanged.
+    2. `emms` sets `TOP := 0` (D410) and all tags empty (`0x00`), leaving all eight registers' bits 79:0 (including 79:64) unchanged.
+    3. `movq %mm0, (%rbx)` sets `TOP := 0` and all tags non-empty (`0xFF`) (D402), writes `R0[63:0]` to memory, and leaves `R0[79:64]` UNCHANGED (identical via both `fxsave64` and `fstpt`).
+  - *Falsifier:* `R0[79:64] ≠ 0xFFFF` after an MMX write (via `fxsave64` or `fstpt`), any unwritten register's bits 79:64 altered, or `R0[79:64]` altered by `emms` or `movq %mm0, (%rbx)`.
+
+- **Q8 — Undefined C0, C2, C3 (and C1 where undefined) printed after each form; `fxam` on every class including pseudo-denormal and every unsupported encoding.**
+  - *Manual (`325462-093US` Vol. 1 Table 8-1, pp. 8-5–8-6; §8.2.2 Table 8-3, pp. 8-14–8-15; Vol. 2A `FXAM` Table 1-38, p. 3-405; Vol. 2D `WAIT/FWAIT`, p. 6-1):* Table 1-38 maps the 7 classes to `(C3, C2, C0)`. Vol. 1 §8.2.2 states pseudo-denormals (exponent 0, integer bit 1) are handled as denormals, while pseudo-NaNs, pseudo-infinities, and unnormals (exponent `≠ 0`, integer bit 0) are unsupported. `FXAM` does not explicitly mention pseudo-denormals (**SILENT** on whether `fxam` groups them with Denormal or Unsupported).
+  - *Sealed prediction:*
+    1. `fxam` classifies positive and negative pseudo-NaN, pseudo-infinity, and unnormal as Unsupported `(0, 0, 0)` with `C1 = sign`, and classifies **pseudo-denormal** (both `frac = 0` and `frac ≠ 0`, both signs) as **Denormal `(1, 1, 0)`** with `C1 = sign`.
+    2. For forms leaving C0/C2/C3 (or all four C0–C3 for `fldcw`, `fnclex`, `fnstcw`, `fnstenv`, `fnstsw`, `wait`) undefined, Fork 1 masks them from comparison and prints what each processor writes from both `0000` and `1111` pre-states; we predict processors preserve those undefined bits from the pre-state (observational; masked by Fork 1).
+  - *Falsifier:* `fxam` reporting `(0, 0, 0)` or `(0, 1, 0)` instead of `(1, 1, 0)` on a pseudo-denormal, or disagreeing with Table 1-38 on any other class.
+
+- **Q9 — `fldl` (and `flds`) of a denormal with `DM = 0` (denormal exception unmasked): is the value pushed?**
+  - *Manual (`325462-093US` CONTRADICTION):* Vol. 2A `FLD` (p. 3-352, NOTE) states that when `FLD` loads a denormal with `DM = 0`, `#D` is flagged **and the value is still pushed onto the x87 stack**. Vol. 1 §8.5.2 (p. 8-28) states that when `#D` is unmasked, `DE` is set, the handler is invoked, and **TOP and source operands remain unchanged**.
+  - *Sealed prediction:* **Vol. 2A's NOTE holds on silicon:** `fldl` (and `flds`) of a denormal with `DM = 0` sets `DE := 1, ES := 1, B := 1, C1 := 0`, does NOT fault synchronously, and **still decrements `TOP`, marks the new `ST(0)` non-empty, and pushes the normalized 80-bit value** (read immediately via non-waiting `fxsave64`). A subsequent waiting instruction (`fwait`) then delivers `#MF` (`SIGFPE`). (In the Lean model, Fork 2 halts on unmasked exception delivery regardless.)
+  - *Falsifier:* `TOP` remaining unchanged and the target register remaining empty after `fldl`/`flds` with `DM = 0` (Vol. 1 §8.5.2 winning), or `fldl`/`flds` itself trapping with `SIGFPE` before `fxsave64`, or the subsequent `fwait` failing to raise `SIGFPE`.
+
+### 5. Additional rules and predictions sealed for Stage 1 (silicon) and Stages 2–3 (Lean)
+- **P1 (silicon, Stage 1).** Zero disagreements across all X1 + X2 + Q1–Q9 rows on at least one Intel and one AMD processor (with any Q1–Q9 surprise recorded as MISSED alongside the hardware reading, never silently edited away), and every plant (`--plant`, `--plant-op`, `--plant-fault`, `--plant-mem`) failing on its exact named row(s).
+- **P2 (wrong rules, Stage 1).** Every wrong model in `mk_x87_rows.py --reach` disagrees on at least one row of every form it applies to, and `--selftest` confirms two independent derivations agree on every row (including two independent ≥200-bit series for the Q4 constants).
+- **P3 (census, Stages 2–3).** Userland x87 covered by silicon rises by +11,683 (residue 15,693 → 4,010: X3 143, X4 3,864, `ffreep` 3); kernel x87 residue drops by 14 (18 → 4: X1 3, X2 11). No other bucket moves.
+- **P4 (differential & MMX pins, Stages 2–3).** The differential line is unchanged (x86isa has no partner for these and no existing vector reads the new field). Every existing MMX pin holds after `setMm` writes `hi := 0xFFFF`, with whole-state pins re-stated and listed.
+
+### 6. Silicon readings (Stage 1)
+All sealed predictions in §§4–5 above are left verbatim as committed at `963de9c8`. Two `hwprobe` CI runs read both vendors on real x86-64 hardware:
+- **Sealed-prediction run (`hwprobe` run `50616011172`, commit `8007ef34`, 464 rows, 124 functions, 17 wrong rules):**
+  - **Intel:** job `156182871054` (`referee (macos-15-intel)`), `Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz` (`cpuid.01.edx 9f8bfbff FPU=1 CMOV=1 MMX=1 FXSR=1`) — `faulted 5`, `rows 464 disagreements 106` (105 Q1, 1 Q3).
+  - **AMD:** job `156182870860` (`referee (ubuntu-latest)`), `AMD EPYC 7763 64-Core Processor` (`cpuid.01.edx 178bfbff FPU=1 CMOV=1 MMX=1 FXSR=1`) — `faulted 5`, `rows 464 disagreements 106` (105 Q1, 1 Q3).
+  - Both vendors produced the exact same 106 disagreements and agreed bit-for-bit on all 464 rows (excluding Fork-3 pointers `fop`/`fip`/`fdp`). All four plants fired on their exact target rows on both legs.
+- **Confirmation and green run (`hwprobe` run `50660656423`, commit `5fa5222b`, 485 rows, 124 functions, 20 wrong rules including the three superseded-prediction mutants `fcmov-false-no-fault`, `fcmov-clears-c1`, `fld-of-over-uf`):**
+  - **AMD:** job `156322447740` (`referee (ubuntu-latest)`), `AMD EPYC 7763 64-Core Processor` (`cpuid.01.edx 178bfbff`) — `faulted 5`, `rows 485 disagreements 0`.
+  - **Intel:** job `156322448143` (`referee (macos-15-intel)`), `Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz` (`cpuid.01.edx 9f8bfbff`) — `faulted 5`, `rows 485 disagreements 0`.
+  - All four plants fired on their exact target rows on both vendors: `--plant` (`DIFF fldpi_rn`, `rc=1`), `--plant-op` (`REFUSED x87_fld_st0:`, `rc=2`), `--plant-mem` (`DIFF fstpt_norm MEM[0]=78 want 79`, `rc=1`), `--plant-fault` (`DIFF fwait_unmasked FAULTED SIGFPE (want run)`, `rc=1`).
+  - Zero vendor differences across all 485 rows excluding Fork-3 pointers (`fop`/`fip`/`fdp`): AMD EPYC 7763 left `fip=0` on non-faulting x87 instructions while Intel i7-8700B recorded the instruction pointer, directly witnessing Fork 3.
+
+Verdict on each sealed question (identical on `Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz` and `AMD EPYC 7763 64-Core Processor`):
+- **Q1 — MISSED (both parts; 105 rows in run `50616011172`, confirmed on 5 extra rows in run `50660656423`):**
+  1. *Empty operand with FALSE condition (41 rows):* Across all 8 `fcmovCC` opcodes and all emptiness shapes (`ST(i)` empty, `ST(0)` empty, both empty, and `fcmove st(0)` empty), both vendors STILL raise `#IS` (`IE=1, SF=1, C1=0`), write QNaN indefinite (`ffff:c000000000000000`) to `ST(0)`, and mark `ST(0)` non-empty even when the condition is FALSE. Confirmed from pre-seeded `C1=1` (`fsw_low=0x4700`) on `q1_fcmovne_st3_f_srce_c1` (`fsw=6d41`), `q1_fcmovb_st4_f_dste_c1` (`fsw=5541`), and `q1_fcmovu_st5_t_srce_c1` (`fsw=7541`): `#IS` actively clears `C1` from `1 -> 0` regardless of condition truth.
+  2. *`C1` absent underflow (64 rows):* Across all 8 `fcmovCC` opcodes (both TRUE and FALSE) with both operands non-empty and pre-state `C1=1`, both vendors **preserve `C1=1`** (`fsw=...a00`; confirmed from `fsw_low=0x4700` on `q1_fcmovnb_st6_f_full_c1` `cc=f` and `q1_fcmovnbe_st7_t_full_c1` `cc=f`), matching Vol. 2A p. 3-322 literally ("Set to 0 if stack underflow occurred") rather than Vol. 1 Table 8-1.
+  - *Cause:* Vol. 2A's `Operation` pseudo-code omits tag checks outside the `IF condition TRUE` block; the reading is what a check made before the condition would give, with `C1` left unchanged unless underflow occurs.
+- **Q2 — HELD:** `q2_fstp_fxam_neg` (`fsw=6300, cc=b`), `q2_fstp_fxam_pos` (`fsw=4100, cc=9`), `q2_fninit_fxam_neg` (`fsw=4300, cc=b`), and `q2_fninit_fxam_pos` (`fsw=4100, cc=9`) all reported Empty `(C3, C2, C0) = (1, 0, 1)` with `C1` equal to the stale bit 79 sign of the underlying empty register on both vendors.
+- **Q3 — PARTIAL MISS (81 of 82 Q3 rows HELD; 1 row MISSED, confirmed on 2 extra opcodes/TOPs in run `50660656423`):**
+  - *MISSED:* `fld_st2_of_and_uf` (`D9 C2`, `TOP=0`, target `ST(7)` full AND source `ST(2)` empty) produced `fsw=3841` (`C1=0`, **underflow precedence**) rather than sealed `3a41` (`C1=1`, overflow precedence) on both vendors, while still decrementing `TOP: 0 -> 7`, writing QNaN indefinite (`ffff:c000000000000000`) to new `ST(0)`, and leaving `ftw=fb`. Confirmed on two further opcodes and TOPs with pre-seeded `C1=1`: `q3_fld_st5_of_and_uf` (`D9 C5`, `TOP=3 -> 2`, `fsw_low=0x4700 -> fsw=5541`, `cc=d`) and `q3_fld_st0_of_and_uf` (`D9 C0`, `TOP=7 -> 6`, `fsw_low=0x0200 -> fsw=3041`, `cc=0`).
+  - *HELD:* Every pure overflow (`C1=1`), pure underflow (`C1=0`), `fstp`/`fstpt` underflow, `fxch` single- and both-empty QNaN-indefinite load-then-exchange, `fabs`/`fchs` underflow, memory/constant overflows, and `SF` stickiness on `flds`/`fldl` of SNaN.
+- **Q4 — HELD:** All 20 constant values (5 instructions × 4 RC modes) matched exact / 64+guard+sticky rounding with `PE=0` and `C1=0` on both vendors; specifically `fldlg2_rn = 3ffd:9a209a84fbcff799` (not `...798`).
+- **Q5 — HELD (Fork 4 resolved with zero oracle bits):** All 11 `fldcw` reserved-bit rows read back `(w & 0x1F3F) | 0x0040` identically on both Intel i7-8700B and AMD EPYC 7763 (`q5_fldcw_all0 -> 0040`, `q5_fldcw_all1 -> 1f7f`, bit 6 forced `1`, bit 7 and bits 15:13 forced `0`, bit 12 and `PC=01B` stored). Under Fork 4's rule, zero FCW bits differ between vendors and none require the oracle.
+- **Q6 — HELD:** `fnstenv` stored pre-masking FCW, recomputed 16-bit FTW (`eaa4`, `eb0a`), and `0xFFFF` in bytes 2–3, 6–7, 10–11, then masked live `FCW[5:0]` and cleared live `ES`/`B` (`q6_fnstenv_top3`: stored `0b7d:ffff/9882:ffff/eb0a:ffff`, live `fcw=0b7f fsw=1802`); `fldenv` loaded disagreeing tags (`0000`/`5555`) and recomputed 16-bit FTW per Table 1-41 (`eaa4`, `2aa4`). Fork-3 bytes 12–27 read `0000000000000000000000000000ffff` on both vendors.
+- **Q7 — HELD:** `q7_movq_ld` (`movq (%rbx), %mm0`) and `q7_movd_ld` (`movd %eax, %mm0`) set `TOP=0`, `ftw=ff`, and `R0[79:64]=0xffff` identically via both `fxsave64` and `fstpt`, leaving `R1[79:64]` unchanged (`4005`, `4002`); `q7_movq_st` left `R0[79:64]=3fff` unchanged via both; `q7_emms` set `TOP=0`, `ftw=00` and left all register data bits unchanged.
+- **Q8 — HELD:** `fxam` classified both pseudo-denormals (`q8_fxam_pos_pden0` `cc=c`, `q8_fxam_neg_pden` `cc=e`) as Denormal `(1, 1, 0)` and all 6 unsupported encodings as Unsupported `(0, 0, 0)` with `C1 = sign`, and matched Table 1-38 on every other class. Observational undefined condition codes (masked by Fork 1): from `fsw_low=0x4700` (`cc=f`), both vendors preserved `C3, C2, C0` (`cc=d`, `C1` cleared) across all X1 push/pop/exchange/sign/constant forms and preserved all four `C3, C2, C1, C0` (`cc=f`) across `fldcw`, `fnstcw`, `fnstsw`, `fnstenv`, `fnclex`, `fwait`, and non-faulting `fcmovCC`.
+- **Q9 — HELD:** Vol. 2A's NOTE won over Vol. 1 §8.5.2 on both vendors: `q9_fldl_den_dm0` (`fsw=9882, ftw=38, st0=3bcd:8000000000000000`) and `q9_flds_den_dm0` (`fsw=9882, ftw=38, st0=3f6a:8000000000000000`) set `DE=1, ES=1, B=1, C1=0`, did not trap synchronously, and still decremented `TOP` (`4 -> 3`) and pushed the normalized 80-bit value. All 5 unmasked waiting rows (`q9_fldl_den_dm0_wait`, `q9_flds_den_dm0_wait`, `fldcw_unmask_wait`, `fldenv_unmask_wait`, `fwait_unmasked`) delivered `SIGFPE` without modifying memory; negative control `q9_fldl_norm_dm0_wait_ok` ran cleanly.
+- **P1 & P2 — HELD (Stage 1):** Zero disagreements across all 485 rows on both Intel and AMD in run `50660656423`, all 4 plants red on their exact rows, both derivations agree on every row, and all 20 wrong rules disagree on every function they apply to (`mk_x87_rows.py --selftest`, `--reach`). P3 and P4 await Stages 2–3 (Lean).
+
+### 7. What the readings decide for the model (carried into Stages 2–3)
+- **`fcmovCC`:** an empty `ST(0)` or `ST(i)` is a stack underflow WHATEVER the condition: `IE := 1`, `SF := 1`, `C1 := 0`, QNaN indefinite (`FFFF:C000000000000000`) written to `ST(0)`, `ST(0)` marked non-empty. With both operands full, `C1` is kept.
+- **`fld st(i)` (target full AND source empty):** an UNDERFLOW: `C1 := 0`; `TOP` still falls (`(TOP - 1) mod 8`), QNaN indefinite written to new `ST(0)`.
+- **Fork 4 closes with no oracle bit:** a control word `w` is stored as `(w &&& 0x1F3F) ||| 0x0040`.
+- **Fork 1 STANDS as decided:** `C0`, `C2`, and `C3` come from the oracle where the manual leaves them undefined, although both Intel i7-8700B and AMD EPYC 7763 kept them. Two parts are not the manual.
+
+## D641 — Row 309, SEALED BEFORE ANY LEAN: the x87 state
+
+**Base and scope.** Branch `x87/state` = `x87/silicon` (`eab69834`) merged with `origin/paris/r350-names` (`d772dbd2`), plus D640 Stage 1 notes N1/N2 and §7 (`eb3ba02a`). Stage 2 adds the x87 state (arm B, decided in D640 §2) in Lean, updates `Cpu.setMm` so every MMX register write sets bits 79:64 of the written physical register to `0xFFFF`, and pins Q7's four silicon rows plus a universal state theorem in a new unit `Tests/AnchorsX87State.lean`. No x87 instruction form yet (those are Stage 3).
+
+### 1. The change
+1. **`structure X87`** in `X86/Basic.lean`, right beside `Mmxs`:
+   - `hi0 … hi7 : BitVec 16 := 0` (bits 79:64 of physical registers `R0` to `R7`),
+   - `fcw : BitVec 16 := 0x037F` (power-up / `fninit` control word: all exceptions masked, PC=11 extended, RC=00 nearest, bit 6 = 1),
+   - `fsw : BitVec 16 := 0` (status word WITHOUT TOP: TOP stays `Mmxs.fpTop`, and `fsw`'s bits 13:11 are always zero; stated beside the field).
+   - `deriving DecidableEq, Repr, Inhabited, BEq` (as `Mmxs`).
+   - Accessors `X87.getHi : X87 → MmReg → BitVec 16`, `X87.setHi : X87 → MmReg → BitVec 16 → X87`, `X87.fswFull (x : X87) (top : BitVec 3) : BitVec 16 := (x.fsw &&& 0xC7FF#16) ||| (top.setWidth 16 <<< 11)`, and `@[simp]` lemmas (`getHi_setHi_same`, `getHi_setHi_ne`, `setHi_fcw`, `setHi_fsw`).
+2. **One new field on `Cpu`** (`X86/State.lean`): `x87 : X87 := {}` (one nested field, not ten, by D71). `Cpu.fswFull (s : Cpu) : BitVec 16 := s.x87.fswFull s.mmx.fpTop`.
+   - `paper/x86lean-semantics.tex`'s generated `cpu` listing is refreshed by `scripts/check_listings.py --write` so `check_listings.py` stays green.
+3. **`Cpu.setMm`** (`X86/State.lean`) is verified (`git grep -n 'mmx := '` across `X86/`) to be the only door by which any instruction writes an MMX register (the only other `mmx := ` in `X86/Semantics.lean` is `.emms`, and in `X86/State.lean` is `mmxTouch`). `setMm` updates `{ s with mmx := (s.mmx.set r v).touch, x87 := s.x87.setHi r 0xFFFF }`, setting bits 79:64 of the written physical register to `0xFFFF` and leaving the other seven alone. `Cpu.mmxTouch` and `.emms` leave every `hi` alone.
+4. **`@[simp]` frame lemmas** (all by `rfl`, placed where `mxcsr` and `kmask`'s frame lemmas live):
+   - In `X86/State.lean`: `setReg_x87`, `mmxTouch_x87`, `setXmm_x87`, `writeMem_x87`, `writeMem128_x87`, `setFlags_x87`, `setRip_x87`, `advance_x87`, `undefBit_x87`, `undefVal_x87`.
+   - In `X86/Vex.lean`: `setXmmVex128_x87`, `setYmm_x87`.
+   - In `X86/Kop.lean`: `setK_x87`.
+5. **No differential record channel.** ACL2 x86isa sets x87 bits 79:64 internally and prints none, so the differential cannot referee `Cpu.x87`: silicon's pins in `Tests/AnchorsX87State.lean` are its referee. Stated in `Cpu.x87`'s doc comment (as `Cpu.kmask`'s) and in `TRUSTBASE.md`.
+
+### 2. The pins (`Tests/AnchorsX87State.lean`)
+Generated by a new mode of `hwprobe/mk_x87_rows.py` (`--anchors-state`, gated byte-for-byte by `--check-anchors-state` and covered by `--selftest`), imported in `Tests.lean`, never typed by hand:
+- Q7's four silicon-refereed rows (`q7_movq_ld`, `q7_movd_ld`, `q7_movq_st`, `q7_emms` — held bit-for-bit on Intel Core i7-8700B and AMD EPYC 7763 in D640 run `50660656423`), each pinned by `decide` (`d641_q7_movq_ld_pin`, `d641_q7_movd_ld_pin`, `d641_q7_movq_st_pin`, `d641_q7_emms_pin`), comparing:
+  - all eight physical registers' 80 bits (`mm0..mm7` and `x87.hi0..hi7`),
+  - the 16-bit tag word (`mmx.fpTag`), TOP (`mmx.fpTop`), `x87.fcw`, `x87.fsw`, and `fswFull`,
+  - plus the memory operand for `q7_movq_st` and `ms.isNone` / `rip`.
+- One universal theorem for every `s : Cpu`, `m : MmReg`, `v : BitVec 64`:
+  `setMm_x87_hi`: `(s.setMm m v).x87.getHi m = 0xFFFF ∧ ∀ m', m' ≠ m → (s.setMm m v).x87.getHi m' = s.x87.getHi m'`.
+
+### 3. Pre-change baselines (measured at `eb3ba02a` BEFORE any `.lean` edit)
+- **P1 census (`git grep` over `X86/`, `Tests/`, `Main.lean`):** zero positional `Cpu.mk` or `Mmxs.mk` literals exist; every `Cpu` and `Mmxs` literal uses named fields with defaults; every `setMm`-using theorem in `X86/Theorems.lean` projects `.getMm`, `.mmx.fpTag`, or `.mmx.fpTop`, and `step_emms` / `mmovntq_is_mmovqst` do not call `setMm`. Expected edited theorems/pins list: **EMPTY**.
+- **P2 baseline (`x86lean-diff emit` at `eb3ba02a`):** `182,120` cases, `910,600` lines, `1,236,865,806` bytes, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70`.
+- **P3 baseline (`ku_module_census.py` at `eb3ba02a`):**
+  - `X86.State`: `2,276` ku
+  - `X86.Basic`: `17,890` ku
+  - `X86.Semantics`: `8,688` ku
+  - `X86.Theorems`: `580,305` ku
+  - `Tests.AnchorsMmxSil`: `395,491` ku
+  - `Tests.AnchorsMmxSilB`: `559,370` ku
+  - `Tests.AnchorsMmxSilC`: `127,163` ku
+  - `Tests.AnchorsMmxSilD`: `144,424` ku
+  - `Tests.AnchorsMmxSilE`: `323,380` ku
+  - `Tests.AnchorsMmxSilF`: `60,247` ku
+
+### 4. Predictions, sealed BEFORE any Lean edit, with falsifiers
+- **P1.** No existing theorem's statement and no existing pin's text moves (edited list: **empty**). Every default target builds clean (`lean_route.py build`, `saltbuild EXIT=0`, 0 error lines), and `scripts/axiom_gate.sh` reads CLEAN.
+  - *Falsifier:* Any existing theorem statement or pin text requiring an edit, any build error, or any disallowed axiom.
+- **P2.** The model's side of the differential (`x86lean-diff emit`) produces the exact same `1,236,865,806` bytes (`910,600` lines, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70`) over all `182,120` cases.
+  - *Falsifier:* Any byte or SHA-256 difference between `eb3ba02a` and Stage 2 head.
+- **P3.** In `ku` (`ku_module_census.py` / `deterministic_cost`):
+  - `X86.State`: `2,326` to `2,876` ku (`+50` to `+600`)
+  - `X86.Basic`: `18,890` to `21,890` ku (`+1,000` to `+4,000`)
+  - `X86.Semantics`: `8,688` to `9,188` ku (`0` to `+500`)
+  - `X86.Theorems`: `581,305` to `592,305` ku (`+1,000` to `+12,000`, `+0.17%` to `+2.07%`)
+  - `Tests.AnchorsMmxSil`: `395,891` to `415,491` ku (`+400` to `+20,000`)
+  - `Tests.AnchorsMmxSilB`: `559,870` to `587,370` ku (`+500` to `+28,000`)
+  - `Tests.AnchorsMmxSilC`: `127,263` to `133,663` ku (`+100` to `+6,500`)
+  - `Tests.AnchorsMmxSilD`: `144,574` to `151,924` ku (`+150` to `+7,500`)
+  - `Tests.AnchorsMmxSilE`: `323,680` to `339,880` ku (`+300` to `+16,500`)
+  - `Tests.AnchorsMmxSilF`: `60,307` to `63,747` ku (`+60` to `+3,500`)
+  - And **no other existing module moves by more than `0.5 %`** (checked across the rest of the tree's modules).
+  - *Falsifier:* Any of the 10 named modules landing outside its sealed range, or any other existing module moving by more than `0.5 %`.
+- **P4.** All six mutants (tested one at a time in a scratch copy, with the unedited copy green) are RED at their named pin(s):
+  1. `M1` (`setMm` omits the `hi` write): red at `d641_q7_movq_ld_pin`, `d641_q7_movd_ld_pin`, `setMm_x87_hi`.
+  2. `M2` (`setMm` writes `0` instead of `0xFFFF`): red at `d641_q7_movq_ld_pin`, `d641_q7_movd_ld_pin`, `setMm_x87_hi`.
+  3. `M3` (`setMm` writes `0xFFFF` to all eight `hi0..hi7`): red at `d641_q7_movq_ld_pin`, `d641_q7_movd_ld_pin`, `setMm_x87_hi`.
+  4. `M4` (`setMm` writes `0xFFFF` to the neighbour register `(r + 1) mod 8`): red at `d641_q7_movq_ld_pin`, `d641_q7_movd_ld_pin`, `setMm_x87_hi`.
+  5. `M5` (`emms` clears `hi0..hi7` to `0`): red at `d641_q7_emms_pin`.
+  6. `M6` (`mmxTouch` sets `hi0` to `0xFFFF`): red at `d641_q7_movq_st_pin`.
+  - *Falsifier:* Any mutant passing its named pin(s), or the unedited scratch copy failing.
+
+### 5. Stage 2 results (built and measured on `80f66022`; §§1–4 left verbatim as sealed at `0e723039`)
+- **P1 — HELD:** Zero existing theorems or pins edited (only `X86/Basic.lean`, `X86/State.lean`, `X86/Vex.lean`, `X86/Kop.lean`, `Tests.lean`, new `Tests/AnchorsX87State.lean`, `hwprobe/mk_x87_rows.py`, `TRUSTBASE.md`, and the generated `cpu` listing in `paper/x86lean-semantics.tex` moved). Full build via `scripts/lean_route.py build`: `saltbuild EXIT=0`, 194 jobs, `err=0 (lake 0 + lean 0; plain 0)`. `scripts/axiom_gate.sh`: **CLEAN** — `14,542` declarations in `X86` and `10,597` declarations in `Tests` (including `Tests.AnchorsX87State`), all depending only on `[propext, Classical.choice, Quot.sound]`.
+- **P2 — HELD:** `lake env .lake/build/bin/x86lean-diff emit` at `80f66022` produced `182,120` cases, `910,600` lines, `1,236,865,806` bytes, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70` (`cmp` exit 0 against the `eb3ba02a` baseline).
+- **P3 — PARTIAL MISS (4 of 10 named modules HELD, 6 of 10 MISSED on the favorable zero-cost side, and 1 edited neighbouring module `X86.Kop` MISSED the `≤ 0.5%` clause by `+5 ku`):**
+  - *Named model modules (4/4 HELD):*
+    - `X86.State`: `2,276 → 2,628` (`+352`, `+15.47%`; sealed `2,326..2,876`) — **HELD**
+    - `X86.Basic`: `17,890 → 19,195` (`+1,305`, `+7.29%`; sealed `18,890..21,890`) — **HELD**
+    - `X86.Semantics`: `8,688 → 8,688` (`0`, `0.00%`; sealed `8,688..9,188`) — **HELD**
+    - `X86.Theorems`: `580,305 → 583,992` (`+3,687`, `+0.64%`; sealed `581,305..592,305`) — **HELD**
+  - *Named `Tests.AnchorsMmxSil*` modules (6/6 MISSED below lower bound — exact `Δ = 0` on all six):*
+    - `Tests.AnchorsMmxSil` (`395,491 → 395,491`), `Tests.AnchorsMmxSilB` (`559,370 → 559,370`), `Tests.AnchorsMmxSilC` (`127,163 → 127,163`), `Tests.AnchorsMmxSilD` (`144,424 → 144,424`), `Tests.AnchorsMmxSilE` (`323,380 → 323,380`), `Tests.AnchorsMmxSilF` (`60,247 → 60,247`).
+    - *Why (fits the readings; not directly tested):* lazy structure-projection reduction in Lean's kernel fits the zero delta, since none of the six `AnchorsMmxSil*` agreement checks project `.x87` and thus never force `Cpu.setMm`'s `x87.setHi` update during `decide`.
+  - *Neighbouring existing modules (measured at both `eb3ba02a` and `80f66022`; the remaining untouched test modules were not profiled locally because Stage 2 runs no K or `ci.yml` — declared limit):*
+    - `X86.Effects`: `65,652 → 65,886` (`+234`, `+0.36%` — identical to D566's `+234` for `Cpu.kmask`) — under `0.5%`
+    - `X86.Vex`: `5,333 → 5,355` (`+22`, `+0.41%`, two new `rfl` frame lemmas) — under `0.5%`
+    - `X86.Kop`: `76 → 81` (`+5`, **`+6.58%`**, one new `rfl` frame lemma `setK_x87`) — **MISSED `≤ 0.5%` clause** (below `ku_delta_budget.txt`'s `@floor 10`, but strictly above `0.5%` of its 76-ku base)
+    - `X86.Evex` (`5,817`), `X86.Serialize` (`942`), `Tests.AnchorsMmxMov` (`11,053`), `Tests.CoverageMmx` (`1,981,335`): all `Δ = 0` (`0.00%`).
+  - *Total Δku across the 17 measured existing modules:* `+5,605 ku`.
+  - *New module `Tests.AnchorsX87State` (PROPOSED registrations — NOT added to `scripts/kernel_ceilings.txt` or `scripts/ku_delta_budget.txt`, which belong to the K):*
+    - `Tests.AnchorsX87State @ku 10963`
+    - `Tests.AnchorsX87State 82` (from `27.2 ms × 3` under heavy load1 110–115; expected floor `50 @on katmai` once measured at the K).
+- **P4 — HELD (6/6 mutants RED at their exact sealed pins, unedited control GREEN):** Run one at a time in a detached linked worktree via `scripts/lean_route.py`:
+  - Unedited control: `rc=0`.
+  - `M1` (`setMm` without `hi` write): `rc=1` at `Tests/AnchorsX87State.lean:75` (`d641_q7_movq_ld_pin`), `:87` (`d641_q7_movd_ld_pin`), `:121` (`setMm_x87_hi`).
+  - `M2` (`setMm` with `0` for `0xFFFF`): `rc=1` at `:75` (`d641_q7_movq_ld_pin`), `:87` (`d641_q7_movd_ld_pin`), `:121` (`setMm_x87_hi`).
+  - `M3` (`setMm` writing all eight): `rc=1` at `:75` (`d641_q7_movq_ld_pin`), `:87` (`d641_q7_movd_ld_pin`), `:121` & `:122` (`setMm_x87_hi`).
+  - `M4` (`setMm` writing neighbour `(r+1) mod 8`): `rc=1` at `:75` (`d641_q7_movq_ld_pin`), `:87` (`d641_q7_movd_ld_pin`), `:121` & `:122` (`setMm_x87_hi`).
+  - `M5` (`emms` clearing `hi0..hi7`): `rc=1` at `:111` (`d641_q7_emms_pin`, checked directly against `X86.Semantics` so `step_emms` does not mask the pin).
+  - `M6` (`mmxTouch` setting `hi0 := 0xFFFF`): `rc=1` at `:99` (`d641_q7_movq_st_pin`, with `mmxTouch_x87` dropped in the scratch copy so `X86.State` builds and the pin itself fires).
+- **Preflight pool (`scripts/preflight_pool.py --workers 2` on `80f66022`):** `387 OK, 8 RED, 11 UNREAD, of 406 commands` (`rc=1`), zero unexpected reds:
+  - 4 pre-existing (`origin/master` baseline, absent `vendor/k-x86-64/semantics`): `k_roster.py --check/--selftest`, `p2_roster.py --check/--selftest`.
+  - 3 expected Stage 1/2 census-stamp reds (held until Stage 3): `demand_census.py --check`, `demand_census.py --selftest`, `census_redprobe.py`.
+  - 1 expected Stage 2 unrecorded-`.lean`-step red (Stage 2 runs no K): `kernel_drift.py --gap --head <synthetic merge>`.
+  - `check_listings.py`, `check_private_paths.py` (`--history`, `--tree`, `--messages`), `check_claims.py`, `check_probe_names.py`, `mk_x87_rows.py --selftest`, `mk_x87_rows.py --check-anchors-state`: all OK (`rc=0`).
+- **Stage 2 read notes (repaired on `x87/x1` commit 0 before D642 seal):**
+  - **N1 (register-exchange blind spot):** `setMm_x87_fields` added in `Tests/AnchorsX87State.lean` naming `hi0..hi7` explicitly by `rfl`.
+  - **N2 (`fswFull` TOP blind spot) & derived ES/B:** `X87.fswFull` now masks `fsw` by `0x477F` (dropping stored B=15, TOP=13:11, ES=7) and derives ES (bit 7) and B (bit 15) from `(fsw &&& 0x3F) &&& (~~~fcw &&& 0x3F) != 0`; `fswFull_top_es_b` pins `fsw=0002H, top=3` at `fcw=037DH -> 9882H` and `fcw=037FH -> 1802H` by `decide` (checked across all 485 D640 post-states: 0 mismatches, including `q9_fldl_den_dm0`, `*_unmask_wait`, and `q6_fnstenv_top3`).
+  - **N3 (power-up `0x037F` misnomer):** §1 (left verbatim as sealed) called `0x037F` "power-up / `fninit`"; `0x037F` is `fninit`'s value while hardware power-up is `0x0040` (SDM 325462-093US Table 25-10). Docstring in `X86/Basic.lean` corrected.
+  - **N4 (CI pin gate):** `python3 hwprobe/mk_x87_rows.py --selftest` and `--check-anchors-state` added to `.github/workflows/ci.yml`.
+  - **N5 (tag word provenance):** `Tests/AnchorsX87State.lean` header and `q7Agrees` docstring updated to note FXSAVE gives the 8-bit abridged tag byte and the generator expands each bit to 2-bit `00`/`11` for `fpTag`.
+  - **N6 (proposed ceilings):** `Tests.AnchorsX87State @ku 10963` stands; the `82 ms` figure (taken at load > 110) is dropped in favour of the K measurement.
+
+## D642 — Row 309, SEALED BEFORE ANY STAGE 3a LEAN: x87 X1 forms and silicon pins
+
+**Base and scope.** Branch `x87/x1` cut from `x87/state` (`d4dceed2`), after Commit (0) (`ffd59a0a`: Stage 2 read notes N1–N5 and derived ES/B in `X87.fswFull`). Stage 3a implements the x87 X1 forms (20 families, 25 mnemonics: `fld st(i)`, `flds`/`fldl`/`fldt`, `fstp st(i)`, `fstpt`, `filds`/`fildl`/`fildll`, `fld1`/`fldz`/`fldpi`/`fldl2t`/`fldl2e`/`fldlg2`/`fldln2`, `fxch st(i)`, `fcmov{b,e,be,u,nb,ne,nbe,nu}`, `fabs`, `fchs`) under one `Op` constructor `Op.x87 (k : X87Op)` stepped by `X87Op.stepX87` in new module `X86/X87Op.lean`. X2 control-word/environment/status/exam/wait forms and the demand census (`docs/DEMAND-CENSUS.md`) are Stage 3b and wait on a read of Stage 3a.
+
+### 1. The functions (`X86/Syntax.lean` + `X86/X87Op.lean` + `X86/Semantics.lean`)
+1. **Syntax (`X86/Syntax.lean`):** `X87FpSize` (`f32 | f64 | f80`), `X87IntSize` (`i16 | i32 | i64`), `X87Const` (`one | zero | pi | l2t | l2e | lg2 | ln2`), `X87Cc` (`b | e | be | u | nb | ne | nbe | nu`), and `X87Op` (10 constructors: `fldSt`, `fldMem`, `fstpSt`, `fstpMem80`, `fild`, `fldConst`, `fxch`, `fcmov`, `fabs`, `fchs`), with `operands`, `anyLocked`, `anyLocked_eq`, `writesMem`, `mnemonic`. One constructor `Op.x87 (k : X87Op)` on `Op` (wired into `opOperands`, `Op.anyLocked`, `Op.anyLocked_eq`, `Op.mnemonic`; `Tests/Coverage.lean`'s `opWritesMem` calls `k.writesMem` without matching on `X87Op`'s fields).
+2. **Semantics (`X86/X87Op.lean`, invoked from one `| .x87 k => X87Op.stepX87 k s nr (fun ea => ea.addr s nr)` arm in `X86/Semantics.lean`):**
+   - `qnanIndef := (0xFFFF#16, 0xC000000000000000#64)` (SDM Vol. 1 Table 4-3 / §4.8.3.5).
+   - `phys top i := mmOfNat ((top.toNat + i.val) % 8)` (SDM Vol. 1 §8.1.2).
+   - `isEmpty`, `setEmpty`, `ftwByte`, `getReg80`, `setReg80`, `pop`, `push` (SDM Vol. 1 §8.1.2, §8.1.7, §8.5.1.1; D640 Q6).
+   - `hasPendingUnmasked`, `raisesUnmasked`, `errPending`, `errRaised`: every X1 form is a waiting x87 instruction (SDM Vol. 1 §8.6), halting `byDesign` before execution if an unmasked exception is already pending, or if the form raises an unmasked exception (D640 Fork 2).
+   - `setC1` and `withUndefCC`: draws C0, C2, C3 in fixed order `(c0, c2, c3)` from `Cpu.undefBit` (D640 Fork 1, SDM Vol. 1 Table 8-1); keeps stored `fsw` bits 15, 13:11, and 7 zero (derived by `fswFull`).
+   - `norm64` (6-step binary search), `f32ToF80`, `f64ToF80` (exact; denormals normalized with DE `0x0002`, SNaNs quieted with IE `0x0001`; `fldt` copies 10 bytes verbatim with no exception — SDM Vol. 2A FLD, Vol. 1 §4.8.3.4).
+   - `intToF80` (exact signed two's-complement conversion for `m16int`/`m32int`/`m64int` including `INT_MIN` — SDM Vol. 2A FILD).
+   - `constVal`: `fld1`/`fldz` exact; 20-entry table for the 5 irrational constants × 4 `FCW.RC` modes (`PC`-independent), GENERATED by `hwprobe/mk_x87_rows.py --x87-consts` (`--check-x87-consts` gated in `--selftest` and `ci.yml`), with `fldlg2` RN = `3ffd:9a209a84fbcff799` (D640 Q4).
+   - `fcmovCond` and `fcmov`: stack underflow checked unconditionally even when condition is FALSE; C1 preserved when both operands are full (D640 Q1).
+   - `fldSt`: underflow (empty source, C1=0) takes precedence over overflow (full target, C1=1) when both hold (D640 Q3).
+   - `fstpSt`: stores into `ST(i)` BEFORE popping `ST(0)` (SDM Vol. 2A FST/FSTP).
+   - `fxch`: each empty operand receives `qnanIndef` before the swap (SDM Vol. 1 Table 8-10), C1 := 0.
+   - `fabs`/`fchs`: clears/toggles bit 79 alone on any encoding (NaN included), C1 := 0 (SDM Vol. 2A FABS/FCHS).
+
+### 2. The pins, theorems, and nonvacuity
+- **Generated silicon pins (`hwprobe/mk_x87_rows.py`):**
+  - `Tests/AnchorsX87X1.lean` (`--anchors-x1` / `--check-anchors-x1`): all `203` non-`fcmov` X1 rows (`201` non-stopping + `2` Q9 unmasked-DE halting rows `q9_fldl_den_dm0`, `q9_flds_den_dm0` pinned to exact `ms = some X87Op.errRaised` and unchanged state), plus the universal theorems below.
+  - `Tests/AnchorsX87X1Cmov.lean` (`--anchors-x1-cmov` / `--check-anchors-x1-cmov`): all `217` `fcmovCC` X1 rows.
+  - Total: all `420` pure X1 rows of D640's 485 (the `3` `q9_*_wait` rows carry `fwait` and belong to Stage 3b X2). Each non-stopping pin checks all eight 80-bit registers, FXSAVE 8-bit emptiness (`ftwByte`), TOP, `fcw`, `fswFull &&& 0xBAFF` (and stored `fsw &&& 0xB880 = 0`), memory written (`fstpt` 10-byte window + 2-byte adjacent guard; unchanged `mem` on non-stores), `rip`, `ms.isNone`, and unchanged `regs`, `flags`, `xmm`.
+  - `--check-x87-consts`, `--check-anchors-x1`, `--check-anchors-x1-cmov` added to `mk_x87_rows.py --selftest` and `.github/workflows/ci.yml`.
+- **Universal theorems (in `Tests/AnchorsX87X1.lean`, for every `s : Cpu`):**
+  1. `step_x87_frame`, `step_x87_mem_nonstore`, `step_x87_fstpMem80_mem`: no X1 form modifies GPRs, flags, XMM/YMM/ZMM, MXCSR, opmasks, segment bases, or any memory byte outside `fstpt`'s 10-byte operand.
+  2. `step_fxch_twice`: `fxch st(i)` twice with both operands full restores all eight 80-bit registers, `fpTop`, and `fpTag`.
+  3. `step_fld0_fstp1`: `fld st(0)` then `fstp st(1)` with `ST(0)` full and `ST(7)` empty restores `fpTop`, every register's emptiness, and every live register's 80-bit value (every slot except the popped empty slot).
+- **Nonvacuity (`Tests/Nonvacuity.lean`):** `x87_fld_c0_undefined` (`Oracle.zero` vs `oneOracle` produce different C0 on `fld st(0)`) and `x87_fld_defined_oracle_independent` (C1, pushed 80-bit value, and TOP agree across both oracles).
+
+### 3. Pre-change baselines (Commit 0 `ffd59a0a6`) and 20-pin pricing
+- **Module ku baselines (`ku_module_census.py` at `ffd59a0a6`):**
+  - `X86.Syntax`: `123,008` ku
+  - `X86.Semantics`: `8,688` ku
+  - `X86.Theorems`: `583,992` ku
+  - `X86.Basic`: `19,195` ku
+- **P2 differential baseline (`x86lean-diff emit`):** `182,120` cases, `910,600` lines, `1,236,865,806` bytes, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70`.
+- **20-pin pricing audit (one diverse row per each of the 20 X1 families, including `fldl_denmin`, `q9_flds_den_dm0` halt, `fild*` negative, `fstpt_denorm`, `fldt_denorm`, `fcmov`, `fxch`, `fabs`, `fchs`, constants; zero-olean scratch audit):**
+  - 20 pins total = `71,292` ku (`3,564.6` ku/pin unweighted; `q9_flds_den_dm0` `12,256` ku, memory pins `3,879..4,686` ku, non-memory pins `2,326..2,590` ku).
+  - Unweighted extrapolation for 420 pins: `1,497,132` ku; class-weighted projection (`2×12.3k + 70×4.4k + 131×2.5k + 217×2.4k ≈ 1,180,000` ku plus `step`/`Op.lockIllegal` overhead and 3 universal theorems `~150k–250k` ku) = `~1,330,000–1,450,000` ku, well below the `5,000,000` ku stop threshold.
+
+### 4. Predictions, sealed BEFORE any Stage 3a Lean edit, with falsifiers
+- **P1.** All `418` non-stopping X1 rows of D640's 485 agree bit-for-bit with silicon outside the masked condition codes (`0xBAFF`), and both unmasked-DE Q9 rows (`q9_fldl_den_dm0`, `q9_flds_den_dm0`) halt with exact `MsErr.byDesign`. Full build (`lean_route.py build`) exits 0 with 0 errors and `scripts/axiom_gate.sh` reads CLEAN.
+  - *Falsifier:* Any X1 row differing from silicon, any build error, or any disallowed axiom.
+- **P2.** `x86lean-diff emit` produces the exact same `1,236,865,806` bytes (`910,600` lines, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70`) over all `182,120` cases.
+  - *Falsifier:* Any byte or SHA-256 difference.
+- **P3.** In `ku` (`ku_module_census.py`):
+  - `X86.Syntax`: `123,500` to `131,000` ku (base `123,008`)
+  - `X86.Semantics`: `8,688` to `9,000` ku (base `8,688`)
+  - `X86.Theorems`: `583,992` to `592,000` ku (base `583,992`)
+  - New X1 pin modules IN TOTAL (`Tests.AnchorsX87X1` + `Tests.AnchorsX87X1Cmov`): `1,050,000` to `1,950,000` ku (and under `5,000,000` ku).
+  - *Falsifier:* Any of the three existing modules or the pin total landing outside its sealed range.
+- **P4.** All ten mutants (tested one at a time in a scratch copy against the unedited green control) are RED at their named pin(s):
+  1. `M1` (overflow for underflow in `fld st(i)`): red at `d642_fld_st2_of_and_uf`, `d642_q3_fld_st5_of_and_uf`, `d642_q3_fld_st0_of_and_uf` (`Tests/AnchorsX87X1.lean`).
+  2. `M2` (`fcmovCC` skips empty check at false condition): red at `d642_q1_fcmovb_st1_f_srce`, `d642_q1_fcmovb_st1_f_dste`, `d642_q1_fcmovne_st3_f_srce_c1`, `d642_q1_fcmovb_st4_f_dste_c1` (`Tests/AnchorsX87X1Cmov.lean`).
+  3. `M3` (binary64 denormal pushed unnormalized): red at `d642_fldl_denmin`, `d642_fldl_denmax` (`Tests/AnchorsX87X1.lean`).
+  4. `M4` (binary64 SNaN kept signalling without quiet bit or IE): red at `d642_fldl_snan` (`Tests/AnchorsX87X1.lean`).
+  5. `M5` (`fldlg2` RN constant ending `798`): red at `d642_fldlg2_rn` (`Tests/AnchorsX87X1.lean`).
+  6. `M6` (`fxch` keeping C1 instead of clearing): red at `d642_fxch_st1_ok`, `d642_fxch_st3_ok`, `d642_fxch_st5_ok`, `d642_fxch_st7_ok` (`Tests/AnchorsX87X1.lean`).
+  7. `M7` (`fstp st(i)` storing after the pop): red at `d642_fstp_st0_ok` (`Tests/AnchorsX87X1.lean`).
+  8. `M8` (`phys` without `% 8`): red at `d642_fld_st1_ok`, `d642_fld_st3_ok`, `d642_fld_st5_ok` (`Tests/AnchorsX87X1.lean`).
+  9. `M9` (R3 and R4 exchanged in both `X87.getHi` and `X87.setHi`, N1): red at `setMm_x87_fields` (`Tests/AnchorsX87State.lean`).
+  10. `M10` (TOP left out of `X87.fswFull`, N2): red at `fswFull_top_es_b` (`Tests/AnchorsX87State.lean`).
+  - *Falsifier:* Any mutant passing its named pin(s), or the unedited scratch copy failing.
+
+### 5. Stage 3a results (built and measured on `bc37495c`; §§1–4 left verbatim as sealed at `ef30c90c`)
+- **P1 — HELD:** All `418` non-stopping X1 rows of D640's 485 agree bit-for-bit with silicon outside the masked condition codes (`0xBAFF`), and both unmasked-DE Q9 rows (`q9_fldl_den_dm0`, `q9_flds_den_dm0`) halt with exact `ms = some X87Op.errRaised` and unchanged state.
+  - Full build via `scripts/lean_route.py build`: `saltbuild EXIT=0`, `198` jobs, `err=0 (lake 0 + lean 0; plain 0)`, zero warnings in `X86/X87Op.lean`, `Tests/AnchorsX87X1.lean`, `Tests/AnchorsX87X1Cmov.lean`.
+  - `scripts/axiom_gate.sh`: **CLEAN** — `14,889` declarations in `X86` (including `X86.X87Op`) and `11,135` declarations in `Tests` (including `Tests.AnchorsX87State`, `Tests.AnchorsX87X1`, `Tests.AnchorsX87X1Cmov`, `Tests.Nonvacuity`), all depending only on `[propext, Classical.choice, Quot.sound]`.
+  - Generator and static checks: `hwprobe/mk_x87_rows.py --selftest`, `--check-anchors-state`, `--check-x87-consts` (`20` entries), `--check-anchors-x1` (`203` pins), `--check-anchors-x1-cmov` (`217` pins), `scripts/check_listings.py` (`7 listing(s) equal their source`), and `scripts/check_private_paths.py --tree` (`0 NEW residue`): all PASS.
+- **P2 — HELD:** `lake env .lake/build/bin/x86lean-diff emit` at `bc37495c` produced `182,120` cases, `910,600` lines, `1,236,865,806` bytes, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70` — byte-identical to the `ffd59a0a6` baseline.
+- **P3 — HELD (4 of 4 sealed ku ranges HELD):** Measured via `scripts/ku_module_census.py` on `bc37495c` against Commit 0 `ffd59a0a6`:
+  - `X86.Syntax`: `123,008 → 126,085` (`+3,077`, `+2.50%`; sealed `123,500..131,000`) — **HELD**
+  - `X86.Semantics`: `8,688 → 8,688` (`0`, `0.00%`; sealed `8,688..9,000`) — **HELD**
+  - `X86.Theorems`: `583,992 → 584,009` (`+17`, `+0.003%`; sealed `583,992..592,000`) — **HELD**
+  - New X1 pin modules IN TOTAL (`Tests.AnchorsX87X1` + `Tests.AnchorsX87X1Cmov`): `796,038 + 527,638 = 1,323,676` ku (sealed `1,050,000..1,950,000`, well under the `5,000,000` ku threshold) — **HELD**
+  - Also measured: `X86.X87Op = 2,008` ku, `Tests.AnchorsX87State = 11,792` ku (`+829` from Commit 0 N1/N2), `Tests.Nonvacuity = 64,826` ku.
+  - Proposed `@ku` registrations for `scripts/kernel_ceilings.txt` (NO `ms` lines; `scripts/kernel_ceilings.txt` and `scripts/ku_delta_budget.txt` untouched):
+    - `X86.X87Op @ku 2008`
+    - `Tests.AnchorsX87X1 @ku 796038`
+    - `Tests.AnchorsX87X1Cmov @ku 527638`
+    - `Tests.AnchorsX87State @ku 11792` (updated from Stage 2's `10963` after N1/N2)
+- **P4 — HELD (10/10 mutants RED at their exact sealed pins, unedited controls GREEN `rc=0` across `Tests.AnchorsX87State`, `Tests.AnchorsX87X1`, and `Tests.AnchorsX87X1Cmov`):** Run one at a time in a detached linked worktree via `scripts/lean_route.py`:
+  1. `M1` (overflow for underflow in `fld st(i)`): `rc=1` at `Tests/AnchorsX87X1.lean:331` (`d642_fld_st2_of_and_uf`), `:2005` (`d642_q3_fld_st5_of_and_uf`), `:2015` (`d642_q3_fld_st0_of_and_uf`) (`3` hits).
+  2. `M2` (`fcmovCC` skips empty check at false condition): `rc=1` (`43` hits in `Tests/AnchorsX87X1Cmov.lean`, including `:226` `d642_q1_fcmovb_st1_f_srce`, `:236` `d642_q1_fcmovb_st1_f_dste`, `:2186` `d642_q1_fcmovne_st3_f_srce_c1`, `:2196` `d642_q1_fcmovb_st4_f_dste_c1`).
+  3. `M3` (binary64 denormal pushed unnormalized): `rc=1` at `Tests/AnchorsX87X1.lean:951` (`d642_fldl_denmin`), `:961` (`d642_fldl_denmax`) (`2` hits).
+  4. `M4` (binary64 SNaN kept signalling without quiet bit or IE): `rc=1` at `Tests/AnchorsX87X1.lean:1001` (`d642_fldl_snan`) (`1` hit).
+  5. `M5` (`fldlg2` RN constant ending `798`): `rc=1` at `Tests/AnchorsX87X1.lean:1891` (`d642_fldlg2_rn`) (`1` hit).
+  6. `M6` (`fxch` keeping C1 instead of clearing): `rc=1` at `Tests/AnchorsX87X1.lean:521` (`d642_fxch_st1_ok`), `:601` (`d642_fxch_st3_ok`), `:681` (`d642_fxch_st5_ok`), `:761` (`d642_fxch_st7_ok`), plus `:2556` & `:2584` (`step_fxch_twice`) (`6` hits).
+  7. `M7` (`fstp st(i)` storing after the pop): `rc=1` (`10` hits in `Tests/AnchorsX87X1.lean`, including `:341` `d642_fstp_st0_ok`, `:361..:481` `d642_fstp_st{1..7}_ok`, `:2035` `d642_q8_cc_fstp_st1`, `:2668` `step_fld0_fstp1`).
+  8. `M8` (`phys` without `% 8`): `rc=1` (`39` hits in `Tests/AnchorsX87X1.lean`, including `:131` `d642_fld_st1_ok`, `:191` `d642_fld_st3_ok`, `:251` `d642_fld_st5_ok`).
+  9. `M9` (R3 and R4 exchanged in both `X87.getHi` and `X87.setHi`, N1): `rc=1` at `Tests/AnchorsX87State.lean:141` (`setMm_x87_fields`) (`1` hit — confirming N1 closed the Stage 2 blind spot).
+  10. `M10` (TOP left out of `X87.fswFull`, N2): `rc=1` at `Tests/AnchorsX87State.lean:149` (`fswFull_top_es_b`) (`1` hit — confirming N2 closed the Stage 2 blind spot).
+- **Preflight pool (`scripts/preflight_pool.py --workers 2` on `bc37495c`):** `391 OK, 9 RED, 11 UNREAD, of 411 commands` (`rc=1`), zero unexpected reds:
+  - 4 pre-existing (`origin/master` baseline, absent `vendor/k-x86-64/semantics`): `k_roster.py --check/--selftest`, `p2_roster.py --check/--selftest`.
+  - 3 expected Stage 1–3a census-stamp reds (held until Stage 3b): `demand_census.py --check`, `demand_census.py --selftest`, `census_redprobe.py`.
+  - 1 expected Stage 3a unrecorded-`.lean`-step red (Stage 3a runs no K): `kernel_drift.py --gap --head <synthetic merge>`.
+  - 1 expected Stage 3a README snapshot red (`check_readme_snapshot.py`: `Op constructors: README says 169, X86/Syntax.lean's inductive Op says 170`; `README.md` is untouched in Stage 3a and deferred to Stage 3b).
+  - All five `hwprobe/mk_x87_rows.py` checks (`--selftest`, `--check-anchors-state`, `--check-x87-consts`, `--check-anchors-x1`, `--check-anchors-x1-cmov`), `check_listings.py`, `check_private_paths.py` (`--history`, `--tree`, `--messages`), `check_claims.py`, and `check_probe_names.py` read OK (`rc=0`).
+- **Scrub & prose-lean note (run `51001460747` on `bc37495c`):** `trailers`, `infra-names`, `pr-descriptions`, `private-paths`, and `verification-claims` all passed; `prose-lean` (`check_prose_lean.py`) reports 3 `STALE-STATEMENT` records (`o88-2026-12-03-001`, `-002`, `-004`) because adding `| .x87 k => ...` moved `X86/Semantics.lean::step`'s hash (`f6222df1949d → a4b3b9cd2d70`), awaiting a non-author re-read before PR merge.
+- **Stage 3a read notes (repaired on `x87/x2` Commit 0 before D643 seal):** All 420 X1 silicon rows of D640 start with `IM = 1` and no unmasked exception pending, so both the waiting pending-unmasked halt (N7) and unmasked `#IS` stack-fault halts with `IM = 0` (N8) are the manual's rule (SDM Vol. 1 §8.5.1, §8.6; D640 Fork 2) and not silicon-refereed. N7 adds `step_x87_pending_halts` (universal over every waiting form and live non-locked state) and witness `step_x87_pending_halts_witness`; N8 adds `d642_n8_unmasked_stack_fault` (`decide` over the 7 empty-stack and 6 full-stack X1 forms with `fcw = 0x037E`, each halting with `X87Op.errRaised` and leaving registers, tags, TOP, `rip`, and memory unchanged) in `Tests/AnchorsX87X1.lean`.
+
+## D643 — Row 309, SEALED BEFORE ANY STAGE 3b LEAN: x87 X2 forms, silicon pins, and demand census
+
+**Base and scope.** Branch `x87/x2` cut from `x87/x1` (`3f650520`) after Commit (0) (`f06fcbaf`: Stage 3a read notes N7/N8 and D642 §5 note). Stage 3b implements the 9 x87 X2 forms (`fldcw`, `fnstcw`, `fnstsw` AX and memory, `fxam`, `fnstenv`, `fldenv`, `wait`, `fnclex`, `fninit`) under the single existing `Op.x87 (k : X87Op)` constructor in `X86/X87Op.lean`, pins all `61` remaining D640 silicon rows (completing `485/485` D640 rows in the kernel), registers all `36` X1+X2 mnemonics in `siliconTable`, regenerates `docs/COVERAGE.md` and `docs/DEMAND-CENSUS.md`, and updates `TRUSTBASE.md` and `README.md`'s ungated out-of-scope list (leaving gated README sentences untouched).
+
+### 1. Waiting vs non-waiting audit (Intel SDM `325462-093US`, sha256/16 `a4a62e6a7ba11a76`, form by form)
+- **Non-waiting (`X87Op.isWaiting = false`, 5 forms — never check pending unmasked exceptions):**
+  1. `fnstcw` (`D9 /7`): Vol. 1 §8.6 (p. 8-31) explicitly names `FNSTCW` non-waiting; Vol. 2A `FSTCW/FNSTCW` (p. 3-388) states `FNSTCW` stores FCW without checking for pending unmasked exceptions (`FSTCW` = `9B D9 /7` is the waiting twin).
+  2. `fnstsw` (`DD /7`, `DF E0`): Vol. 1 §8.6 (p. 8-31) explicitly names `FNSTSW` non-waiting; Vol. 2A `FSTSW/FNSTSW` (p. 3-392) states `FNSTSW` stores FSW without checking for pending unmasked exceptions.
+  3. `fnstenv` (`D9 /6`): Vol. 1 §8.6 (p. 8-31) explicitly names `FNSTENV` non-waiting; Vol. 2A `FSTENV/FNSTENV` (p. 3-390) states `FNSTENV` stores the environment without checking for pending unmasked exceptions and then masks all exceptions (confirmed on silicon by D640 `q6_fnstenv_top3`).
+  4. `fnclex` (`DB E2`): Vol. 1 §8.6 (p. 8-31) explicitly names `FNCLEX` non-waiting; Vol. 2A `FCLEX/FNCLEX` (p. 3-320) states `FNCLEX` clears exception flags without checking for pending unmasked exceptions (confirmed on silicon by D640 `fnclex_unm`).
+  5. `fninit` (`DB E3`): Vol. 1 §8.6 (p. 8-31) explicitly names `FNINIT` non-waiting; Vol. 2A `FINIT/FNINIT` (p. 3-345) states `FNINIT` initializes the FPU without checking for pending unmasked exceptions.
+- **Waiting (`X87Op.isWaiting = true`, 4 X2 forms + all 10 X1 constructors — halt `X87Op.errPending` if `hasPendingUnmasked s.x87` holds in the pre-state):**
+  6. `wait` (`9B`, alias `fwait`): Vol. 1 §8.3.11 (p. 8-23), §8.6 (p. 8-31), and Vol. 2D `WAIT/FWAIT` (p. 6-1, `CheckForPendingUnmaskedFloatingPointExceptions`) — checks pending unmasked exceptions (confirmed on silicon by D640 `fwait_unmasked`, `fldcw_unmask_wait`, `fldenv_unmask_wait`).
+  7. `fxam` (`D9 E5`): Vol. 1 §8.6 (p. 8-31, absent from non-waiting list); Vol. 2A `FXAM` (pp. 3-405–3-406) Protected Mode and 64-Bit Mode Exceptions list `#MF: If there is a pending x87 FPU exception`.
+  8. `fldcw` (`D9 /5`): Vol. 1 §8.6 (p. 8-31, absent from non-waiting list); Vol. 2A `FLDCW` (p. 3-357) 64-Bit Mode Exceptions lists `#MF: If there is a pending x87 FPU exception` (Protected Mode Exceptions p. 3-356 omits `#MF`). Waits on pre-existing pending unmasked exceptions BEFORE loading; does NOT fault on an exception newly unmasked by the loaded control word (Vol. 2A p. 3-356 Description; confirmed on silicon by D640 `fldcw_unmask_ie` + `fldcw_unmask_wait`).
+  9. `fldenv` (`D9 /4`): Vol. 1 §8.6 (p. 8-31, absent from non-waiting list); Vol. 2A `FLDENV` (p. 3-359) 64-Bit Mode Exceptions lists `#MF: If there is a pending x87 FPU exception` (Protected Mode Exceptions p. 3-359 omits `#MF`). Waits on pre-existing pending unmasked exceptions BEFORE loading; does NOT fault on an unmasked exception loaded by the new environment (Vol. 2A p. 3-358 Description; confirmed on silicon by D640 `fldenv_unmask_nofault` + `fldenv_unmask_wait`).
+
+### 2. The functions, pins, theorems, and census
+- **Syntax (`X86/Syntax.lean`):** 10 new `X87Op` constructors (`fldcw`, `fnstcw`, `fnstswAx`, `fnstswMem`, `fxam`, `fnstenv`, `fldenv`, `fwait`, `fnclex`, `fninit`) under the single existing `Op.x87` constructor (`X86/Semantics.lean` untouched), plus `X87Op.isWaiting`. `X87Op.mnemonic` maps `.fwait` to `"wait"` (matching `objdump`, `siliconTable`, and `DEMAND-CENSUS.md`).
+- **Semantics (`X86/X87Op.lean`):**
+  - `sanitizeFcw w := (w &&& 0x1F3F#16) ||| 0x0040#16` (D640 Q5, Fork 4 closed with zero oracle bits).
+  - `withUndefAllCC`: draws all four undefined condition codes `(c0, c1, c2, c3)` in fixed order from `Cpu.undefBit` for `fldcw`, `fnstcw`, `fnstsw`, `fnstenv`, `fnclex`, and `wait` (SDM Vol. 2A/2D `FPU Flags Affected`, D640 Fork 1).
+  - `fxamClass`: Table 1-38 (Vol. 2A p. 3-405), C1 = sign bit of `ST(0)` even when empty (D640 Q2), pseudo-denormals as Denormal `(1,1,0)`, pseudo-NaN/pseudo-inf/unnormal as Unsupported `(0,0,0)` (D640 Q8).
+  - `regTag2` and `fullFtw`: recomputes 16-bit FTW from register contents and emptiness per Vol. 1 §8.1.7 and Vol. 2A Table 1-41 (D640 Q6).
+  - `fnstenv`: stores pre-masking FCW, `s.fswFull`, and `fullFtw s` with `0xFFFF` upper halves in bytes `0..11`, draws Fork-3 bytes `12..27` from `Cpu.undefVal 64` twice (the one place where the undefined-bit oracle reaches memory; documented in code comment and `TRUSTBASE.md`), then masks live `FCW[5:0] |= 0x003F` (clearing derived ES/B) and draws undefined C0–C3.
+  - `fldenv`: loads sanitized FCW, FSW (`fpTop := wSw[13:11]`, `fsw := wSw &&& 0x477F`, ES/B derived), and emptiness tags (`11B` empty, else `00B`; data registers untouched), dropping bytes `12..27`.
+  - `fnstswAx`: writes `s.fswFull` into `rax[15:0]`, preserving `rax[63:16]`.
+  - `fnclex`: clears `fsw[6:0]` (clearing derived ES/B), keeps `fpTop`, draws undefined C0–C3.
+  - `fninit`: sets `fcw := 0x037F`, `fsw := 0`, `fpTop := 0`, `fpTag := 0xFFFF`, data registers unchanged.
+- **Generated silicon pins (`Tests/AnchorsX87X2.lean`, `hwprobe/mk_x87_rows.py --anchors-x2` / `--check-anchors-x2`, gated in `--selftest` and `ci.yml`):** all `61` remaining D640 silicon rows (`52` single-instruction X2 rows + `9` two-instruction sequence rows: `q2_fstp_fxam_{neg,pos}`, `q2_fninit_fxam_{neg,pos}`, `fldcw_unmask_wait`, `fldenv_unmask_wait`, `q9_fldl_den_dm0_wait`, `q9_flds_den_dm0_wait`, `q9_fldl_norm_dm0_wait_ok`), completing `485/485` D640 silicon rows in the kernel.
+- **Universal theorems & nonvacuity:** `step_fnstswAx_frame` (preserving `rax[63:16]`, every GPR `r ≠ .rax`, flags, XMM, MXCSR, kmask, segment bases, and memory) and `step_x87_nonwaiting_runs` (every non-waiting `fn*` form never halts even when `hasPendingUnmasked s.x87 = true`) in `Tests/AnchorsX87X2.lean`; `step_x87_frame` updated with `k ≠ .fnstswAx` and `step_x87_pending_halts` with `k.isWaiting = true` in `Tests/AnchorsX87X1.lean`; `x87_fnstenv_ptr_undefined` in `Tests/Nonvacuity.lean` (proving `fnstenv` byte `a + 12` varies with the oracle while bytes `0..11` do not).
+- **Census, coverage, and docs:** `36` X1+X2 rows appended to `siliconTable` (`X86/Coverage.lean`, mirrored in `Tests/Coverage.lean`'s `silicon_rows_name_ast_mnemonics`), single-instruction `mk_x87_rows.py` functions registered in `scripts/primitive_census.py` `SILICON_PATHS`, `scripts/demand_census.py` `_decide` credits `ext == "x87 (st)" and r in silicon_of(model)` as `"silicon"` (keeping `EXT_SCOPE["x87 (st)"] = False` so non-x87 differential mnemonics are never over-claimed), `docs/COVERAGE.md` and `docs/DEMAND-CENSUS.md` regenerated, `TRUSTBASE.md` updated, and `README.md`'s ungated out-of-scope clause updated (gated README sentences untouched).
+
+### 3. Pre-change baselines (Stage 3a `bc37495c` / Commit 0 `f06fcbaf`)
+- `X86.Syntax`: `126,085` ku · `X86.Semantics`: `8,688` ku · `X86.Theorems`: `584,009` ku · `X86.X87Op`: `2,008` ku.
+- Differential baseline (`x86lean-diff emit`): `182,120` cases, `910,600` lines, `1,236,865,806` bytes, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70`.
+- Demand census baseline (`docs/DEMAND-CENSUS.md.json`): userland x87 residue `15,693` (`coreutils` `1,897`, `glibc` `13,773`, `ffmpeg` `19`, `vpx` `4`); kernel x87 residue `18`.
+
+### 4. Predictions, sealed BEFORE any Stage 3b Lean edit, with falsifiers
+- **P1 (silicon pins & axioms).** All `61` X2 + sequence rows of D640 agree bit-for-bit with silicon outside masked CCs (`0xB8FF` where C0–C3 undefined, `0xFFFF` for `fxam`/`fldenv`/`fninit`) and Fork-3 `fnstenv` bytes `12..27`, with the 5 unmasked waiting rows halting `errPending`/`errRaised`. Full build (`lean_route.py build`) exits 0 with 0 errors and `scripts/axiom_gate.sh` reads CLEAN.
+  - *Falsifier:* Any X2 or sequence row differing from silicon, any build error, or any disallowed axiom.
+- **P2 (differential).** `x86lean-diff emit` produces the exact same `1,236,865,806` bytes (`910,600` lines, `182,120` cases, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70`).
+  - *Falsifier:* Any byte or SHA-256 difference.
+- **P3 (census — D640 P3).** Regenerated `docs/DEMAND-CENSUS.md` moves user-space silicon coverage by `+11,683` (x87 residue `15,693 → 4,010`: `coreutils` `1,897 → 540`, `glibc` `13,773 → 3,463`, `ffmpeg` `19 → 7`, `vpx` `4 → 0`), moves kernel silicon coverage by `+14` (x87 residue `18 → 4`), moves no other bucket, and turns all three carried census gates (`demand_census.py --check`, `demand_census.py --selftest`, `census_redprobe.py`) plus `primitive_census.py --silicon-join` GREEN.
+  - *Falsifier:* Any bucket count differing from these exact integers, any other bucket moving, or any of the four census/join gates remaining red.
+- **P4 (ku ranges).** In `ku` (`ku_module_census.py`):
+  - `X86.Syntax`: `126,500` to `136,000` ku (base `126,085`)
+  - `X86.Semantics`: `8,688` to `9,000` ku (base `8,688`)
+  - `X86.Theorems`: `584,009` to `592,000` ku (base `584,009`)
+  - `X86.X87Op`: `2,500` to `8,000` ku (base `2,008`)
+  - `Tests.AnchorsX87X2`: `100,000` to `600,000` ku (under `5,000,000`).
+  - *Falsifier:* Any of these five modules landing outside its sealed range.
+- **P5 (mutants — 10 mutants: N7, N8, and 8 X2 defects).** Tested one at a time in a scratch copy against green unedited controls, every mutant is RED at its named pin(s)/theorem(s):
+  1. `M1` (N7: remove `hasPendingUnmasked` check in `stepX87`): red at `step_x87_pending_halts`, `step_x87_pending_halts_witness`, `d643_fwait_unmasked`, `d643_fldcw_unmask_wait`, `d643_fldenv_unmask_wait`.
+  2. `M2` (N8: replace `raisesUnmasked s.x87.fcw 0x0001#16` with `false` everywhere): red at `d642_n8_unmasked_stack_fault`.
+  3. `M3` (`fnstenv` omits masking `fcw |= 0x003F`): red at `d643_q6_fnstenv_unmasked`, `d643_q6_fnstenv_top3`.
+  4. `M4` (`fnstenv` writes `0x0000` instead of `0xFFFF` in upper 16 bits of slots 0..2): red at `d643_q6_fnstenv_unmasked`, `d643_q6_fnstenv_top3`.
+  5. `M5` (`fldcw` stores raw `w` without Q5 `(w &&& 0x1F3F) ||| 0x0040`): red at `d643_q5_fldcw_all0`, `d643_q5_fldcw_all1`, `d643_q5_fldcw_bit6_0`.
+  6. `M6` (`fnstswAx` zeroes `rax[63:16]` instead of preserving it): red at `d643_fnstsw_ax_0`, `d643_fnstsw_ax_7`, `step_fnstswAx_frame`.
+  7. `M7` (`fxamClass` classifies pseudo-denormal as Unsupported `(0,0,0)`): red at `d643_q8_fxam_pos_pden0`, `d643_q8_fxam_neg_pden`.
+  8. `M8` (`fxamClass` clears `C1 := 0` on empty register): red at `d643_q8_fxam_empty_neg`, `d643_q2_fstp_fxam_neg`, `d643_q2_fninit_fxam_neg`.
+  9. `M9` (`fnclex` marked waiting instead of non-waiting): red at `d643_fnclex_unm`, `step_x87_nonwaiting_runs`.
+  10. `M10` (`fninit` zeroes `mm0` instead of preserving data registers): red at `d643_fninit_p5`, `d643_q2_fninit_fxam_neg`, `d643_q2_fninit_fxam_pos`.
+  - *Falsifier:* Any mutant passing its named pin(s)/theorem(s), or an unedited control failing.
+
+### 5. Stage 3b results (measured on `3aa34cc8`; `.prose-lean-reads` refreshed in `7ce9a30b`)
+- **P1 — HELD:** Full build via `scripts/lean_route.py build` completed (`199` jobs, `0` errors, `0` warnings in `X86/X87Op.lean`, `Tests/AnchorsX87X1.lean`, and `Tests/AnchorsX87X2.lean`). All `61` X2 + sequence rows of D640 agree bit-for-bit with silicon outside masked CCs and Fork-3 `fnstenv` bytes `12..27` (`485/485` D640 rows pinned in the kernel across `Tests.AnchorsX87State`, `Tests.AnchorsX87X1`, `Tests.AnchorsX87X1Cmov`, and `Tests.AnchorsX87X2`). `scripts/axiom_gate.sh` read `CLEAN` (`14,984` declarations in `X86`, `11,304` declarations in `Tests`, depending only on `[propext, Classical.choice, Quot.sound]`).
+- **P2 — HELD:** `x86lean-diff emit` produced `182,120` cases, `910,600` lines, `1,236,865,806` bytes, SHA-256 `f79b7786e578bd606b9f50e89bab8aaeef21ccfdcf0d0bfd0e09b7aa9efecb70` (byte-identical to baseline).
+- **P3 — HELD:** Regenerated `docs/DEMAND-CENSUS.md` (`be5f56cf`) moved user-space silicon coverage by `+11,683` (x87 residue `15,693 → 4,010`: `coreutils` `1,897 → 540`, `glibc` `13,773 → 3,463`, `ffmpeg` `19 → 7`, `vpx` `4 → 0`), moved kernel silicon coverage by `+14` (x87 residue `18 → 4`), moved no other bucket, and turned all four gates GREEN: `demand_census.py --check` (`CLEAN`, `906` mnemonics), `demand_census.py --selftest`, `census_redprobe.py` (`PASS`, `199` mutations), and `primitive_census.py --silicon-join` (`OK`, `2,370` probed forms, `3` exclusions).
+- **P4 — 4 of 5 HELD, 1 of 5 MISSED LOW (cheaper than predicted):** Measured via `scripts/ku_module_census.py` on `3aa34cc8` against Stage 3a baseline `bc37495c`:
+  - `X86.Syntax`: `126,085 → 128,014` (`+1,929`, `+1.53%`; sealed `126,500..136,000`) — **HELD**
+  - `X86.Semantics`: `8,688 → 8,688` (`0`, `0.00%`; sealed `8,688..9,000`) — **HELD**
+  - `X86.Theorems`: `584,009 → 584,009` (`0`, `0.00%`; sealed `584,009..592,000`) — **HELD**
+  - `X86.X87Op`: `2,008 → 2,048` (`+40`, `+1.99%`; sealed `2,500..8,000`) — **MISSED LOW** (the 9 X2 handlers added only `+40` ku to `X86.X87Op` because the core x87 register/stack/dispatch machinery was already paid in Stage 3a)
+  - `Tests.AnchorsX87X2`: `335,077` ku (sealed `100,000..600,000`, well under `5,000,000`) — **HELD**
+  - Also measured: `Tests.AnchorsX87X1 = 894,821` ku (updated from Stage 3a's `796,038` after N7/N8 and universal frame updates), `Tests.Nonvacuity = 89,484` ku.
+  - Proposed `@ku` registrations for `scripts/kernel_ceilings.txt` (NO `ms` lines; `scripts/kernel_ceilings.txt` and `scripts/ku_delta_budget.txt` untouched):
+    - `X86.X87Op @ku 2048`
+    - `Tests.AnchorsX87X1 @ku 894821`
+    - `Tests.AnchorsX87X2 @ku 335077`
+- **P5 — HELD (10/10 mutants RED on their sealed targets, unedited control GREEN `rc=0` across `Tests.AnchorsX87X1` and `Tests.AnchorsX87X2`):** Run one at a time in a detached linked worktree via `scripts/lean_route.py`:
+  1. `M1` (N7: remove `hasPendingUnmasked` check in `stepX87`): `rc=1` (`13` hits: `Tests/AnchorsX87X1.lean:2763` `step_x87_pending_halts`, `:2774` `step_x87_pending_halts_witness`, `Tests/AnchorsX87X2.lean:235` `d643_fldcw_unmask_wait`, `:617` `d643_fldenv_unmask_wait`, `:644` `d643_fwait_unmasked`, plus frame proofs).
+  2. `M2` (N8: replace `raisesUnmasked s.x87.fcw 0x0001#16` with `false` everywhere): `rc=1` (`22` hits in `Tests/AnchorsX87X1.lean`, including `:2804` `d642_n8_unmasked_stack_fault`, plus frame proofs).
+  3. `M3` (`fnstenv` omits masking `fcw |= 0x003F`): `rc=1` at `Tests/AnchorsX87X2.lean:569` (`d643_q6_fnstenv_unmasked`), `:579` (`d643_q6_fnstenv_top3`) (`2` hits).
+  4. `M4` (`fnstenv` writes `0x0000` instead of `0xFFFF` in upper 16 bits of slots 0..2): `rc=1` at `Tests/AnchorsX87X2.lean:569` (`d643_q6_fnstenv_unmasked`), `:579` (`d643_q6_fnstenv_top3`) (`2` hits).
+  5. `M5` (`fldcw` stores raw `w` without Q5 `(w &&& 0x1F3F) ||| 0x0040`): `rc=1` (`7` hits in `Tests/AnchorsX87X2.lean`: `:127` `d643_q5_fldcw_all0`, `:137` `d643_q5_fldcw_all1`, `:147` `d643_q5_fldcw_bit6_0`, `:157` `d643_q5_fldcw_bit7_1`, `:177` `d643_q5_fldcw_bit13_1`, `:187` `d643_q5_fldcw_bit14_1`, `:197` `d643_q5_fldcw_bit15_1`).
+  6. `M6` (`fnstswAx` zeroes `rax[63:16]` instead of preserving it): `rc=1` at `Tests/AnchorsX87X2.lean:265` (`d643_fnstsw_ax_0`), `:275` (`d643_fnstsw_ax_7`), `:731` (`step_fnstswAx_frame`) (`3` hits).
+  7. `M7` (`fxamClass` classifies pseudo-denormal as Unsupported `(0,0,0)`): `rc=1` at `Tests/AnchorsX87X2.lean:385` (`d643_q8_fxam_pos_pden0`), `:395` (`d643_q8_fxam_neg_pden`) (`2` hits).
+  8. `M8` (`fxamClass` clears `C1 := 0` on empty register): `rc=1` at `Tests/AnchorsX87X2.lean:515` (`d643_q8_fxam_empty_neg`), `:526` (`d643_q2_fstp_fxam_neg`), `:548` (`d643_q2_fninit_fxam_neg`) (`3` hits).
+  9. `M9` (`fnclex` marked waiting instead of non-waiting in `X87Op.isWaiting`): `rc=1` at `Tests/AnchorsX87X2.lean:305` (`d643_fnclex_unm`) (`1` hit; `step_x87_nonwaiting_runs` quantifies `k.isWaiting = false` so `.fnclex` drops from its hypothesis while the concrete pin catches the defect).
+  10. `M10` (`fninit` zeroes `mm0` instead of preserving data registers): `rc=1` at `Tests/AnchorsX87X2.lean:315` (`d643_fninit_p5`), `:548` (`d643_q2_fninit_fxam_neg`), `:559` (`d643_q2_fninit_fxam_pos`) (`3` hits).
+- **Preflight pool (`scripts/preflight_pool.py --workers 4` on `3aa34cc8`):** `394 OK, 6 RED, 11 UNREAD, of 411 commands` (`rc=1`), zero unexpected reds:
+  - 4 pre-existing (`origin/master` baseline, absent `vendor/k-x86-64/semantics`): `k_roster.py --check/--selftest`, `p2_roster.py --check/--selftest`.
+  - 1 expected README snapshot red (`check_readme_snapshot.py`: `612 → 648` processor-refereed forms, `169 → 170` `Op` constructors; gated README sentences left untouched per D643 scope).
+  - 1 expected corpus sweep lag (`scripts/form_sweep.py --check`: `coreutils: read {'silicon': 217}; the census publishes {'silicon': 1574}`, exact `+1,357` D643 P3 `coreutils` x87 delta; `form_sweep.probe_forms` already parses all `124` `x87_ops.S`/`mk_x87_rows.py` functions and `36` x87 mnemonics, and `form_sweep.py --selftest` reads PASS; `docs/FORM-COVERAGE.md*` needs regeneration with `--corpus` on landing).
+  - All six `hwprobe/mk_x87_rows.py` checks (`--selftest`, `--check-anchors-state`, `--check-x87-consts`, `--check-anchors-x1`, `--check-anchors-x1-cmov`, `--check-anchors-x2`), `demand_census.py` (`--check`, `--selftest`), `census_redprobe.py`, `primitive_census.py --silicon-join`, `check_listings.py`, `check_claims.py`, and `check_probe_names.py` read OK (`rc=0`).
+- **Scrub & prose-lean:** `.prose-lean-reads` (`o88-2026-12-03-001`, `-002`, `-004`) refreshed in `7ce9a30b` after an independent non-author read of `X86/Semantics.lean::step` (`a4b3b9cd2d70`). All Scrub checks (`check_prose_lean.py --base origin/master`, `check_private_paths.py`, `check_infra_names.py`, `check_verification_claims.py`, `check_commit_trailers.py`, `check_pr_descriptions.py`) read OK locally.
+- **The stops and the sticky bits, over every state (12-22, paris z99, from paris-gemini's items 51 and 52): `Tests/X87Stops.lean`.** Ten of the eleven places where an x87 step stops had pins at one state each (four for the conversion's stop); the eleventh, a pending exception, had its theorem. Now each of the ten is a theorem over every live state that reaches it: the reason, and nothing else changed. And no x87 instruction but FNCLEX, FNINIT and FLDENV clears a sticky bit of the status word, for every state and every operand (325462-093US Vol. 1 §8.1.3.3, §8.1.3.4).
+  - **Four plants, each at every place it fits, built on hosted machines:** a stop with the other reason, 10 places, 10 errors; RIP moved before the stop, 10 and 10; "either register empty" read as "both" in FXCH and FCMOVcc, 2 and 2; a sticky bit dropped, 10 and 10. The old pins missed the third: their state has every register empty.
+  - The step theorems of FLD from memory, FILD and the constants (five) rest on the two lemmas about `push`, so a wrong stop in `push` is red in the lemma and not in the five.
+  - **Not covered:** what the processor holds in the status word at a stop (the model stops and writes nothing).
+
+**Added 12-22 (z103), before this branch meets the gate that asks for each stop's reason (row 404).** Every theorem of `Tests/X87Stops.lean` gives the two x87 stops by name, so a definition that said something else would have passed them all. `x87_stop_texts` says both texts. At the merge the gate's `TWINS` takes two rows, for places that no text tells apart: `push` (`push_overflow_halts`, `push_exc_halts`) and `.fldSt` in `stepX87` (`step_x87_fldSt_underflow_halts`, `step_x87_fldSt_overflow_halts`). With them the merged text reads CLEAN in memory, 220 places; with one of the four theorems gone it is red.
+
+## D659 — Row 309 (O4): the x87 branch merged onto the second branch, cut in advance; the predictions SEALED before any build (12-22, paris z100)
+**What is merged.** `x87/x2` at 9071d5ea (D640 to D643: the x87 state, 36 mnemonics, 485 pinned rows, the stops) onto `paris/r394-tiny` at 4b8978de (T1, T2, D651 to D658). Eleven files conflict; each is resolved by a written rule, and none by a new line of Lean.
+- **Both sides kept:** the two new fields of `Cpu` (`sys`, then `x87`), in `X86/State.lean` and in the paper's listing; the imports of `Tests.lean`; the witnesses of `Tests/Nonvacuity.lean`; the two reading logs of `PROVENANCE.md`, by date; this file's sections, D640 to D643 after D658.
+- **README's scope** had been rewritten on this side while the x87 side changed one clause of the old list. The new list stays, and its word "x87" becomes what is still out: arithmetic, compares and narrowing stores.
+- **Generated again and not merged:** `docs/COVERAGE.md` and `docs/DEMAND-CENSUS.md` with its JSON.
+
+**Predictions.**
+1. **The whole tree builds with 0 errors**, and the axiom gate is clean. Each side added arms for its own constructors, and no function on one side enumerates the constructors that the other added without a default.
+2. **The differential's emission is the same bytes as D658's** (1,357,426,690, sha256 29dbeef58ced…): no vector runs an x87 instruction, and no channel of the record reads the new field.
+3. **`docs/COVERAGE.md` gains the 36 x87 rows and their count, and loses nothing.**
+4. **The census moves by D643's own numbers and no other:** 11,683 user-space instances and 14 of the kernel from "not covered" to the silicon line.
+5. **`Cpu.setMm` now writes a second field**, so the 21 theorems of `Tests/FlagsKept.lean` and the MMX pins meet a larger term. They are expected to hold as they stand.
+
+**Owed after it:** a non-author's read of the sentences that cite `step`, whose text changes on both sides; the kernel-cost lines of the new modules, with the branch's K; `docs/FORM-COVERAGE.md`.
+
+### 2. What the merge found that no conflict showed (12-22, paris z100)
+- **The census's table of scope was false in four rows.** It said that the model has no x87 state, which D641 made false; and beside it, for much longer, that it has no MMX register file (state since D401, in scope since D405) and no AVX or AVX-512 state. The verdicts were right but for MMX's, which the code counts as in scope. The rows say now where each kind of form is counted. No gate reads that table.
+- **README's counts:** 174 constructors, and 651 mnemonics that only processors referee (615 and the 36). Its gate asked for both. The 89 constructors that a theorem applies `step` to stay 89.
+- **README's sentence on what no row credits still holds, by a count and not by reading:** 5,687 user-space instructions, 4,010 of them x87 (it was 15,693 of 17,370). The 738 in the VEX bucket are AMD's FMA4 and XOP under a `v`, which README lists as out.
+- **Prediction 4 HELD:** 1,357 + 10,310 + 12 + 4 = 11,683 user-space instances and 14 of the kernel move to the silicon line; nothing else in the census's JSON moves but that line's own shares, names and memory counts (two lists exchange the order of equal counts).
+- `docs/FORM-COVERAGE.md` and its JSON are written again too, so that item is no longer owed.
+
+### 3. READ (12-22, hosted run 51156647213 on the merge as sealed): all five predictions held
+1. **The whole tree builds with 0 errors** in 1,458 seconds, and the axiom gate is clean twice: 15,293 declarations of the model and 11,628 of the tests.
+2. **The differential's emission is the same bytes:** 1,357,426,690, sha256 29dbeef58ced.
+3. **`docs/COVERAGE.md`, generated from the merged tree, is the file that §2 committed**, byte for byte: this side's table and the 36 x87 rows. No line went, and the table prints no count of its own to move.
+4. The census, in §2.
+5. **The 21 theorems of `Tests/FlagsKept.lean` and the MMX pins hold as they stood**, over a `setMm` that writes one field more.
+
+**What still owes a read by a non-author:** four sentences, for `step` has one arm more: three that cite it, and README's count of constructors. **What is not measured:** the kernel cost.
+
+### 4. What x87 costs in ku, read before its K (12-22, paris z101)
+- Every module of the merged tree was read on hosted machines (run 51179666723, eight legs). The base is the second branch, whose Lean files CI run 51154662979 read. **The control:** the six modules that x87 leaves alone with all their imports (`Tests.VectorRuns`, `X86.Bound`, `X86.Bound14`, `X86.Opmask`, `X86.YmmHi`, `X86.Zmm`) read the same in both.
+- **No unit leaves one batch's allowance,** and none of the 159 uses half of its own. Together they grow by 217,094 unfoldings. So this branch needs no line in `scripts/delta_accept.txt` for ku.
+- Seven modules are NEW, not three, and their `@ku` lines are in: `Tests.AnchorsX87Guards` 110,983 · `Tests.AnchorsX87State` 11,792 · `Tests.AnchorsX87X1` 895,105 · `Tests.AnchorsX87X1Cmov` 528,723 · `Tests.AnchorsX87X2` 335,173 · `Tests.X87Stops` 75,852 · `X86.X87Op` 2,048.
+- The window is k = 3 (D641, D642, D643), with no commit that lacks a decision number.
+- **Owed with the K:** the ms half, and the seven ceilings in ms.
+
+### 5. Merged again, with the stop gate and its callers (12-22, paris z104)
+- **The second branch at b1c6d452 and row 412 (D669) are in.** One conflict, the import list; both sides stay.
+- **`X87Op.push` is `X87Op.fpush` now.** The gate refuses a name that a function which stops shares with another: `Cpu.push` does not stop, and `.push` is a constructor. The definition, its five calls and three test files changed by that name and by nothing else.
+- **`TWINS` takes the two rows that D643 named,** and `scripts/stop_callers.tsv` 15 lines, 17 calls: `errPending`, `errRaised`, `fpush` and `stepX87`. The gate reads CLEAN: 220 places, 204 calls.
+- **README's "Who made it"** says that most of the x87 part was written by Gemini models: 22 of the branch's 36 commits carry that co-author line.
+
+### 6. READ (12-22, hosted run 51246089870 on the merge of section 5), and 25 theorems without a use (paris z104)
+- **The merged tree builds,** 206 jobs, 0 errors; the axiom gate is clean twice, 15,293 declarations of the model and 11,703 of the tests; the differential's emission is the second branch's, 1,357,426,690 bytes, sha256 29dbeef58ced.
+- **The vacuity gate reads B=25 there,** report-only; behind row 410, which makes it bind, this branch would have been red at its merge. All 25 are the branch's own: thirteen stops, each over every state that meets five hypotheses, and nothing had said that a state can meet the five; the sticky bits; and eleven on frames, the status word and two-step sequences.
+- **`Tests/TheoremsUsedX87.lean` takes each to one state** (the form of D666). An exchange and a conditional move stop when EITHER register is empty, so their state has ST(0) full and ST(1) empty. All 25 expected values were changed at once, and 25 of 25 theorems went red by name (run 51251816658). They stand on the three standard axioms; the module reads 11,605 ku, and 49 ms at most in three passes.
+- **What it does not say:** one state each; the silicon pins say whether the theorem is the one wanted.
+
 ## D661 — The cost gates are asked before a K, batch by batch (O4; 12-22, paris z101)
 
 ### 1. The reading
@@ -49602,6 +50100,7 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
    - A pin writes each pattern now: its constructors, with `none`, `some`, `true`, `false` and numbers among them, one part for each thing matched on, and as it stands where no constructor has a dot. The first word alone is enough for this tree, but not for two arms that differ in the second thing matched on (`some w, _` and `some w, some e`); the self-test has that pair.
    - Both edits are green in the first version and red in this one. 14 of the 177 lines have another text; the 187 calls are the same.
    - The places (D665) still read a pattern by its dotted constructors. There a finer name would ask for more rows.
+   - gemini read the cure (cf4ec3b0) and counted: of 2,941 arms in 157 files no two that differ have one name in a pin. One shape could: `.p (some a) _` and `.p _ (some b)` are both `p.some`. The script says so.
 
 **What a green does not say:** that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or that it is given what it was given. The first and the last were driven on one VEX.128 arm, with the call made and thrown away and with the flags given as zero, and both are green here. Nor that the callers pinned are the right ones: the file was born from the text, and says that none has changed since.
 

@@ -28,6 +28,7 @@ WHAT A GREEN DOES NOT SAY (printed beside it):
   - that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or is given what it was given: so does `s.withSimd 0#32 k`
     for `s.withSimd p.2 k`.
   - that the callers pinned are the right ones: the file was born from the text. It says that none has changed.
+  - which argument of a constructor a `some` or a number stands in: `.p (some a) _` and `.p _ (some b)` are both `p.some` in a pin. No two arms of the tree are.
   - that the row's claim reaches THIS place: the gate reads text. A wildcard arm (`| _ => ..`) asks for one row, whatever it stands for.
   - that a theorem's hypotheses can hold together: `scripts/vacuity_census.py` asks that.
   - that the state is general, or that nothing was written before the stop: D655's `StopAt` rows say that, and an older pin may be at one state.
@@ -53,7 +54,10 @@ DECLARED = [
 # the two definitions that handle a reason and give none, by file and the name written there: another `halt` or `render` is read like any code
 CARRIERS = {("X86/State.lean", "halt"), ("X86/Serialize.lean", "MsErr.render")}
 # places that agree in function, arm, reason and inner arms, which no text tells apart: (function, constructor, a piece of the reason, a theorem for each)
-TWINS = []
+TWINS = [
+    ("fpush", "", "x87 unmasked", ("push_overflow_halts", "push_exc_halts")),
+    ("stepX87", "fldSt", "x87 unmasked", ("step_x87_fldSt_underflow_halts", "step_x87_fldSt_overflow_halts")),
+]
 PINS = "scripts/stop_callers.tsv"
 IDLE = ("namespace", "end", "section", "open", "attribute")  # a function named there is not called
 NAME = r"[\w'!?]+"

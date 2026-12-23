@@ -2849,6 +2849,10 @@ def _decide(m, ext, model):
         # ⭐ D345 (V7): a silicon row the model implements at VEX.256 too, in the same labelled class.
         if ext == YMM and r in silicon256_of(model):
             return r, False, "silicon-vex"
+        # ⭐ D643 (row 309): an x87 `siliconTable` row in `"x87 (st)"`, credited on the silicon line while keeping
+        # `EXT_SCOPE["x87 (st)"] = False` so non-x87 differential mnemonics (e.g., `add`) are never over-claimed.
+        if ext == "x87 (st)" and r in silicon_of(model):
+            return r, False, "silicon"
         return r, False, "outscope"
     # ⭐⭐ D405: an `%mm` form of a `siliconTable` mnemonic with an MMX row is DIFFERENTIAL, class (a): x86isa implements
     # the MMX def-insts it refuses at XMM. No rule here decides it: `to_roster` names it `mm:<m>`, which is in the
@@ -3891,6 +3895,12 @@ def _selftest_arms(tally):
                          ("pmaddwd", AVX512_REG,  (False, "outscope")),
                          ("andnl",   "BMI1",             (False, "silicon")),
                          ("adcxq",   "ADX",              (True,  "mapped")),
+                         # ⭐ D643: x87 X1+X2 siliconTable rows credit on the silicon line (`covered = False`);
+                         # unmodelled x87 arithmetic stays unmapped, and differential mnemonics stay out of scope.
+                         ("fstp",    "x87 (st)",         (False, "silicon")),
+                         ("fldcw",   "x87 (st)",         (False, "silicon")),
+                         ("fadd",    "x87 (st)",         (False, "unmapped")),
+                         ("add",     "x87 (st)",         (False, "outscope")),
                          # ⚠️ D379 moved `pmulld` from this arm's "unmapped" example into the silicon class; the
                          # unmapped example became `phaddw`, and a stack batch then gave phaddw a siliconTable row, so the arm
                          # reddened unrun (D433 §10); it is now `dpps`, an FP dot product no table names
@@ -5862,10 +5872,10 @@ explicitly — there is no default:
 | an `%fs:`/`%gs:` segment base | ✅ | **P2 addition 1** put the base on `Ea` |
 | a 64-bit immediate (`movabsq`) | ✅ | **P2 addition 3**; `Operand.imm` was always 64-bit |
 | an `%xmm` register, SSE-legacy encoding | ✅ | **P2 batches 4–9** |
-| an `%mm0`–`%mm7` MMX register | ⛔ | this model has no MMX register file |
-| a `%ymm`, `%zmm` or `%k` register | ⛔ | no AVX/AVX-512 state |
-| a VEX-encoded `%xmm` form (`v…`) | ⛔ | a different encoding, not a different name |
-| an x87 `%st` register | ⛔ | no x87 state |
+| an `%mm0`–`%mm7` MMX register | ✅ per form | the registers are state since D401; a form counts only if the model has its MMX row (D405) |
+| a `%ymm`, `%zmm` or `%k` register | ⛔ | not in this figure: the forms the model has are counted on the labelled lines (VEX, EVEX, silicon) |
+| a VEX-encoded `%xmm` form (`v…`) | ⛔ | a different encoding, not a different name; counted on the same labelled lines |
+| an x87 `%st` register | ⛔ | not in this figure: the forms `siliconTable` names are on the silicon line (D643); no x87 arithmetic is modelled |
 | a `lock` prefix | ✅ per form | see below |
 
 ⭐ **The `lock` prefix is credited PER FORM, through a published predicate (D367).** P2

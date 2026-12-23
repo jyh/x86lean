@@ -135,6 +135,13 @@ import Tests.AlignProbeTheorems
 import Tests.AnchorsBitstr
 import Tests.AnchorsStops
 import Tests.FlagsKept
+import Tests.AnchorsX87State
+import Tests.AnchorsX87X1
+import Tests.AnchorsX87X1Cmov
+import Tests.AnchorsX87X2
+import Tests.AnchorsX87Guards
+import Tests.X87Stops
+import Tests.TheoremsUsedX87
 import Tests.TheoremsUsed
 import Tests.TheoremsUsed2
 import Tests.TheoremsUsed3
