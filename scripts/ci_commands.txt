@@ -1,0 +1,398 @@
+# scripts/ci_commands.txt -- every command that the plain steps of ci.yml's `build` run after the tree is built (check 16, D697).
+# Written by `check_ci_shards.py --write-commands`. A line that goes is a gate that no longer runs: say why in the commit.
+./scripts/axiom_gate.sh
+./scripts/axiom_gate_selftest.sh
+./scripts/check_tier_isolation.sh
+./scripts/segment_redprobe.sh
+./scripts/setup_k_roster.sh
+./scripts/sharing_redprobe.sh
+./scripts/shift_guard_redprobe.sh
+lake env .lake/build/bin/x86lean-diff compare-index-selftest
+lake env .lake/build/bin/x86lean-diff selftest-shards 20
+lake env .lake/build/bin/x86lean-diff undefined-column
+python3 hwprobe/mk_aes_anchors.py --check
+python3 hwprobe/mk_aes_anchors.py --selftest
+python3 hwprobe/mk_aes_anchors.py --set-y --check
+python3 hwprobe/mk_aes_anchors.py --set-y --selftest
+python3 hwprobe/mk_aes_rows.py --selftest
+python3 hwprobe/mk_aes_rows.py --set-y --selftest
+python3 hwprobe/mk_anchors.py --check
+python3 hwprobe/mk_anchors.py --selftest
+python3 hwprobe/mk_bitstr_anchors.py --check
+python3 hwprobe/mk_bitstr_anchors.py --selftest
+python3 hwprobe/mk_bound_rows.py --anchors --check-anchors
+python3 hwprobe/mk_bound_rows.py --selftest
+python3 hwprobe/mk_cmp_anchors.py --check
+python3 hwprobe/mk_cmp_anchors.py --selftest
+python3 hwprobe/mk_cmp_rows.py --selftest
+python3 hwprobe/mk_cvt_anchors.py --check
+python3 hwprobe/mk_cvt_anchors.py --selftest
+python3 hwprobe/mk_cvt_rows.py --selftest
+python3 hwprobe/mk_evexa_anchors.py --check
+python3 hwprobe/mk_evexa_anchors.py --selftest
+python3 hwprobe/mk_evexa_rows.py --selftest
+python3 hwprobe/mk_evexalign_anchors.py --check
+python3 hwprobe/mk_evexalign_anchors.py --selftest
+python3 hwprobe/mk_evexalign_rows.py --selftest
+python3 hwprobe/mk_evexb_anchors.py --check
+python3 hwprobe/mk_evexb_anchors.py --selftest
+python3 hwprobe/mk_evexb_rows.py --selftest
+python3 hwprobe/mk_evexbc_anchors.py --check
+python3 hwprobe/mk_evexbc_anchors.py --selftest
+python3 hwprobe/mk_evexbc_rows.py --selftest
+python3 hwprobe/mk_evexbcst_anchors.py --check
+python3 hwprobe/mk_evexbcst_anchors.py --selftest
+python3 hwprobe/mk_evexbcst_rows.py --selftest
+python3 hwprobe/mk_evexblk_anchors.py --check
+python3 hwprobe/mk_evexblk_anchors.py --selftest
+python3 hwprobe/mk_evexblk_rows.py --selftest
+python3 hwprobe/mk_evexbound_anchors.py --check
+python3 hwprobe/mk_evexbound_anchors.py --selftest
+python3 hwprobe/mk_evexbound_rows.py --selftest
+python3 hwprobe/mk_evexc4_anchors.py --check
+python3 hwprobe/mk_evexc4_anchors.py --selftest
+python3 hwprobe/mk_evexc4_rows.py --selftest
+python3 hwprobe/mk_evexcd_anchors.py --check
+python3 hwprobe/mk_evexcd_anchors.py --selftest
+python3 hwprobe/mk_evexcd_rows.py --selftest
+python3 hwprobe/mk_evexcp_rows.py --selftest
+python3 hwprobe/mk_evexdown_anchors.py --check
+python3 hwprobe/mk_evexdown_anchors.py --selftest
+python3 hwprobe/mk_evexdown_rows.py --selftest
+python3 hwprobe/mk_evexer_anchors.py --check
+python3 hwprobe/mk_evexer_anchors.py --selftest
+python3 hwprobe/mk_evexer_rows.py --selftest
+python3 hwprobe/mk_evexfk_anchors.py --check
+python3 hwprobe/mk_evexfk_anchors.py --selftest
+python3 hwprobe/mk_evexfk_rows.py --selftest
+python3 hwprobe/mk_evexfp_anchors.py --check
+python3 hwprobe/mk_evexfp_anchors.py --selftest
+python3 hwprobe/mk_evexfp_rows.py --selftest
+python3 hwprobe/mk_evexgf_anchors.py --check
+python3 hwprobe/mk_evexgf_anchors.py --selftest
+python3 hwprobe/mk_evexgf_rows.py --selftest
+python3 hwprobe/mk_evexk_rows.py --check
+python3 hwprobe/mk_evexk_rows.py --selftest
+python3 hwprobe/mk_evexkb_anchors.py --check
+python3 hwprobe/mk_evexkb_anchors.py --selftest
+python3 hwprobe/mk_evexkb_rows.py --selftest
+python3 hwprobe/mk_evexkc_anchors.py --check
+python3 hwprobe/mk_evexkc_anchors.py --selftest
+python3 hwprobe/mk_evexkc_rows.py --selftest
+python3 hwprobe/mk_evexkd_anchors.py --check
+python3 hwprobe/mk_evexkd_anchors.py --selftest
+python3 hwprobe/mk_evexkd_rows.py --selftest
+python3 hwprobe/mk_evexkf_anchors.py --check
+python3 hwprobe/mk_evexkf_anchors.py --selftest
+python3 hwprobe/mk_evexkf_rows.py --selftest
+python3 hwprobe/mk_evexkm_anchors.py --check
+python3 hwprobe/mk_evexkm_anchors.py --selftest
+python3 hwprobe/mk_evexkm_rows.py --selftest
+python3 hwprobe/mk_evexkr_rows.py --selftest
+python3 hwprobe/mk_evexkst_rows.py --check
+python3 hwprobe/mk_evexkst_rows.py --check-population
+python3 hwprobe/mk_evexkst_rows.py --selftest
+python3 hwprobe/mk_evexkv_rows.py --selftest
+python3 hwprobe/mk_evexkw_rows.py --check-population
+python3 hwprobe/mk_evexkw_rows.py --selftest
+python3 hwprobe/mk_evexlo_rows.py --selftest
+python3 hwprobe/mk_evexmd_anchors.py --check
+python3 hwprobe/mk_evexmd_anchors.py --selftest
+python3 hwprobe/mk_evexmd_rows.py --selftest
+python3 hwprobe/mk_evexmm_anchors.py --check
+python3 hwprobe/mk_evexmm_anchors.py --selftest
+python3 hwprobe/mk_evexmm_rows.py --selftest
+python3 hwprobe/mk_evexmov_anchors.py --check
+python3 hwprobe/mk_evexmov_anchors.py --selftest
+python3 hwprobe/mk_evexmov_rows.py --selftest
+python3 hwprobe/mk_evexmova_anchors.py --check
+python3 hwprobe/mk_evexmova_anchors.py --selftest
+python3 hwprobe/mk_evexmova_rows.py --selftest
+python3 hwprobe/mk_evexmovb_anchors.py --check
+python3 hwprobe/mk_evexmovb_anchors.py --selftest
+python3 hwprobe/mk_evexmovb_rows.py --selftest
+python3 hwprobe/mk_evexperm2_anchors.py --check
+python3 hwprobe/mk_evexperm2_anchors.py --selftest
+python3 hwprobe/mk_evexperm2_rows.py --selftest
+python3 hwprobe/mk_evexperm_anchors.py --check
+python3 hwprobe/mk_evexperm_anchors.py --selftest
+python3 hwprobe/mk_evexperm_rows.py --selftest
+python3 hwprobe/mk_evexpmovx_anchors.py --check
+python3 hwprobe/mk_evexpmovx_anchors.py --selftest
+python3 hwprobe/mk_evexpmovx_rows.py --selftest
+python3 hwprobe/mk_evexqmul_anchors.py --check
+python3 hwprobe/mk_evexqmul_anchors.py --selftest
+python3 hwprobe/mk_evexqmul_rows.py --selftest
+python3 hwprobe/mk_evexrnd_anchors.py --check
+python3 hwprobe/mk_evexrnd_anchors.py --selftest
+python3 hwprobe/mk_evexrnd_rows.py --selftest
+python3 hwprobe/mk_evexrs_anchors.py --check
+python3 hwprobe/mk_evexrs_anchors.py --selftest
+python3 hwprobe/mk_evexrs_rows.py --selftest
+python3 hwprobe/mk_evexs_anchors.py --check
+python3 hwprobe/mk_evexs_anchors.py --selftest
+python3 hwprobe/mk_evexs_rows.py --selftest
+python3 hwprobe/mk_evexsae_anchors.py --check
+python3 hwprobe/mk_evexsae_anchors.py --selftest
+python3 hwprobe/mk_evexsae_rows.py --selftest
+python3 hwprobe/mk_evexsd_anchors.py --check
+python3 hwprobe/mk_evexsd_anchors.py --selftest
+python3 hwprobe/mk_evexsd_rows.py --selftest
+python3 hwprobe/mk_evexsh_anchors.py --check
+python3 hwprobe/mk_evexsh_anchors.py --selftest
+python3 hwprobe/mk_evexsh_rows.py --selftest
+python3 hwprobe/mk_evexshrot_anchors.py --check
+python3 hwprobe/mk_evexshrot_anchors.py --selftest
+python3 hwprobe/mk_evexshrot_rows.py --selftest
+python3 hwprobe/mk_evexternlog_anchors.py --check
+python3 hwprobe/mk_evexternlog_anchors.py --selftest
+python3 hwprobe/mk_evexternlog_rows.py --selftest
+python3 hwprobe/mk_evexvbmi2_anchors.py --check
+python3 hwprobe/mk_evexvbmi2_anchors.py --selftest
+python3 hwprobe/mk_evexvbmi2_rows.py --selftest
+python3 hwprobe/mk_evexvnni_anchors.py --check
+python3 hwprobe/mk_evexvnni_anchors.py --selftest
+python3 hwprobe/mk_evexvnni_rows.py --selftest
+python3 hwprobe/mk_evexvs_rows.py --check
+python3 hwprobe/mk_evexvs_rows.py --check-population
+python3 hwprobe/mk_evexvs_rows.py --selftest
+python3 hwprobe/mk_fma_anchors.py --check
+python3 hwprobe/mk_fma_anchors.py --selftest
+python3 hwprobe/mk_fma_rows.py --selftest
+python3 hwprobe/mk_gather_anchors.py --check
+python3 hwprobe/mk_gather_anchors.py --selftest
+python3 hwprobe/mk_gather_rows.py --selftest
+python3 hwprobe/mk_int_anchors.py --check
+python3 hwprobe/mk_int_anchors.py --selftest
+python3 hwprobe/mk_kcmp_rows.py --check
+python3 hwprobe/mk_kcmp_rows.py --selftest
+python3 hwprobe/mk_klogic_rows.py --check
+python3 hwprobe/mk_klogic_rows.py --selftest
+python3 hwprobe/mk_kmask_rows.py --check
+python3 hwprobe/mk_kmask_rows.py --selftest
+python3 hwprobe/mk_ksel_rows.py --check
+python3 hwprobe/mk_ksel_rows.py --selftest
+python3 hwprobe/mk_mmxmov_anchors.py --check
+python3 hwprobe/mk_mmxmov_anchors.py --selftest
+python3 hwprobe/mk_mmxmov_rows.py --selftest
+python3 hwprobe/mk_mmxsil_anchors.py --check
+python3 hwprobe/mk_mmxsil_anchors.py --selftest
+python3 hwprobe/mk_mmxsil_anchors.py --set-b --check
+python3 hwprobe/mk_mmxsil_anchors.py --set-b --selftest
+python3 hwprobe/mk_mmxsil_anchors.py --set-c --check
+python3 hwprobe/mk_mmxsil_anchors.py --set-c --selftest
+python3 hwprobe/mk_mmxsil_anchors.py --set-d --check
+python3 hwprobe/mk_mmxsil_anchors.py --set-d --selftest
+python3 hwprobe/mk_mmxsil_anchors.py --set-e --check
+python3 hwprobe/mk_mmxsil_anchors.py --set-e --selftest
+python3 hwprobe/mk_mmxsil_anchors.py --set-f --check
+python3 hwprobe/mk_mmxsil_anchors.py --set-f --selftest
+python3 hwprobe/mk_mmxsil_rows.py --reach
+python3 hwprobe/mk_mmxsil_rows.py --set-b --reach
+python3 hwprobe/mk_mmxsil_rows.py --set-c --reach
+python3 hwprobe/mk_mmxsil_rows.py --set-d --reach
+python3 hwprobe/mk_mmxsil_rows.py --set-e --reach
+python3 hwprobe/mk_mmxsil_rows.py --set-f --reach
+python3 hwprobe/mk_movmsk_anchors.py --check
+python3 hwprobe/mk_movmsk_anchors.py --selftest
+python3 hwprobe/mk_movmsk_rows.py --selftest
+python3 hwprobe/mk_mxcsr_anchors.py --check
+python3 hwprobe/mk_mxcsr_anchors.py --selftest
+python3 hwprobe/mk_mxcsr_rows.py --selftest
+python3 hwprobe/mk_pcmp_anchors.py --check
+python3 hwprobe/mk_pcmp_anchors.py --selftest
+python3 hwprobe/mk_pcmp_rows.py --selftest
+python3 hwprobe/mk_resfp_anchors.py --check
+python3 hwprobe/mk_resfp_anchors.py --selftest
+python3 hwprobe/mk_resfp_rows.py --selftest
+python3 hwprobe/mk_resid_anchors.py --check
+python3 hwprobe/mk_resid_anchors.py --selftest
+python3 hwprobe/mk_resid_rows.py --selftest
+python3 hwprobe/mk_sha_anchors.py --check
+python3 hwprobe/mk_sha_anchors.py --selftest
+python3 hwprobe/mk_sha_rows.py --selftest
+python3 hwprobe/mk_shuf_anchors.py --check
+python3 hwprobe/mk_shuf_anchors.py --selftest
+python3 hwprobe/mk_simda_anchors.py --check
+python3 hwprobe/mk_simda_anchors.py --selftest
+python3 hwprobe/mk_simda_anchors.py --set-b --check
+python3 hwprobe/mk_simda_anchors.py --set-b --selftest
+python3 hwprobe/mk_simda_anchors.py --set-c --check
+python3 hwprobe/mk_simda_anchors.py --set-c --selftest
+python3 hwprobe/mk_simda_anchors.py --set-d --check
+python3 hwprobe/mk_simda_anchors.py --set-d --selftest
+python3 hwprobe/mk_simda_anchors.py --set-e --check
+python3 hwprobe/mk_simda_anchors.py --set-e --selftest
+python3 hwprobe/mk_simda_anchors.py --set-f --check
+python3 hwprobe/mk_simda_anchors.py --set-f --selftest
+python3 hwprobe/mk_simda_rows.py --set-d --reach
+python3 hwprobe/mk_simda_rows.py --set-e --reach
+python3 hwprobe/mk_simda_rows.py --set-f --reach
+python3 hwprobe/mk_tail_anchors.py --check
+python3 hwprobe/mk_tail_anchors.py --selftest
+python3 hwprobe/mk_tail_rows.py --selftest
+python3 hwprobe/mk_tiny_rows.py --check-anchors
+python3 hwprobe/mk_tiny_rows.py --selftest
+python3 hwprobe/mk_vexfp_anchors.py --check
+python3 hwprobe/mk_vexfp_anchors.py --selftest
+python3 hwprobe/mk_vexfp_rows.py --selftest
+python3 hwprobe/mk_vexsil_anchors.py --check
+python3 hwprobe/mk_vexsil_anchors.py --selftest
+python3 hwprobe/mk_vexsil_rows.py --selftest
+python3 hwprobe/mk_vexsilaa_anchors.py --check
+python3 hwprobe/mk_vexsilaa_anchors.py --selftest
+python3 hwprobe/mk_vexsilaa_rows.py --selftest
+python3 hwprobe/mk_vexsilab_anchors.py --check
+python3 hwprobe/mk_vexsilab_anchors.py --selftest
+python3 hwprobe/mk_vexsilab_rows.py --selftest
+python3 hwprobe/mk_vexsilac_anchors.py --check
+python3 hwprobe/mk_vexsilac_anchors.py --selftest
+python3 hwprobe/mk_vexsilac_rows.py --selftest
+python3 hwprobe/mk_vexsilb_anchors.py --check
+python3 hwprobe/mk_vexsilb_anchors.py --selftest
+python3 hwprobe/mk_vexsilb_rows.py --selftest
+python3 hwprobe/mk_vexsilbm_anchors.py --check
+python3 hwprobe/mk_vexsilbm_anchors.py --selftest
+python3 hwprobe/mk_vexsilbm_rows.py --selftest
+python3 hwprobe/mk_vexsilc_anchors.py --check
+python3 hwprobe/mk_vexsilc_anchors.py --selftest
+python3 hwprobe/mk_vexsilc_rows.py --selftest
+python3 hwprobe/mk_vexsild_anchors.py --check
+python3 hwprobe/mk_vexsild_anchors.py --selftest
+python3 hwprobe/mk_vexsild_rows.py --selftest
+python3 hwprobe/mk_vexsile_anchors.py --check
+python3 hwprobe/mk_vexsile_anchors.py --selftest
+python3 hwprobe/mk_vexsile_rows.py --selftest
+python3 hwprobe/mk_vexsilf_anchors.py --check
+python3 hwprobe/mk_vexsilf_anchors.py --selftest
+python3 hwprobe/mk_vexsilf_rows.py --selftest
+python3 hwprobe/mk_vexsilg_anchors.py --check
+python3 hwprobe/mk_vexsilg_anchors.py --selftest
+python3 hwprobe/mk_vexsilg_rows.py --selftest
+python3 hwprobe/mk_vexsilh_anchors.py --check
+python3 hwprobe/mk_vexsilh_anchors.py --selftest
+python3 hwprobe/mk_vexsilh_rows.py --selftest
+python3 hwprobe/mk_vexsili_anchors.py --check
+python3 hwprobe/mk_vexsili_anchors.py --selftest
+python3 hwprobe/mk_vexsili_rows.py --selftest
+python3 hwprobe/mk_vexsilj_anchors.py --check
+python3 hwprobe/mk_vexsilj_anchors.py --selftest
+python3 hwprobe/mk_vexsilj_rows.py --selftest
+python3 hwprobe/mk_vexsilk_anchors.py --check
+python3 hwprobe/mk_vexsilk_anchors.py --selftest
+python3 hwprobe/mk_vexsilk_rows.py --selftest
+python3 hwprobe/mk_vexsill_anchors.py --check
+python3 hwprobe/mk_vexsill_anchors.py --selftest
+python3 hwprobe/mk_vexsill_rows.py --selftest
+python3 hwprobe/mk_vexsilm_anchors.py --check
+python3 hwprobe/mk_vexsilm_anchors.py --selftest
+python3 hwprobe/mk_vexsilm_rows.py --selftest
+python3 hwprobe/mk_vexsiln_anchors.py --check
+python3 hwprobe/mk_vexsiln_anchors.py --selftest
+python3 hwprobe/mk_vexsiln_rows.py --selftest
+python3 hwprobe/mk_vexsilo_anchors.py --check
+python3 hwprobe/mk_vexsilo_anchors.py --selftest
+python3 hwprobe/mk_vexsilo_rows.py --selftest
+python3 hwprobe/mk_vexsilp_anchors.py --check
+python3 hwprobe/mk_vexsilp_anchors.py --selftest
+python3 hwprobe/mk_vexsilp_anchors.py --set-q --check
+python3 hwprobe/mk_vexsilp_anchors.py --set-q --selftest
+python3 hwprobe/mk_vexsilp_rows.py --selftest
+python3 hwprobe/mk_vexsilr_anchors.py --check
+python3 hwprobe/mk_vexsilr_anchors.py --selftest
+python3 hwprobe/mk_vexsilr_rows.py --selftest
+python3 hwprobe/mk_vexsils_anchors.py --check
+python3 hwprobe/mk_vexsils_anchors.py --selftest
+python3 hwprobe/mk_vexsils_rows.py --selftest
+python3 hwprobe/mk_vexsilt_anchors.py --check
+python3 hwprobe/mk_vexsilt_anchors.py --selftest
+python3 hwprobe/mk_vexsilt_rows.py --selftest
+python3 hwprobe/mk_vexsilu_anchors.py --check
+python3 hwprobe/mk_vexsilu_anchors.py --selftest
+python3 hwprobe/mk_vexsilu_rows.py --selftest
+python3 hwprobe/mk_vexsilv_anchors.py --check
+python3 hwprobe/mk_vexsilv_anchors.py --selftest
+python3 hwprobe/mk_vexsilv_rows.py --selftest
+python3 hwprobe/mk_vexsilw_anchors.py --check
+python3 hwprobe/mk_vexsilw_anchors.py --selftest
+python3 hwprobe/mk_vexsilw_rows.py --selftest
+python3 hwprobe/mk_vexsilx_anchors.py --check
+python3 hwprobe/mk_vexsilx_anchors.py --selftest
+python3 hwprobe/mk_vexsilx_rows.py --selftest
+python3 hwprobe/mk_vexsily_anchors.py --check
+python3 hwprobe/mk_vexsily_anchors.py --selftest
+python3 hwprobe/mk_vexsily_rows.py --selftest
+python3 hwprobe/mk_vexsilz_anchors.py --check
+python3 hwprobe/mk_vexsilz_anchors.py --selftest
+python3 hwprobe/mk_vexsilz_rows.py --selftest
+python3 hwprobe/reach_table.py --selftest-static
+python3 hwprobe/redesign.py --selftest
+python3 hwprobe/redraw.py --selftest
+python3 scripts/asm_front.py --selftest
+python3 scripts/check_align_probe_theorems.py
+python3 scripts/check_align_probe_theorems.py --check
+python3 scripts/check_align_probe_theorems.py --selftest
+python3 scripts/check_ci_shards.py
+python3 scripts/check_ci_shards.py --selftest
+python3 scripts/check_citations.py
+python3 scripts/check_citations.py --selftest
+python3 scripts/check_claims.py
+python3 scripts/check_claims.py --selftest
+python3 scripts/check_corpus_claims.py
+python3 scripts/check_corpus_claims.py --selftest
+python3 scripts/check_coverage_prose.py
+python3 scripts/check_encoding.py
+python3 scripts/check_encoding.py --selftest
+python3 scripts/check_encodings.py
+python3 scripts/check_evex_elem.py
+python3 scripts/check_evex_elem.py --selftest
+python3 scripts/check_evex_mask.py
+python3 scripts/check_evex_mask.py --selftest
+python3 scripts/check_flag_strictness.py
+python3 scripts/check_flag_strictness.py --selftest
+python3 scripts/check_lean_route.py
+python3 scripts/check_lean_route.py --selftest
+python3 scripts/check_listings.py
+python3 scripts/check_listings.py --selftest
+python3 scripts/check_mmx_format.py
+python3 scripts/check_mmx_format.py --selftest
+python3 scripts/check_mxcsr_format.py
+python3 scripts/check_mxcsr_format.py --selftest
+python3 scripts/check_positioning_table.py
+python3 scripts/check_positioning_table.py --selftest
+python3 scripts/check_probe_names.py
+python3 scripts/check_probe_names.py --selftest
+python3 scripts/check_readme_lean.py
+python3 scripts/check_readme_lean.py --selftest
+python3 scripts/check_readme_snapshot.py
+python3 scripts/check_readme_snapshot.py --selftest
+python3 scripts/check_record_revision.py
+python3 scripts/check_record_revision.py --selftest
+python3 scripts/check_source_roles.py
+python3 scripts/check_source_roles.py --selftest
+python3 scripts/check_stop_reasons.py
+python3 scripts/check_stop_reasons.py --selftest
+python3 scripts/check_windows.py --selftest
+python3 scripts/check_xmm_format.py
+python3 scripts/check_xmm_format.py --selftest
+python3 scripts/ci_local.py --selftest
+python3 scripts/claimed_forms.py --check
+python3 scripts/claimed_forms.py --selftest
+python3 scripts/deterministic_cost.py --selftest
+python3 scripts/encoding_sweep.py --selftest
+python3 scripts/every_command.py --selftest
+python3 scripts/k_roster.py --check
+python3 scripts/k_roster.py --selftest
+python3 scripts/label_fit.py --selftest
+python3 scripts/lean_route.py --selftest
+python3 scripts/oracle_availability.py --check-encodings
+python3 scripts/p2_batch_size.py --check
+python3 scripts/p2_residue.py --check
+python3 scripts/p2_residue.py --selftest
+python3 scripts/p2_roster.py --check
+python3 scripts/p2_roster.py --selftest
+python3 scripts/preflight_flags.py --selftest
+python3 scripts/preflight_pool.py --selftest
+python3 scripts/threads_ab.py --selftest
+python3 scripts/unfolding_calibration.py --selftest
+python3 scripts/user_cost_budget.py --selftest
