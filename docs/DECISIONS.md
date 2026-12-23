@@ -49718,3 +49718,24 @@ x86isa answered 754 hand-made cases (the 48 above without `callq *%rsp`, with tw
 ### 5. Limits that stay
 - An address of plain data is not checked for its form (the departure named at `Ea.addr`), and neither is the fall-through (D9). x86isa checks both.
 - On a processor with five-level paging the 57-bit rule is the right one. The model, like x86isa, has the 48-bit one.
+
+## D679 — The read of D673 to D675 (O4): a destination that is undefined in its low 16 bits was excused whole; SEALED before any code (12-23, paris z110)
+reader-gemini read `bb9dbfde..6d6aed40` (2 HIGH, 2 MEDIUM, 2 LOW). Its second HIGH, the order of XADD, XCHG and CMPXCHG in `check_int_cases.py`, is D676's defect in the checker, and D676 cured it above the commit that was read. The first is older than that branch, and it is right.
+
+### 1. The hole
+- **SHLD and SHRD at .w with a count above 16** leave the destination undefined. The model draws its 16 bits and keeps bits 63:16, as every 16-bit write does. But the record named the whole register, `rax`, so the comparator excused all 64 bits, and `check_int_cases.py` skipped the field. D637 gave a drawn low part a name of its own (`rax.lo32`) for RDTSC and its neighbours, and passed this form by.
+- **Counted on record 65:** 171 cases of three vectors (`shld_r_cl_w` 39, `shrd_r_cl_w` 39, `shld_ri20_w` 93). In all 171 both the model and x86isa keep bits 63:16, and in 94 those bits are not 0. So `step` is right and nothing in the run said so: a model that cleared them would have passed the comparator and the three scripts.
+
+### 2. The cure
+1. `declaredUndefParts` names the low part for `.dshift`. `declaredUndefGPRs`, the list of registers undefined as a whole, had no other member and goes: a form that draws all 64 bits (RDRAND at .q) is a part of 64 bits there.
+2. `check_int_cases.py` computes the same name, compares what lies above a drawn part, and stops where the model stops, on an undefined result in memory (the read's first MEDIUM on this file; no vector reaches it).
+3. **It says "not computed" for shapes that it read wrongly and that no vector has** (the other MEDIUM): VEX forms outside the packed two-source forms, the plain moves and MOVDDUP, and a string form after `addr32`. The set of vectors that it computes must not change: 1,736.
+4. A state listed twice in one entry of `knownDivergences` is dead the second time (LOW), and the docstring of the list says that an entry names a vector's id and not a prefix of one (LOW).
+5. **A wrong model for the self-test:** SHLD and SHRD at .w that clear bits 63:16 when the count is above 16.
+
+### 3. Predictions, sealed
+- **P1:** in the model's records of the 203,694 old cases exactly 171 lines change, `rax` to `rax.lo16` in the list of undefined fields; with that undone they are record 66's bytes. The file that x86isa reads does not change.
+- **P2: 0 unexplained** in the whole run with D678's states, and no new declared difference.
+- **P3:** the wrong model is caught in `rax` in 94 cases. Before the cure it was caught in none.
+- **P4:** no entry of `knownDivergences` lists a state twice.
+- **P5, the K:** `X86.Serialize` and `Tests.Nonvacuity` move by a little; `step` does not change.
