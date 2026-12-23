@@ -1918,6 +1918,33 @@ def wrongByteShiftSixBits (i : Instr) (s : Cpu) : Cpu :=
       if s.regs.rcx.toNat % 64 ≥ 32 then (step i s).setReg .b r 0 else step i s
   | _ => step i s
 
+/-- D677: XADD that writes its sum before the source register. The two part only where both operands are the same register, which then keeps the old
+value. No vector before D677 had that. -/
+def wrongXaddSumFirst (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .xadd sz (.reg d false) r => if d == r then (step i s).setReg sz r (s.getReg sz r) else step i s
+  | _ => step i s
+
+/-- D677: XADD as it stood before D676: the source register is written first, and the store's address is formed after it. -/
+def wrongXaddLoadsFirst (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .xadd sz (.mem ea) r =>
+      let nr := s.rip + BitVec.ofNat 64 i.len
+      let a := s.readOperand sz nr (.mem ea)
+      let b := s.getReg sz r
+      let t := (s.setFlags (Flags.add sz a b s.flags)).setReg sz r a
+      (t.writeOperand sz nr (.mem ea) (Flags.addResult sz a b)).setRip nr
+  | _ => step i s
+
+/-- D677: XCHG as it stood before D676, with the register named first and the memory operand second. -/
+def wrongXchgRegisterFirst (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .xchg sz (.reg r h) (.mem ea) =>
+      let nr := s.rip + BitVec.ofNat 64 i.len
+      let t := s.setReg sz r (s.readOperand sz nr (.mem ea)) h
+      (t.writeOperand sz nr (.mem ea) (s.getReg sz r h)).setRip nr
+  | _ => step i s
+
 /-- `v` with bits `a` and `b` exchanged. -/
 def swapBits (a b : Nat) (v : BitVec 64) : BitVec 64 :=
   (v &&& ~~~(1#64 <<< a ||| 1#64 <<< b)) ||| bitAt (v.getLsbD a) b ||| bitAt (v.getLsbD b) a
@@ -6101,6 +6128,9 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("movq to an xmm register leaves its low half (D653)", wrongMovqLeavesLow, "xmm0")
   , ("a step reads 32 bits of RIP (D653)", wrongReadsRipLow32, "rip")
   , ("a byte shift's count from CL keeps six bits (D653)", wrongByteShiftSixBits, "rax")
+  , ("xadd writes its sum before the source (D677)", wrongXaddSumFirst, "rax")
+  , ("xadd loads the register before it stores (D677)", wrongXaddLoadsFirst, "mem@0000000000001fe0")
+  , ("xchg writes the register before the memory (D677)", wrongXchgRegisterFirst, "mem@0000000000001fe0")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
   -- P1 BATCH 13.  ⚠️ `wrongMovbeNoReversal`'s field is the DATA WINDOW and not

@@ -585,12 +585,10 @@ acc,imm · rh"
   -- bit of both destinations and all six flags is computed — while `shld` and
   -- `shrd` draw all six flags AND the destination in one branch.
   --
-  -- ⚠️ `cmpxchg`'s SHAPES SAY `dest ≠ acc` BECAUSE THE ACCUMULATOR IS NOT AN
-  -- OPERAND.  A vector whose destination is RAX compares the accumulator with
-  -- itself and can never reach the branch that writes it; the note is in the
-  -- published table because a reader of "r,r — b/w/l/q" would have no way to
-  -- know that one of those `r`s is unavailable.
-  , { mnemonic := "cmpxchg", shapes := "r(rmw),r · m(rmw),r", note := "b/w/l/q (dest ≠ acc; no write on the unequal branch, D53)",
+  -- ⚠️ A VECTOR WHOSE DESTINATION IS THE ACCUMULATOR compares it with itself and
+  -- can never reach the branch that writes it.  The table's note said `dest ≠ acc`
+  -- until D677, which has two such vectors, named by a theorem of `Tests/Coverage.lean`.
+  , { mnemonic := "cmpxchg", shapes := "r(rmw),r · m(rmw),r", note := "b/w/l/q (no write on the unequal branch, D53)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPXCHG" }
   , { mnemonic := "xadd", shapes := "r(rmw),r · m(rmw),r", note := "b/w/l/q (writes both operands)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2D XADD" }

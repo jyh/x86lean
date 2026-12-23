@@ -5134,6 +5134,113 @@ def vectors : List Vec :=
     , bytes := "d3d0", instr := ⟨.rot .rcl .d (R .rax) .cl, 2⟩ }
   , { id := "rcr_r_cl_l", mnemonic := "rcr", asm := "rcrl %cl, %eax"
     , bytes := "d3d8", instr := ⟨.rot .rcr .d (R .rax) .cl, 2⟩ }
+  -- ⭐ D677 (row 427): operands that are ONE register, or a register that the form also reads or writes by itself. 212 of 252 families had no
+  -- such vector, and D676's defect (XADD and XCHG stored at the address that they had just loaded) stood behind that. The forms with two
+  -- writes, an implied register, a count from CL or RSP come first, for there an order can matter.
+  , { id := "xadd_same_q", mnemonic := "xadd", asm := "xaddq %rax, %rax"
+    , bytes := "480fc1c0", instr := ⟨.xadd .q (R .rax) .rax, 4⟩ }
+  , { id := "xadd_same_l", mnemonic := "xadd", asm := "xaddl %ecx, %ecx"
+    , bytes := "0fc1c9", instr := ⟨.xadd .d (R .rcx) .rcx, 3⟩ }
+  , { id := "xadd_same_b", mnemonic := "xadd", asm := "xaddb %cl, %cl"
+    , bytes := "0fc0c9", instr := ⟨.xadd .b (R .rcx) .rcx, 3⟩ }
+  , { id := "xadd_al_ah", mnemonic := "xadd", asm := "xaddb %al, %ah"
+    , bytes := "0fc0c4", instr := ⟨.xadd .b (H .rax) .rax, 3⟩ }
+  , { id := "xadd_own_base_q", mnemonic := "xadd", asm := "xaddq %rbx, (%rbx)"
+    , bytes := "480fc11b", instr := ⟨.xadd .q (M .rbx) .rbx, 4⟩ }
+  , { id := "xadd_own_base_b", mnemonic := "xadd", asm := "xaddb %bl, (%rbx)"
+    , bytes := "0fc01b", instr := ⟨.xadd .b (M .rbx) .rbx, 3⟩ }
+  , { id := "lock_xadd_own_base_l", mnemonic := "xadd", asm := "lock xaddl %ebx, (%rbx)"
+    , bytes := "f00fc11b", instr := ⟨.xadd .d (.mem { base := some .rbx, lock := true }) .rbx, 4⟩ }
+  , { id := "xadd_own_index_q", mnemonic := "xadd", asm := "xaddq %rbx, -0xa000(%rsp,%rbx,2)"
+    , bytes := "480fc19c5c0060ffff", instr := ⟨.xadd .q (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }) .rbx, 9⟩ }
+  , { id := "xchg_same_w", mnemonic := "xchg", asm := "xchgw %cx, %cx"
+    , bytes := "6687c9", instr := ⟨.xchg .w (R .rcx) (R .rcx), 3⟩ }
+  , { id := "xchg_al_ah", mnemonic := "xchg", asm := "xchgb %al, %ah"
+    , bytes := "86e0", instr := ⟨.xchg .b (H .rax) (R .rax), 2⟩ }
+  , { id := "xchg_own_base_q", mnemonic := "xchg", asm := "xchgq %rbx, (%rbx)"
+    , bytes := "48871b", instr := ⟨.xchg .q (M .rbx) (R .rbx), 3⟩ }
+  -- The next three name the register FIRST in the AST; the bytes are the ones of the other order. It is the order that D676 mended.
+  , { id := "xchg_own_base_ar_q", mnemonic := "xchg", asm := "xchgq %rbx, (%rbx)"
+    , bytes := "48871b", instr := ⟨.xchg .q (R .rbx) (M .rbx), 3⟩ }
+  , { id := "xchg_own_base_ar_l", mnemonic := "xchg", asm := "xchgl %ebx, (%rbx)"
+    , bytes := "871b", instr := ⟨.xchg .d (R .rbx) (M .rbx), 2⟩ }
+  , { id := "xchg_own_index_ar_q", mnemonic := "xchg", asm := "xchgq %rbx, -0xa000(%rsp,%rbx,2)"
+    , bytes := "48879c5c0060ffff", instr := ⟨.xchg .q (R .rbx) (.mem { base := some .rsp, index := some .rbx, scale := .s2, disp := 0xffffffffffff6000 }), 8⟩ }
+  -- RAX as the destination is compared with itself: ZF is 1 in every state, and what is asked is that the source arrives.
+  , { id := "cmpxchg_acc_dst_q", mnemonic := "cmpxchg", asm := "cmpxchgq %rcx, %rax"
+    , bytes := "480fb1c8", instr := ⟨.cmpxchg .q (R .rax) .rcx, 4⟩ }
+  , { id := "cmpxchg_acc_dst_l", mnemonic := "cmpxchg", asm := "cmpxchgl %ecx, %eax"
+    , bytes := "0fb1c8", instr := ⟨.cmpxchg .d (R .rax) .rcx, 3⟩ }
+  , { id := "cmpxchg_acc_src_q", mnemonic := "cmpxchg", asm := "cmpxchgq %rax, %rcx"
+    , bytes := "480fb1c1", instr := ⟨.cmpxchg .q (R .rcx) .rax, 4⟩ }
+  , { id := "cmpxchg_acc_src_l", mnemonic := "cmpxchg", asm := "cmpxchgl %eax, %ecx"
+    , bytes := "0fb1c1", instr := ⟨.cmpxchg .d (R .rcx) .rax, 3⟩ }
+  , { id := "cmpxchg_acc_src_m", mnemonic := "cmpxchg", asm := "cmpxchgq %rax, (%rbx)"
+    , bytes := "480fb103", instr := ⟨.cmpxchg .q (M .rbx) .rax, 4⟩ }
+  , { id := "cmpxchg_same_l", mnemonic := "cmpxchg", asm := "cmpxchgl %ecx, %ecx"
+    , bytes := "0fb1c9", instr := ⟨.cmpxchg .d (R .rcx) .rcx, 3⟩ }
+  , { id := "cmpxchg_own_base_q", mnemonic := "cmpxchg", asm := "cmpxchgq %rbx, (%rbx)"
+    , bytes := "480fb11b", instr := ⟨.cmpxchg .q (M .rbx) .rbx, 4⟩ }
+  , { id := "mul_rax_q", mnemonic := "mul", asm := "mulq %rax"
+    , bytes := "48f7e0", instr := ⟨.muldiv .mul .q (R .rax), 3⟩ }
+  , { id := "mul_rdx_q", mnemonic := "mul", asm := "mulq %rdx"
+    , bytes := "48f7e2", instr := ⟨.muldiv .mul .q (R .rdx), 3⟩ }
+  , { id := "mul_al_b", mnemonic := "mul", asm := "mulb %al"
+    , bytes := "f6e0", instr := ⟨.muldiv .mul .b (R .rax), 2⟩ }
+  , { id := "mul_ah_b", mnemonic := "mul", asm := "mulb %ah"
+    , bytes := "f6e4", instr := ⟨.muldiv .mul .b (H .rax), 2⟩ }
+  , { id := "imul1_rax_l", mnemonic := "imul", asm := "imull %eax"
+    , bytes := "f7e8", instr := ⟨.muldiv .imul .d (R .rax), 2⟩ }
+  , { id := "imul1_rdx_q", mnemonic := "imul", asm := "imulq %rdx"
+    , bytes := "48f7ea", instr := ⟨.muldiv .imul .q (R .rdx), 3⟩ }
+  , { id := "imul_same_q", mnemonic := "imul", asm := "imulq %rax, %rax"
+    , bytes := "480fafc0", instr := ⟨.imulr .q .rax (R .rax) none, 4⟩ }
+  , { id := "imul3_same_l", mnemonic := "imul", asm := "imull $0x7, %ecx, %ecx"
+    , bytes := "6bc907", instr := ⟨.imulr .d .rcx (R .rcx) (some 7), 3⟩ }
+  , { id := "div_rax_q", mnemonic := "div", asm := "divq %rax"
+    , bytes := "48f7f0", instr := ⟨.muldiv .div .q (R .rax), 3⟩ }
+  , { id := "div_al_b", mnemonic := "div", asm := "divb %al"
+    , bytes := "f6f0", instr := ⟨.muldiv .div .b (R .rax), 2⟩ }
+  , { id := "idiv_rdx_l", mnemonic := "idiv", asm := "idivl %edx"
+    , bytes := "f7fa", instr := ⟨.muldiv .idiv .d (R .rdx), 2⟩ }
+  , { id := "shl_cl_rcx_q", mnemonic := "shl", asm := "shlq %cl, %rcx"
+    , bytes := "48d3e1", instr := ⟨.shift .shl .q (R .rcx) .cl, 3⟩ }
+  , { id := "shr_cl_cl_b", mnemonic := "shr", asm := "shrb %cl, %cl"
+    , bytes := "d2e9", instr := ⟨.shift .shr .b (R .rcx) .cl, 2⟩ }
+  , { id := "sar_cl_ecx_l", mnemonic := "sar", asm := "sarl %cl, %ecx"
+    , bytes := "d3f9", instr := ⟨.shift .sar .d (R .rcx) .cl, 2⟩ }
+  , { id := "rol_cl_rcx_q", mnemonic := "rol", asm := "rolq %cl, %rcx"
+    , bytes := "48d3c1", instr := ⟨.rot .rol .q (R .rcx) .cl, 3⟩ }
+  , { id := "ror_cl_ch_b", mnemonic := "ror", asm := "rorb %cl, %ch"
+    , bytes := "d2cd", instr := ⟨.rot .ror .b (H .rcx) .cl, 2⟩ }
+  , { id := "rcl_cl_rcx_q", mnemonic := "rcl", asm := "rclq %cl, %rcx"
+    , bytes := "48d3d1", instr := ⟨.rot .rcl .q (R .rcx) .cl, 3⟩ }
+  , { id := "rcr_cl_cx_w", mnemonic := "rcr", asm := "rcrw %cl, %cx"
+    , bytes := "66d3d9", instr := ⟨.rot .rcr .w (R .rcx) .cl, 3⟩ }
+  , { id := "shld_cl_rcx_q", mnemonic := "shld", asm := "shldq %cl, %rcx, %rcx"
+    , bytes := "480fa5c9", instr := ⟨.dshift .shld .q (R .rcx) .rcx .cl, 4⟩ }
+  , { id := "shrd_cl_src_q", mnemonic := "shrd", asm := "shrdq %cl, %rcx, %rax"
+    , bytes := "480fadc8", instr := ⟨.dshift .shrd .q (R .rax) .rcx .cl, 4⟩ }
+  , { id := "shrd_same_l", mnemonic := "shrd", asm := "shrdl $0x5, %eax, %eax"
+    , bytes := "0facc005", instr := ⟨.dshift .shrd .d (R .rax) .rax (.imm8 5), 4⟩ }
+  , { id := "shlx_same_q", mnemonic := "shlx", asm := "shlxq %rcx, %rcx, %rcx"
+    , bytes := "c4e2f1f7c9", instr := ⟨.shiftx .shl .q .rcx (R .rcx) .rcx, 5⟩ }
+  , { id := "call_rsp", mnemonic := "call", asm := "callq *%rsp"
+    , bytes := "ffd4", instr := ⟨.call (.indirect (R .rsp)), 2⟩ }
+  , { id := "call_m_rsp", mnemonic := "call", asm := "callq *(%rsp)"
+    , bytes := "ff1424", instr := ⟨.call (.indirect (M .rsp)), 3⟩ }
+  , { id := "push_m8_rsp", mnemonic := "push", asm := "pushq 8(%rsp)"
+    , bytes := "ff742408", instr := ⟨.push .q (.mem { base := some .rsp, disp := 8 }), 4⟩ }
+  , { id := "pop_m8_rsp", mnemonic := "pop", asm := "popq 8(%rsp)"
+    , bytes := "8f442408", instr := ⟨.pop .q (.mem { base := some .rsp, disp := 8 }), 4⟩ }
+  , { id := "mov_own_base_q", mnemonic := "mov", asm := "movq (%rbx), %rbx"
+    , bytes := "488b1b", instr := ⟨.mov .q (R .rbx) (M .rbx), 3⟩ }
+  , { id := "lea_same_q", mnemonic := "lea", asm := "leaq (%rcx,%rcx,2), %rcx"
+    , bytes := "488d0c49", instr := ⟨.lea .q .rcx { base := some .rcx, index := some .rcx, scale := .s2 }, 4⟩ }
+  , { id := "xor_same_l", mnemonic := "xor", asm := "xorl %eax, %eax"
+    , bytes := "31c0", instr := ⟨.bin .xor .d (R .rax) (R .rax), 2⟩ }
+  , { id := "sbb_same_l", mnemonic := "sbb", asm := "sbbl %eax, %eax"
+    , bytes := "19c0", instr := ⟨.bin .sbb .d (R .rax) (R .rax), 2⟩ }
   ]
 
 

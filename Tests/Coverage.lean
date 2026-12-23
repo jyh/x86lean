@@ -896,7 +896,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D636 adds 4, one for each of the four forms, on states of their own at CPL 0.
 -- ⭐ D637 adds 5: `rdtsc`, `cpuid`, and `rdrand` of `%si`, `%esi` and `%rsi`.
 -- ⭐ D653 adds 10: a count from CL at the ten pairs of operation and width that had none. Runs, no new coverage ROW.
-theorem vector_count_is_1698 : vectorCount = 1698 := by decide
+-- ⭐ D677 adds 51: operands that are one register. Runs, no new coverage ROW.
+theorem vector_count_is_1749 : vectorCount = 1749 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -1359,20 +1360,20 @@ FAILS.  The repository's own law: a column — or a sentence — no gate reads i
 wrong wherever nobody looked, and a TRUE disclaimer is worse than none, because
 it reassures. -/
 
-/-- ⛔⛔ NO `cmpxchg` VECTOR NAMES THE ACCUMULATOR AS ITS DESTINATION, and the
-whole batch rests on it.  `cmpxchg` compares AL/AX/EAX/RAX — not an operand —
-with the destination, so a vector whose destination is RAX compares the
-accumulator with itself, ZF is 1 in every pre-state, and the branch that writes
-the accumulator is UNREACHABLE.  Both observation arms would then agree with the
-model everywhere and report a pass while measuring half an instruction.
+/-- ⛔⛔ THE `cmpxchg` VECTORS THAT NAME THE ACCUMULATOR AS THE DESTINATION ARE THESE
+TWO, and the batch rests on the others.  `cmpxchg` compares AL/AX/EAX/RAX — not an
+operand — with the destination, so a vector whose destination is RAX compares the
+accumulator with itself, ZF is 1 in every pre-state, and the branch that writes the
+accumulator is UNREACHABLE.  Until D677 this said that there is none.  The two are there
+to ask that the source arrives in RAX; they measure half an instruction and say so.
 
-⚠️ It is stated as an ALL over the vector table rather than as a note beside the
-seven vectors, because the failure it guards against is a vector added LATER by
-someone who read the seven and copied the shape without the reason. -/
-theorem cmpxchg_vectors_never_target_the_accumulator :
-    vectors.all (fun v => match v.instr.op with
-      | .cmpxchg _ (.reg r _) _ => r != .rax
-      | _ => true) = true := by decide
+⚠️ It is an equality over the vector table rather than a note beside the vectors,
+because the failure it guards against is a vector added LATER by someone who read
+these and copied the shape without the reason. -/
+theorem cmpxchg_vectors_that_target_the_accumulator :
+    (vectors.filterMap fun v => match v.instr.op with
+      | .cmpxchg sz (.reg .rax false) src => some (sz, src)
+      | _ => none) = [(.q, .rcx), (.d, .rcx)] := by decide
 
 /-- ⛔⛔ D52, FROM THE VECTOR SIDE: at `.w` the double shifts have MEMORY vectors
 with an IMMEDIATE count and none with CL — because `step` refuses that
@@ -2954,9 +2955,9 @@ def touchesStack : Op → Bool
 
 def stackVectors : List Vec := vectors.filter (fun v => touchesStack v.instr.op)
 
-/-- And there are some, so the sweep below is not vacuous (counted from the AST: push 7, pop 5,
-call 3, ret 2 (D600: one with a `rep` prefix), leave 1, and D636's pushfq and popfq). -/
-theorem some_vectors_touch_the_stack : stackVectors.length = 20 := by decide
+/-- And there are some, so the sweep below is not vacuous (counted from the AST: push 8, pop 6,
+call 5, ret 2 (D600: one with a `rep` prefix), leave 1, and D636's pushfq and popfq). -/
+theorem some_vectors_touch_the_stack : stackVectors.length = 24 := by decide
 
 /-- ⭐⭐ EVERY IMPLICIT STACK ADDRESS IS CANONICAL, over every pre-state, so the departure named
 in `X86/Semantics.lean` (`Ea.addr`'s note) stays unreachable through the stack as well. A state
