@@ -48889,8 +48889,10 @@ D686 read 343 lines of unseen moves and named one gap. reader-gemini read the sa
 | MPSADBW and VMPSADBW.128 (AN): imm8 bit 0 | never set | 2 functions, 4 rows each |
 | PMOVSX (Y): the most negative element | 0 of 352 elements | 18 rows, one for each register form |
 | VPSRAVD (AK1): the most negative and the greatest doubleword | 0 of 72 lanes | 2 rows |
-| CMPPS and CMPPD (AH): two floats of one sign, one unit in the last place apart | 0 of 6,159 pairs | 8 rows: LT, LE, GE, GT at both widths |
+| CMPPS and CMPPD (AH): two floats of one sign, one unit in the last place apart | 0 of 4,941 finite pairs (corrected, below) | 8 rows: LT, LE, GE, GT at both widths |
 | the integer compares into a mask in sets CJ and CQ, one apart | 0 of 908 and 1 of 757 lanes | no row: see below |
+
+**Corrected on 12-23** (reader-gemini and gemini, line 204; counted again here): the row said 0 of 6,159 pairs, a number that no count gives. The 2,720 older rows have 7,520 pairs, 5,701 without a NaN and 4,941 of two finite numbers, and of those none stands one apart. 251 more pairs are infinity beside the greatest finite number, one apart in their bits, always with the first operand the greater. So a rule that reads "one above" as "below" was refused by 125 older rows already; the other direction was held by none, and the eight rows are for it.
 
 x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a processor is the only witness there.
 

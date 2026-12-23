@@ -350,7 +350,7 @@ ROWS = []   # (name, fn, p, w, e, shape, y1, y2, y3, f, mx, mem, off, w3, wmx, w
 
 def near():
     """D689: VEX.256 register rows of LT, LE, GE and GT whose floats stand ONE UNIT IN THE LAST PLACE apart, which no drawn or designed
-    pair does: both orders, both signs, across the two edges of an exponent, and beside zero. (op, the lanes' pairs)."""
+    pair of finite numbers does (infinity stands beside the greatest finite one in 251 pairs, always as SRC1): both orders, both signs, across the two edges of an exponent, and beside zero. (op, the lanes' pairs)."""
     for i, (p, w) in enumerate((p, w) for w in (32, 64) for p in (1, 2, 13, 14)):
         op = next(o for o in OPS if o[2] == p and o[3] == w and o[4] == "vex256" and o[5] == "r")
         sb, (_ew, mw), x = 1 << (w - 1), fmt(w), fbits(w, 1.5) + 0x1234
