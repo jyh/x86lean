@@ -10,7 +10,7 @@ and checks only: in the Lean files, comments and one printed note; no test vecto
 - **Sentences of `README.md` and `TRUSTBASE.md` that were behind the repository**: which faults are modelled, which instructions a processor
   referees and which are out of scope, `xchg` at memory, and what CI does with kernel time.
 - **This file**, whose expected output at `6a12679` was still an earlier build's; the scripts and the workflow that measure it; and a check on it:
-  the workflow holds the expected output below to what the image prints (`artifact/check_expected.py`).
+  the workflow holds the expected output below to what the image prints (`artifact/check_expected.py`, `artifact/check_smoke.py`).
 
 `git diff 6a12679 HEAD`, inside the image, shows every changed line.
 
@@ -63,8 +63,9 @@ The verdicts are `MEASURE diff-total rc=0` and `unexplained=0`.
 - **Cores:** the times below were measured on 4 cores, with Lean limited to 2 threads.
 - **Disk:** about 1.6 GB for the compressed image, and several times that once it is loaded.
 - **Network:** none after the image is loaded (and, on an ARM Linux host, the handlers installed), but for one line of one step. `scripts/check_claims.py`
-  re-derives 113 figures, and one of them, `k_undef_files`, counts files of the K semantics: it clones that public repository at its pinned commit.
-  Without a network that figure reads `FAIL`, the other 112 match, and the script exits 1.
+  re-derives 113 figures, and one of them, `k_undef_files`, counts files of the K semantics: it clones that public repository and requires its
+  newest commit to be the pinned one, as it was on 2026-12-23. Without a network, or once that repository has a newer commit, that figure reads `FAIL`,
+  the other 112 match, and the script exits 1.
 
 ## Per-step times
 
@@ -90,6 +91,14 @@ everything.
   were added after this commit and are not in the image.
 - **Timing figures.** Kernel-cost readings depend on the machine. The ones the run prints are not a verdict.
 
+## An error of the model that this run does not show
+
+Found on 2026-12-23, after the paper's commit: when XADD's register is also the base or the index of its memory operand, as in `xadd %rbx, (%rbx)`, the
+model writes the register first and stores the sum at the address that the new value makes. The manual and x86isa store it at the old one. XCHG has the
+same error when the syntax tree names the register first and the memory operand second. No vector of the differential has this shape, so all its figures
+stand and none of them could have shown it. The commits in this image change no semantics, so the error is in the image as it is at `6a12679`.
+The repository's decision note D676 has the account and the cure.
+
 ## Getting the image
 
 The image is one file, `x86lean-artifact.tar.gz`, about 1.6 GB. A file cannot carry its own hash, so this README, which is
@@ -114,14 +123,16 @@ echo '(include-book "projects/x86isa/top" :dir :system)' | docker run --rm -i x8
 docker run --rm x86lean-artifact python3 scripts/check_claims.py
 ```
 
-What each must print, and how long it took in two runs on hosted x86-64 machines with 4 cores:
+What each must print, and how long it took in one run of these five lines, on a hosted x86-64 machine with 4 cores (with an earlier build,
+which differs from this one in this file and its checks only). The workflow that builds the image runs them on the file it keeps, and holds what they
+print to this list (`artifact/check_smoke.py`).
 
-1. `Loaded image: x86lean-artifact:latest` (36 and 40 s)
-2. `Lean (version 4.32.0-rc1, ...)` (14 and 15 s, most of it the first start of a container)
-3. warnings of a naming linter, then a last line that begins `Build completed successfully` and counts 12 jobs, a part of the tree (19 and 20 s, with as many
+1. `Loaded image: x86lean-artifact:latest` (40 s)
+2. `Lean (version 4.32.0-rc1, ...)` (15 s, most of it the first start of a container)
+3. warnings of a naming linter, then a last line that begins `Build completed successfully` and counts 12 jobs, a part of the tree (20 s, with as many
    threads as the machine has; on a machine with little memory put `-e LEAN_NUM_THREADS=2` after `--rm`)
-4. ACL2's banner and a summary of the book, a screen or two; it ends with `"/x86lean/vendor/acl2/books/projects/x86isa/top.lisp"` and, after a prompt, `Bye.` (8 and 10 s)
-5. `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (4 s both times; one of the figures needs the network, see above)
+4. ACL2's banner and a summary of the book, a screen or two; it ends with `"/x86lean/vendor/acl2/books/projects/x86isa/top.lisp"` and, after a prompt, `Bye.` (10 s)
+5. `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (4 s; one of the figures needs the network, see above)
 
 ## Running it
 

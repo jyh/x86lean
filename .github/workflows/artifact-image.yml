@@ -18,9 +18,11 @@ jobs:
         with:
           fetch-depth: 0     # check_claims re-derives each figure at the commit it names
           persist-credentials: false   # the Dockerfile copies the whole tree, .git/config with it: every image built before 2026-12-21 carries its job's (expired) token there
-      # first, because it takes a second and the last check of the same page comes after 40 minutes
-      - name: The README gives one value for each figure it is held to
-        run: python3 artifact/check_expected.py artifact/README.md
+      # first, because it takes a second and the last checks of the same page come more than an hour later
+      - name: The README gives one value for each figure it is held to, and its smoke test can be read
+        run: |
+          python3 artifact/check_expected.py --readme-only artifact/README.md
+          python3 artifact/check_smoke.py --readme-only artifact/README.md
       - name: Build the image (no credentials; public downloads only)
         run: |
           start=$(date +%s)
@@ -67,6 +69,12 @@ jobs:
           start=$(date +%s); docker load < x86lean-artifact.tar.gz > /tmp/load.log 2>&1; r=$?
           echo "MEASURE docker-load rc=$r secs=$(( $(date +%s) - start ))"; cat /tmp/load.log
           docker run --rm x86lean-artifact bash -c 'lean --version && test -x vendor/acl2/saved_acl2 && echo oracle-present'
+      # The README's five lines, taken out of it and run as they stand, with what each must print (artifact/check_smoke.py). The fifth
+      # clones the K semantics: this step is red once that repository has a newer commit than the pinned one.
+      - name: The README's smoke test, every image removed first
+        run: |
+          docker rmi -f x86lean-artifact:latest > /dev/null
+          python3 artifact/check_smoke.py artifact/README.md
       # Kept 7 days as this run's artifact: the copy a pre-deposit read fetches. The archival copy is the Zenodo
       # record (the Captain's deposit); that record's page gives this sha256.
       - name: Keep the tarball as this run's artifact (7 days)
