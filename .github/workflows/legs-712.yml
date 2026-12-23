@@ -1,0 +1,25 @@
+name: legs-712
+
+# Why claimed_forms.py --check is red at the top of the stack; its inputs are kept. Never merged.
+on:
+  push:
+    branches: ['paris/legs-712']
+permissions:
+  contents: read
+jobs:
+  claimed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          rc=0; lake build x86lean-diff > build.log 2>&1 || rc=$?; echo "BUILD rc $rc"; grep -A8 -E 'error|Build completed' build.log | cut -c1-260 | head -30; exit $rc
+      - run: |
+          mkdir -p out; B=.lake/build/bin/x86lean-diff; lake env $B emit-asm out/v.s; lake env $B expected-lengths out/v.len; wc -l out/*
+      - uses: actions/upload-artifact@v4
+        with: { name: claimed-inputs, path: out, retention-days: 7 }
+      - run: ./scripts/setup_k_roster.sh | tail -2
+      - run: |
+          rc=0; python3 scripts/claimed_forms.py --quiet --check > check.log 2>&1 || rc=$?; cut -c1-900 check.log; echo "CHECK rc $rc"
