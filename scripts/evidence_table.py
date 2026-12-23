@@ -125,7 +125,7 @@ def page(ls, nsets, nproc):
     for k in kinds:
         b.append("| %s | %s | %s | %s | %s |" % ({"both": "x86isa and processors", "nothing": "**nothing of these**"}.get(k, k), *(f"{x:,}" for x in (tot(k), n[k, OTHER], n[k, EVEX], inst[k]))))
     b += ["", "**One of the two alone** holds %s of %s lines. For the processors' share that is no choice: x86isa refuses those instructions." % (f"{tot('x86isa alone') + tot('processors alone'):,}", f"{len(ls):,}"), "",
-          "## Forms that nothing here holds", "", "The model covers each; no vector and no set runs it.", "", *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in none] or ["None."]), "",
+          "## Forms that nothing here holds", "", "The model covers each. No vector runs it, and no set that a processor has read as it stands today.", "", *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in none] or ["None."]), "",
           "## Forms that one vendor's processors have read", "", *(["- %s, %s: %s" % (name(x), x[2], x[7]) for x in one] or ["None: each form that a processor has read was read by an Intel and by an AMD one."]), "",
           "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), ""]
     return "\n".join(b)

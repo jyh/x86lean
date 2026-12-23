@@ -32,7 +32,7 @@ model of the instruction set.
 
 ## Forms that nothing here holds
 
-The model covers each; no vector and no set runs it.
+The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
 - `vpshufb` `m,y,y`, VEX or legacy, 273 in the corpus
 - `vpshufb` `y,y,y`, VEX or legacy, 1,460 in the corpus
