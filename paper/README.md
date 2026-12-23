@@ -32,8 +32,8 @@ The PDF is a build product and is not tracked.
 ## Where it is published
 
 The paper is dated publicly by the repository's Zenodo record (concept DOI 10.5281/zenodo.23105272); each dated release
-mints a new version of the record, never a replacement. The releases of 2026-11-21 and 2026-11-25 are the snapshots of its
-CAV 2027 artifact (`artifact/README.md`).
+mints a new version of the record, never a replacement. The releases of 2026-11-21 (`artifact/README.md`) and 2026-11-25
+(its release text) are the snapshots of its CAV 2027 artifact.
 
 ## Kept from the deadline of 2026-10-15
 
