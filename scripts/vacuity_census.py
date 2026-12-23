@@ -1022,7 +1022,7 @@ def cmd_selftest(_a) -> int:
     def write_tree(td: str, files: tuple = ("X86.lean", "Tests.lean", "Main.lean")) -> None:
         for f in files:
             os.makedirs(os.path.dirname(os.path.join(td, f)), exist_ok=True)
-            open(os.path.join(td, f), "w").close()
+            open(os.path.join(td, f), "w", encoding="utf-8").close()
 
     def gate_rc(rows: list[str], listed: list[str], report_only: bool = False, base_rows: list[str] | None = None,
                 bundle_rows: str = BROW, registry: str | None = None, missing_head: bool = False,
