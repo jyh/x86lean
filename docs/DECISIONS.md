@@ -49891,7 +49891,7 @@ No rule was unasked for it. The four forms with XMM9 had the right zeros, all go
 
 ### BUILT AND RUN (record 69): what the predictions read (12-23, paris z112)
 Hosted run 51349421033: its emission beside a binary built from record 68's tree, the wrong models, the whole tree and the whole differential.
-- **P1 HELD:** 205,179 cases, 32 of them new; 178,209 in the main table. The 205,147 old ones are record 68's bytes on both sides.
+- **P1 HELD:** 205,179 cases, 32 of them new; 178,209 in the main table. The 205,147 old ones are record 68's bytes, on the model's side and in the file that x86isa reads (reader-gemini, line 199: x86isa's answers were not compared so).
 - **P2 HELD:** 0 unexplained, 3,291 declared differences as before, and none of the 32 stops. The three checkers find nothing.
 - **P3 HELD:** the zeros' wrong model is caught in 30 cases, the other three in 16, 8 and 9.
 - **P4 HELD:** at binary32 the new quotient is 16,777,220/3 units, rounded to 5,592,407 with UE and PE; at binary64 it is 2^51 + 1 units and raises nothing.

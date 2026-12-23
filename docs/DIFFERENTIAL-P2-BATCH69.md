@@ -4,7 +4,8 @@ Record 69. Decision note: D687, sealed before this run. No new vector: 28 of the
 
 A reader of another model family found that two sentences about record 68's states were not true. The seventh operand pair at binary32 divides exactly, so it
 is not the quotient that its comment names; and four of the eight compares with memory met the same zero in the register and in memory, never +0 beside -0. No rule was
-unasked for it: the other forms asked the same functions. The states now do what the words said.
+unasked for it: the memory compares through `%xmm9` met both zeros in the same arm of the model, and both widths divide by one function (D683's drive of the limits, not this
+record's table, says that the limit was held). The states now do what the words said, but for the compare of a register with itself (section 4).
 
 ## 1. THE RUN
 The differential at this record's tree, whole, on a hosted machine (run 51349421033): emission, x86isa and compare from the binary built there. x86isa is the one of the
@@ -22,7 +23,7 @@ cases=205179 matched=170199 explained=49695 unexplained=0 oracle-divergence=3291
 ```
 - **The new cases: 32.** 24 vectors of ADD, SUB, MUL and DIV at an eleventh operand pair (24): a quotient below the normal range that is exact at binary64, and one that is
   inexact and no tie at binary32. Four compares of XMM1 with memory at +0 beside -0, in both orders (8). None of them stops.
-- **The 205,147 old cases** are record 68's bytes on both sides, by a binary built from that record's tree in the same job. No declared difference is new.
+- **The 205,147 old cases** are record 68's bytes, on the model's side and in the file that x86isa reads, by a binary built from that record's tree in the same job. x86isa's own answers were not compared byte for byte. No declared difference is new.
 - `matched` counts cases and `explained` counts fields. Both can move a little from one run to the next with neither model moving: a flag that the manual
   leaves undefined is drawn on both sides, x86isa's from a seed that runs from case to case.
 
