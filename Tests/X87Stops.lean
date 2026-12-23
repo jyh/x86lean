@@ -14,6 +14,12 @@ open X86
 
 -- Companion helper lemmas for Sites 1 & 2:
 
+/-- What the two named x87 stops say. Every other theorem of this file gives them by name, and a theorem that gives a name follows its definition wherever it
+goes: with this one, a definition that says something else is red. -/
+theorem x87_stop_texts :
+    X87Op.errPending = .byDesign "x87 pending unmasked floating-point exception (#MF)"
+    ∧ X87Op.errRaised = .byDesign "x87 unmasked floating-point exception (#MF)" := ⟨rfl, rfl⟩
+
 /-- Site 1: `X87Op.push` halts `errRaised` with nothing else changed
 whenever the target physical slot `ST(7)` is non-empty and `FCW.IM = 0`. -/
 theorem push_overflow_halts (s : Cpu) (val : BitVec 16 × BitVec 64) (exc : BitVec 16) (nr : BitVec 64)
