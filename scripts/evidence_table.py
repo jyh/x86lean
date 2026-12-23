@@ -25,7 +25,7 @@ import harvest_readings as H
 
 ROOT = F.ROOT
 TSV, MD = os.path.join(ROOT, "docs", "EVIDENCE.tsv"), os.path.join(ROOT, "docs", "EVIDENCE.md")
-HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\tvendors"
+HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors"
 EVEX, OTHER = "EVEX", "VEX or legacy"
 
 
@@ -55,36 +55,72 @@ def tiers(text):
     return out
 
 
-def tier_of(tab, mn, evex):
+def tier_of(tab, mn, evex, shape=""):
+    """The size of `cvtsi2ss %eax` is its register's, and objdump prints none; of `vcvtpd2psx (%rax)` it prints one that COVERAGE.md does not have."""
     last = mn.split()[-1]
+    if last not in tab and "si2s" in last:
+        last += {"r32": "l", "r64": "q"}.get(shape.split(",")[0], "")
+    elif last not in tab and last[:-1] in tab and last[-1] in "xy":
+        last = last[:-1]
     nm = last if last in tab else D.to_roster(last, None, set(tab))
     got = sorted({t for t, e, o in tab.get(nm, ()) if (e if evex else o)})
     return "/".join(got)
 
 
+def asked(gen, out, more=()):
+    """({function: rows}, rows of no function) of what a generator prints. A row names its function after its own name, or two of them, or its operation by index
+    (mk_tiny_rows.py); an MMX set's names its operation in its label; where no row names one, each function runs them all (bound_probe.c's loop). `more` is the functions of the set's `.S` file."""
+    op = re.compile(r'\s*\{"(\w+)", (?:(\w+), )?(\w+)_at, (?:\d+, ){1,2}\{(?:0x[0-9a-f]{2}(?:, )?)+\}\},?')        # it ends in its bytes; a row that names the label does not
+    ls = out.split("\n")
+    ops = [m for m in map(op.fullmatch, ls) if m]
+    fns = [m.group(2) or m.group(3) for m in ops] + re.findall(r"extern const unsigned char (\w+)_at\[\]", out) + re.findall(r"(?m)^\s*(?:extern )?void (\w+)\(", out)
+    known, n, left = set(fns) | set(more), collections.Counter(), 0
+    rows = [ln for ln in ls if re.match(r'\s*\{"', ln) and not op.fullmatch(ln)]
+    for ln in rows:
+        nm, rest = re.match(r'\s*\{"([^"]*)",?(.*)', ln).groups()
+        first = [w.strip() for w in rest.split(",")[:3]]
+        lab = re.match(r"([a-z0-9]+)_(%s)_" % "|".join(F.MMX_LABEL), nm) if gen in F.MMX_SETS else None
+        who = {w for w in first if w in known} or ({"%s_%s" % lab.groups()} if lab else {nm.split("_")[0]} if gen == "mk_mmxmov_rows.py" else {fns[int(first[0])]} if ops and ops[0].group(2) and first[0].isdigit() else set())
+        for w in who:
+            n[w] += 1
+        left += not who
+    if rows and left == len(rows) and known:
+        return {f: len(rows) for f in known}, 0
+    return dict(n), left
+
+
 def placed(sources, sets):
-    """({form: {probe}}, the sources that are no set's): a source is a generator's command, a `.S` file or a hand-written C file, and each must be some set's."""
+    """({form: {probe: {function}}}, the sources that are no set's): a source is a generator's command, a `.S` file or a hand-written C file, and each must be some set's."""
     by = collections.defaultdict(set)
     for b, d in sets.items():
         for x in ([d["gen"]] if d["gen"] else []) + d["asm"] + list(H.BY_HAND.get(b, ())):
             by[x].add(b)
-    lost = sorted({x for ss in sources.values() for x in ss if x not in by})
-    return {f: set().union(*(by[x] for x in ss if x in by)) for f, ss in sources.items()}, lost
+    lost = sorted({x for ss in sources.values() for x, _fn in ss if x not in by})
+    out = {}
+    for f, ss in sources.items():
+        out[f] = collections.defaultdict(set)
+        for x, fn in ss:
+            for b in by[x]:
+                out[f][b].add(fn)
+    return out, lost
 
 
-def lines(corpus, vecs, probes, standing, tab):
-    out = []
+def lines(corpus, vecs, probes, standing, tab, rows=None):
+    """`rows` is {probe: {function: rows}}; a set whose rows are written in C has none there, and a line that such a set holds says `+` behind the count of the others."""
+    out, rows = [], rows or {}
     for f in sorted(set(corpus) | set(vecs) | set(probes), key=lambda f: (f[0].split()[-1], f[0], f[1], f[2])):
         read = {b: standing.get(b, {}) for b in probes.get(f, ())}
         who = sorted({H.vendor(p) for ps in read.values() for p in ps})
-        out.append((f[0], f[1], EVEX if f[2] else OTHER, corpus.get(f, 0), tier_of(tab, f[0], f[2]), len(vecs.get(f, ())),
-                    " ".join(sorted(b[:-6] if b.endswith("_probe") else b for b, ps in read.items() if ps)), "+".join(who)))
+        held = [b for b, ps in read.items() if ps]
+        nrows = "%d%s" % (sum(rows[b].get(fn, 0) for b in held if b in rows for fn in probes[f][b]), "+" if any(b not in rows for b in held) else "") if held else "0"
+        out.append((f[0], f[1], EVEX if f[2] else OTHER, corpus.get(f, 0), tier_of(tab, f[0], f[2], f[1]), len(vecs.get(f, ())),
+                    " ".join(sorted(b[:-6] if b.endswith("_probe") else b for b in held)), nrows, "+".join(who)))
     return out
 
 
 def kind(ln):
     """What the line stands on."""
-    return {(1, 1): "both", (1, 0): "x86isa alone", (0, 1): "processors alone", (0, 0): "nothing"}[bool(ln[5]), bool(ln[7])]
+    return {(1, 1): "both", (1, 0): "x86isa alone", (0, 1): "processors alone", (0, 0): "nothing"}[bool(ln[5]), bool(ln[8])]
 
 
 def tsv(ls):
@@ -105,7 +141,8 @@ def page(ls, nsets, nproc):
     seen = [x for x in ls if x[3]]
     tot = lambda k: sum(n[k, e] for e in (OTHER, EVEX))
     none = [x for x in ls if kind(x) == "nothing"]
-    one = [x for x in ls if x[7] and "+" not in x[7]]
+    one = [x for x in ls if x[8] and "+" not in x[8]]
+    seldom = [x for x in ls if kind(x) == "processors alone" and "+" not in x[7]]
     bare = [x for x in ls if x[4] == ""]
     b = ["# What holds the rule of each instruction form", "",
          "*Written by `scripts/evidence_table.py` (D691). Do not edit. The lines are in [EVIDENCE.tsv](EVIDENCE.tsv).*", "",
@@ -116,8 +153,9 @@ def page(ls, nsets, nproc):
          "| `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |",
          "| `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |",
          "| `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |",
+         "| `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |",
          "| `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |", "",
-         "A set is said for a form if one of its functions runs it. Which rows of the set are that form's is not counted here.",
+         "A set is said for a form if one of its functions runs it.",
          "**Not in this table yet:** the third computation of the differential's cases, the limits of the rules that were moved to see a row fail, and a comparison with a second",
          "model of the instruction set.", "",
          "## The counts", "", "%s lines, %s of them forms that the corpus holds. %d sets, read by %d different processors." % (f"{len(ls):,}", f"{len(seen):,}", nsets, nproc), "",
@@ -126,7 +164,11 @@ def page(ls, nsets, nproc):
         b.append("| %s | %s | %s | %s | %s |" % ({"both": "x86isa and processors", "nothing": "**nothing of these**"}.get(k, k), *(f"{x:,}" for x in (tot(k), n[k, OTHER], n[k, EVEX], inst[k]))))
     b += ["", "**One of the two alone** holds %s of %s lines. For the processors' share that is no choice: x86isa refuses those instructions." % (f"{tot('x86isa alone') + tot('processors alone'):,}", f"{len(ls):,}"), "",
           "## Forms that nothing here holds", "", "The model covers each. No vector runs it, and no set that a processor has read as it stands today.", "", *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in none] or ["None."]), "",
-          "## Forms that one vendor's processors have read", "", *(["- %s, %s: %s" % (name(x), x[2], x[7]) for x in one] or ["None: each form that a processor has read was read by an Intel and by an AMD one."]), "",
+          "## Forms that one vendor's processors have read", "", *(["- %s, %s: %s" % (name(x), x[2], x[8]) for x in one] or ["None: each form that a processor has read was read by an Intel and by an AMD one."]), "",
+          "## How often a form that stands on processors alone was asked", "", "| rows | lines | in the corpus |", "|---:|---:|---:|",
+          *("| %s | %s | %s |" % (w, f"{sum(a <= int(x[7]) <= z for x in seldom):,}", f"{sum(a <= int(x[7]) <= z and x[3] > 0 for x in seldom):,}") for w, a, z in (("1", 1, 1), ("2 to 5", 2, 5), ("6 to 20", 6, 20), ("more", 21, 10 ** 9))), "",
+          "%d lines more are held by a set whose rows are written in C." % sum(kind(x) == "processors alone" and "+" in x[7] for x in ls),
+          "A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.", "",
           "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), ""]
     return "\n".join(b)
 
@@ -144,7 +186,16 @@ def derive():
         raise SystemExit("⛔ evidence_table REFUSES: no set of hwprobe.yml has the rows of %s" % ", ".join(lost))
     st = H.standing(H.load(), rows)
     tab = tiers(open(os.path.join(ROOT, "docs", "COVERAGE.md"), encoding="utf-8").read())
-    ls = lines(corpus_forms(data, tab), vs, at, st, tab)
+    per, odd = {}, []
+    for g, rc, out in texts:
+        b = next((b for b, d in sets.items() if d["gen"] == g), None)
+        if b and rc == 0:
+            per[b], left = asked(g, out, {fn for d in at.values() for fn in d.get(b, ())} if sets[b]["asm"] else ())
+            odd += ["%s: %d rows of no function" % (g, left)] if left or not per[b] else []
+    odd += ["%s: no form is read from it" % b for b in sorted(set(sets) - {b for d in at.values() for b in d})]
+    if odd:
+        raise SystemExit("⛔ evidence_table REFUSES: %s" % "; ".join(odd))
+    ls = lines(corpus_forms(data, tab), vs, at, st, tab, per)
     if len(ls) < 1000 or sum(x[5] for x in ls) != len(vecs):
         raise SystemExit("⛔ evidence_table REFUSES: %d lines, %d of %d vectors placed" % (len(ls), sum(x[5] for x in ls), len(vecs)))
     return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}))
@@ -191,6 +242,8 @@ def selftest():
     say([tier_of(tab, "vpaddd", e) for e in (False, True)] == ["T-exact", "T-frame"] and [tier_of(tab, "vboth", e) for e in (False, True)] == ["T-exact"] * 2 and [tier_of(tab, "vrcp14pd", e) for e in (False, True)] == ["", "T-bound"],
         "a tier is its own encoding's, and a row that names both speaks for both")
     say([tier_of(tab, m, False) for m in ("addq", "lock addq", "nosuch")] == ["T-exact", "T-exact", ""], "an AT&T name and a locked one are found by the census's own mapping, and an unknown name has no tier")
+    t2 = tiers("| `cvtsi2ssq` | x,r | T-frame | hand | - | Vol |\n| `cvtsi2ssl` | x,r | T-exact | hand | - | Vol |\n| `vcvtpd2ps` | x,m | T-exact | hand | - | Vol |\n")
+    say([tier_of(t2, "cvtsi2ss", False, s) for s in ("r32,x", "r64,x", "x,x")] == ["T-exact", "T-frame", ""] and tier_of(t2, "vcvtpd2psx", False, "m,x") == "T-exact", "a size that objdump leaves out is the register's, and one that it adds is taken off")
     data = {"rows": [["addq", "r64,r64", "-", {"a": 3, "b": 1}], ["addq", "r64,r64", "m", {"a": 2}]], "referees": [["silicon-vex", "vpaddd", "m,x,x", {"a": 5}], ["silicon-evex", "vpaddd", "m,x,x", {"a": 7}],
                                                                                                                 ["silicon-evex", "kmovw", "r32,k", {"a": 1}], ["bound", "vrcp14pd", "z,z", {"a": 2}]]}
     c = corpus_forms(data, tab)
@@ -201,24 +254,35 @@ def selftest():
     # the join, from bytes: one VEX and one EVEX vpaddd of the same shape, and a vector
     ps, vs = {}, {}
     F.probe_forms([("mk_a_rows.py", 0, '  {"v", v_at, 4, {0xc5, 0xf1, 0xfe, 0x03}},\n'), ("mk_b_rows.py --set-b", 0, '  {"e", e_at, 6, {0x62, 0xf1, 0x75, 0x08, 0xfe, 0x03}},\n')], [], ps)
-    say(ps == {("vpaddd", "m,x,x", False): {"mk_a_rows.py"}, ("vpaddd", "m,x,x", True): {"mk_b_rows.py --set-b"}}, "a probe's encoding is read from its bytes (%s)" % sorted(ps))
+    say(ps == {("vpaddd", "m,x,x", False): {("mk_a_rows.py", "v")}, ("vpaddd", "m,x,x", True): {("mk_b_rows.py --set-b", "e")}}, "a probe's encoding is read from its bytes (%s)" % sorted(ps))
     F.vector_forms([("one", "4801c3"), ("two", "4801c3"), ("three", "f0480103")], vs)
     say(vs == {("addq", "r64,r64", False): {"one", "two"}, ("lock addq", "r64,m", False): {"three"}}, "two vectors of one form are two, and a locked one is another form (%s)" % vs)
     sets = {"a_probe": {"gen": "mk_a_rows.py", "asm": ["a_ops.S"], "steps": ["x"]}, "b_probe": {"gen": "mk_b_rows.py --set-b", "asm": ["a_ops.S"], "steps": ["x"]}}
-    at, lost = placed({**ps, ("q", "", False): {"a_ops.S"}}, sets)
-    say(at["vpaddd", "m,x,x", True] == {"b_probe"} and at["q", "", False] == {"a_probe", "b_probe"} and not lost, "a generator is its set, and a shared .S file is each of its sets")
-    say(placed({("q", "", False): {"new_ops.S"}}, sets)[1] == ["new_ops.S"], "a source that is no set's is named, not passed over")
-    say(placed({f: {"mmx87_probe.c"} for f in [("emms", "", False)]}, {"mmx87_probe": {"gen": None, "asm": [], "steps": ["x"]}})[0] == {("emms", "", False): {"mmx87_probe"}}, "a probe written by hand in C is its own set")
+    at, lost = placed({**ps, ("q", "", False): {("a_ops.S", "w")}}, sets)
+    say(at["vpaddd", "m,x,x", True] == {"b_probe": {"e"}} and at["q", "", False] == {"a_probe": {"w"}, "b_probe": {"w"}} and not lost, "a generator is its set, and a shared .S file is each of its sets")
+    say(placed({("q", "", False): {("new_ops.S", "w")}}, sets)[1] == ["new_ops.S"], "a source that is no set's is named, not passed over")
+    say(placed({f: {("mmx87_probe.c", "emms")} for f in [("emms", "", False)]}, {"mmx87_probe": {"gen": None, "asm": [], "steps": ["x"]}})[0] == {("emms", "", False): {"mmx87_probe": {"emms"}}}, "a probe written by hand in C is its own set")
     amd, intel, v = "AMD EPYC 1", "Intel(R) 2", ("1", "a" * 12, "2026-12-23")
     full = {"a_probe": {amd: v, intel: v}, "b_probe": {amd: v}}
-    ls = lines(c, vs, at, full, tab)
+    per = {"a_probe": {"v": 7, "w": 2}, "b_probe": {"e": 1}}
+    ls = lines(c, vs, at, full, tab, per)
     by = {(x[0], x[1], x[2]): x for x in ls}
-    say(by["vpaddd", "m,x,x", OTHER][6:] == ("a", "AMD+Intel") and by["vpaddd", "m,x,x", EVEX][6:] == ("b", "AMD") and by["addq", "r64,r64", OTHER][5] == 2 and by["lock addq", "r64,m", OTHER][3] == 0, "each column reaches its own line")
+    say(by["vpaddd", "m,x,x", OTHER][6:] == ("a", "7", "AMD+Intel") and by["vpaddd", "m,x,x", EVEX][6:] == ("b", "1", "AMD") and by["addq", "r64,r64", OTHER][5] == 2 and by["lock addq", "r64,m", OTHER][3] == 0, "each column reaches its own line")
     say([kind(by[k]) for k in (("addq", "r64,r64", OTHER), ("vpaddd", "m,x,x", EVEX), ("kmovw", "r32,k", OTHER))] == ["x86isa alone", "processors alone", "nothing"], "what a line stands on")
-    gone = {(x[0], x[1], x[2]): x for x in lines(c, vs, at, {"a_probe": {}, "b_probe": {amd: v}}, tab)}
-    say(gone["vpaddd", "m,x,x", OTHER][6:] == ("", "") and kind(gone["vpaddd", "m,x,x", OTHER]) == "nothing", "a set whose rows have changed since they were read holds nothing")
+    gone = {(x[0], x[1], x[2]): x for x in lines(c, vs, at, {"a_probe": {}, "b_probe": {amd: v}}, tab, per)}
+    say(gone["vpaddd", "m,x,x", OTHER][6:] == ("", "0", "") and kind(gone["vpaddd", "m,x,x", OTHER]) == "nothing", "a set whose rows have changed since they were read holds nothing")
     t, m = tsv(ls), page(ls, 2, 2)
-    say(t.count("\n") == len(ls) + 1 and all(ln.count("\t") == 7 for ln in t.split("\n")[:-1]), "a line for each form, eight cells in each")
+    say(t.count("\n") == len(ls) + 1 and all(ln.count("\t") == 8 for ln in t.split("\n")[:-1]), "a line for each form, nine cells in each")
+    both = {(x[0], x[1], x[2]): x for x in lines(c, vs, {**at, ("q", "", False): {"a_probe": {"w"}, "c_probe": {"w"}}}, {**full, "c_probe": {amd: v}}, tab, per)}
+    say(both["q", "", OTHER][7] == "2+", "a set whose rows are in C adds a `+` and no number")
+    B = "{0xc5, 0xf1}"
+    say(asked("mk_a_rows.py", 'void f(struct x *);\n  {"f", f_at, 2, %s},\n  {"g", g_at, 2, %s}\n  {"r1", f, {0x1ULL}},\n  {"r2", f, f_at, 0, 0x0u, {0x1ULL}},\n  {"r3", g, 0x8d5},\n' % (B, B)) == ({"f": 2, "g": 1}, 0),
+        "a row is its function's, and one that names the label is no operation")
+    say(asked("mk_a_rows.py", '  {"f_u", f_u_at, 2, %s},\n  {"f_m", f_m_at, 2, %s},\n  {"r1", f_u, f_m, 0x1},\n' % (B, B)) == ({"f_u": 1, "f_m": 1}, 0), "a row that runs two functions counts for each")
+    say(asked("mk_a_rows.py", '  {"f", f_at, 2, %s},\n  {"g", g_at, 2, %s},\n  {"r1", {0x1u}, 0},\n  {"r2", {0x1u}, 0},\n' % (B, B)) == ({"f": 2, "g": 2}, 0), "where no row names a function, each runs them all")
+    say(asked("mk_a_rows.py", '  {"f", f_at, 2, %s},\n  {"r1", f, 0},\n  {"r2", h, 0},\n' % B) == ({"f": 1}, 1), "a row of a function that is not there is counted as nobody's")
+    say(asked("mk_tiny_rows.py", '  {"s", ct_s, ct_s_at, 1, 2, %s},\n  {"a", ct_a, ct_a_at, 1, 2, %s},\n  {"r1", 1, 0x8ull},\n  {"r2", 1, 0x8ull},\n  {"r3", 0, 0x8ull},\n' % (B, B)) == ({"ct_s": 1, "ct_a": 2}, 0), "a row that names its operation by index is that operation's")
+    say(asked("mk_mmxsil_rows.py --set-b", '  {"pminsw_rr_e0", OP_PMINSW, 0},\n  {"pminsw_rm_e0", OP_PMINSW, 1},\n  {"pminsw_rr_e1", OP_PMINSW, 0},\n') == ({"pminsw_rr": 2, "pminsw_rm": 1}, 0), "an MMX row is its label's")
     say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")
     cells = [int(x.replace(",", "")) for ln in m.split("\n") if re.match(r"\| (x86isa|processors|\*\*nothing)", ln) for x in ln.split("|")[2:3]]
     say(sum(cells) == len(ls) and len(cells) == 4, "the four counts of the page are its lines (%s)" % cells)

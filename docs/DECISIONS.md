@@ -50003,3 +50003,16 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 - **P2:** the 12 theorems elaborate by `decide`; no rule of the model changes, only three texts of COVERAGE.md's table.
 - **P3:** after the harvest, EVIDENCE.md has no form that stands on nothing, and three lines more, 6,156: `vpshufhw` at two lengths and `vpshuflw` at 256 bits, which no corpus has.
 - **P4, the K:** `Tests.AnchorsVexSilU` in ku by 15 to 25 % (36 rows beside 150, each with memory).
+
+**Read so far:** **P2 HELD** (12-23, run 51446422131, a hosted machine): the module builds with the 12 theorems, a pin with one imm8 changed is refused by the kernel, and COVERAGE.md is what the model writes. P1 and P3 wait for the probe run 51446322389, P4 for the K of the stack.
+
+## D694 — Row 447 (O4): how many rows each form was asked, and a set that no form was read from (12-23, paris z115)
+**Not sealed.** I counted before I wrote a prediction, so this note has none; the check is a second count, below.
+
+**The column.** EVIDENCE.tsv has `rows`: how many rows of the sets run the form, each one state and the wanted result. A generator's row names its function, or two of them, or its operation by index, or (the MMX sets) by its label; in the bounded set each function runs every row. A row that names none of these refuses the page. Beside each generator's own total, where it prints one (101 of 113), the count is the same for all but four, and there it is the product that it must be: seven functions run each of 117 rows in one set, and two functions run each row in three.
+
+**What it says.** Of the forms that stand on processors alone, 397 have one row, 85 of them in compiled code. All 85 are EVEX, and 50 of them masked: the rule is most often a function that other forms ask too. The page says that it can not show this sharing. The count is a place to look, not a verdict.
+
+**Two sets had no form.** The page now refuses a set from which no form is read, and named two. `mk_tiny_rows.py` writes its operations in an order that the reader did not know. And the first set of all (`sse_ops.S`, 37 instructions, 995 rows) has functions without labels, so its forms stood as "x86isa alone"; the first draft of this refusal exempted it by name, and hid it once more. 31 lines more stand on both now, 183. A function there is read at the one instruction with the function's name, and refused if there is none or are two.
+
+**The tier** of `cvtsi2ss` and its like was missing from a register: objdump prints no size there, and COVERAGE.md has it. The operand gives it now.

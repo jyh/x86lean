@@ -11,24 +11,25 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 | `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |
 | `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |
 | `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |
+| `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |
 | `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |
 
-A set is said for a form if one of its functions runs it. Which rows of the set are that form's is not counted here.
+A set is said for a form if one of its functions runs it.
 **Not in this table yet:** the third computation of the differential's cases, the limits of the rules that were moved to see a row fail, and a comparison with a second
 model of the instruction set.
 
 ## The counts
 
-6,156 lines, 2,673 of them forms that the corpus holds. 121 sets, read by 5 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 121 sets, read by 5 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
-| x86isa and processors | 147 | 147 | 0 | 252,564 |
-| x86isa alone | 1,312 | 1,312 | 0 | 11,119,320 |
-| processors alone | 4,683 | 1,505 | 3,178 | 254,784 |
+| x86isa and processors | 183 | 183 | 0 | 293,128 |
+| x86isa alone | 1,276 | 1,276 | 0 | 11,078,756 |
+| processors alone | 4,684 | 1,505 | 3,179 | 254,784 |
 | **nothing of these** | 14 | 14 | 0 | 3,259 |
 
-**One of the two alone** holds 5,995 of 6,156 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,960 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
@@ -53,6 +54,18 @@ The model covers each. No vector runs it, and no set that a processor has read a
 
 None: each form that a processor has read was read by an Intel and by an AMD one.
 
+## How often a form that stands on processors alone was asked
+
+| rows | lines | in the corpus |
+|---:|---:|---:|
+| 1 | 397 | 85 |
+| 2 to 5 | 2,149 | 557 |
+| 6 to 20 | 1,867 | 808 |
+| more | 252 | 154 |
+
+19 lines more are held by a set whose rows are written in C.
+A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
+
 ## Forms with no tier in COVERAGE.md
 
-2,337 lines, 2,258 of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier.
+2,326 lines, 2,259 of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier.
