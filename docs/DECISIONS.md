@@ -49582,7 +49582,10 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 
 **Four reads by reader-gemini, who did not build it** (at 586e309c, a890e9d3, 0b15ae0c and c7a1b444), and each found the cures of the round before too kind. The last revision is by a head that had written none of it. Two things were built and taken away again: a reader of `Tests/TheoremsUsed*.lean` that named what each use uses as Lean would, here and at the base, and a reader of the workflow by column. The first could see 2 of the 100 losses that the unpruned list hid, and Lean's text kept being wider than what it knew (scopes, comments, raw strings, a binder with the theorem's name). It and three of the fourth read's six findings went together.
 
-**Arms.** 61 faults planted in what stands are each red. The step's own text, over tables made for it, ends as wanted in 30 ways: green, red by name, or "COULD NOT RUN".
+**Arms.** 69 faults planted in what stands are each red (run 51284566471). The step's own text, over tables made for it, ends as wanted in 30 ways: green, red by name, or "COULD NOT RUN".
+
+**Seen on whole trees** (run 51279290011, the step's own text, on this branch and on row 411's): clean, green against master and against itself; two uses deleted and the module built again, red by both names, one of them on D518's list; those two declared, green; that finding beside a list that cannot be read, "COULD NOT RUN"; a listed theorem given a use, its row red by name; that row pruned, green.
+- **One drive did not end as wanted, on both trees:** a row written for a lost use, and not committed. The self-test failed before the gate was asked, because it compared this checkout's lists with its own HEAD. Those arms have a checkout of their own now, and so do the arms on the pins of the bundle list, which had been skipped since D519 emptied it.
 
 **What a green does not say:** that a use is a good one, or that a declared reason is; those two are read by a person or a seat. Nor what a gate's own shell text does with its code (`|| true`): `preflight_flags.py` names that among what it does not see. Nor that the debt did not change hands: a row passes to another theorem with the same statement when its own has a use.
 
