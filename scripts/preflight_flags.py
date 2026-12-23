@@ -22,7 +22,7 @@ not know every shape: it must know when it has met one it does not.
 
 NOT SEEN: an interpreter that is not spelled `python` as a word (`"$PY"`, `/usr/bin/python3`, `${PYTHON:-python3}`), a `.py` file outside scripts, hwprobe, tools and
 paper run by its path, and a `#` on a line inside a string that spans lines (kent's L2 on #280); a `lake env` binary (preflight.sh declares those), a `.sh` (its second reader takes them), a command inside another script, and the
-other jobs (they profile or shard). The selftest's real-ci arm GUESSES what the three readers take; the preflight itself is the check.
+other jobs (they profile or shard); and what a gate's own shell text does with its code (`|| true`, `set +e`), which is for its reader. The selftest's real-ci arm GUESSES what the three readers take; the preflight itself is the check.
 LANE. Personal lane, public sources only."""
 import os
 import re
@@ -76,6 +76,36 @@ def uncomment(line):
         dollar = False
         at += 1
     return line if cut is None else line[:cut].rstrip()
+
+
+# What may stand on a gate over a built tree, on its job, and at the file's top. Any other key is refused, and not only the ones known to soften a gate
+# (`if:`, `continue-on-error:`, `needs:` on a job that may be skipped, `shell:` without -e, `defaults:`): YAML has more spellings of those than a list would hold.
+STEP_KEYS = re.compile(r"(?:name|id|env|run|timeout-minutes):(?:\s|$)|continue-on-error:\s+false$")
+JOB_KEYS = re.compile(r"(?:runs-on|concurrency|permissions|timeout-minutes|steps):(?:\s|$)|continue-on-error:\s+false$")
+TOP_KEYS = re.compile(r"(?:name|on|concurrency|permissions|jobs):(?:\s|$)")
+
+
+def odd_keys(yml):
+    """The keys of the file and of its build job that the lists above do not hold. Read by indentation, comments dropped wherever they start."""
+    out, in_build = [], False
+    for line in yml.split("\n"):
+        t = uncomment(line).rstrip()
+        deep = len(t) - len(t.lstrip())
+        if not t:
+            continue
+        if deep == 0 and not TOP_KEYS.match(t):
+            out.append(("the file", t))
+        if deep <= 2:
+            in_build = t == "  build:"
+        elif in_build and deep <= 5 and not (deep == 4 and JOB_KEYS.match(t.strip())):
+            out.append(("the build job", t.strip()))
+    return out
+
+
+def odd_step(st):
+    """The keys of one step that STEP_KEYS does not hold."""
+    keys = [m.group(1).rstrip() for m in (re.match(r"^      (?:- |  )(\S.*)$", x) for x in st) if m]
+    return [k for k in keys if not STEP_KEYS.match(k)]
 
 
 def steps(yml):
@@ -142,8 +172,8 @@ def plan(yml, already):
                     used.add(c)
                     if SKIPS[c] == REPORT and not any(x.strip() == "continue-on-error: true" for x in st):
                         rows.append(("UNREAD", c, "its step is a gate now (no continue-on-error), so `a report` no longer excuses it"))
-                    elif SKIPS[c] == BUILT and any(re.match(r"^      (?:- |  )(?:continue-on-error:(?!\s*false\s*$)|if:)", x) for x in st):
-                        rows.append(("UNREAD", c, "its step may go red (continue-on-error) or need not run (`if:`), so it is no gate, and `a gate over a built tree` does not excuse it"))
+                    elif SKIPS[c] == BUILT and odd_step(st):
+                        rows.append(("UNREAD", c, "its step carries %s, which may let it go red or not run at all, so `a gate over a built tree` does not excuse it" % ", ".join("`%s`" % k for k in odd_step(st))))
                     else:
                         rows.append(("SKIP", c, SKIPS[c]))
                 elif bare in RUNS and not re.search(r"(?:!|\b\w+=[^\s;&|]*)\s+" + re.escape(c), " ".join(line.split())):     # inverted, or given a variable: not the bare command
@@ -151,9 +181,7 @@ def plan(yml, already):
                     rows.append(("RUN", bare, ""))
                 else:
                     rows.append(("UNREAD", c, "no reader takes it and no rule names it"))
-    job = re.search(r"^  build:\s*\n((?:(?:    .*|\s*|  #.*)\n)*)", yml, re.M)
-    if job and re.search(r"^    continue-on-error:(?!\s*false\s*$)", job.group(1), re.M):
-        rows.append(("UNREAD", "continue-on-error on the build job", "the whole job may go red, so none of its steps is a gate"))
+    rows += [("UNREAD", key, "on %s: a key this reader does not know may let the whole job go red, or not run, so none of its steps is a gate" % where) for where, key in odd_keys(yml)]
     return list(dict.fromkeys(rows)) + [("STALE", k, "no build-job command needs this rule") for k in [*SKIPS, *RUNS] if k not in used]
 
 
@@ -243,8 +271,20 @@ def selftest():
                       ("continue-on-error: false", 0), ("timeout-minutes: 20", 0)):
         got = bad(fix.replace("          " + built + "\n", "", 1) + "      - name: a gate\n        %s\n        run: |\n          %s\n" % (key, built))
         arm(got == [("UNREAD", built)] * want, "a gate's step with `%s`: %s" % (key, "refused" if want else "still a gate"))
-    soft = fix.replace("  build:\n", "  build:\n    continue-on-error: true\n", 1)
-    arm(any(k == "UNREAD" and "continue-on-error" in c for k, c in bad(soft)), "a build job that may go red as a whole is refused")
+    # and at a890e9d3: a job's `if:`, and a comment in column 0 that ended the reader's view of the job. The step, the job and the file each have a list of
+    # the keys they may carry now, so a spelling that nobody planted is refused too
+    job = "  build:\n"
+    for key, want in (("continue-on-error: true", 1), ("if: false", 1), ("if: github.event_name == 'push'", 1), ("needs: scrub", 1), ('"continue-on-error": true', 1), ("'if': false", 1), ("if : false", 1),
+                      ("defaults: {run: {shell: 'bash {0}'}}", 1), ("continue-on-error: false", 0), ("timeout-minutes: 90", 0), ("runs-on: ubuntu-latest", 0)):
+        for note in ("", "# a comment in column 0\n", "  # one in column 2\n", "\n"):
+            got = bad(fix.replace(job, job + note + "    %s\n" % key, 1))
+            arm(got == [("UNREAD", key)] * want, "the build job with `%s`%s: %s" % (key, " after %r" % note if note else "", "refused" if want else "still a gate"))
+    arm(bad(fix.replace(job, job + "   if: false\n", 1)) == [("UNREAD", "if: false")], "a key of the build job at another depth is refused")
+    arm(not bad(fix.replace("  scrub:\n", "  scrub:\n    if: false\n", 1)), "another job's `if:` is not the build job's")
+    arm(bad("defaults:\n  run:\n    shell: bash {0}\n" + fix) == [("UNREAD", "defaults:")], "the file's `defaults:` is refused")
+    for key, want in (('"if": false', 1), ("if : false", 1), ("shell: bash {0}", 1), ("? if", 1), ("working-directory: x", 1), ("env: {A: b}", 0), ("id: x", 0)):
+        got = bad(fix.replace("          " + built + "\n", "", 1) + "      - name: a gate\n        %s\n        run: |\n          %s\n" % (key, built))
+        arm(got == [("UNREAD", built)] * want, "a gate's step with `%s`: %s" % (key, "refused" if want else "still a gate"))
     for c in (RUNS[3], "python3 -m pip install --quiet pyyaml"):
         arm(bad(fix.replace("          " + c + "\n", "", 1)) == [("STALE", c)], "a rule whose command is gone is STALE: %s" % c)
     sh = open(os.path.join(ROOT, "scripts", "preflight.sh"), encoding="utf-8").read()
