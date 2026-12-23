@@ -49844,7 +49844,7 @@ x86isa answered all 461 cases by hand-made input: 3,387 values and flags as `che
 - **P4:** the drive run again with the new cases leaves the 19 of §1 and no other.
 
 ### 5. BUILT AND RUN (record 68): what the predictions read (12-23, paris z111)
-Hosted run 51335486126, its emission, wrong models and whole differential. (Its fourth job builds the whole tree; it had not ended when this was written.)
+Hosted run 51335486126, its emission, wrong models and whole differential. Its fourth job builds the whole tree: 198 jobs, no error, and the axiom gate is clean over 14,769 and 10,884 declarations.
 - **P1 HELD:** 205,147 cases, 461 of them new; 178,177 in the main table. The 204,686 old ones are record 67's bytes on both sides.
 - **P2 HELD:** 0 unexplained, 3,291 declared differences as before, and none of the 461 stops. The three checkers find nothing.
 - **P3 HELD:** the four wrong models are caught in 16, 8, 9 and 14 cases, in the fields that were named. Their states are all designed ones, so the self-test's count is the run's.
