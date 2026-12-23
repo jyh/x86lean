@@ -46904,8 +46904,12 @@ changed here.
   whose name starts `LEAN_`, `LAKE_` or `ELAN_`. Its digest covers every file of `scripts/` a reading passes through, `kernel_delta.py` among them.
 - **Each field errs toward refusing.** A comment edited in a tool, or in the wrapper, costs the saved passes. It never mixes a reading in.
 - **F3, real.** Three edits of the key passed the self-test: a constant digest, a digest of one file, and no shard. Each field is moved ALONE now and must move itself and no other; an arm refuses a field that has none; and the list of files is derived from the profiler's imports
-  and compared, so a file it starts to read through cannot be left out.
+  and compared, so a file it starts to IMPORT cannot be left out. *(This said "to read through" until the second read: a file it opens is listed by hand, as the shard plan is.)*
 - 16 mutants, each red, kent's three among them. §3's group of 18 arms is 42.
+
+### 7. The second read of #283, taken after it (row 338, 12-18 PST)
+- **The key was asked once, at the start,** so a tool edited while the run was on left its later passes saved under the old key, and a revert would have let them in. It is asked again after each pass: one that a change has touched is not saved, the line names the field, and the run goes on
+  holding the reading. An arm, red without it.
 
 ## D584 — Row 294 (O4), SEALED BEFORE ANY SILICON OR LEAN: VGETEXPPS/PD, and `{sae}` alone on a register form as `Op.evexs e`, stepped on an MXCSR view that keeps RC, with `stepEvex` untouched
 
@@ -47755,6 +47759,7 @@ user-space ones, equal the published figures to the instruction.
 ### 5. kent's read of #283: `--check` had no arm (12-18 PST)
 - **F4, real.** §4 reports two plants made by hand, and nothing in `--selftest` called `check()`: it could return 0 always, and CI, which runs the one and then the other, stayed green. Six arms drive the function whole over planted files: a clean document; a vector added; a figure
   edited, with the line it must name; a line added at the end; a census that counts one more; a census that cannot be read. Ten mutants, each red, kent's three among them.
+- *(Row 338: a census that counts one FEWER has its arm too. The comparison was armed one way, and the one change this section's subject ever made was a fall.)*
 
 ## D600 — Row 311 (O4), SEALED BEFORE ANY VECTOR IS WRITTEN: the operand shapes and the address kinds D599 found no referee had run
 
@@ -47902,7 +47907,15 @@ read against a list of eleven expected ones. `mk_evexkw_rows.py --check-populati
 - **The repair is of the copy, not of one question in it.** A copy of a linked worktree gets a git directory of its own: the files of that worktree's, with HEAD at the same commit and on no branch, and without a lock the caller holds. Nothing a command does there with
   `git diff`, `git add` or `git commit` reaches the caller's index or its branch. §6's flag is gone, for the index it refreshes is the copy's. Two passes over a linked worktree leave the index's bytes and its time as they were.
 - **Declared and not changed:** the copies share its objects and refs, so a command that writes a ref by name writes the caller's. No script here reads its branch's name, which a copy no longer has.
+- ⚠️ *(Too short, by the second read: config, hooks and the list of worktrees are shared too. §8.)*
 - Four arms, and one lock planted in the first of them; six mutants, each red: the old copy, the flag instead, the branch kept, the lock copied, the index left behind, and a `.git` file that is no linked worktree's taken for one.
+
+### 8. The second read of #283, taken after it (row 338, 12-18 PST)
+- **A caller's `GIT_DIR` aimed every copy's git at the caller.** A git alias and `git rebase -x` export it, and then a commit in a copy moved the caller's branch. The pool drops the seven variables that aim git at a repository before it makes a copy. Older than §7.
+- **Where refs are a reftable, a written HEAD detaches nothing,** and a commit in a copy moved the branch. Such a linked worktree is refused, by name.
+- **A socket in the worktree's git directory ended the run,** new with §7: git's file-system monitor keeps one there. What is neither a file nor a folder is not copied.
+- What the copies share is said whole, in the tool: objects, refs, config, hooks and the list of worktrees.
+- Seven mutants over this row's three tools, each red: the variables kept, a reftable let in, the socket copied, the census asked one way and then the other, and a pass saved after a change under either key.
 
 ## D603 — Row 315 (O4): the encodings no vector runs, priced and DECLARED, not built
 
@@ -48205,6 +48218,7 @@ Its registration on each surface and a reading in the next K; `--check` and `--s
 - None of the 425 raises a floating-point flag (they move, permute, shift or compute on integers), so the first theorem's `e.mxcsr = false` excludes none of them.
 - ⛔ **The one place where no referee confirms the model's value:** `bts`, `btr` and `btc` on a bit string at a negative offset that is not a multiple of four. x86isa's rule is another one there, so the differential runs them and can record only a declared disagreement (D331); no theorem speaks of the three; and
   D333's rows were read on processors and never by the model. Owed: pins of those rows.
+  *(Pinned since, in D615: 852 rows over twelve forms, `bt` among them. The table's bit-string twelve have pins now, so 463 forms are in none.)*
 - ⚠️ A form here is a mnemonic and a shape. That a form has a pin says that some row of it is run, never how many of its values.
 
 ## D613 — Z2's remainder lands as ONE PR under ONE K of record (row 316, O4): D571 to D612 in place of twelve stacked branches, with every NEW unit registered on every surface before the K
@@ -48276,6 +48290,91 @@ A file that does not compile is refused by name at its own read; one that anothe
 - **HELD.** The sixteen `kernel-delta` shards took 145 to 224 minutes, against the 300 this was wrong at and the 330 that ends one. `kernel-cost-selftest` took 192, the four `ku-delta` shards 81 to 123.
 - **The verdict is red, as a run of twenty decisions must be** (§1 of D613). It refused the 20 NEW units, which had no runner ceiling; they are registered now, from the lines it printed, copied by script. It read three old units over a one-batch budget: `X86.Semantics` +126.0 ms against 44.9, `X86.EvexElem` +11.6 against 6.0, `Tests.AnchorsKlogic` +310 against 248.1; and it could not decide `X86.Theorems`, +650 ± 658 against 1,082.4. `Tests.Coverage`, +8,500 against 12,312, is inside.
 - The K of record judges those four by the window, as D613 says. Nothing here moves a budget.
+## D615 — Row 337 (O4), SEALED BEFORE ANY LEAN: D333's bit-string rows that x86isa cannot carry, pinned: 852 rows over BT, BTS, BTR and BTC at w/l/q
+
+**Why.** D612 §5 found one place in the probed shapes where no referee confirms the model. x86isa runs `bt{,s,r,c} %reg, (mem)`, and at a negative offset that is not a multiple of four its bit is `|offset| mod 8` where the SDM's is `offset mod 8`. There the differential records a declared disagreement (D331).
+Processors were read on 2,944 rows of D333, and the SDM's rule held on every one; the model was run on none of them.
+
+### 1. The design
+- **The rows:** every one of D333's on which the two rules give another CF or another byte, 852, all at negative offsets: BT 46, 48, 48 at w, l, q; BTS and BTR 69, 72, 72 each; BTC 92, 96, 96. BT is in, though `step_bt_mem_reg` states its rule: that theorem speaks of the model, and no referee had confirmed the model there either.
+  The other 2,092 rows are the differential's: x86isa's rule gives the same answer on them.
+- **The pre-state is the probe's:** RBX at the middle of its buffer, RCX the offset with junk above the operand size, the six flags all set or all clear, and the three qwords around the addressed byte, PATTERN and the overridden byte in them.
+- **What a pin asks:** the step does not halt, RIP is after it, CF is the row's, ZF is unchanged, the addressed qword is the row's, the two beside it are unchanged, and so are RBX and RCX. The four undefined flags are not compared.
+- **Not asked:** a write more than a qword away. The probe asked that of the processor, over its whole buffer.
+- `hwprobe/mk_bitstr_anchors.py` derives the block; `Tests/AnchorsBitstr.lean` is a NEW unit, above the Z2 stack and in none of its readings. No model file changes.
+
+### 2. Scored before the Lean, by the generator (derivations, not predictions)
+Each wrong rule is run on the pins' own pre-states, and is red on each of the twelve functions:
+
+| a wrong rule | rows it gets wrong, of 852 |
+|---|---:|
+| x86isa's: the bit is `abs(offset) mod 8` | 852 |
+| the register form's: the offset modulo the operand size, at the base | 710 |
+| the offset is unsigned at the operand size | 710 |
+| the byte is the offset over 8, toward zero | 710 |
+| the next byte up | 710 |
+
+The last four miss 142 rows of BT, BTS and BTR, whose answer is CF = 0 and an unchanged byte: a model that looks at a byte the pre-state leaves zero says the same.
+
+### 3. Predictions
+- **P1.** All twelve theorems decide at the first build, and no model file is touched to get there.
+- **P2.** Run against x86isa's expectations in place of the SDM's, the same step agrees on 0 of the 852 rows.
+- **P3.** The unit's kernel time is between 15 and 45 s: three qword writes and five comparisons a row, against `Tests.AnchorsMxcsr`'s 620 rows at about 16 ms each.
+- **P4.** Axioms: propext and Quot.sound at most. No `sorry`, no compiled evaluation.
+- **WRONG IF** a theorem does not decide: then the model disagrees with two vendors' processors, and that is the finding.
+
+### 4. BUILT, and the predictions read (12-18 PST)
+- **P1 HELD.** Twelve theorems, 852 rows, each decided at the first build; no file of `X86/` changed. The model's bit-string rule is the SDM's and the two vendors' on every row where x86isa's is another.
+- **P2 HELD.** The same steps against x86isa's CF and byte: 0 of the 852 rows agree, read in the kernel with the agreement negated.
+- **P3 HELD on the machine of record, and missed by 0.6 s on the other:** 15.1 and 16.3 s on katmai, two passes, uncontended; 14.4 s on yukon, loaded. The seal said 15 to 45 s and named no machine, which is its fault.
+- **P4 HELD.** propext and Quot.sound for each of the twelve, beside an imported control that prints `Lean.trustCompiler`.
+- The generator's self-test holds §2's table: five wrong rules, each red on every function, and the SDM's rule red on no row.
+- **Owed:** its runner-pool and ku lines, from its own first CI run, and its place in a K after the Z2 stack's. (Both done: D631 §4 reads it at 8.4 s with D624 in the tree.) `X86/Syntax.lean`'s comment on `Op.bit` still says this shape is not modelled, which D331 made false; it is a comment, and changing it compiles the whole tree again, so it goes with the next change to that file.
+
+## D616 — Row 331 (O4): the rows a sealed set is blind to by a DESIGNED value, in sets AF, AG and BW-L; PREDICTIONS SEALED before any processor is read
+
+**Why.** D611 read 79 generators for wrong rules that no row of a mnemonic refuses. A fresh draw answers the ones a drawn value hid. Three are hidden by a value the set's author chose, and no draw moves those.
+
+### 1. The instrument (`hwprobe/redesign.py`)
+It puts other rows in a set's own table: the set's functions, bytes, rule, textbook and probe, and the header its own `main` prints. The shipped rows, and the pins made of them, are not touched. No Lean.
+
+| set | the designed rows | rows | the wrong rule, and what the SHIPPED rows leave blind to it |
+|---|---|---:|---|
+| AF `vexfp` | add, subtract and multiply of two lanes at VEX.128: lane 0 exact, lane 1 alone raises PE, IE, DE, or OE and PE | 24, on 6 functions | only lane 0's flags reach MXCSR: 4 of the 6 |
+| AG `fma` | NaNs whose payload names their operand and lane: each pair of operands, the three together, and a signalling one after a quiet one | 960, on 192 functions | NaN priority by operand position: 65 of the 192 |
+| BW-L `evexk` | two complementary masks where there are two or four elements | 12, on 6 functions | the width, no select: 6 of 6 each; zero read as merge: 3 of 3; the bits above `len/w` read: 3 of 3 |
+
+- On these rows each wrong rule is red on EVERY function it can reach; the self-test holds that, and that the shipped rows do leave functions blind to it.
+- ⚠️ **Counted by function here and by mnemonic and length in D611,** which is why 65 functions stand beside its 23 of 96.
+- ⛔ **The first draft's masks had every bit above `len/w` set, as HIGH has, and the self-test refused them.** A model that reads those bits then selects the unmasked result's zeros, and is right. They are of both kinds now. Under `{z}` no mask shows that rule: such a bit selects a zero or writes one.
+- The workflow compiles each with its set's own probe, beside a plant on its first row, and takes the count from the tool.
+- `redraw.py --selftest` was in no CI job. Both self-tests are in `ci.yml`'s build job now.
+
+### 2. Predictions, sealed
+- **P1.** 0 disagreements: 24 and 960 on every hosted leg, and 12 on every leg with AVX-512; on two vendors.
+- **P2.** Each plant is caught as exactly one disagreement, by its own name.
+- **WRONG IF** a processor reads one of these rows differently. For AG that would mean the digits do not name the priority, and the model, which the pins tie to the rule on the shipped rows alone, is asked the same row.
+- *Beside this and not evidence:* on the arm64 development machine, under Rosetta with AVX2 advertised, AF's 24 and AG's 960 read 0 and both plants were caught. It is a translator, and says only that the headers compile and the probes judge.
+
+### 3. The silicon reading (hwprobe run 50533058458, a push at dc459947, draw 0; read 12-19)
+- **P1 HELD for AF and AG, on two vendors:** 24 rows and 960 rows, 0 disagreements, on both legs, an Intel Core i7-8700B (macOS) and an AMD EPYC 9V45 (Linux).
+- **P1 HELD for BW-L on ONE vendor:** 12 rows, 0 disagreements, on the AMD EPYC 9V45. The Intel leg has no AVX-512 and printed "NOT RUN". The two-vendor clause is OWED for BW-L: an Intel part with AVX-512 has not been drawn.
+- **P2 HELD on every leg that ran:** each plant reads rc 1, and the step asserts exactly one `DIFF` line, naming the plant (vaddpd128_r_d0, vfmadd132ps128_r_d0, k_vpaddd_x_18_17_19_k1_m_high_d0).
+- **§4, BW-L's second vendor, MET (hwprobe 50580112330, a push of paris/r324-t0 at 36a421e8, which carries this decision unchanged; draw 0; read 12-19):** its Linux leg drew an Intel Xeon 6973P-C, which has AVX-512. On it, BW-L read 12 rows with 0 disagreements and its plant (k_vpaddd_x_18_17_19_k1_m_high_d0) was caught. AF read 24 and AG 960, each with 0 disagreements. P1 now holds for all three sets on two vendors.
+
+## D617 — Row 332 (O4): the probe workflow reads every set at another draw, by one dispatch
+
+**Why.** D611 read 98 headers on silicon at four fresh draws, with a copy of the workflow whose 372 generator calls a script had rewritten. That copy was of one day; a set added since is not in it.
+
+- **The change:** `gh workflow run hwprobe.yml --ref <branch> -f draw=7`. A first step takes the number, refuses anything else, and for a draw that is not 0 names `hwprobe/draw_env.sh` in `BASH_ENV`. The bash of every later step reads that file first, and its `python3` sends each generator call that asks for rows through
+  `redraw.py`. No step is edited, and a set added later is covered without being named.
+- **At draw 0, and on every push and pull request,** the file is not named and nothing differs.
+- **Checked against the rewritten copy:** the workflow has 516 generator calls outside its comments. Asked one by one, the function and the script of D611 send the same 372 to the draw and leave the same 144 alone.
+- `redraw.py --selftest` gains nine arms, each through a real bash: which of fifteen forms of a call go to the draw, the header, a plant redirected to a file, a call from the folder above, the assembly and the summary untouched, another script's call untouched, a refusal that still stops the step, a draw that was not set, and the step with nothing named.
+- ⚠️ A reading at another draw is of the RULES. The pins hold the shipped rows alone (D611 §5). The designed rows of D616 do not move with a draw.
+- **Owed:** one dispatch at a draw that is not 0, green on both legs.
+- **Draw 5 (dispatch 50533064514 at dc459947, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so the nine AVX-512 sets were not read at draw 5, and their nine `-ran` jobs are red, as they are built to be when no leg reads a set. The owed reading at a draw that is not 0 is HELD for every set those two parts run, and still OWED for the AVX-512 sets. Draw 6 was dispatched for them (50562643299).
+- **Draw 6 (dispatch 50562643299 at f4805937, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so it reads as draw 5 does: the nine `-ran` jobs are red as built. Still owed: an AVX-512 part on each vendor at a draw that is not 0.
 
 ## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
 
@@ -48285,7 +48384,7 @@ A file that does not compile is refused by name at its own read; one that anothe
 - objdump prints `lock` on a line of its own. `form_sweep.py` read that line and left it out of the form, though it keeps `rep`. So `lock cmpxchgl %ecx, (%rbx)` counted as run wherever an unlocked vector has its shape.
 - **D600 §6 says 0 operand shapes are left. With the prefix kept it is 824 of 11,295,136 covered instances, over 15 forms:** `lock cmpxchgl` `r32,m` is 490 of them, and the rest are `add`, `sub`, `xadd`, `or`, `and` and `bts`. No other class and no address moves.
 - The reviewers gave a bound, the 916 covered locked instances, and named the 8 lockable mnemonics of 18 that no locked vector has. Six of those 8 occur locked in none of the nine user-space columns this page reads. *(The first draft said nowhere in the corpus. The kernel, whose column the page does not read, locks `btr` 279 times and `xor` 3.)* `sub` and `and` are 74 of the 824; the other 750 are a width or an immediate that the locked vectors of their own mnemonic lack.
-- **Where the old sentence stood.** Record 59 §3 carries a correction. `docs/COVERAGE.md`'s entry 59 still says that no shape is left without a vector: its text is in `Main.lean`, and a `.lean` change here would move the tree this branch's kernel reading was sealed on. Row 340 corrects it, with the vectors.
+- **Where the old sentence stood.** Record 59 §3 carries a correction. `docs/COVERAGE.md`'s entry 59 still says that no shape is left without a vector: its text is in `Main.lean`, and a `.lean` change here would move the tree this branch's kernel reading was sealed on. Row 340 corrects it, with the vectors. *(Done: D619 §5.)*
 - **What it does not mean.** The model has one step for both, and where `lock` is legal it changes nothing that one processor can see. What no referee had read is that each of these byte strings decodes to the locked form and is accepted. Vectors for the 15 are row 340.
 
 ### 2. The roster's parts sum to its gap, or it refuses
@@ -48302,6 +48401,250 @@ D599 sent the 32-bit address size out of the join, and no line of `docs/P2-ROSTE
 - 25 single-edit mutants, each red: 14 of `form_sweep.py`, 7 of the census, 4 of the roster. The first pass let three through (two roster conditions that hid each other, and a fixture whose wrong answer had the right number) and each has a plant of its own now.
 - ⛔ **Found on the way:** a corpus file that objdump refuses raised `SystemExit` inside a pool's worker. That ends the worker and its answer never comes, so the sweep would have waited for ever. It travels as an error now.
 
+## D619 — Row 340 (O4), SEALED BEFORE ANY VECTOR IS WRITTEN: the 15 locked forms no vector runs
+
+**Why.** D618 §1: 824 covered instances carry a `lock` prefix in a form that only an unlocked vector has. The model's step for a locked form is its unlocked sibling's, and one processor cannot see the difference. What can be wrong is the edge: whether the form is accepted at all, at that width and with that source.
+
+### 1. The design
+1. **One vector a form,** 15, each the unlocked sibling that the table has, with the prefix: the same constructor, width and source, at `(%rbx)`, the swept quadword. Nothing is added to the model.
+
+| locked form | instances |
+|---|---:|
+| `cmpxchgl` `r32,m` | 490 |
+| `addl` `i,m` · `subl` `i,m` · `addq` `i,m` | 90 · 64 · 44 |
+| `xaddl` `r32,m` · `xaddb` `r8,m` | 58 · 41 |
+| `orl` `r32,m` · `addl` `r32,m` · `subl` `r32,m` | 9 · 8 · 1 |
+| `orq` `i,m` · `subq` `i,m` · `andl` `i,m` · `orl` `i,m` · `addb` `i,m` · `btsl` `i,m` | 6 · 5 · 4 · 2 · 1 · 1 |
+
+2. They are APPENDED to `vectors`, so no existing case moves and the old oracle records are reused where the case is the same byte for byte.
+3. **Not run, and said so:** the lockable mnemonics that the corpus never locks (`adc`, `btc`, `btr`, `sbb`, `xchg` with a written prefix, `xor`). They are 0 covered instances.
+
+### 2. Predictions
+- **P1.** x86isa runs all 15 and agrees on every case: 15 × 91 = 1,365 more, 180,664 in all and 154,274 in the main table, 0 unexplained, the 3,245 declared divergences unmoved, and every old case byte for byte as it was on both sides.
+- **P2.** `docs/FORM-COVERAGE.md` reads 0 operand shapes and 0 address kinds, with the prefix kept.
+- **P3.** No figure of the demand census moves: no mnemonic is new.
+- **P4.** Two narrower lockable lists are each caught by the new vectors, as refusals, and read ZERO on the table as it stood: one that takes a lock on `add`'s group, `xadd` and `cmpxchg` at 64 bits alone, and one that takes it on `add`'s group from a register source alone.
+- **P5.** The kernel's cost moves in `Tests.Coverage` alone, by less than 2 %. Its K is the one `paris/r337-bitstr-pins` owes.
+- **WRONG IF** x86isa refuses one of the 15 or answers otherwise. Then the form was credited to a referee that does not run it.
+
+### 3. RUN, and the predictions read (12-18 PST)
+- **P1 HELD to the case.** x86isa ran the 1,365 new cases and agrees on each: 180,664 in all, 0 unexplained, 3,245 declared. The 179,299 old cases are byte for byte as they were, on both sides.
+- **P2 HELD.** 0 operand shapes of 11,295,136 covered instances, 0 address kinds.
+- **P3 REFUTED, by a column I had not thought of.** The covered totals do not move. But the census also prints, for each column, how many covered memory instances the model has a memory form for, and that count keeps the prefix. It rises by 1,068: 74 in user space, which are `sub` and `and`, and 994 in the kernel. It had been showing the gap all along, at the grain of a mnemonic.
+- ⛔ **And it shows §1.3 wrong.** 282 of the kernel's stay out: `btr` 279 and `xor` 3. The corpus does lock them. I had counted over the nine columns that `docs/FORM-COVERAGE.md` reads, and the kernel's is not one.
+- **P4 HELD.** Over the new table the two narrower lists disagree on 957 and 696 cases, each a refusal. Over the table without the 15 vectors both read ZERO, and the self-test refuses them.
+- One statement of `Tests/Coverage.lean` moved with the count, the generated run index, and it is generated again.
+
+### 4. The kernel's locked forms, SEALED before any is written
+The kernel's binaries hold 9,023 covered locked instances in 36 forms. With the 15 vectors, 16 forms and 2,613 instances are still at a form no vector runs: `orb` and `andb` `i,m` (1,073 and 617), `btsq` and `btrq` `r64,m` (314 and 176), `incq` and `decq` (172 and 84), `btrq` `i,m` (103), `subq` `r64,m` (45), and eight forms with 29 between them.
+
+1. **One vector a form, 16,** as in §1. The two bit strings take their offset from RCX at `(%rbx)`, as `bts_mr_q` and `btr_mr_q` do, so it sweeps negative values.
+2. **P6.** 16 × 91 = 1,456 more cases: 182,120 in all and 155,730 in the main table, 0 unexplained. The declared divergences rise by exactly 6, to 3,251: `lock btrq %rcx, (%rbx)` in the six states where x86isa takes another bit for `btr_mr_q` (D331). `lock btsq` adds none, as its sibling has none.
+3. **P7.** In every column the census's memory-form count equals the covered memory instances; the kernel's reads 787,447 of 787,447.
+4. **P8.** Asked of the kernel's binaries, no covered locked instance is in a form no vector runs.
+- **WRONG IF** x86isa refuses one of them, or `lock btrq` disagrees in any other state.
+
+### 5. RUN, and the second half's predictions read (12-18 PST)
+- **P6 HELD to the case.** 182,120 cases in all and 155,730 in the main table, 0 unexplained. The declared divergences rose by 6, to 3,251: `lock btrq %rcx, (%rbx)` in the six states named, and nowhere else. The 179,299 cases of record 59 are byte for byte as they were.
+- **P7 HELD.** In every column the census's memory-form count equals the covered memory instances; the kernel's is 787,447 of 787,447.
+- **P8 HELD.** Asked of the kernel's binaries, none of the 9,023 covered locked instances is in a form no vector runs.
+- The two arms, over the final table: 1,566 and 1,044, each a refusal.
+- ⛔ **A gate was narrower than the machine.** `check_encodings.py` asks three sources whether a vector is locked, and took the assembler's answer from the FIRST byte. clang writes `lock cmpxchgw` as `66 f0 0f b1 13`, the first locked vector here with another prefix before it, and the gate refused it. The order of legacy prefixes is free, so it reads the whole run of them now, with an arm for a lock behind `66` and for an `f0` inside an immediate. GNU's objdump and LLVM's both read 45 locked forms.
+- The whole tree builds, 193 jobs, 0 errors. `docs/DIFFERENTIAL-P2-BATCH60.md` is the record. `docs/COVERAGE.md`'s entry 59, which said that no shape was left, is corrected, and entry 60 stands beside it.
+- **Owed:** P5's K, which is the one `paris/r337-bitstr-pins` owes.
+
+## D622 — Row 335 (O4): the ceiling gate reads a gated module once
+
+**What it did.** `kernel_cost.py`'s `main()` elaborated `Tests/Coverage.lean`, the longest module of the tree, three times in every run: once for its total, once for its three gated declarations, and once more for the growth law it prints. Since D550 `--emit-json` has taken all of it from one run. The queue's row said twice. The arm written for it, red on the old code, counted three.
+
+**Now** `main()` asks `profile_module` for the declarations of a gated module with its total, and keeps them. A module with no gated declaration is read again only when something asks for its declarations, and once.
+
+- **Same words.** The old and the new `main()` were driven over one set of planted profiler answers: the shipped ceilings, each of the four plants, a file with no gated declaration, and the control's 100x file, each for one module and for the whole tree. 14 of 14 print the same text and end with the same code.
+- **The arm** drives the real `main()` and derives the tail and the growth law's share from the planted answer. Four mutants red it: the gate reading again, the growth law reading again, the declarations dropped, and the declarations in the wrong order.
+- **For real, on the build lock:** the restricted run over this module took 390 s with the old code and 149 s with the new, one after the other on the development box. Both end rc 1 with the same four verdicts, as the retired ceilings make them (D227). The two totals, 105,000 and 117,000 ms, are two readings at different loads, not a difference between the codes.
+- **What it saves.** The self-test runs `main()` over this module five times: four ceiling arms and the control. On a hosted runner one read of it is 189 s (the median of 24 in #283's run), so ten spare reads were 31 of that step's 139 minutes. D505 and D614 both priced this step and neither looked inside an arm.
+- **What it does not change.** No reading that `kernel_delta.py` or `ku_delta.py` takes: they call `--emit-json`. The module's total now comes from a run with the per-declaration flags on, as theirs has since D550; only the self-test's retired ceilings read it (D227).
+- `kernel_cost.py` is a profiler path, so this lands with a K and not before KZ13's row is on master.
+
+## D623 — Row 344 (O4), PREDICTIONS SEALED before any changed module is read: the EVEX pins' frame compares the whole memory, and stops reading it back a byte at a time
+
+**Why.** Forty-three test modules pin EVEX forms in one frame, 15,540 rows, and they are 2,728 s of the tree's 3,200 s of kernel time (katmai, the readings behind the registered ceilings). Earlier notes call it "the frame's price", 113 to 649 ms a pin (D536 §5), and add the form's own work to it. Nobody had asked what the frame spends it on.
+
+**What it spends it on.** `Mem` is an association list, read newest first. The pre-state writes 64 bytes, so reading the 64 back scans about 2,080 entries. `emAgrees` does that for the state after the step and for the state before it, and a pin with no destination register also reads the 32 bytes about the buffer, each a scan of the whole list. All of it establishes that an instruction which stores nothing left memory alone.
+
+**The probe** (a scratch file, three pins of `Tests/AnchorsEvexKb.lean`, three rows each, kernel ms on yukon):
+
+| pin | as it stands | memory part dropped | `t.mem.bytes == s.mem.bytes` in its place | the step and its result alone |
+|---|---:|---:|---:|---:|
+| `vpcmpeqd` EVEX.512, broadcast | 1,911 | 655 | 698 | 705 |
+| `vpcompressd` EVEX.512 | 606 | 24 | 66 | 11 |
+| `vpcmpeqd` EVEX.128, broadcast | 1,620 | 330 | 380 | 328 |
+
+A pre-state whose 64 bytes are one direct list was tried beside it and saves nothing more (726 and 691; 62 and 69).
+
+### 1. The change
+1. In the arms where nothing is stored, the agreement asks `t.mem.bytes == s.mem.bytes`: the memory after the step IS the memory before it. Five definitions: `emAgrees` (a register destination, and a fault), `kbAgreesK`, `kfAgrees`, `kcAgrees`, and the no-store arms of `c4Agrees` and `dnAgrees`.
+2. **Every pin's text stays as it is.** No generator moves and no row moves.
+3. **It asks more, not less.** A theorem says so: equal lists read equal at every address and width, so the old comparison follows from the new one. The new one also sees a write outside the 96 bytes the old one read, and a `decide` over a planted state shows that: old true, new false.
+4. The arms for a real store stay as they are. They have to read what was written.
+
+### 2. Predictions
+- **P1.** Every pin decides, with its text unchanged: the same theorems, 0 errors. So no modelled load, compare or fault touches the memory list at all.
+- **P2.** On katmai the 30 modules whose pins all have a register destination fall from 1,723 s to between 260 and 780 s together, and the five with a mask destination from 438 s to between 130 and 265 s.
+- **P3.** The eight modules with store pins fall from 567 s to between 280 and 510 s. `Tests.AnchorsKstore` stays inside ±10 %, since 44 of its 45 pins store.
+- **P4.** The tree falls from about 3,200 s to between 1,200 and 2,050 s.
+- **P5.** No module rises by more than its band, and nothing in `X86/` moves: no file there changes.
+- **P6.** The elaborator falls with it, because `decide` evaluates the same term once before the kernel does. A whole K takes less than two thirds of KZ13's wall time.
+- **WRONG IF** a pin fails. Then some step rewrites the memory list without changing what it reads, and the old frame had hidden it: that is a finding about the model, and is read before anything is adjusted.
+
+### 3. RUN on the development box, and what it says of §2 (12-19 02:1x PST). The K is owed
+- **P1 HELD.** The 47 modules that use the frame build, 0 errors, and no pin's text moved. So no modelled load, compare or fault touches the memory list.
+- **In ku, which does not depend on the box's load, the eight largest modules fall from 548.7 to 268.6 million, 0.49 together:** `EvexRs` 0.21, `EvexA` 0.31, `EvexKb` 0.31, `EvexBlk` 0.47, `EvexKm` 0.50, `EvexDown` 0.72, `EvexGf` 0.85, `Kstore` 0.89. `Tests.AnchorsKcmp`, smaller, reads 0.16.
+- **§1.3 holds for the mask-destination frame through its pre-state** (the review of #286). The old `kbAgreesK` compared the window with the row's own bytes and the guards with zero. Equal memory gives that because `kbPre` writes those bytes into fresh memory, and not by `memSame_reads` alone. All 179 calls pass the pre-state and the bytes that belong together, so no pin is weaker.
+- ⛔ **P3's reason is wrong.** It says that 44 of the 45 theorems of `Tests.AnchorsKstore` store. Some of them are the aligned loads. The sealed range is judged by the K as it stands.
+- P2 to P6 wait for the K, which D624 will share: its figures are read against both notes' ranges, and neither can be separated from the other by it. D623's own ku above is what separates them.
+- **The K, KZ14 (D631 §4), with D624, D626 and D629 in its head too.** P2 held for the 30 modules (287 s) and missed low for the five (56 s, 130 sealed as the least). P3 missed low (115 s, 280 sealed as the least), and `Tests.AnchorsKstore`, sealed inside ±10 %, reads 0.26. P4 missed low (723 s). P5: no module of the frame rises. P6 waits for a K whose two sides both have this change; a head pass took 0.41 of a base pass.
+
+## D624 — Row 348 (O4), PREDICTIONS SEALED before the model is changed: a memory read compares addresses as numbers
+
+**Why.** With the frame of D623 gone, a row of `vpcmpeqd` with a broadcast still costs 235 ms at EVEX.512, where a compression costs 4. Row 347's guess was that the element is read once a lane. Read in the source, it is not: the broadcast is a memory view, so the step writes 64 bytes and reads them back (`stepKBcst`, `stepEvexBcst`). What such a form pays for is `Mem.read`, once a list entry.
+
+**The probe** (a scratch file, yukon, kernel ms): 64 bytes read back from a list of 64, about 2,080 entries, and 32 reads that miss, 2,048 entries.
+
+| how an entry's address is compared | hits | misses |
+|---|---:|---:|
+| `List.find?` with `==`, as `Mem.read` stands | 142 | 135 |
+| `List.find?` with `Nat.beq` on the two numbers | 43 | 39 |
+| one structural pass with `Nat.beq`, the address made a number once | 30 | 26 |
+| the same by the recursor, which does not compile as it is | 20 | 17 |
+
+⛔ My first reading of this table was wrong. The script gave each line to a theorem one or two lines below it, which is right where the theorems are long and wrong here, and it said that the definition as it stands was the cheapest of the four. Two rows were missing, and that is how it was found. The probes of D623 were read again by the repaired script and do not move.
+
+### 1. The change
+`Mem.read` becomes the third row, `Mem.lookup m.bytes a.toNat`. `read_eq_find` states that it is the old definition at every memory and address, so nothing that the model says changes. `Mem`'s representation, `write` and every lemma's statement stay.
+
+### 2. Predictions
+- **P1.** No theorem's statement moves. The two lemmas of `X86/Memory.lean` and at most four proofs elsewhere are written again.
+- **P2.** The differential's model side is byte for byte what it was, over every case.
+- **P3.** Against D623's tree, in kernel ms: `Tests.AnchorsEvexKb`, `Tests.AnchorsEvexDown` and `Tests.AnchorsKstore` each fall to between 0.25 and 0.65; `Tests.Coverage`, whose sweeps read memory, to between 0.80 and 0.98; a module that reads no memory stays inside its band.
+- **P4.** In ku the gain is smaller than in ms, because the count is of unfoldings and one `Nat.beq` is worth more than one of them. No module's ku rises by more than 5 %.
+- **WRONG IF** a vector, a pin or a differential case answers otherwise, or a module's ms rises past its band.
+
+### 3. RUN on the development box (12-19 02:4x PST). The K is owed
+- **P1 HELD.** No statement moved. The two lemmas of `X86/Memory.lean` are one-line applications now, and two proofs in `X86/Program.lean` name `Mem.lookup`. The whole tree builds, 0 errors.
+- **P2 HELD.** The model's side of all 182,120 cases is byte for byte what it was: 1,236,865,806 bytes, the binary before and the binary after. So the oracle's records stand and nothing was asked of x86isa again.
+- **P4 REFUTED, in the good direction.** Its first sentence expected less in ku than in ms. Against D623's tree, in ku: `EvexKb` 0.45, `EvexDown` 0.39, `Kstore` 0.38, `Kcmp` 0.88. Against the tree before both: 0.14, 0.28, 0.33 and 0.14.
+- P3 waits for the K.
+- **The K (D631 §4) cannot read P3,** which is against D623's tree: its base has neither change. Against the tree before both, `EvexKb` reads 0.11, `EvexDown` 0.22, `Kstore` 0.26 and `Kcmp` 0.15 in ms, where ku said 0.14, 0.28, 0.33 and 0.14.
+
+## D625 — Row 349 (O4): the axiom gate reads the test modules too, in one walk
+
+**What was missing.** Every row that a processor referees is pinned in a module under `Tests/`, and "kernel-pinned" means something only if no native axiom is under the pin. `scripts/axiom_gate.sh` read the library alone, and said so. The policy lets a test executable use `native_decide`, so nothing would have stopped a pin that did.
+
+**Measured first:** all 10,555 declarations of the test modules depend on the three standard axioms and no other. It took 402 s, because `collectAxioms` starts again for each declaration and walks the model each time.
+
+**Now.** `AxiomGate.reached` walks once from all the scanned declarations together and keeps every axiom it meets. If all are allowed, no scanned declaration depends on another, which is what a CLEAN line says. Otherwise the old reading runs and names who depends on what; if the two disagree, the gate refuses. The same 10,555 take 2 s, and the library's 14,402 as long. The gate reads both, and its population is the directory.
+
+- **A weakness of the old self-test.** Its one plant declares the axiom in the module that is scanned, so a walk that never left the module would fire on it too. Six fixtures now reach the axiom, or nothing, from a module that declares none: by a proof, a definition's value, a statement, a constructor's field, and another module's inductive type.
+- **Mutants:** the walk without values, without types, without constructors, and without keeping axioms. Each is red, the third only on the last fixture. The control is green.
+- One fixture was wrong before it was right: `inductive` reduces a field written `(fun _ => p) ax`, and Lean's own `#print axioms` agrees that nothing is left of the axiom.
+- **What it does not say.** That a pin states the right rule. It says that the kernel checked what is stated.
+
+## D626 — Row 350 (O4), PREDICTIONS SEALED before the module is changed: the coverage table's names are compared as numbers
+
+**Why.** With D623 and D624, `Tests.Coverage` is the longest module of the tree, about 108 s of kernel time on katmai. By the first pass of the running K, on the base side, 37.1 s of it is one theorem, `silicon_rows_are_not_differential_rows`: 612 names, each compared with 488 others, string by string. Three more theorems over the same lists take 16.4 s, and the sixteen `…_every_arm_is_a_row` theorems about 19.
+
+**The probe** (a scratch file, yukon, the statements as they stand): that theorem 41.9 s, and 0.9 s by the proof below; `table_mnemonics_subset_roster` 5.4 s, and 1.0.
+
+### 1. The change
+1. A name gets a number, its bytes. A list of names gets one big number with a bit set for each name. `findName l m` asks for the bit and, only where it is set, looks for a name with an equal number and compares the two strings.
+2. `contains_eq_findName` is an equality, for every list and every name, so nothing rests on the numbers being different. Two names that share a bit, or a number, cost time and change no answer. A new row cannot fail for that.
+3. **Every statement stays as it is.** The proofs rewrite by the equality and then `decide +kernel`, which evaluates once (row 345 priced it: the same axioms, and the same text when it fails).
+
+### 2. Predictions
+- **P1.** Each of the twenty statements is unchanged to the byte, and the axiom gate reads the module clean.
+- **P2.** `Tests.Coverage` falls from about 108 s to between 30 and 45 on katmai. D624 gives part of that, in the sweeps that read memory.
+- **P3.** A planted row whose mnemonic is already in the differential's table is refused by the theorem, with the proposition printed, as before.
+- **WRONG IF** a statement has to move, or the equality needs a hypothesis about the names.
+
+### 3. RUN on the development box (12-19 03:2x PST). The K is owed
+- **P1 HELD.** 120 of 120 statements of the module are the same bytes, by script. The gate reads its 288 declarations on the three standard axioms.
+- **P3 HELD.** Three plants, a silicon row named `add`, a list with a name twice, and a name that the roster does not have: each is refused, and the proposition is printed. Two names with different strings answer by their strings.
+- The module read 117 s on this box with D623 and D624 in neither, and reads 53 s with all three. P2 is judged on katmai.
+- ⛔ **P2 MISSED on katmai (KZ14, D631 §4): 113 s to 55.2,** where 30 to 45 was sealed. The eight changed theorems fall by 63.0 s; the seal had counted the other twelve as falling too.
+- ⛔ **§1 covered too much.** It said that all twenty theorems would change. Numbering the 612 names costs about 0.6 s a theorem, so a theorem that looks up few names got slower: `d531_every_arm_is_a_row` went from 1.26 s to 1.55. Eight are changed, the four over whole tables and the four arms that look up the most (`d525`, `d527`, `d532`, `d534`); twelve stay as they were.
+
+## D627 — Row 345 (O4): `decide +kernel` for the generated pins, priced and not built
+
+`decide` evaluates a pin twice, once in the elaborator and once in the kernel, and `+kernel` evaluates it once. On `Tests/AnchorsEvexKb.lean` at D624's tree, the two texts read in turn, twice each: the tactic's time goes from 90 s to 0.2 s and the kernel's stays, 30 and 28. The wall goes only from 32 s to 29, because the elaborator's half already runs on the other threads. A wrong want prints the same proposition either way.
+
+So it saves processor time where modules compete for threads, in a whole build, and almost nothing in a K or in one shard's reading. It would change 8,968 proofs in 115 modules and the 97 scripts that write or read them. After D623 and D624 no build waits on it, so it is not built. **It is worth the change if** a whole build becomes what a pull request waits on.
+
+## D628 — Row 352 (O4), PREDICTIONS SEALED before the model is changed: what the read of #285 left
+
+Four items from the non-author read of #285, and one found beside them. None changes what a processor row pins.
+
+1. **`KCmp.pcmp .gt` with `u := true` names no instruction, and computed a signed compare** under the printed name `vpcmpgtu…`. VPCMPGT{B,W,D,Q} is the signed compare alone (SDM Vol. 2B); the unsigned one is VPCMPU* at predicate 6, `nle`. Both arms of `stepKCmp` refuse it now (`illegalOperands`). No decoder makes it, so only a hand-written program could meet it.
+2. **`EvexOp.keptOld` ended in `| _ => old`**, the one new default of #285 that does not halt. A later form that narrows would have kept old upper bits under a merge, silently. Every form is named now, so a new one does not compile until somebody decides it.
+3. **An exact tiny result with MXCSR.UM clear is computed, where a processor takes #XM.** With the mask clear, underflow is signalled on tininess alone (SDM Vol. 1 §4.9.1.5), and `roundPack` raises UE only when the result is also inexact, which is the rule for a set mask. TRUSTBASE said that a form that would raise an unmasked exception refuses. It names this exception now, and a pin holds the limit, so the sentence cannot outlive it.
+   **Not repaired, and why:** the repair is a seventh flag out of `roundPack`, read by `withSimd` and by every place that compares a flag value. All of it would serve a state that no pre-state and no processor row has, and TRUSTBASE gives no promise there. It is worth building if #XM is ever modelled.
+4. **Comments that were no longer true:** `div` halts (it computes since D597); only `KOp` touches the opmask registers; the masked spellings are still to come.
+5. **Beside item 3, the next bullet of TRUSTBASE was false too.** It said that no form reads DAZ or FTZ, and that a program that sets one gets the answer of a machine where they are clear. Since D432 every SIMD floating-point form refuses under either bit, and since D588 VFPCLASS reads DAZ as its rule says. (Corrected 12-21, the review of #286: the approximate reciprocals of D449 do not refuse. They read neither bit and compute.)
+
+### Predictions
+- **P1.** No statement of a theorem moves and no pin's text moves. At most two proofs are written again.
+- **P2.** In ku `Tests.AnchorsKcmp` and `Tests.AnchorsEvexKd` rise by at most 2 %, and no other module by more than 0.5 %.
+- **P3.** With item 1's refusal taken out, its new theorem is red; with one form's name taken out of item 2's list, the library does not compile.
+- **WRONG IF** a vector or a pin answers otherwise.
+
+### RUN on the development box (12-19 04:2x PST)
+- **The whole tree builds, 0 errors,** so every pin answers as it did. **P1 HELD:** no statement moved and no proof was written again.
+- **P2 HELD where it was read.** In ku, `Tests.AnchorsKcmp` +0.13 % and `Tests.AnchorsEvexKd` +0.03 %. No other module was read for it; the K reads them all.
+- The differential has no vector on either changed arm, EVEX or a compare into a mask, because x86isa decodes none. So its records stand, for this decision and for D629.
+- **P3 HELD.** With the refusal limited to one length, both new theorems fail (two type errors); with one form's name taken out of `keptOld`, the library stops at `Missing cases`. The restored text builds.
+- Two theorems are new, `Z29.pcmp_gt_unsigned_halts` and its memory twin, for every mask, width, length and state, each with a witness; and one pin, `d628_exact_tiny_unmasked_computes`, of three steps: the exact tiny product computes with the mask clear, the inexact one refuses, and the same operands compute with the mask set.
+
+## D629 — Rows 353 and 354 (O4, O8), PREDICTIONS SEALED before the model is changed: one operation, and the lanes that are dropped
+
+**Row 353 asked** what is left at the top of the profile after D623 and D624. Two of its three modules fell with D624: in ku against the registered base, `Tests.AnchorsEvexBlk` reads 0.20 and `Tests.AnchorsEvexKm` 0.28. `Tests.AnchorsEvexGf` still reads 0.83.
+
+**The split probe**, one real pin of that module at each length, four rows a pin, kernel ms on the development box:
+
+| part | EVEX.128 | EVEX.256 | EVEX.512 |
+|---|---|---|---|
+| the pin as it stands | 1,970 | 1,900 | 1,860 |
+| the frame alone | 16 | 18 | 32 |
+| the operation alone | 1,870 | 1,650 | 1,670 |
+| the operation over the length's lanes only | 393 | 764 | 1,560 |
+| the operation on whole quadwords | 60 | 50 | 46 |
+| both | 13 | 25 | 46 |
+
+The frame is 1 to 2 % and the operation is the rest, for two reasons.
+1. The GF(2) affine transform is computed as the manual writes it: for each of 64 bytes, for each of 8 bits, a parity folded over 8 bits.
+2. **Every lane-wise EVEX form computes four 128-bit lanes at every length**, and the register write drops those above the length. At EVEX.128 three quarters of the work is thrown away. That is 42 arms of `stepEvex`, not one form.
+
+### 1. The change
+1. `gfAffineLane` works on a whole quadword: a matrix row in every byte, ANDed with the source, and the parity of each byte by three shifts. `gfAffineByte`, the manual's text, stays as the specification: `C11b.gfAffineLane_byte` states that byte j of the value is `gfAffineByte` of byte j of the source, for every immediate, matrix and source.
+2. `zlanesTo len f` is the lanes of the length with zero above them, and the 42 arms use it. `setZmmEvex_zlanesTo` states that the EVEX write of it is the EVEX write of `zlanes f`, at every state, length and register.
+
+### 2. Predictions
+- **P1.** No statement of a theorem moves and no pin's text moves.
+- **P2.** In ku against this branch before the change, `Tests.AnchorsEvexGf` falls to between 0.02 and 0.08.
+- **P3.** A module of lane-wise forms at the three lengths falls to between 0.55 and 0.95; one whose forms are not lane-wise (`Tests.AnchorsEvexKm`, `Tests.AnchorsKstore`) stays within 1 %.
+- **P4.** `X86.Theorems` rises by at most 1.0 s of its 3.6 on katmai.
+- **WRONG IF** a pin answers otherwise, or either theorem needs a hypothesis beyond j < 8.
+
+### 3. RUN on the development box (12-19 05:0x PST). The K is owed
+- **P1 HELD.** The whole tree builds, 0 errors; no statement and no pin's text moved, and no proof was written again. Both theorems stand on the standard axioms and need only j < 8.
+- **P2 HELD.** `Tests.AnchorsEvexGf` is 0.061 of what it was in ku, 52.9 million to 3.2, and 0.05 of its registered base.
+- **P3 REFUTED, both halves.**
+  - The lane-wise module read, `Tests.AnchorsEvexShift`, fell only to 0.979. A shift of a lane is a few steps for the kernel, and what is left in that module is the frame and the dispatch, so leaving three lanes out saves little. The saving is real only where the operation on a lane is long, and the probe had shown it on the longest one.
+  - `Tests.AnchorsEvexKm` fell to 0.809. Its premise was false: set CH masks every form that takes a broadcast, the affine transform and the multishift among them (six pins).
+- **So item 2 is kept for the rule and not for the time.** The manual's loops run over the elements of the length and then write zero above it, and the model does that now.
+- ⛔ **§0 and §1 miscounted: 41 arms, not 42.** The other match is a helper inside an operation. The script that made the change asked for the count and refused.
+- P4 waits for the K. On this box the new proofs took 0.2 s of kernel time.
+- **P4 HELD (KZ14, D631 §4):** `X86.Theorems` rises by 0.245 s, D628's two theorems among it.
+
 ## D630 — The review of #285 at 315ca889: two modifiers that compute were listed as not modelled, and the seal was not in the repository
 
 A non-author read of the delta 4c9aafed..315ca889 (two commits, no `.lean` file) found one MED and two LOWs, all in `TRUSTBASE.md`, and three notes.
@@ -48311,6 +48654,75 @@ A non-author read of the delta 4c9aafed..315ca889 (two commits, no `.lean` file)
 - **LOW.** "No constructor states EVEX.b beside a gather's opmask" has been false since D589: `Op.evexkm .bcst` over a gather is spelled, and halts. The two code comments that repeat the old sentence are for a later PR, so that nothing under this PR's K moves.
 - **NOTE.** D613 §3 now names the seal by its hash and says the first head pass was slow too.
 - Checked by reading `step`, not by running it: `erOk`'s arms admit every `.fma` at EVEX.512, and `stepEvexBcst` asks only for a broadcast width and a memory operand.
+- **Two notes of the delta read at 04801e56, taken on the chain above #285 and not in it:** the new paragraph now sits after the list's own "This read" history, not between the list and it; and README says `TRUSTBASE.md` gives the rule that admits the forms, where it said it names them (for `{1toN}` it gives a rule and two examples, not a list).
+
+## D631 — The K of this chain, KZ14: its predictions, SEALED here before it runs (the review of #285, N1)
+
+**Why here.** KZ13's seal was kept outside this repository, so a reader could check its scoring only for consistency (D630). This one is committed before the K's first pass. The author's own copy of the same predictions has SHA-256 `c8040aa1710a42aaef78ba7426a165235dc8b355b3a6f6729bd481060eac08b5` (6,086 bytes, 12-19 11:58 PST).
+
+### 1. Subject
+- base = master once #285 has merged. Its Lean is 4c9aafed's, so KZ13's head medians are this K's base readings, to within katmai's run-to-run noise.
+- head = this branch with that master merged. Its Lean is 7de08749's (D629): 22 `.lean` files differ from the base, one of them NEW, `Tests/AnchorsBitstr.lean` (D615).
+- Read before this seal, and all of it: the development box's figures in D623 §3, D624 §3, D626 §3, D628 and D629 §3, and one split of X86.Semantics by declaration at KZ13's two trees. No module of this head has been profiled on katmai.
+- katmai, `kernel_delta.py --repeats 4`, 8 passes alternated. About 7 to 8.5 h: the base side is KZ13's head, about 5,050 s a pass. D623 P6 (a K under two thirds of KZ13's wall time) is about a K whose two sides both carry D623, so it is judged at the next one.
+- **The window:** k = 8 decisions over 9 non-merge `.lean` commits, none without a leading id: D615, D619, D623, D624, D625, D626, D628, D629. Read again at the launch.
+
+### 2. D623's three groups, which it gave by size and sum and not by member
+A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE if a decided pin calls `emAgrees`, `c4Agrees` or `dnAgrees` with `none` as the destination; REGISTER if it calls any other frame built on `emAgrees` (`efAgrees`, `fkAgrees`, `kmAgrees`, or those three) and none of the above. `vsAgrees`, the gathers' own frame, reads memory itself and was not changed: neither of its modules is in a group. The rule's control is that D623's sizes and sums come back at KZ13's head: 30, 5 and 8 modules, 1,731, 438 and 574 s, where D623 read 1,723, 438 and 567.
+- MASK: EvexKb, EvexKc, EvexKd, EvexKf, Kcmp.
+- STORE: EvexB, EvexBlk, EvexC4, EvexDown, EvexMov, EvexMovA, EvexMovB, Kstore.
+- REGISTER: EvexA, EvexAlign, EvexBcast, EvexBcst, EvexBound, EvexCd, EvexEr, EvexFk, EvexFma, EvexFp, EvexGf, EvexKm, EvexMd, EvexMm, EvexPerm, EvexPerm2, EvexPmovx, EvexQmul, EvexRnd, EvexRs, EvexSae, EvexSd, EvexShift, EvexShrot, EvexShuf, EvexTernlog, EvexVbmi2, EvexVnni, Kmask, Ksel (each `Tests.Anchors…`).
+
+### 3. Predictions (katmai; the base is KZ13's head)
+| unit | base | sealed head |
+|---|---:|---|
+| REGISTER (30), sum | 1,731 s | 200 to 780 s |
+| MASK (5), sum | 438 s | 50 to 200 s |
+| STORE (8), sum | 574 s | 150 to 450 s |
+| the whole tree | 3,176 s | 900 to 2,000 s |
+| Tests.Coverage | 113 s | 30 to 45 s |
+| Tests.AnchorsEvexGf | 127 s | 2.5 to 10 s |
+| Tests.AnchorsEvexKb | 238.5 s | 15 to 70 s |
+| Tests.AnchorsKcmp | 18.6 s | 1.2 to 6 s |
+| Tests.AnchorsEvexDown | 145 s | 25 to 80 s |
+| Tests.AnchorsKstore | 86.75 s | 20 to 55 s |
+| Tests.AnchorsEvexBlk | 153 s | 20 to 65 s |
+| Tests.AnchorsEvexKm | 136.5 s | 20 to 75 s |
+| Tests.AnchorsEvexRs | 165 s | 20 to 70 s |
+| Tests.AnchorsEvexA | 109.5 s | 15 to 70 s |
+| X86.Theorems | 3,980 ms | +50 to +800 |
+| X86.Semantics | 184.0 ms | −10 to +25 (no new match over `EvexOp` that binds a constructor's fields) |
+| X86.Memory | 12.75 ms | −4 to +6 |
+| Tests.Vectors | 142.0 ms | +3 to +30 |
+| Tests.AnchorsMxcsr | 4,425 ms | +10 to +400 |
+| X86.Syntax, X86.State, X86.Program, X86Native, Tests.Nonvacuity, Tests.VectorRuns | — | each inside its ±K·se band |
+
+- **P1, the per-batch verdict: rc 0.** A fall is never over budget, and no rise above reaches one (X86.Theorems' budget is 728 ms at its base). WRONG IF a unit is OVER, UNMEASURABLE or REFUSED. If X86.Theorems alone is over, the window rule judges the landing and P1 is recorded as missed.
+- **P2.** `Tests.AnchorsBitstr` reads NEW ok, inside its larger registration pass ± 15 % (16,300 ms).
+- **P3.** Every row of the table is inside its range.
+- **P4.** Every existing unit outside the table and the groups reads ok. D624 makes every memory read cheaper, so those outside their ±K·se band are falls: at least 10 fall past it, and at most 5 rise past it.
+- **P5.** On rc 0, `kernel_drift.py --record` (D251, no window row on a clean verdict); `--gap` rc 0 at the PR's head.
+- **WRONG IF** a group's members differ at the head, a row of the table is outside its range, anything but X86.Theorems is over, or the exit is neither 0 nor 1.
+
+### 4. The K, KZ14, against its seal (12-20 PST)
+- **The run.** katmai, base bda481a4 → head d772dbd2, 4 repeats, 8 passes alternated, one unbroken run of 8 h 30 min, `kernel_delta.py` exit 0. The base is master with #285 merged and the head this branch with that master merged, the sealed subjects. At the launch: k = 8 over 9 `.lean` commits, none unlabelled, and the three groups came back with the sealed members.
+- 159 existing units and one NEW one read ok. The first base pass took 6,634 s where the other three took 5,054 to 5,096, and the first head pass, started at a load of 14, 2,469 s where the other three took 2,076 to 2,108. With the first pass of each side left out, no unit's verdict changes (0 of 160).
+- **The tree's kernel time falls from 3,175 s to 723 s, 0.23 of what it was.** REGISTER 1,732 → 287 s, MASK 436 → 56, STORE 575 → 115, `Tests.Coverage` 113 → 55.
+- **P1 HELD.** Exit 0, no unit over, undecided or refused.
+- **P2 MISSED, in the cheap direction.** `Tests.AnchorsBitstr` is NEW ok at 8,370 ms, and 13,855 to 18,745 was sealed. The range stood on a registration pass of 12-18, before D624 made its memory reads cheaper; the seal used that figure for a tree which has D624 in it.
+- ⛔ **P3 MISSED on 8 rows of 25.** The other 17 are inside, the nine anchor modules given one by one among them.
+  - *Cheaper than sealed:* STORE, 115 s against 150 to 450; the whole tree, 723 against 900 to 2,000; `X86.Semantics` −12.5 ms against −10 to +25; `Tests.Vectors` +1.0 against +3 to +30; `Tests.AnchorsMxcsr` −1,735 against +10 to +400; `X86.Program` −3.0 with a band of 1.4.
+  - *Dearer than sealed:* `Tests.Coverage`, 55.2 s against 30 to 45; `X86Native` +1.1 ms with a band of 0.6.
+- **P4 HELD.** Every unit outside the table and the groups reads ok; 58 of them fall past their band and 2 rise past it (`Tests.AnchorsAesY` +3.0 ms, band 1.4; `Tests.Coverage`'s `memDestSweep` +130, band 93). With the first passes left out, 57 and 2, and the second of the two is then `X86.Bound14`, not the sweep. In ku `AnchorsAesY` does not move at all.
+- **P5 HELD.** `kernel_drift.py --record` on the ms verdict, no window row; `--gap` reads 0 unrecorded `.lean` steps.
+- **What the misses say.**
+  - *`Tests.Coverage` could have been sealed right.* D626 §3 had read 53 s on the development box and had written that twelve of its twenty theorems stay as they were, and this seal still carried D626 P2's 30 to 45. By declaration: the eight that changed fall by 63.0 s, the new lemma `eraseDups_of_distinctNames` costs 1.5, and the arms that stay cost what they did. `roster_size_matches`, whose text did not move, reads 1.0 s in the head and under the profiler's 0.1 in the base; why is not read.
+  - *`Tests.AnchorsMxcsr` was sealed as one added pin, and D624 was left out of it.* Each of its 620 rows writes memory and reads it back. It falls to 0.61 of its base in ms and to 0.64 in ku, so it is no accident of the box. `X86.Program`, two of whose proofs D624 wrote again, is the same omission.
+  - *A vector costs the kernel nothing that this reading sees.* `Tests.Vectors` has 31 more and its ku is unchanged. The 0.37 ms a vector that I took from KZ13 is not a price.
+  - `X86.Semantics` and `X86Native` move in ku too (−496 and +37). Which declarations carry it is not read.
+- **The pull request's own CI, run 50612709748 at the same head.** ku-delta is clean per batch, with no line of `scripts/delta_accept.txt` needed. **kernel-delta gave no verdict:** its drift-ledger step was red, for want of this K's row, and the steps after it, the verdict among them, were skipped.
+  - ⛔ The first text of this section said that the verdict step had passed. The review of the pull request found that it had not run.
+  - Replayed on that run's own eight shards at the pair they measured (bda481a4, facec681; `kernel_delta.py --sharded-verdict`): exit 3. No unit is over. 152 of 160 read ok, the NEW one among them, and eight are UNMEASURABLE, `Tests.AnchorsTail` (+280 ms, band 4,476) the widest. All eight were read by shard 1, on a runner whose kernel times doubled in several of its passes. So the hosted reading decides nothing on those eight, and katmai's decides them: all ok.
 
 ## D632 — #285's two red delta jobs: per-batch reds accepted unit by unit at the window, by a line the gates read (`scripts/delta_accept.txt`), never by word
 
@@ -48364,3 +48776,30 @@ A non-author read of the delta 4c9aafed..315ca889 (two commits, no `.lean` file)
 - **The line.** `X86/Coverage.lean` is changed by 14 of the window's decisions (D573 to D609), derived by `file_decisions` and never typed. An `ms` line for `X86.Coverage` at base 502f36361 is written by script beside the other four `ms` lines. ku is unchanged.
 - **Replayed on this run's own 16 shards,** at the pull request's merge ref dbe7c5c17, which is the pair the shards measured. Without the line: per-batch rc 1, delta-accept rc 1, `X86.Coverage` still red. That is CI's reading, reproduced. With it: rc 0. `X86.Coverage` reads share 0.040 of a 185.1 ms window, printed under its allowance by its median.
 - ⚠️ **The rule's gap, stated:** the lines were derived from the units one run read red. A unit whose band straddles its budget can read red in one draw and ok in another. The window's touched units that are not lined are each `ok` in both runs at a margin (Tests.Vectors +78 against 159.4, X86.Theorems +95 against 1,361.5), so I write no line for them. A unit that reds in a later draw gets its line the same way, by script.
+
+### 8. The first push to master after the merge (row 361, read 12-21)
+- Run 50611343954 at bda481a4, base 502f36361: both delta jobs green by the same nine lines, on fresh draws. §3 had said that this run measures the pull request's trees a second time.
+- ku: the same four units and the same figures to the unfolding, shares 0.061, 0.157, 0.114 and 0.066.
+- ms: Klogic, EvexElem and Semantics red per batch and inside the window (shares 0.062, 0.104, 0.154). X86.Coverage and X86.Syntax are under their per-batch allowance by their medians, and their lines are printed, not red.
+- No unit without a line was red.
+
+## D633 — Row 351 (O4): the shard plans for the tree the chain leaves, derived from its own run: kernel-delta 16 → 8, ku-delta 4 → 2, the self-tests unchanged
+
+- **Why.** D614's plans were derived for #285's tree. Rows 344, 348 and 350 roughly halved the kernel time, so those plans hold twice the slots the work needs. On 12-19 this repository held all of its hosted slots while another repository's merge waited.
+- **The run.** CI 50536075073, a dispatch at ad06b2d6 (base 502f3636): all 16 kernel-delta shards and all 4 ku shards finished. D614's planning script, with one change:
+  - ⛔ **The draw is taken from the BASE side alone.** The pinned machine's reading (KZ13, katmai) is of #285's head, not the chain's. A head ratio mixed the machine with the chain's own change: the first pass read draws of 0.50 to 2.04, and a runner-over-pinned ratio of 0.07 to 1.35 among the anchor modules. Both runs' bases are the same tree, 502f3636; from them the draws read 0.78 to 1.34, beside D614's 0.84 to 1.23.
+- **kernel-delta, n = 8.** 6,496 s of load, one base pass plus one head pass at draw 1.0, against D614's 12,208. The planner balances it at 812 s a shard. D614's price fit gives 180 minutes at draw 1.0 and 254 at 1.41, the largest draw seen. Held against this run's 16 jobs, the fit read each one at 0.78 to 0.97 of its prediction, so it errs long.
+- **ku-delta, n = 2.** 7,044 s of reads a shard: about 128 minutes at draw 1.0 with its two builds, against a step cap of 330.
+- **The self-tests: unchanged, 20 shards.** Their matrix runs at `max-parallel: 5`, so a smaller count frees no slot.
+- **Slots held at once by these three jobs: 25 before, 15 after** (16 + 4 + 5 → 8 + 2 + 5).
+- `check_ci_shards.py` reads 1..8 with `/8` and `@shards 8` for kernel-delta, and 1..2 with `/2` and `@shards 2` for ku. Its self-test has 70 arms, all green. `ku_delta.py --selftest` passes 130 of 130.
+- **WRONG IF** a kernel-delta shard of the chain's pull request run passes 300 minutes, or a ku shard passes 250.
+
+### 2. ⛔ WRONG, on two shards of eight: the plan again, at 10 (12-21 PST)
+- **The reading.** In the chain's pull request run (50612709748, base bda481a4) the eight kernel-delta shards took 168 to 323 minutes; shards 4 and 6 took 313 and 323, over the 300 above, and 323 is 98 % of the step's 330. The two ku shards took 148 and 114, inside 250.
+- **Not a slow draw.** Those two shards drew 1.04 and 1.01. **The base was the wrong tree.** The plan weighed a base pass of 502f3636, the only base the dispatch had; the pull request's base is #285's tree, whose kernel time is 1.60 times that (3,175 s to 1,983, by the ledger's rows for KZ14 and KZ13). One base pass and one head pass carry 9,015 s at draw 1.0, and the plan had counted 6,496. At the largest draw seen, 1.41, a shard would have passed the step's cap.
+- **The draws have a control now.** KZ14 read both of this run's trees on one machine, so each job's draw is read twice, from the base side and from the head side. They agree within 7 %.
+- **D614's fit holds on seven of the eight:** the measured minutes are 0.99 to 1.02 times what it says, and 1.16 times on shard 1.
+- **kernel-delta, n = 10.** 902 s a shard at draw 1.0: 198 minutes, and 280 at 1.41. ku-delta stays at 2. The three jobs hold 17 slots at once.
+- **It is the plan for this landing**, whose pull request and whose first push to master both weigh #285's tree against the chain's. After it both sides are the chain's tree, 3,495 s in all, and 10 shards are twice too many: the plan is owed once more then.
+- **WRONG IF** a kernel-delta shard passes 300 minutes.

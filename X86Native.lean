@@ -50,4 +50,9 @@ theorem addByteZf_kernel :
       (Flags.add .b (BitVec.ofNat 64 a) 1 {}).zf == (a == 255)) = true := by
   decide
 
+/-- An inductive type whose constructor carries the native axiom (D625). `scripts/axiom_gate_selftest.sh` names this type from a module of its own, so the
+gate reaches the axiom only if it walks from an inductive type to its constructors. -/
+inductive CarriesNative
+  | mk (h : PLift ((fun _ => True) @addByteZf_native)) : CarriesNative
+
 end X86Native

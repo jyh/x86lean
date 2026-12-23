@@ -132,3 +132,4 @@ import Tests.LogicKit
 import Tests.LogicRead
 import Tests.LogicMemRel
 import Tests.AlignProbeTheorems
+import Tests.AnchorsBitstr
