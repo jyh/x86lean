@@ -125,6 +125,8 @@ LIMITS = """LIMITS (printed with every verdict):
     row) and a list without the `bodyHash` column when the base's list has it (not lifted by
     --allow-repin); more uses of it are printed (GROWN), not gated. That a pull request did not
     re-pin a hash or drop the column is the ratchet's, so only a run with --base-ref checks it.
+  - A listed theorem is asked for no use. That it LOSES one is seen only with --base-ref, and only where a file
+    `Tests/TheoremsUsed*.lean` held the use at the base; one lost anywhere else is not reported.
   - Without --base, NEW is read against the baseline files alone: a theorem landed after the
     baseline commit that later loses its last use reads NEW.
   - "Not vacuous, but practically so" has no gate (salt's ruling, 2026-12-01, carried with the port):

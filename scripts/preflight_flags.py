@@ -78,7 +78,7 @@ def uncomment(line):
     return line if cut is None else line[:cut].rstrip()
 
 
-# What may stand on a gate over a built tree, on its job, and at the file's top. Any other key is refused, and not only the ones known to soften a gate
+# What may stand on a step of the build job that runs something, on the job, and at the file's top. Any other key is refused, and not only the ones known to soften a gate
 # (`if:`, `continue-on-error:`, `needs:` on a job that may be skipped, `shell:` without -e, `defaults:`): YAML has more spellings of those than a list would hold.
 STEP_KEYS = re.compile(r"(?:name|id|env|run|timeout-minutes):(?:\s|$)|continue-on-error:\s+false$")
 JOB_KEYS = re.compile(r"(?:runs-on|concurrency|permissions|timeout-minutes|steps):(?:\s|$)|continue-on-error:\s+false$")
@@ -154,6 +154,10 @@ def plan(yml, already):
     read = {" ".join(x.replace("ABOVE ", "", 1).split()) for x in already if x.strip()}
     rows, used = [], set()
     for st in steps(yml):
+        # each step that runs something is a gate, whether the preflight runs it too or not (the axiom gate is a `.sh`): only a report may be soft
+        mine = [c for line in st for c in read_line(line)[0]]
+        if odd_step(st) and not any(SKIPS.get(c) in (REPORT, BUILT) for c in mine) and not any(re.match(r"^      (?:- |  )uses:\s", x) for x in st):
+            rows.append(("UNREAD", st[0].strip(), "a step that runs something carries %s, which may let it go red or not run at all, so it is no gate" % ", ".join("`%s`" % k for k in odd_step(st))))
         for at, line in enumerate(st):
             cmds, left = read_line(line)
             one = re.match(r"^(\s*(?:-\s*)?)run:\s*[^|>\s]", line)
@@ -285,6 +289,13 @@ def selftest():
     for key, want in (('"if": false', 1), ("if : false", 1), ("shell: bash {0}", 1), ("? if", 1), ("working-directory: x", 1), ("env: {A: b}", 0), ("id: x", 0)):
         got = bad(fix.replace("          " + built + "\n", "", 1) + "      - name: a gate\n        %s\n        run: |\n          %s\n" % (key, built))
         arm(got == [("UNREAD", built)] * want, "a gate's step with `%s`: %s" % (key, "refused" if want else "still a gate"))
+    # the same for every step that runs something: `if: false` on the axiom gate was seen by nothing (12-22). A `uses:` step is not a gate, and may carry what it likes
+    for run in ("./scripts/a_gate.sh", "python3 hwprobe/mk_a_rows.py --selftest", "echo x"):
+        for key, want in (("if: false", 1), ("continue-on-error: true", 1), ("shell: bash {0}", 1), ("env: {A: b}", 0), ("timeout-minutes: 5", 0)):
+            got = bad(fix + "      - name: another gate\n        %s\n        run: %s\n" % (key, run))
+            arm(got == [("UNREAD", "- name: another gate")] * want, "a step that runs `%s` with `%s`: %s" % (run, key, "refused" if want else "still a gate"))
+    arm(bad(fix + "      - {name: x, if: false, run: ./scripts/a_gate.sh}\n") == [("UNREAD", "- {name: x, if: false, run: ./scripts/a_gate.sh}")], "and so is a step written on one line")
+    arm(not bad(fix + "      - name: x\n        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@v4\n"), "an upload may carry `if:`")
     for c in (RUNS[3], "python3 -m pip install --quiet pyyaml"):
         arm(bad(fix.replace("          " + c + "\n", "", 1)) == [("STALE", c)], "a rule whose command is gone is STALE: %s" % c)
     sh = open(os.path.join(ROOT, "scripts", "preflight.sh"), encoding="utf-8").read()
