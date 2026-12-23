@@ -246,7 +246,7 @@ theorem bsr_dest_upper_kept_at_zero_source_d :
 
 /-- ⭐ D346 prediction 3, BOTH DIRECTIONS OF THE REGISTER DECLARATION, on concrete cases.  `undefinedLeaked` requires the
 registers the two opposite oracles MOVE to equal the registers the AST DECLARES.  At a zero source BSF now declares none
-and moves none; SHLD at `.w` with a count of 20 declares its destination and moves exactly it.  (Until D346 no planted arm
+and moves none; SHLD at `.w` with a count of 20 declares its destination's low 16 bits and moves exactly those (D679).  (Until D346 no planted arm
 asked either direction: a comment cited "the `bsf`/`bsr` arms of `scripts/axiom_gate_selftest.sh`", which has none.) -/
 theorem bsf_zero_source_declares_and_moves_no_register :
     declaredUndefRegs ⟨.bitcnt .bsf .q .rax (.reg .rcx), 4⟩ (s0 { rax := 0xDEAD, rcx := 0 }) = []
@@ -254,9 +254,9 @@ theorem bsf_zero_source_declares_and_moves_no_register :
   decide
 
 theorem shld_w_bad_count_declares_and_moves_its_destination :
-    declaredUndefRegs ⟨.dshift .shld .w (.reg .rax) .rcx (.imm8 20), 5⟩ (s0 { rax := 0xABCD, rcx := 0x1234 }) = ["rax"]
+    declaredUndefRegs ⟨.dshift .shld .w (.reg .rax) .rcx (.imm8 20), 5⟩ (s0 { rax := 0xABCD, rcx := 0x1234 }) = ["rax.lo16"]
       ∧ undefinedRegs ⟨.dshift .shld .w (.reg .rax) .rcx (.imm8 20), 5⟩ (s0 { rax := 0xABCD, rcx := 0x1234 })
-        = ["rax"] := by
+        = ["rax.lo16"] := by
   decide
 
 /-! ### T2 of system mode (D637): the draws, by two oracles, and the names their records carry -/

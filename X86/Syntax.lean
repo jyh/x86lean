@@ -4616,8 +4616,8 @@ SHIFT, AND WHY IT IS A REFUSAL RATHER THAN A GUESS OR AN OMISSION.
 
 At `.w` a masked count above 16 leaves the DESTINATION undefined.  When that
 destination is a REGISTER the model answers with the undefined-bit oracle, and
-the machinery batch 14 built for `bsf`/`bsr` carries it: `declaredUndefGPRs`
-names the register, `undefinedRegs` observes it move, and their EQUALITY is the
+the machinery batch 14 built for `bsf`/`bsr` carries it: `declaredUndefParts`
+names its low 16 bits, `undefinedRegs` observes it move, and their EQUALITY is the
 leak check.  There is no such channel for MEMORY.  `X86.undefinedLeaked` demands
 that the two opposite oracle runs agree on every watched byte, and
 `undefinableFields` in the comparator is a CLOSED list of flag and register

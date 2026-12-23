@@ -208,7 +208,7 @@ undefined here", the differential would classify the resulting disagreement as
 check would report a pass in exactly the case it exists to catch.
 
 ⇒ SO THERE ARE TWO SOURCES AND THEY MUST AGREE.  `declaredUndefRegs` reads the
-AST and the SDM rule — `bsf`/`bsr`, and only at a zero source.
+AST and the SDM rule (`declaredUndefParts`).
 `undefinedRegs` runs the two oracles and reports what actually moved.  The leak
 check is their EQUALITY, which has teeth in both directions:
 
@@ -223,19 +223,16 @@ Neither direction existed as a possibility before this batch.  ⛔ This comment 
 are now asked on concrete cases in `Tests/Nonvacuity.lean` (`bsf_zero_source_declares_and_moves_no_register`,
 `shld_w_bad_count_declares_and_moves_its_destination`), and on every differential case by `LEAK`. -/
 
-/-- The registers a form DECLARES undefined, read from the AST and the SDM rule
-rather than from the model's behaviour. -/
-def declaredUndefGPRs (i : Instr) (s : Cpu) : List GPR :=
+/-- ⭐ The registers a form DECLARES undefined, each with the number of low bits that it draws, read from the AST and the SDM rule rather than from the
+model's behaviour; it commits to the rest (D637). Named whole, such a register would excuse a model that kept bits 63:32 of RAX after `rdtsc`, or one that
+cleared bits 63:16 after a 16-bit `shld`: the comparator would never look at them. -/
+def declaredUndefParts (i : Instr) (s : Cpu) : List (GPR × Nat) :=
   match i.op with
-  -- ⛔ D346: BSF/BSR are NO LONGER HERE.  Until D346 they declared the destination
-  -- undefined at a zero source, on the SDM's older wording (D40); edition 093US says
-  -- the destination is UNMODIFIED, as AMD and x86isa do, and `bitScanStep` now writes
-  -- nothing there.  Declaring it here would be the FALSE UNDEFINED CLAIM described
-  -- above, and `undefinedLeaked` would red on it.  SHLD/SHRD below keep this channel
-  -- exercised.
+  -- ⛔ D346: BSF/BSR are not here: at a zero source the destination is UNMODIFIED, and `bitScanStep` writes nothing there.
+  -- Declaring it would be the FALSE UNDEFINED CLAIM described above, and `undefinedLeaked` would red on it.
   -- ⭐⭐ P1 BATCH 18 — THE SECOND UNDEFINED DESTINATION, AND IT IS UNDEFINED FOR
-  -- A DIFFERENT REASON THAN THE FIRST.  `bsf`/`bsr`'s destination is undefined
-  -- when the SOURCE VALUE is zero; `shld`/`shrd`'s is undefined when the COUNT
+  -- A DIFFERENT REASON THAN THE FIRST WAS.  `bsf`/`bsr`'s destination was read as
+  -- undefined when the SOURCE VALUE is zero (until D346); `shld`/`shrd`'s is undefined when the COUNT
   -- OPERAND, after masking, exceeds the operand size — a property of a different
   -- operand, and one that can only happen at `.w`, where a 5-bit mask reaches 31
   -- and the operand is 16 wide.  Over this harness's eighty-two pre-states a
@@ -248,6 +245,7 @@ def declaredUndefGPRs (i : Instr) (s : Cpu) : List GPR :=
   -- byte is left with its full teeth.  The day this model answers for it, THIS
   -- is one of the two places that has to grow, and the other is
   -- `undefinableFields` in the comparator.
+  -- ⭐ D679: ONLY `sz.bits` BITS OF IT, which is 16. Until then this form named the whole register, and nothing compared bits 63:16 in 171 cases.
   | .dshift _ sz dst _ amt =>
       let cnt : BitVec 8 :=
         match amt with
@@ -255,14 +253,8 @@ def declaredUndefGPRs (i : Instr) (s : Cpu) : List GPR :=
         | .cl => (s.getReg .b .rcx).setWidth 8
       let n := Flags.shiftCount sz cnt
       if dshiftEncodable sz && !dshiftMemUndefined sz dst.isMem n && sz.bits < n then
-        (match dst with | .reg r _ => [r] | _ => [])
+        (match dst with | .reg r _ => [(r, sz.bits)] | _ => [])
       else []
-  | _ => []
-
-/-- ⭐ D637: the registers of which a form draws the LOW `n` bits and commits to the rest. Named whole, such a register would
-excuse a model that kept bits 63:32 of RAX after `rdtsc`: the comparator would never look at them. -/
-def declaredUndefParts (i : Instr) (s : Cpu) : List (GPR × Nat) :=
-  match i.op with
   | .env .rdtsc => [(.rax, 32), (.rdx, 32)]
   | .env .rdtscp => [(.rax, 32), (.rdx, 32), (.rcx, 32)]
   | .env .cpuid => [(.rax, 32), (.rbx, 32), (.rcx, 32), (.rdx, 32)]
@@ -277,9 +269,8 @@ def partName (r : GPR) (n : Nat) : String := if n = 64 then r.name .q else s!"{r
 are comparable as lists rather than needing a set equality the kernel would
 have to work harder for. -/
 def declaredUndefRegs (i : Instr) (s : Cpu) : List String :=
-  let ds := declaredUndefGPRs i s
   let ps := declaredUndefParts i s
-  GPR.all.filterMap (fun r => if ds.contains r then some (r.name .q) else (ps.lookup r).map (partName r))
+  GPR.all.filterMap (fun r => (ps.lookup r).map (partName r))
 
 /-- The registers that differ between two post-states, in `GPR.all` order. One that `ps` lists is named by its low part when
 the two states agree above it, and whole when they do not: then the names differ from the declared ones, which is a leak. -/

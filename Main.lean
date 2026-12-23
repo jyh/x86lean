@@ -362,7 +362,7 @@ two-model disagreement names no culprit (D93); an entry here asserts that some
 THIS model against the oracle. Without that, this list is just a place to hide
 red.
 
-⚠️ AND IT IS DELIBERATELY NARROW: an entry names a vector-id PREFIX, ONE FIELD
+⚠️ AND IT IS DELIBERATELY NARROW: an entry names ONE VECTOR by its id, ONE FIELD
 and (D673) THE PRE-STATES. It cannot excuse a whole vector, and it cannot excuse a
 field or a state the entry did not name. It does not say what either side should have
 read there: `scripts/check_declared_values.py` computes that. `undefinableFields` is the only comparable mechanism here and its
@@ -1054,7 +1054,8 @@ def deadStates (divs : List KnownDivergence) (ds : List Disagreement) : List (Kn
       | none => s
     else s) {}
   divs.zipIdx.filterMap fun (d, i) =>
-    let dead := d.states.filter fun n => !used.contains (i, n)
+    -- D679: and a state that the same entry has listed already
+    let dead := d.states.zipIdx.filterMap fun (n, j) => if !used.contains (i, n) || (d.states.take j).contains n then some n else none
     if d.states.isEmpty || !dead.isEmpty then some (d, dead) else none
 
 /-! ### `deadStates`' arms (D673): the lane fixture's one disagreement at `v/3`, and what is dead beside it. -/
@@ -1074,6 +1075,8 @@ private def deadOf (divs : List KnownDivergence) : List (List Nat) := (deadHere 
 -- the same entry twice: the second is dead
 #guard deadOf [laneEntry true, laneEntry true] == [[3]]
 #guard (deadHere [laneEntry true, { laneEntry true with note := "again" }]).map (·.1.note) == ["again"]
+-- a state listed twice is dead the second time (D679)
+#guard deadOf [{ laneEntry true with states := [3, 3] }] == [[3]]
 -- an entry with no states is dead
 #guard deadOf [laneEntry true, { laneEntry true with states := [] }] == [[]]
 
@@ -1974,6 +1977,15 @@ def wrongBitString49 (i : Instr) (s : Cpu) : Cpu :=
       let nr := s.rip + BitVec.ofNat 64 i.len
       let ba := bitStringByte s sz ea r h8 nr
       if !canonical ba && canonicalAt 49 ba then s.setRip nr else step i s
+  | _ => step i s
+
+/-- D679: SHLD and SHRD at .w that clear bits 63:16 of the destination where the result is undefined. The record named the whole register undefined there. -/
+def wrongDshiftClearsUpper (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .dshift _ .w (.reg r _) _ amt =>
+      let t := step i s
+      let n := Flags.shiftCount .w (match amt with | .imm8 v => v | .cl => (s.getReg .b .rcx).setWidth 8)
+      if n > 16 then { t with regs := t.regs.set r (t.regs.get r &&& 0xFFFF) } else t
   | _ => step i s
 
 /-- `v` with bits `a` and `b` exchanged. -/
@@ -6164,6 +6176,7 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("xchg writes the register before the memory (D677)", wrongXchgRegisterFirst, "mem@0000000000001fe0")
   , ("an indirect branch checks its target at 57 bits (D678)", wrongBranch57, "refused")
   , ("a bit string checks its byte at 49 bits (D678)", wrongBitString49, "refused")
+  , ("a 16-bit shld of more than 16 clears the rest of the register (D679)", wrongDshiftClearsUpper, "rax")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
   -- P1 BATCH 13.  ⚠️ `wrongMovbeNoReversal`'s field is the DATA WINDOW and not

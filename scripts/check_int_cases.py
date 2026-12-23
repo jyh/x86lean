@@ -241,8 +241,9 @@ def shd(left):
         if n == 0:
             return s.put(o[0], w, a)
         if n > w:
-            s.un(*FLAGS)
-            return s.un(o[0][1]) if o[0][0] == 'r' else s.un('memory')
+            if o[0][0] != 'r':
+                raise Stop  # an undefined result in memory: the model declines
+            return s.un(*FLAGS, f'{o[0][1]}.lo{w}')
         big = (a << w | b) << n if left else (b << w | a) >> n
         r, c = (big >> w, a >> (w - n) & 1) if left else (big, a >> (n - 1) & 1)
         r &= (1 << w) - 1
@@ -525,6 +526,7 @@ def pshift(mn):
 
 
 ALIGNED = ('movdqa', 'movaps', 'movapd')
+PLAIN = ALIGNED + ('movdqu', 'movups', 'movupd', 'movddup')
 
 
 def vector(mn, o):
@@ -549,6 +551,8 @@ def vector(mn, o):
                 s.g['fptag'], s.g['fptop'] = '0000', '0'
         return g
     two = packed(base)
+    if vex and not two and base not in PLAIN:
+        return None  # three operands, or a destination cleared above the vector: not computed here
     if two:
         return touch(lambda s: put(s, two(src(s, o[-2] if vex else d, n), src(s, o[-1], n), n)))
     sh = pshift(base)
@@ -621,6 +625,8 @@ def read(asm):
     mn, rest = t[0], t[1] if len(t) > 1 else ''
     m = re.fullmatch(r'(movs|stos|lods|cmps|scas)([bwlq])', mn)
     if m and not rest:
+        if pre not in ([], ['rep'], ['repe'], ['repne']):
+            return None
         return string(m[1], WID[m[2]], pre[0] if pre else '')
     if not rest:
         return NONE.get(mn) if not pre or (pre, mn) == (['rep'], 'retq') else None
@@ -728,14 +734,22 @@ def judge(lean, oracle, ops):
             continue
         if set(und) != s.undef:
             bad.append(f'{i}: undefined for the model {sorted(und)}; computed {sorted(s.undef)}')
+        drawn = {u.split('.lo')[0]: int(u.split('.lo')[1]) // 4 for u in s.undef if '.lo' in u}  # a register's low digits that are drawn
         for f, x in post.items():
             if f in s.undef:
                 n['undefined'] += 1
                 continue
             n['fields'] += 1
+            y, z = wrong[f][1] if f in wrong else want[f], o[2][f]
+            if f in drawn:  # what lies above them is computed
+                n['drawn'] += 1
+                k = len(x) - drawn[f]
+                n['written'] += want[f][:k] != pre[f][:k]
+                if (x[:k], z[:k]) != (want[f][:k], y[:k]):
+                    bad.append(f'{i} {f}: model {x}, x86isa {z}; computed {want[f][:k]} above the drawn digits')
+                continue
             n['written'] += want[f] != pre[f]
-            y = wrong[f][1] if f in wrong else want[f]
-            if (x, o[2][f]) != (want[f], y):
+            if (x, z) != (want[f], y):
                 bad.append(f'{i} {f}: model {x}, x86isa {o[2][f]}; computed {want[f]}' + (f' and {y} for x86isa' if y != want[f] else ''))
     n['vectors'] = len(seen)
     return bad, n
@@ -779,6 +793,22 @@ def selftest():
         change(a, b)
         bad, _ = judge(iter([a]), iter([b]), {'v': f})
         say(name, not bad if want is None else len(bad) == 1 and want in bad[0], bad[0][:100] if bad else 'no finding')
+    f = read('shldw $0x14, %cx, %ax')
+    s = State(pre, 5)
+    f(s)
+    post, und = dict(s.done()), sorted(s.undef)
+    for name, change, want in (('a drawn low part, drawn otherwise by the two', lambda a, b: b[3].update(rax=b[3]['rax'][:12] + 'beef'), None),
+                               ('the model wrong above a drawn low part', lambda a, b: a[3].update(rax='0000000000010000'), 'above the drawn digits'),
+                               ('x86isa wrong above a drawn low part', lambda a, b: b[3].update(rax='0000000000010000'), 'above the drawn digits'),
+                               ('the whole register called undefined', lambda a, b: a.__setitem__(4, [u.replace('.lo16', '') for u in und]), 'undefined for the model')):
+        a, b = ['v/0', 5, dict(pre), dict(post), list(und)], ['v/0', 5, None, dict(post), []]
+        change(a, b)
+        bad, _ = judge(iter([a]), iter([b]), {'v': f})
+        say(name, not bad if want is None else len(bad) == 1 and want in bad[0], bad[0][:100] if bad else 'no finding')
+    halt = read('shldw $0x14, %cx, (%rbx)')
+    a, b = (['v/0', 5, {**pre, 'rbx': hexw(0x1fe0, 64)}, dict(pre), []] for _ in 'ab')
+    bad, _ = judge(iter([a]), iter([b]), {'v': halt})
+    say('an undefined result in memory stops', len(bad) == 1 and 'computed: it stops' in bad[0], bad[:1])
     halt = read('lock movq %rax, (%rbx)')
     a, b = (['v/0', 4, dict(pre), dict(pre), []] for _ in 'ab')
     bad, _ = judge(iter([a]), iter([b]), {'v': halt})
@@ -797,8 +827,8 @@ def selftest():
         g = s.done()
         say(f'{t}: the register is loaded, the memory stands', (int(g[want[0]], 16), g['mem@0000000000001fe0']) == (want[1], m), g[want[0]])
     none = [t for t in ('cpuid', 'rdtsc', 'popfq', 'ud1l %eax, %ecx', 'vpermq $1, %ymm0, %ymm1', 'addsd %xmm1, %xmm0', 'lock paddb %xmm1, %xmm0', 'paddz %xmm1, %xmm0',
-                        'addz %rcx, %rax', 'addq %rzx, %rax') if read(t)]
-    say('forms that are not computed are not read', not none, none or '10 of 10 give nothing')
+                        'addz %rcx, %rax', 'addq %rzx, %rax', 'vmovd %ecx, %xmm0', 'vmovlps (%rbx), %xmm1, %xmm0', 'vpsllw %xmm1, %xmm2, %xmm0', 'addr32 movsb') if read(t)]
+    say('forms that are not computed are not read', not none, none or '14 of 14 give nothing')
     print(f'check_int_cases selftest: {sum(ok)} of {len(ok)} arms as wanted')
     return 0 if all(ok) else 1
 
@@ -821,7 +851,7 @@ def main():
         print(f'REFUSED, nothing was judged: {e!r}')
         return 2
     print(f"integer cases: {n['fields']} fields computed over {n['cases']} cases of {n['vectors']} vectors, {n['written']} of them moved by the "
-          f"instruction; {n['stops']} more cases stop; {n['undefined']} undefined fields, the same as the model's; findings {len(bad)}")
+          f"instruction; {n['stops']} more cases stop; {n['undefined']} undefined fields and {n['drawn']} drawn low parts, the same as the model's; findings {len(bad)}")
     print(f"NOT COMPUTED: {n['unseen']} cases that turn on a byte or a segment base outside the records; vectors of other forms: {len(asm) - len(ops)}")
     print('\n'.join('  ' + b for b in bad[:60]))
     return 1 if bad else 0
