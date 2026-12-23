@@ -175,8 +175,10 @@ writeOperand	step	un / inc	1
 writeOperand	step	un / neg	1
 writeOperand	step	un / not	1
 writeOperand	step	vextr / _	1
-writeOperand	step	xadd	1
-writeOperand	step	xchg	2
+writeOperand	step	xadd / _	1
+writeOperand	step	xadd / mem	1
+writeOperand	step	xchg / _	2
+writeOperand	step	xchg / mem	2
 writeOperand	stepEvex	extr / _	1
 writeOperand	stepVex	vexextr / _	1
 xmmStop	step	vbin	1
