@@ -98,9 +98,13 @@ python3 scripts/check_declared_values.py run/lean.txt run/oracle.txt run/declare
 lake env .lake/build/bin/x86lean-diff emit-asm run/all.s all
 sse_rc=0
 python3 scripts/check_sse_arith.py run/lean.txt run/oracle.txt run/all.s || sse_rc=$?
+# D675 (row 426): the integer, packed-integer, move and branch cases, the whole post-state.
+int_rc=0
+python3 scripts/check_int_cases.py run/lean.txt run/oracle.txt run/all.s || int_rc=$?
 [ "$cmp_rc" -eq 0 ] || exit "$cmp_rc"
 [ "$val_rc" -eq 0 ] || exit "$val_rc"
 [ "$sse_rc" -eq 0 ] || exit "$sse_rc"
+[ "$int_rc" -eq 0 ] || exit "$int_rc"
 
 # ⭐⭐⭐ AND THE KERNEL-COST GATE, HERE BECAUSE THIS IS WHERE IT IS CALIBRATED.
 #

@@ -704,6 +704,10 @@ jobs:
       - name: The exact SSE arithmetic against the hardware referee's rows
         run: python3 scripts/check_sse_arith.py --selftest
 
+      # D675 (row 426): the same for the other cases. Their values are asked at each differential run; here the judge and the reader.
+      - name: The third computation of the integer cases, its arms
+        run: python3 scripts/check_int_cases.py --selftest
+
       # ⭐⭐ ROW 77 STEP b (D401). The MMX file and its x87 alias (tag word, TOP) joined the record as
       # mm0..mm7, fptag and fptop, printed on both sides, and the pre-state crosses the other way as
       # :mmxs/:fptag/:fptop, loaded on every case. The selftest mutates a WIDTH as well as a name.
