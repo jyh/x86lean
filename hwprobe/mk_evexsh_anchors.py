@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hwprobe/mk_evexsh_anchors.py — D490's kernel pins for set AZ (class A's family A5, the in-lane imm shuffles, dups, abs
 and clmul at EVEX.128/256/512, registers 0-31, a register or a memory source), as Lean rows DERIVED from
-mk_evexsh_rows.py. ALL 372 rows are pinned: x86isa refuses every EVEX encoding (D490 P1), so these pins and the processors
+mk_evexsh_rows.py. ALL 384 rows are pinned (D490's 372 and D684's 12): x86isa refuses every EVEX encoding (D490 P1), so these pins and the processors
 are their only check.
 
 A row's tuple is set AT's (the six registers' seeds, the flags, RBX's offset, the len/8 bytes the buffer holds at RBX, the
@@ -35,7 +35,7 @@ K1 = {"vpshufd": ".shuf .d", "vpshuflw": ".shuf .lw", "vpshufhw": ".shuf .hw", "
       "vmovsldup": ".shuf .sldup", "vmovddup": ".ddup", "vpabsb": ".abs .b", "vpabsw": ".abs .w", "vpabsd": ".abs .d"}
 K2 = {"vshufps": ".shufp .ps", "vshufpd": ".shufp .pd", "vpalignr": ".alignr", "vpclmulqdq": ".clmul"}
 MEM = "{ base := some .rbx }"
-SEALED_FNS, SEALED_ROWS = 186, 372
+SEALED_FNS, SEALED_ROWS = 192, 384    # D490's 186 and 372, and D684's 6 and 12
 
 
 def kind1(mn, imm):

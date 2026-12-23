@@ -13,6 +13,10 @@ its rows header renamed) runs `tail_ops.S` in this frame:
 Every ROUND* lane is derived by step (a)'s textbook (exact rationals, D441 §6); every other output by D441 §2's rule. The
 arms are wrong rules; each must disagree with the right one on at least one row (`--reach`).
 
+THE NEAR ROWS (D689). The 24 drawn rows of a function never put two quadwords one apart, nor SRC2's signed byte one above
+SRC1's, and no 128-bit MPSADBW had imm8 bit 0 set. One more row each for VPCMPGTQ and VPMAXSB, and two functions of four rows
+(MPSADBW at 3, VMPSADBW at 5), stand after every older row on streams of their own, so no older row moves.
+
 Usage: mk_tail_rows.py [--plant | --plant-op | --summary | --reach | --asm | --selftest]"""
 import math
 import os
@@ -72,7 +76,11 @@ OPS = [
     # ⚠️ NOT a corpus shape: 0x3 reads the same with its bits reversed (the arm read 0 rows); 0x1 reads the order.
     ("x_vpermilpd128_01", "vpermilpd $0x1, %xmm2, %xmm3", "c4e37905da01"),
     ("x_xlatb", "xlatb", "d7"),
+    # D689: imm8 bit 0 of the 128-bit forms, NOT corpus shapes (the module docstring's THE NEAR ROWS)
+    ("x_mpsadbw03", "mpsadbw $0x3, %xmm2, %xmm3", "660f3a42da03"),
+    ("x_vmpsadbw128_05", "vmpsadbw $0x5, %xmm2, %xmm1, %xmm3", "c4e37142da05"),
 ]
+NEAR_OPS = OPS[-2:]
 
 
 def imm_of(op):
@@ -211,10 +219,11 @@ def outputs(op, y1, y2, y3, mx, rax, mem, off, defect=None):
     if fn.startswith(("x_round", "x_vround")):
         w3, mxo = round_op(fn, imm, y1, y2, y3, mx, defect)
         return w3, mxo, rax
+    sel = imm & (6 if defect == "mps-bit0-ignored" else 7)
     if fn.startswith("x_mpsadbw"):
-        return (hi(y3) << 128) | mpsadbw(imm & 7, lo(y3), lo(y2), defect), mx, rax
+        return (hi(y3) << 128) | mpsadbw(sel, lo(y3), lo(y2), defect), mx, rax
     if fn.startswith("x_vmpsadbw128"):
-        return mpsadbw(imm & 7, lo(y1), lo(y2), defect), mx, rax
+        return mpsadbw(sel, lo(y1), lo(y2), defect), mx, rax
     if fn.startswith("x_vmpsadbw256"):
         hs = imm & 7 if defect == "vmps-hi-low-imm" else (imm >> 3) & 7
         return (mpsadbw(hs, hi(y1), hi(y2), defect) << 128) | mpsadbw(imm & 7, lo(y1), lo(y2), defect), mx, rax
@@ -234,14 +243,14 @@ def outputs(op, y1, y2, y3, mx, rax, mem, off, defect=None):
             a, b = (y1 >> (64 * i)) & M64, (y2 >> (64 * i)) & M64
             if defect != "pcmpgtq-unsigned":
                 a, b = a - (1 << 64) * (a >> 63), b - (1 << 64) * (b >> 63)
-            out |= (M64 if a > b else 0) << (64 * i)
+            out |= (M64 if a > b + (defect == "pcmpgtq-one-higher") else 0) << (64 * i)
         return out, mx, rax
     if fn == "x_vpmaxsb256":
         out = 0
         for i in range(32):
             a, b = (y1 >> (8 * i)) & 0xFF, (y2 >> (8 * i)) & 0xFF
             sa, sb = (a, b) if defect == "pmaxsb-unsigned" else (a - 256 * (a >> 7), b - 256 * (b >> 7))
-            out |= (a if sa >= sb else b) << (8 * i)
+            out |= (a if sa >= sb - (defect == "pmaxsb-one-lower") else b) << (8 * i)
         return out, mx, rax
     if fn in ("x_pblendvb", "x_blendvps"):
         width = 8 if fn == "x_pblendvb" else 32
@@ -280,6 +289,12 @@ WRONG = [
     ("VPERMILPD: imm8's bits read in reverse", "permil-reversed"),
     ("XLATB: RAX bits 63:8 cleared", "xlat-zeroes-rax"),
 ]
+LIMITS = [       # D689: each limit moved by one. Only the near rows can tell.
+    ("MPSADBW, VMPSADBW (VEX.128): imm8 bit 0 ignored", "mps-bit0-ignored"),
+    ("VPCMPGTQ: greater by more than one", "pcmpgtq-one-higher"),
+    ("VPMAXSB: SRC1 kept when it is one below", "pmaxsb-one-lower"),
+]
+WRONG += LIMITS
 
 ROWS = []
 
@@ -300,11 +315,34 @@ def specials(dbl, rnd):
     return out
 
 
+def near():
+    """D689's rows (the module docstring's THE NEAR ROWS): (name, op, y1, y2, y3, rax, mem)."""
+    by = {op[0]: op for op in OPS}
+    out = []
+    for fn in ("x_vpcmpgtq256", "x_vpmaxsb256"):
+        rnd = random.Random("near_" + fn)
+        w = 64 if fn == "x_vpcmpgtq256" else 8
+        top, full = 1 << (w - 1), (1 << w) - 1
+        y1 = y2 = 0
+        for j in range(256 // w):
+            b = rnd.choice((0, top)) + rnd.randrange(2, top - 2)          # b - 1, b and b + 1 have one sign
+            a, b = [(b + 1, b), (b - 1, b), (b, b), (0, full)][j % 4]      # the last: 0 beside -1, one apart in the signed order
+            y1, y2 = y1 | a << (w * j), y2 | b << (w * j)
+        out.append((fn + "_near", by[fn], y1, y2, rnd.getrandbits(256), rnd.getrandbits(64), rnd.getrandbits(512)))
+    for op in NEAR_OPS:
+        rnd = random.Random("near_" + op[0])
+        for s in range(4):
+            out.append(("%s_s%d" % (op[0], s), op, *(rnd.getrandbits(256) for _ in range(3)), rnd.getrandbits(64), rnd.getrandbits(512)))
+    return out
+
+
 def build():
     ROWS.clear()
     rnd = random.Random(4413)
     sp64, sp32 = specials(True, rnd), specials(False, rnd)
     for op in OPS:
+        if op in NEAR_OPS:
+            continue
         fn = op[0]
         for s in range(24):
             y1, y2, y3 = rnd.getrandbits(256), rnd.getrandbits(256), rnd.getrandbits(256)
@@ -337,6 +375,10 @@ def build():
             f = ARITH if s % 2 else 0
             w3, mxo, wrax = outputs(op, y1, y2, y3, mx, rax, mem, off)
             ROWS.append(("%s_s%d" % (fn, s), op, y1, y2, y3, f, mx, rax, mem, off, w3, wrax, mxo))
+    for i, (name, op, y1, y2, y3, rax, mem) in enumerate(near()):
+        f = ARITH if i % 2 else 0
+        w3, mxo, wrax = outputs(op, y1, y2, y3, MX0, rax, mem, 0)
+        ROWS.append((name, op, y1, y2, y3, f, MX0, rax, mem, 0, w3, wrax, mxo))
 
 
 def disagreements(defect):
@@ -422,7 +464,11 @@ def selftest():
     bad = [op[0] for op in OPS if got[op[1]] != op[2]]
     say(not bad, "the declared bytes equal clang's for all %d functions%s" % (len(OPS), (": %s" % bad) if bad else ""))
     build()
-    say(len(ROWS) == 24 * len(OPS), "%d rows over %d functions" % (len(ROWS), len(OPS)))
+    old = 24 * (len(OPS) - len(NEAR_OPS))
+    say(len(ROWS) == len({r[0] for r in ROWS}) == old + len(near()), "%d rows over %d functions, %d of them near rows, names distinct" % (len(ROWS), len(OPS), len(near())))
+    for label, d in LIMITS:
+        got = set(disagreements(d))
+        say(got and got <= {r[0] for r in ROWS[old:]}, "%s: the near rows alone refuse it (%s)" % (label, " ".join(sorted(got))))
     for label, d in WRONG:
         n = len(disagreements(d))
         say(n > 0, "%s disagrees on %d rows" % (label, n))

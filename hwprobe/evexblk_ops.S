@@ -2325,3 +2325,75 @@ FN(q_vshuff64x2_y_r_18_17_19_ife)
 AT(q_vshuff64x2_y_r_18_17_19_ife_at)
         vshuff64x2 $0xfe, %ymm19, %ymm17, %ymm18    /* 62 a3 f5 20 23 d3 fe */
         POST
+
+FN(q_vinsertf32x4_y_r_18_17_19_ife)
+        PRE
+AT(q_vinsertf32x4_y_r_18_17_19_ife_at)
+        vinsertf32x4 $0xfe, %xmm19, %ymm17, %ymm18  /* 62 a3 75 20 18 d3 fe */
+        POST
+
+FN(q_vextractf32x4_y_r_18_17_ife)
+        PRE
+AT(q_vextractf32x4_y_r_18_17_ife_at)
+        vextractf32x4 $0xfe, %ymm17, %xmm18         /* 62 a3 7d 28 19 ca fe */
+        POST
+
+FN(q_vinsertf32x4_y_r_18_17_19_i02)
+        PRE
+AT(q_vinsertf32x4_y_r_18_17_19_i02_at)
+        vinsertf32x4 $0x2, %xmm19, %ymm17, %ymm18   /* 62 a3 75 20 18 d3 02 */
+        POST
+
+FN(q_vextractf32x4_y_r_18_17_i02)
+        PRE
+AT(q_vextractf32x4_y_r_18_17_i02_at)
+        vextractf32x4 $0x2, %ymm17, %xmm18          /* 62 a3 7d 28 19 ca 02 */
+        POST
+
+FN(q_vinserti64x2_y_r_18_17_19_ife)
+        PRE
+AT(q_vinserti64x2_y_r_18_17_19_ife_at)
+        vinserti64x2 $0xfe, %xmm19, %ymm17, %ymm18  /* 62 a3 f5 20 38 d3 fe */
+        POST
+
+FN(q_vextracti64x2_y_r_18_17_ife)
+        PRE
+AT(q_vextracti64x2_y_r_18_17_ife_at)
+        vextracti64x2 $0xfe, %ymm17, %xmm18         /* 62 a3 fd 28 39 ca fe */
+        POST
+
+FN(q_vinserti64x2_y_r_18_17_19_i02)
+        PRE
+AT(q_vinserti64x2_y_r_18_17_19_i02_at)
+        vinserti64x2 $0x2, %xmm19, %ymm17, %ymm18   /* 62 a3 f5 20 38 d3 02 */
+        POST
+
+FN(q_vextracti64x2_y_r_18_17_i02)
+        PRE
+AT(q_vextracti64x2_y_r_18_17_i02_at)
+        vextracti64x2 $0x2, %ymm17, %xmm18          /* 62 a3 fd 28 39 ca 02 */
+        POST
+
+FN(q_vinsertf64x2_y_r_18_17_19_ife)
+        PRE
+AT(q_vinsertf64x2_y_r_18_17_19_ife_at)
+        vinsertf64x2 $0xfe, %xmm19, %ymm17, %ymm18  /* 62 a3 f5 20 18 d3 fe */
+        POST
+
+FN(q_vextractf64x2_y_r_18_17_ife)
+        PRE
+AT(q_vextractf64x2_y_r_18_17_ife_at)
+        vextractf64x2 $0xfe, %ymm17, %xmm18         /* 62 a3 fd 28 19 ca fe */
+        POST
+
+FN(q_vinsertf64x2_y_r_18_17_19_i02)
+        PRE
+AT(q_vinsertf64x2_y_r_18_17_19_i02_at)
+        vinsertf64x2 $0x2, %xmm19, %ymm17, %ymm18   /* 62 a3 f5 20 18 d3 02 */
+        POST
+
+FN(q_vextractf64x2_y_r_18_17_i02)
+        PRE
+AT(q_vextractf64x2_y_r_18_17_i02_at)
+        vextractf64x2 $0x2, %ymm17, %xmm18          /* 62 a3 fd 28 19 ca 02 */
+        POST

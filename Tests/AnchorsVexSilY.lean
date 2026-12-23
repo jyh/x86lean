@@ -443,9 +443,10 @@ theorem d427_vpmovzxdq256_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_pmovsxbw128_r_pins :
-  ([  -- all 2 of hwprobe's x_pmovsxbw128_r rows · x86isa refuses pmovsxbw (legacy)
+  ([  -- all 3 of hwprobe's x_pmovsxbw128_r rows · x86isa refuses pmovsxbw (legacy)
     (0x3cf8690c34c8c0058657ac5861c713230f00d5334f2e38b32384dd6a6f2cc10d, 0x1f233a88cd4565973942b2347736a52df7f6f9e664cfcd039365dd61d998853f, 0x41fcd9d6a4f8773593d4888ea7b3bc1d2899e6e3aa53cadd1d19fd9aa9596807, 0x000, 0x1f80, 0xb14b03a62a2aca21, [], 0x00, 0x41fcd9d6a4f8773593d4888ea7b3bc1dff930065ffdd0061ffd9ff98ff85003f, 0xb14b03a62a2aca21, 0x1f80),  -- pmovsxbw128_r_s0
-    (0x1535737fa084ca70f30961184f133cfb5ef971560e383abe5c7f772808238d65, 0x09c3ccec358919e0420a600365f5da2d206ed6f1bbade9a371644f7dabc18d49, 0xd9e24cae5a8b2fc544657a8a25f89e7bf0ac6e7d7f31ab65b2cde9d2fd0c1117, 0x8d5, 0x1f80, 0xc2fa58695ccf96e7, [], 0x00, 0xd9e24cae5a8b2fc544657a8a25f89e7b00710064004f007dffabffc1ff8d0049, 0xc2fa58695ccf96e7, 0x1f80)  -- pmovsxbw128_r_s1
+    (0x1535737fa084ca70f30961184f133cfb5ef971560e383abe5c7f772808238d65, 0x09c3ccec358919e0420a600365f5da2d206ed6f1bbade9a371644f7dabc18d49, 0xd9e24cae5a8b2fc544657a8a25f89e7bf0ac6e7d7f31ab65b2cde9d2fd0c1117, 0x8d5, 0x1f80, 0xc2fa58695ccf96e7, [], 0x00, 0xd9e24cae5a8b2fc544657a8a25f89e7b00710064004f007dffabffc1ff8d0049, 0xc2fa58695ccf96e7, 0x1f80),  -- pmovsxbw128_r_s1
+    (0x59a6c4dd369ce60d1b78c31bc3f42602bcaed36506399a2ac7a1f083624e5b9a, 0x4afd5b1d4c6ab03aae9b7e51a892b1b38aec5692beb1ff897f800100ff817f80, 0x3628fb151a494cd2ecf9fa1ae8792b86de40c096aecc576a65434cede181a575, 0x000, 0x1f80, 0x916553c0a9de3a35, [], 0x00, 0x3628fb151a494cd2ecf9fa1ae8792b86007fff8000010000ffffff81007fff80, 0x916553c0a9de3a35, 0x1f80)  -- pmovsxbw128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.pmovx true .bw .x3 .x2, 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -463,9 +464,10 @@ theorem d427_pmovsxbw128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxbw128_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxbw128_r rows · x86isa refuses vpmovsxbw (vex128)
+  ([  -- all 3 of hwprobe's x_vpmovsxbw128_r rows · x86isa refuses vpmovsxbw (vex128)
     (0xb8abd95936ac5313d70ed0795368d0bb02e16566fc6be2c0914c0f7f8e6157a1, 0x2afff4398259f8c388900742555725977b04878e5b5413596eb54b41fb642589, 0x718c78cc50d862847faa00451378f1c1322eabd500684cb752c4fec3b7ce84b9, 0x000, 0x1f80, 0xb416448313f5a86f, [], 0x00, 0x00000000000000000000000000000000006effb5004b0041fffb00640025ff89, 0xb416448313f5a86f, 0x1f80),  -- vpmovsxbw128_r_s0
-    (0xd1917cfc91b786c463cdfaa1892519a7552e5e30920379913a4cd1ef3653af37, 0xa73fc4d69bf0f1ec7c7c22e5e60927a1e44f092c6edf91eed6cd416242123343, 0xe1415dc47f2491e35139bde5650103c97d3b40c1ca64a5e8cd4f66ec5ba1e275, 0x8d5, 0x1f80, 0x89c0ae16dfbae46f, [], 0x00, 0x00000000000000000000000000000000ffd6ffcd004100620042001200330043, 0x89c0ae16dfbae46f, 0x1f80)  -- vpmovsxbw128_r_s1
+    (0xd1917cfc91b786c463cdfaa1892519a7552e5e30920379913a4cd1ef3653af37, 0xa73fc4d69bf0f1ec7c7c22e5e60927a1e44f092c6edf91eed6cd416242123343, 0xe1415dc47f2491e35139bde5650103c97d3b40c1ca64a5e8cd4f66ec5ba1e275, 0x8d5, 0x1f80, 0x89c0ae16dfbae46f, [], 0x00, 0x00000000000000000000000000000000ffd6ffcd004100620042001200330043, 0x89c0ae16dfbae46f, 0x1f80),  -- vpmovsxbw128_r_s1
+    (0x600b601260a5ed8e378fd3e4f66fad3d60e4930a9b9f8ad44c6054829e63f6e9, 0x86b9b1b8310bcbf3aa10ebdd0bb52ccab9dc9de6b41a7a0f7f800100ff817f80, 0xb87ef4a4dd3569acb4dc83c4e5e8ffe51e06003c4759d0e2475e6090b98fc589, 0x8d5, 0x1f80, 0xe2a90565d95bf5e1, [], 0x00, 0x00000000000000000000000000000000007fff8000010000ffffff81007fff80, 0xe2a90565d95bf5e1, 0x1f80)  -- vpmovsxbw128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx true .bw .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -483,9 +485,10 @@ theorem d427_vpmovsxbw128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxbw256_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxbw256_r rows · x86isa refuses vpmovsxbw (vex256)
+  ([  -- all 3 of hwprobe's x_vpmovsxbw256_r rows · x86isa refuses vpmovsxbw (vex256)
     (0xe7300133b0b58072ad98a4d2943f23d57563b4981f6be9e0f7eb65c0ee25ac0f, 0x399264431ef8f44f09030cfd71d64d230f29a937daeb3aff8273a5cf9d157d15, 0x8c2ff25bf3dd783eaf4b2af2590305cde43a1ce3fa7d0ee598d1bbfe6427c0db, 0x000, 0x1f80, 0xff0d4b0b6f1f4e93, [], 0x00, 0x000f0029ffa90037ffdaffeb003affffff820073ffa5ffcfff9d0015007d0015, 0xff0d4b0b6f1f4e93, 0x1f80),  -- vpmovsxbw256_r_s0
-    (0x19f13671e3362fdb238c2f9bd9b197b1ca40e7b9a0fb2fe65d30fa9d5a335549, 0x5806105c2b4894fa13c9926d00455303d14d07186c968d14c1fe915d1dbdff0d, 0xd9090f1f27f0621be4dade1d5ffd6f09f25f9d95d65ba991da100a833e1ef125, 0x8d5, 0x1f80, 0x9244f6d47cdb4b5a, [], 0x00, 0xffd1004d00070018006cff96ff8d0014ffc1fffeff91005d001dffbdffff000d, 0x9244f6d47cdb4b5a, 0x1f80)  -- vpmovsxbw256_r_s1
+    (0x19f13671e3362fdb238c2f9bd9b197b1ca40e7b9a0fb2fe65d30fa9d5a335549, 0x5806105c2b4894fa13c9926d00455303d14d07186c968d14c1fe915d1dbdff0d, 0xd9090f1f27f0621be4dade1d5ffd6f09f25f9d95d65ba991da100a833e1ef125, 0x8d5, 0x1f80, 0x9244f6d47cdb4b5a, [], 0x00, 0xffd1004d00070018006cff96ff8d0014ffc1fffeff91005d001dffbdffff000d, 0x9244f6d47cdb4b5a, 0x1f80),  -- vpmovsxbw256_r_s1
+    (0x8149c63075b105f96cb4d0792fcc723891b51616cceaa5f1f2ca7b4f45e09069, 0xc709a7a95fc62295041595304309e49fff817f800100ff817f800100ff817f80, 0x0dfe72659079445af02eef290588e812b2d6bb8cf88f362a4411d3b1e1dc1a4b, 0x000, 0x1f80, 0x1771070f0311d7ef, [], 0x00, 0xffffff81007fff8000010000ffffff81007fff8000010000ffffff81007fff80, 0x1771070f0311d7ef, 0x1f80)  -- vpmovsxbw256_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx256 true .bw .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -503,9 +506,10 @@ theorem d427_vpmovsxbw256_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_pmovsxbd128_r_pins :
-  ([  -- all 2 of hwprobe's x_pmovsxbd128_r rows · x86isa refuses pmovsxbd (legacy)
+  ([  -- all 3 of hwprobe's x_pmovsxbd128_r rows · x86isa refuses pmovsxbd (legacy)
     (0xc876c540eb69a02ebd21651b4ab3492fa973890f211c832ea9351c2fbdfdc3f5, 0x826e4df0b9d5b733f6903a8a0c5c0d29ef78fe01cd4b5cd3358833f2f9422ab3, 0xd18dd5bfa2501f6c4d6e2f69e2799e211373d606ba8d6338337ac3d1005a6fc9, 0x000, 0x1f80, 0xc1cccabddc531c7e, [], 0x00, 0xd18dd5bfa2501f6c4d6e2f69e2799e21fffffff9000000420000002affffffb3, 0xc1cccabddc531c7e, 0x1f80),  -- pmovsxbd128_r_s0
-    (0x8e391d04a91b43d17b2a575a2ef1470b03c931580189c954069fdbaebb747e9d, 0x1a1edd75ebc7f0deb4947ca45af52e113e97bc33733e7ffa5de0fc6552404cd5, 0xee8d2ccb28444d1e244134dc50e738c16261c85dc07c18090626960784f3c18b, 0x8d5, 0x1f80, 0xf8ccb8fbe7072034, [], 0x00, 0xee8d2ccb28444d1e244134dc50e738c100000052000000400000004cffffffd5, 0xf8ccb8fbe7072034, 0x1f80)  -- pmovsxbd128_r_s1
+    (0x8e391d04a91b43d17b2a575a2ef1470b03c931580189c954069fdbaebb747e9d, 0x1a1edd75ebc7f0deb4947ca45af52e113e97bc33733e7ffa5de0fc6552404cd5, 0xee8d2ccb28444d1e244134dc50e738c16261c85dc07c18090626960784f3c18b, 0x8d5, 0x1f80, 0xf8ccb8fbe7072034, [], 0x00, 0xee8d2ccb28444d1e244134dc50e738c100000052000000400000004cffffffd5, 0xf8ccb8fbe7072034, 0x1f80),  -- pmovsxbd128_r_s1
+    (0x80e9f932d9d560de60181b54257b64b1eb1454c51fe749469ad908fd040de4de, 0x2b094833b75d9835fadbc873dcec4afd19b829e3368b4820bdefac26ff817f80, 0x6ebfe71fe4daccd3ad9d379c2c1f98d0abff27768a97553979d18edee443055e, 0x8d5, 0x1f80, 0xc0c18a69101bce97, [], 0x00, 0x6ebfe71fe4daccd3ad9d379c2c1f98d0ffffffffffffff810000007fffffff80, 0xc0c18a69101bce97, 0x1f80)  -- pmovsxbd128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.pmovx true .bd .x3 .x2, 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -523,9 +527,10 @@ theorem d427_pmovsxbd128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxbd128_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxbd128_r rows · x86isa refuses vpmovsxbd (vex128)
+  ([  -- all 3 of hwprobe's x_vpmovsxbd128_r rows · x86isa refuses vpmovsxbd (vex128)
     (0x3f1f6e9c41510fc4c08f6e849a1ba6194b79587cb42553c7b69c8ea4ccc33945, 0xfe6684a9fa9a149ac0e77b508aec0c0746161d85c4c51ea587d42f390ff3be8f, 0x1ea33d2b401d295a9ac4ef3b10627e95c767a404608dd0d7a51872012a7010c7, 0x000, 0x1f80, 0xd397b393a2387705, [], 0x00, 0x000000000000000000000000000000000000000ffffffff3ffffffbeffffff8f, 0xd397b393a2387705, 0x1f80),  -- vpmovsxbd128_r_s0
-    (0x03c95bcf8423dbea1cdbfc9ea19ee2a94f2530bd9e8dfad09a95a1aafbdb56f7, 0x209a3a3dbb1e6264c2596d9b955ccb85cadd37c121911f02f7a610ab38b1dd6f, 0xbfe3787fbe026b776f57a1d0d137ebd1b9866694992ea9519e34a4dda1dedae5, 0x8d5, 0x1f80, 0xd70e047b249a162a, [], 0x00, 0x0000000000000000000000000000000000000038ffffffb1ffffffdd0000006f, 0xd70e047b249a162a, 0x1f80)  -- vpmovsxbd128_r_s1
+    (0x03c95bcf8423dbea1cdbfc9ea19ee2a94f2530bd9e8dfad09a95a1aafbdb56f7, 0x209a3a3dbb1e6264c2596d9b955ccb85cadd37c121911f02f7a610ab38b1dd6f, 0xbfe3787fbe026b776f57a1d0d137ebd1b9866694992ea9519e34a4dda1dedae5, 0x8d5, 0x1f80, 0xd70e047b249a162a, [], 0x00, 0x0000000000000000000000000000000000000038ffffffb1ffffffdd0000006f, 0xd70e047b249a162a, 0x1f80),  -- vpmovsxbd128_r_s1
+    (0x49fc40316e452f68ec41a8147b0d0e12b275c507c97ff6fcef458757fee45f47, 0xdd54840261efeb00d7b54d739dea2da9e5697a0c8afd84fd454e0958ff817f80, 0x7c79edfad61f798f241d9223094b5f1b561c04231cfa23f000c722181be770e0, 0x000, 0x1f80, 0x52604a4b20329650, [], 0x00, 0x00000000000000000000000000000000ffffffffffffff810000007fffffff80, 0x52604a4b20329650, 0x1f80)  -- vpmovsxbd128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx true .bd .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -543,9 +548,10 @@ theorem d427_vpmovsxbd128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxbd256_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxbd256_r rows · x86isa refuses vpmovsxbd (vex256)
+  ([  -- all 3 of hwprobe's x_vpmovsxbd256_r rows · x86isa refuses vpmovsxbd (vex256)
     (0x8cea386393bd12f3d32d0e25951534a1305cc13e7fa8b02b28dfe128706f664f, 0x1bb349c606d1cafabf90397d76bac6673660bfa77410eefcdd83895eec64ba05, 0x05d7123e65011c5b90678cb162e6131b49cbb856c8fadebcbdcbe25033d4fa11, 0x000, 0x1f80, 0xd6b5717e12e447a5, [], 0x00, 0xffffffddffffff83ffffff890000005effffffec00000064ffffffba00000005, 0xd6b5717e12e447a5, 0x1f80),  -- vpmovsxbd256_r_s0
-    (0x90684abdf9c37ea1e89f2695ec70ec7d2655a863e0560b59b683f554fe38971d, 0x79990eb384ed1581b00eb5736577ee77d8bbc74656c86efa5cdc54be6c698957, 0x6efffcc8dd77428d50898125dbd5e47f29845e8ff1d3efdfed6a87c6523a645f, 0x8d5, 0x1f80, 0xf02302e1425b5389, [], 0x00, 0x0000005cffffffdc00000054ffffffbe0000006c00000069ffffff8900000057, 0xf02302e1425b5389, 0x1f80)  -- vpmovsxbd256_r_s1
+    (0x90684abdf9c37ea1e89f2695ec70ec7d2655a863e0560b59b683f554fe38971d, 0x79990eb384ed1581b00eb5736577ee77d8bbc74656c86efa5cdc54be6c698957, 0x6efffcc8dd77428d50898125dbd5e47f29845e8ff1d3efdfed6a87c6523a645f, 0x8d5, 0x1f80, 0xf02302e1425b5389, [], 0x00, 0x0000005cffffffdc00000054ffffffbe0000006c00000069ffffff8900000057, 0xf02302e1425b5389, 0x1f80),  -- vpmovsxbd256_r_s1
+    (0x5f83c30514037a58dda2be43feb74a44dfa36279fabc0ae72cbaa0408b957580, 0x1c8ed3b3b525b9a0179a390cfd23a1c1ad93178a96af98e17f800100ff817f80, 0xe185f456c5691f42c84009c26e3453dee537cc48e37b687f228204410c86b76a, 0x8d5, 0x1f80, 0xea038aade47cceb3, [], 0x00, 0x0000007fffffff800000000100000000ffffffffffffff810000007fffffff80, 0xea038aade47cceb3, 0x1f80)  -- vpmovsxbd256_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx256 true .bd .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -563,9 +569,10 @@ theorem d427_vpmovsxbd256_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_pmovsxbq128_r_pins :
-  ([  -- all 2 of hwprobe's x_pmovsxbq128_r rows · x86isa refuses pmovsxbq (legacy)
+  ([  -- all 3 of hwprobe's x_pmovsxbq128_r rows · x86isa refuses pmovsxbq (legacy)
     (0xb00ffc59a70c24a2a35e2fa6258c28876cb9657f97c946794f8e87fbff4ecfab, 0x4b7f9e74ce8c8f5439a2249fea77083b3e42f339bb75368b8fad4a4e074d3c1d, 0xa6a0e21ca5a4adb8b44e07323786d06fee25c8c5afa2506c5bbfedd3f68f3759, 0x000, 0x1f80, 0xd77ca952e53a3087, [], 0x00, 0xa6a0e21ca5a4adb8b44e07323786d06f000000000000003c000000000000001d, 0xd77ca952e53a3087, 0x1f80),  -- pmovsxbq128_r_s0
-    (0xb0a4aed78d97f3aa007a51316543b73f7d20920b5e86050fb9730969d9011719, 0xc17e4e6cc1c31cbdffe62022b76c32b71df712e2a96df2b2b9b7ccb01db8594b, 0x6193f421c591ee6dde42e4769fe6ba63e2e6167205c074957e61d9d3609877a3, 0x8d5, 0x1f80, 0xa692c06c85b22ae6, [], 0x00, 0x6193f421c591ee6dde42e4769fe6ba630000000000000059000000000000004b, 0xa692c06c85b22ae6, 0x1f80)  -- pmovsxbq128_r_s1
+    (0xb0a4aed78d97f3aa007a51316543b73f7d20920b5e86050fb9730969d9011719, 0xc17e4e6cc1c31cbdffe62022b76c32b71df712e2a96df2b2b9b7ccb01db8594b, 0x6193f421c591ee6dde42e4769fe6ba63e2e6167205c074957e61d9d3609877a3, 0x8d5, 0x1f80, 0xa692c06c85b22ae6, [], 0x00, 0x6193f421c591ee6dde42e4769fe6ba630000000000000059000000000000004b, 0xa692c06c85b22ae6, 0x1f80),  -- pmovsxbq128_r_s1
+    (0xa997bfd5453ec44c4a01107513535961c40dee2f14f86b4e2178f779b089b6c1, 0x4a6f9973347a5722be40d2be2a461273dfb9ad6401e8a97781839b9bbd397f80, 0x204d00bcf21ad148837cf8fc1750d674bd0d549de7e1b0cb221c17c6c9a33834, 0x000, 0x1f80, 0x71033706abb9bec3, [], 0x00, 0x204d00bcf21ad148837cf8fc1750d674000000000000007fffffffffffffff80, 0x71033706abb9bec3, 0x1f80)  -- pmovsxbq128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.pmovx true .bq .x3 .x2, 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -583,9 +590,10 @@ theorem d427_pmovsxbq128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxbq128_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxbq128_r rows · x86isa refuses vpmovsxbq (vex128)
+  ([  -- all 3 of hwprobe's x_vpmovsxbq128_r rows · x86isa refuses vpmovsxbq (vex128)
     (0x153e4dd4b24f91da8af0906430c19b3fa903506d2151e2c87f1a7bae2fcc4347, 0xbcc3ff8ecef0ee021aad86f54b44ffe126b541b2d6c4ddb3f86349e501f5b605, 0x3ee5281b08447ab99815374291a86b5bbd3113436da58c9cd89f3e18c2e98c1f, 0x000, 0x1f80, 0xed562bbc0b4412e7, [], 0x00, 0x00000000000000000000000000000000ffffffffffffffb60000000000000005, 0xed562bbc0b4412e7, 0x1f80),  -- vpmovsxbq128_r_s0
-    (0x788286731207d3f6c5ec1ea2bb4a43af16c30236dd81020e9655c36b276a14c7, 0xabf581f3be1e5789f47c3d13757ba28d36fbcacd34bf35686edd8ed8f9d00bf3, 0xaf76aaf184cdaf993fb9665f2e3374f7b5aea53fe85220e7ba752d70ddc598eb, 0x8d5, 0x1f80, 0x895114ba0e6848c9, [], 0x00, 0x00000000000000000000000000000000000000000000000bfffffffffffffff3, 0x895114ba0e6848c9, 0x1f80)  -- vpmovsxbq128_r_s1
+    (0x788286731207d3f6c5ec1ea2bb4a43af16c30236dd81020e9655c36b276a14c7, 0xabf581f3be1e5789f47c3d13757ba28d36fbcacd34bf35686edd8ed8f9d00bf3, 0xaf76aaf184cdaf993fb9665f2e3374f7b5aea53fe85220e7ba752d70ddc598eb, 0x8d5, 0x1f80, 0x895114ba0e6848c9, [], 0x00, 0x00000000000000000000000000000000000000000000000bfffffffffffffff3, 0x895114ba0e6848c9, 0x1f80),  -- vpmovsxbq128_r_s1
+    (0xcf442f26f0cfef302d5fe5b239367499d2266c35fd7d66e4d07ccce3744072ec, 0x5eb46bad365ff08c599d7ead40af32481d8830a6b0388b2c107ff0ce91217f80, 0x1b4f1feece274231d8a974a033dd58f809945c2760cf306b7e011df20fdf14e6, 0x8d5, 0x1f80, 0xaf10fbbfd8b380d3, [], 0x00, 0x00000000000000000000000000000000000000000000007fffffffffffffff80, 0xaf10fbbfd8b380d3, 0x1f80)  -- vpmovsxbq128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx true .bq .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -603,9 +611,10 @@ theorem d427_vpmovsxbq128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxbq256_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxbq256_r rows · x86isa refuses vpmovsxbq (vex256)
+  ([  -- all 3 of hwprobe's x_vpmovsxbq256_r rows · x86isa refuses vpmovsxbq (vex256)
     (0xab575dfeed8306a21b05986f2e112711485bb30d9d79e4eac2782cbab7a8528f, 0x566540f1d26b3d279aaf1977bd2ef5a9c1c6ba71d4174b03ae4679968122738f, 0x3e9d84c61f5014168dcb52d17a926505363f769341ac927eb3a5b8bedc3c44dd, 0x000, 0x1f80, 0xae2869774b759c47, [], 0x00, 0xffffffffffffff8100000000000000220000000000000073ffffffffffffff8f, 0xae2869774b759c47, 0x1f80),  -- vpmovsxbq256_r_s0
-    (0xa24443207b3a557454e3130aa733dbf998bf8ff38fe614a2f81bd8f6123c6129, 0x6927e830ae820f5bfe5e04157f88fdb3e5b71fc5111421bccd6976dfad93ec41, 0x2ecdf7626dec8d0398297ec77dc1428f32fc85642297665926aa7d5db6dd92c1, 0x8d5, 0x1f80, 0x96894613e09312bd, [], 0x00, 0xffffffffffffffadffffffffffffff93ffffffffffffffec0000000000000041, 0x96894613e09312bd, 0x1f80)  -- vpmovsxbq256_r_s1
+    (0xa24443207b3a557454e3130aa733dbf998bf8ff38fe614a2f81bd8f6123c6129, 0x6927e830ae820f5bfe5e04157f88fdb3e5b71fc5111421bccd6976dfad93ec41, 0x2ecdf7626dec8d0398297ec77dc1428f32fc85642297665926aa7d5db6dd92c1, 0x8d5, 0x1f80, 0x96894613e09312bd, [], 0x00, 0xffffffffffffffadffffffffffffff93ffffffffffffffec0000000000000041, 0x96894613e09312bd, 0x1f80),  -- vpmovsxbq256_r_s1
+    (0xfc5f7e2b034f532a1cebf820df261530b965d771816efcfd214e7ab9316b1045, 0xfc6648f97a6538d8d1ac2b968dd69a3f6f4fc4509fe0c4060b1d8f0bff817f80, 0x7e89f7113492ede44b4bb375ac300ab93e8380cfade661d5014b110676c81f38, 0x000, 0x1f80, 0x0d76d54810b86340, [], 0x00, 0xffffffffffffffffffffffffffffff81000000000000007fffffffffffffff80, 0x0d76d54810b86340, 0x1f80)  -- vpmovsxbq256_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx256 true .bq .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -623,9 +632,10 @@ theorem d427_vpmovsxbq256_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_pmovsxwd128_r_pins :
-  ([  -- all 2 of hwprobe's x_pmovsxwd128_r rows · x86isa refuses pmovsxwd (legacy)
+  ([  -- all 3 of hwprobe's x_pmovsxwd128_r rows · x86isa refuses pmovsxwd (legacy)
     (0xe55f6f2bc9abc6a4e5413f018d37a8dfb663d445a337f58bfc4bc8403e22e4e9, 0x51b176c00bcd1415c1f8e4adce060885ad4e0206c7da552afec6d71d7a22dedd, 0x58c85a68451ee2d5e8a9c7be713521870762db1ceb8000ac738e2c329bf9ea17, 0x000, 0x1f80, 0xb0f9f20e65cfd278, [], 0x00, 0x58c85a68451ee2d5e8a9c7be71352187fffffec6ffffd71d00007a22ffffdedd, 0xb0f9f20e65cfd278, 0x1f80),  -- pmovsxwd128_r_s0
-    (0x8803030889a2f49e6c2db9d00a932f7d94c538db12dbea6d74b1311ee2038c15, 0xdb848b1c732e88095488d52c2ad03cb171f82513e03b5a3a6129b0c5a1145b13, 0x373b3fd6967a7583299b8fa216e5e61f21ffc0d08e0d2c876ca59903aca2d467, 0x8d5, 0x1f80, 0xe154847f7f111a98, [], 0x00, 0x373b3fd6967a7583299b8fa216e5e61f00006129ffffb0c5ffffa11400005b13, 0xe154847f7f111a98, 0x1f80)  -- pmovsxwd128_r_s1
+    (0x8803030889a2f49e6c2db9d00a932f7d94c538db12dbea6d74b1311ee2038c15, 0xdb848b1c732e88095488d52c2ad03cb171f82513e03b5a3a6129b0c5a1145b13, 0x373b3fd6967a7583299b8fa216e5e61f21ffc0d08e0d2c876ca59903aca2d467, 0x8d5, 0x1f80, 0xe154847f7f111a98, [], 0x00, 0x373b3fd6967a7583299b8fa216e5e61f00006129ffffb0c5ffffa11400005b13, 0xe154847f7f111a98, 0x1f80),  -- pmovsxwd128_r_s1
+    (0xe7cc7cda8ea9fde7012ab4c8ddef382842ac92ad9e061ef0683066189eb91676, 0xbe97239a6ae24525723d8cbc7b28c7c30198efade76f9b5affff80017fff8000, 0x58d2d735f22cf8e8b44001e96867e2cf90d1b66459090da2043574c16f76da10, 0x8d5, 0x1f80, 0x5f83b8f09cb46e0b, [], 0x00, 0x58d2d735f22cf8e8b44001e96867e2cfffffffffffff800100007fffffff8000, 0x5f83b8f09cb46e0b, 0x1f80)  -- pmovsxwd128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.pmovx true .wd .x3 .x2, 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -643,9 +653,10 @@ theorem d427_pmovsxwd128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxwd128_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxwd128_r rows · x86isa refuses vpmovsxwd (vex128)
+  ([  -- all 3 of hwprobe's x_vpmovsxwd128_r rows · x86isa refuses vpmovsxwd (vex128)
     (0xa0e6ed5483665f185d94e0bedce489d7396265f2a4afa755dbd2e1692014a05b, 0x407a85e82bb1e5f17e8e7565ceeb0817a2c89ec2a5c46176f07a041385bc1e6f, 0x6915a0d81bebec337a1edbd0f163ddf76b020cf6270df0e7958a4ac063887595, 0x000, 0x1f80, 0x8d97d2e6e0b2aa57, [], 0x00, 0x00000000000000000000000000000000fffff07a00000413ffff85bc00001e6f, 0x8d97d2e6e0b2aa57, 0x1f80),  -- vpmovsxwd128_r_s0
-    (0xddc81d408a77fac969b0f1d3c6cfeb63bf71b3cb8a92786c4e7a7b86f136e183, 0x7973cf5f89ea413c4d9d7b66e3a0866b32a0550dfbb6248ec39e591f21afaf2b, 0x5be96e3be5e1651501e0c724a190b8e5dc6f06cf33647d04ea31de9d653ae55d, 0x8d5, 0x1f80, 0xc722ab3dd79c14e7, [], 0x00, 0x00000000000000000000000000000000ffffc39e0000591f000021afffffaf2b, 0xc722ab3dd79c14e7, 0x1f80)  -- vpmovsxwd128_r_s1
+    (0xddc81d408a77fac969b0f1d3c6cfeb63bf71b3cb8a92786c4e7a7b86f136e183, 0x7973cf5f89ea413c4d9d7b66e3a0866b32a0550dfbb6248ec39e591f21afaf2b, 0x5be96e3be5e1651501e0c724a190b8e5dc6f06cf33647d04ea31de9d653ae55d, 0x8d5, 0x1f80, 0xc722ab3dd79c14e7, [], 0x00, 0x00000000000000000000000000000000ffffc39e0000591f000021afffffaf2b, 0xc722ab3dd79c14e7, 0x1f80),  -- vpmovsxwd128_r_s1
+    (0xb6f21a9597981b31dd60e8dad47ca252740b949d0aa672b33deb798f1cc7312f, 0x60390aa1aec7c94bc83047935807731924afbe78414eb9d5ffff80017fff8000, 0xbeceda6282353545ecc46625dd304c75bd1ab64c2df1950049f6710c517d6e90, 0x000, 0x1f80, 0xefb3790ba66c881a, [], 0x00, 0x00000000000000000000000000000000ffffffffffff800100007fffffff8000, 0xefb3790ba66c881a, 0x1f80)  -- vpmovsxwd128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx true .wd .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -663,9 +674,10 @@ theorem d427_vpmovsxwd128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxwd256_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxwd256_r rows · x86isa refuses vpmovsxwd (vex256)
+  ([  -- all 3 of hwprobe's x_vpmovsxwd256_r rows · x86isa refuses vpmovsxwd (vex256)
     (0xd8af9412e81d4bd683ab61a8dbd854e18584963b2abae0f912edebc49c2aa0bf, 0x88a4950671ddcfe2545ac1db3a356a512445194fbd8104fda5b0cea29df68699, 0x584ff797ff86ba58eba5af6107c3562f164f0f686f49161e4fc03ef4f22a5d9d, 0x000, 0x1f80, 0xdf2aaf374f79f176, [], 0x00, 0x000024450000194fffffbd81000004fdffffa5b0ffffcea2ffff9df6ffff8699, 0xdf2aaf374f79f176, 0x1f80),  -- vpmovsxwd256_r_s0
-    (0xc692f3eb25a9d2cd2be1f04569d14cdf29a371441c1eee48b45a094b6a210f87, 0x41d94f4c5fc767b9183609bcee71eb0fd020f5a1f4c41672981df861efa72189, 0xd8742286265359350432769a2bbaefdfc462d82934c49c579d4ae26906e5addf, 0x8d5, 0x1f80, 0xac5b77ce4c47acd5, [], 0x00, 0xffffd020fffff5a1fffff4c400001672ffff981dfffff861ffffefa700002189, 0xac5b77ce4c47acd5, 0x1f80)  -- vpmovsxwd256_r_s1
+    (0xc692f3eb25a9d2cd2be1f04569d14cdf29a371441c1eee48b45a094b6a210f87, 0x41d94f4c5fc767b9183609bcee71eb0fd020f5a1f4c41672981df861efa72189, 0xd8742286265359350432769a2bbaefdfc462d82934c49c579d4ae26906e5addf, 0x8d5, 0x1f80, 0xac5b77ce4c47acd5, [], 0x00, 0xffffd020fffff5a1fffff4c400001672ffff981dfffff861ffffefa700002189, 0xac5b77ce4c47acd5, 0x1f80),  -- vpmovsxwd256_r_s1
+    (0x653e05652acb47d6c2e706efcaa24d443634c64538213a09cd3a4007e1aaa719, 0x5f054d73b725c4b1792052ae2a6b040b7fff800000010000ffff80017fff8000, 0x0da1923fbb8bdaf07c2f5606a9644f8e9dd06398a28ce1d8320acc14e7bc29f8, 0x8d5, 0x1f80, 0x735d4daa558cd741, [], 0x00, 0x00007fffffff80000000000100000000ffffffffffff800100007fffffff8000, 0x735d4daa558cd741, 0x1f80)  -- vpmovsxwd256_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx256 true .wd .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -683,9 +695,10 @@ theorem d427_vpmovsxwd256_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_pmovsxwq128_r_pins :
-  ([  -- all 2 of hwprobe's x_pmovsxwq128_r rows · x86isa refuses pmovsxwq (legacy)
+  ([  -- all 3 of hwprobe's x_pmovsxwq128_r rows · x86isa refuses pmovsxwq (legacy)
     (0xe2d29ab1fd742c88bb2450f1b603e0ff767d8ce66de8995283b2bb25e8371783, 0xbb01b572df60d6721afe784a7ec57c3b202b08a72870288bc35750f251404c85, 0x206e9b73fdd39dbe6e6790af36811b9511120cad2a5ff40502d6418ff27efb3f, 0x000, 0x1f80, 0xfe5d8f955a2f46b5, [], 0x00, 0x206e9b73fdd39dbe6e6790af36811b9500000000000051400000000000004c85, 0xfe5d8f955a2f46b5, 0x1f80),  -- pmovsxwq128_r_s0
-    (0x2b67c00c34dc5bfa6e79ab33864bbb75ac84b0c9da2f4e3c17dc75c244bb1639, 0xa30af56e3d33c150f98847890b0beac17cc6af203e2d6b120d24eeef6739b57f, 0xb21bcb72c376737cd6974ce918c6200fc510fc7b422347033bcc1ab0942087c1, 0x8d5, 0x1f80, 0xc423e3457d58fe2e, [], 0x00, 0xb21bcb72c376737cd6974ce918c6200f0000000000006739ffffffffffffb57f, 0xc423e3457d58fe2e, 0x1f80)  -- pmovsxwq128_r_s1
+    (0x2b67c00c34dc5bfa6e79ab33864bbb75ac84b0c9da2f4e3c17dc75c244bb1639, 0xa30af56e3d33c150f98847890b0beac17cc6af203e2d6b120d24eeef6739b57f, 0xb21bcb72c376737cd6974ce918c6200fc510fc7b422347033bcc1ab0942087c1, 0x8d5, 0x1f80, 0xc423e3457d58fe2e, [], 0x00, 0xb21bcb72c376737cd6974ce918c6200f0000000000006739ffffffffffffb57f, 0xc423e3457d58fe2e, 0x1f80),  -- pmovsxwq128_r_s1
+    (0xcd7ec24a064fcb3e17c12147e7ac1639df189b6c322c8fd6da00edb717ef4678, 0xf0b42ab7a50ee958c9e0c7ab0833293a44a1f7a68cc144b799aae87c7fff8000, 0xae08008783d811754cb7b879d99ff27ce87f0deddaba99386cb729a10d16d8dd, 0x000, 0x1f80, 0xf8d7a6aa626f3d39, [], 0x00, 0xae08008783d811754cb7b879d99ff27c0000000000007fffffffffffffff8000, 0xf8d7a6aa626f3d39, 0x1f80)  -- pmovsxwq128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.pmovx true .wq .x3 .x2, 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -703,9 +716,10 @@ theorem d427_pmovsxwq128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxwq128_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxwq128_r rows · x86isa refuses vpmovsxwq (vex128)
+  ([  -- all 3 of hwprobe's x_vpmovsxwq128_r rows · x86isa refuses vpmovsxwq (vex128)
     (0xe443ab5eca9352ed4fe2d5fab53c8e1f7e1fdda0456859a5027caecb85babd07, 0x0431db73c85a621aa5d63f6f383670c34c68506e98641ad99dbff1121fd8d407, 0x8af91a1d17b0daf61afa1aee717c960d6c07c2d1e3adf4d6f2fc073e66766525, 0x000, 0x1f80, 0xad7316b98a193cb5, [], 0x00, 0x000000000000000000000000000000000000000000001fd8ffffffffffffd407, 0xad7316b98a193cb5, 0x1f80),  -- vpmovsxwq128_r_s0
-    (0xd87919b55ac8835616feba1933c483436f3668e36980b2fa1185436bcf3fd40b, 0xe5d43bf6da0bc7f3393f8f0bf8cee2a7f852deb75a36ff758d43d90a4ec81b0d, 0x6434bf7020df7f7e6562d54412a7b597c2a5560d33f2cec58379a7d35f36f397, 0x8d5, 0x1f80, 0x898905f8441816e0, [], 0x00, 0x000000000000000000000000000000000000000000004ec80000000000001b0d, 0x898905f8441816e0, 0x1f80)  -- vpmovsxwq128_r_s1
+    (0xd87919b55ac8835616feba1933c483436f3668e36980b2fa1185436bcf3fd40b, 0xe5d43bf6da0bc7f3393f8f0bf8cee2a7f852deb75a36ff758d43d90a4ec81b0d, 0x6434bf7020df7f7e6562d54412a7b597c2a5560d33f2cec58379a7d35f36f397, 0x8d5, 0x1f80, 0x898905f8441816e0, [], 0x00, 0x000000000000000000000000000000000000000000004ec80000000000001b0d, 0x898905f8441816e0, 0x1f80),  -- vpmovsxwq128_r_s1
+    (0x074a27aa31231cb77edbe764778a3eb452681598117c1da4c9aac8202f2692c2, 0xe7815954ca62f3087809087c3bfe53582cda206151fd8056741ef7bd7fff8000, 0x939ada643ce196640acac0cbe8dfac050f4fe56b2397bf4adfbeff4de1bce8d3, 0x8d5, 0x1f80, 0x38ec68a7998558c9, [], 0x00, 0x000000000000000000000000000000000000000000007fffffffffffffff8000, 0x38ec68a7998558c9, 0x1f80)  -- vpmovsxwq128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx true .wq .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -723,9 +737,10 @@ theorem d427_vpmovsxwq128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxwq256_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxwq256_r rows · x86isa refuses vpmovsxwq (vex256)
+  ([  -- all 3 of hwprobe's x_vpmovsxwq256_r rows · x86isa refuses vpmovsxwq (vex256)
     (0x2a47b1066fe7a05b101d6fc879d198a3f7bba8c02dfa0f7757ffd5a2b45cda11, 0x9a3d27f076660fceef52e753af9180f33925ca7247108ad7a3f457e8eae30ad7, 0xcfd97908e08b4b6801732b9214a65bab5b1f927bd5774bcd9d8c1c8d664be173, 0x000, 0x1f80, 0xc86e1e077d19a95d, [], 0x00, 0xffffffffffffa3f400000000000057e8ffffffffffffeae30000000000000ad7, 0xc86e1e077d19a95d, 0x1f80),  -- vpmovsxwq256_r_s0
-    (0x65a8d426496634f76d31a6c34dfe33ef10646266b8630686f52d9bfa82a2bda3, 0x2e80d3ea08eb0fcfc00e47dae26d9bb51394c6f4d818bffb7fa92c35e56490b9, 0x8a42fed59a80019b3d03c8a1b5398eb9f22686bd3d1e0bf273fbe7c9830db44f, 0x8d5, 0x1f80, 0x9c6f01a3d56ae616, [], 0x00, 0x0000000000007fa90000000000002c35ffffffffffffe564ffffffffffff90b9, 0x9c6f01a3d56ae616, 0x1f80)  -- vpmovsxwq256_r_s1
+    (0x65a8d426496634f76d31a6c34dfe33ef10646266b8630686f52d9bfa82a2bda3, 0x2e80d3ea08eb0fcfc00e47dae26d9bb51394c6f4d818bffb7fa92c35e56490b9, 0x8a42fed59a80019b3d03c8a1b5398eb9f22686bd3d1e0bf273fbe7c9830db44f, 0x8d5, 0x1f80, 0x9c6f01a3d56ae616, [], 0x00, 0x0000000000007fa90000000000002c35ffffffffffffe564ffffffffffff90b9, 0x9c6f01a3d56ae616, 0x1f80),  -- vpmovsxwq256_r_s1
+    (0x83c1c43a16b61ab92d59513d8df20948f78a69fe2ebc8aca62ffe97e5ed170bd, 0xf44c3b6f9be40a290073280a38ed494ed48e43a902252a5fffff80017fff8000, 0xa70d208150d69fe20540ad4b12fb462a8204a615d3d3e29648aceeed737b8826, 0x000, 0x1f80, 0x18317c0bb5f938a9, [], 0x00, 0xffffffffffffffffffffffffffff80010000000000007fffffffffffffff8000, 0x18317c0bb5f938a9, 0x1f80)  -- vpmovsxwq256_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx256 true .wq .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -743,9 +758,10 @@ theorem d427_vpmovsxwq256_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_pmovsxdq128_r_pins :
-  ([  -- all 2 of hwprobe's x_pmovsxdq128_r rows · x86isa refuses pmovsxdq (legacy)
+  ([  -- all 3 of hwprobe's x_pmovsxdq128_r rows · x86isa refuses pmovsxdq (legacy)
     (0xe7bb4621689f5b31b715e4c6ce71c4f55d6085c2bad215c0f70b7d42dc66ec77, 0xad3f51bdb36e0ed6da6947e427804e57f127be398470e9a8d0ac2236b9d16b3d, 0x05436cb85cddb4355d931e6030536f931fe3c86699e11d6cddb9fed1d9dd7765, 0x000, 0x1f80, 0xe60a77e77dc1fe15, [], 0x00, 0x05436cb85cddb4355d931e6030536f93ffffffffd0ac2236ffffffffb9d16b3d, 0xe60a77e77dc1fe15, 0x1f80),  -- pmovsxdq128_r_s0
-    (0x9b2ab6deec684a5f4b16816884af247563e50b5fdda38463541615a61321d76f, 0x9c7be3540891c7b969f4771d57c7a6cb20db09ddd575914e7f596a917853379d, 0xdd3e3d9e69cbcbd5fd5551946abe05534e6b49faee6b2de16d43b6f4b387f7e5, 0x8d5, 0x1f80, 0xc03d7ca68fb9f7c2, [], 0x00, 0xdd3e3d9e69cbcbd5fd5551946abe0553000000007f596a91000000007853379d, 0xc03d7ca68fb9f7c2, 0x1f80)  -- pmovsxdq128_r_s1
+    (0x9b2ab6deec684a5f4b16816884af247563e50b5fdda38463541615a61321d76f, 0x9c7be3540891c7b969f4771d57c7a6cb20db09ddd575914e7f596a917853379d, 0xdd3e3d9e69cbcbd5fd5551946abe05534e6b49faee6b2de16d43b6f4b387f7e5, 0x8d5, 0x1f80, 0xc03d7ca68fb9f7c2, [], 0x00, 0xdd3e3d9e69cbcbd5fd5551946abe0553000000007f596a91000000007853379d, 0xc03d7ca68fb9f7c2, 0x1f80),  -- pmovsxdq128_r_s1
+    (0xfd2d2caee8951a74b3af17c18957e38bd3524c6430fea4ad487b34cadcd86c1d, 0x9735813ffd216f5876e778b1ca499f83b45b9f8f38d5d1167fffffff80000000, 0x9e758f77d7df57d10538163c47af7685fbfb8d920405935812628d9260b0f5aa, 0x8d5, 0x1f80, 0x16ea20e8b2173a1c, [], 0x00, 0x9e758f77d7df57d10538163c47af7685000000007fffffffffffffff80000000, 0x16ea20e8b2173a1c, 0x1f80)  -- pmovsxdq128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.pmovx true .dq .x3 .x2, 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -763,9 +779,10 @@ theorem d427_pmovsxdq128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxdq128_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxdq128_r rows · x86isa refuses vpmovsxdq (vex128)
+  ([  -- all 3 of hwprobe's x_vpmovsxdq128_r rows · x86isa refuses vpmovsxdq (vex128)
     (0x4469aceedc739ea3e0eeef24ab6209b340eaf7c50f01a7ea0a7c5f3ee1d1a6d5, 0xb47edec72c55ca76b242e2a80fd17251c9eb82406b53c8cdb8038c859f4dc311, 0xb210c49ae0c63ebc49d89e2a90f89ca199c1aa7f63f8f37e25b7625f49cad26f, 0x000, 0x1f80, 0xd569c0689deeacb7, [], 0x00, 0x00000000000000000000000000000000ffffffffb8038c85ffffffff9f4dc311, 0xd569c0689deeacb7, 0x1f80),  -- vpmovsxdq128_r_s0
-    (0x35b58793842c33d0e07a157aad6b7b514109900bf9f9fba3cc214b2f3c02b52f, 0x3a1c3ca8442c83cdfae6a37e4d4149c107233350523a629ec4015ac3bd1e6c7b, 0xd468cbb6e2b4d0d6125370d711d8f73d58a306fc705096d9439e16399e8f5f47, 0x8d5, 0x1f80, 0xa90a9c684f3e120b, [], 0x00, 0x00000000000000000000000000000000ffffffffc4015ac3ffffffffbd1e6c7b, 0xa90a9c684f3e120b, 0x1f80)  -- vpmovsxdq128_r_s1
+    (0x35b58793842c33d0e07a157aad6b7b514109900bf9f9fba3cc214b2f3c02b52f, 0x3a1c3ca8442c83cdfae6a37e4d4149c107233350523a629ec4015ac3bd1e6c7b, 0xd468cbb6e2b4d0d6125370d711d8f73d58a306fc705096d9439e16399e8f5f47, 0x8d5, 0x1f80, 0xa90a9c684f3e120b, [], 0x00, 0x00000000000000000000000000000000ffffffffc4015ac3ffffffffbd1e6c7b, 0xa90a9c684f3e120b, 0x1f80),  -- vpmovsxdq128_r_s1
+    (0x6ce563c111480b74d6c7f5fa04a1a784d45fff8fcbe387fece6d5bccdfb4ef83, 0x3729daa7c9fd3cd19b12cdaf7f2ca65885a0dd01bebe3d3a7fffffff80000000, 0x828157d2c876976ae0ebb938611130f083fd03a244f47d7c68989bbbcf6c9917, 0x000, 0x1f80, 0x5821dba3b933ff5b, [], 0x00, 0x00000000000000000000000000000000000000007fffffffffffffff80000000, 0x5821dba3b933ff5b, 0x1f80)  -- vpmovsxdq128_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx true .dq .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)
@@ -783,9 +800,10 @@ theorem d427_vpmovsxdq128_m_pins :
 
 set_option maxRecDepth 8000 in
 theorem d427_vpmovsxdq256_r_pins :
-  ([  -- all 2 of hwprobe's x_vpmovsxdq256_r rows · x86isa refuses vpmovsxdq (vex256)
+  ([  -- all 3 of hwprobe's x_vpmovsxdq256_r rows · x86isa refuses vpmovsxdq (vex256)
     (0xeb96bb4734085160e0af0e95f22c2d07683bf742acce424ea905c2aaf07a506b, 0x7f978fcf906710f562d2493dc232dac3e239a8eb2282a4bcad45bbe7a9ca57b3, 0x3a59f4ccb95f1df1f86ba52be48cdf6581ea542b19fedbff85e281d1423c7b3b, 0x000, 0x1f80, 0x834735350366648e, [], 0x00, 0xffffffffe239a8eb000000002282a4bcffffffffad45bbe7ffffffffa9ca57b3, 0x834735350366648e, 0x1f80),  -- vpmovsxdq256_r_s0
-    (0x2b874d1a6cfb65835d427b0d0b04212fa6721e69f85dee6156ee5e04ec9657bd, 0xea99d6a2d09441d00f21ac6c949b02436f6c34dbbf00d45cce217f24fb5e1ea5, 0x479e8c2919ffc7a14e1fb52e0945b8bb74d87afca3da255b6e9988e1f7d866cd, 0x8d5, 0x1f80, 0xf45f420cdf80ace2, [], 0x00, 0x000000006f6c34dbffffffffbf00d45cffffffffce217f24fffffffffb5e1ea5, 0xf45f420cdf80ace2, 0x1f80)  -- vpmovsxdq256_r_s1
+    (0x2b874d1a6cfb65835d427b0d0b04212fa6721e69f85dee6156ee5e04ec9657bd, 0xea99d6a2d09441d00f21ac6c949b02436f6c34dbbf00d45cce217f24fb5e1ea5, 0x479e8c2919ffc7a14e1fb52e0945b8bb74d87afca3da255b6e9988e1f7d866cd, 0x8d5, 0x1f80, 0xf45f420cdf80ace2, [], 0x00, 0x000000006f6c34dbffffffffbf00d45cffffffffce217f24fffffffffb5e1ea5, 0xf45f420cdf80ace2, 0x1f80),  -- vpmovsxdq256_r_s1
+    (0x22a12e9428363a1165d7d13c04f1ce77211b3105763f1c6cdef7108d61fcdad4, 0x70d6ae292c7fe482a9b3c1db944afdc3ffffffff800000017fffffff80000000, 0xbbef5599d5e24fabe1255a634803e3c0bde2da21a6f285e3005dd2ae83642160, 0x8d5, 0x1f80, 0x573f605de97acf9d, [], 0x00, 0xffffffffffffffffffffffff80000001000000007fffffffffffffff80000000, 0x573f605de97acf9d, 0x1f80)  -- vpmovsxdq256_r_near
   ] : List (BitVec 256 × BitVec 256 × BitVec 256 × BitVec 64 × BitVec 32 × BitVec 64 × List (Nat × BitVec 64) × BitVec 64 × BitVec 256 × BitVec 64 × BitVec 32)).all
     (fun (y1, y2, y3, f, mx, rax, mem, off, w3, wrax, wmx) =>
       let t := step ⟨.vex (.vexpmovx256 true .dq .x3 .x2), 5⟩ (vgPre y1 y2 y3 f mx rax mem off)

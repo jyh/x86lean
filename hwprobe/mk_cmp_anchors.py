@@ -163,7 +163,7 @@ def selftest():
         ("the END marker is lost", bool(compare(text.replace(END, "  --"), want))),
         ("a predicate word is typed differently (nge_uq -> nge)",
          bool(compare(syn.replace(wline, wline.replace('"nge_uq"', '"nge"')), ww, WBEGIN, WEND, "X86/Syntax.lean"))),
-        ("every row is pinned: %d of mk_cmp_rows.py's %d" % (len(rows), len(M.ROWS)), len(rows) == len(M.ROWS) == 2720),
+        ("every row is pinned: %d of mk_cmp_rows.py's %d" % (len(rows), len(M.ROWS)), len(rows) == len(M.ROWS) == 2728),
         ("every function is a theorem: %d of 448" % sum(l.startswith("theorem d436_") for l in want),
          sum(l.startswith("theorem d436_") for l in want) == 448),
     ]

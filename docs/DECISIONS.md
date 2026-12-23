@@ -48939,6 +48939,7 @@ README says for how many constructors of `Op` a theorem states the whole post-st
 - **A class of its own, HALT, below FIELD.** Under it EQ and FIELD read 46 and 25, as before the change, and HALT 14: the 13 constructors that read STOP, and `evex`, which had none. STOP reads 0, so README has no clause for it, and the gate refuses if one returns (driven red by a plant).
 - **README's paragraph says 87 of 171,** with 14 for "the case in which the step halts, with its reason and nothing else changed". (It said "only the case" for an hour. math: for two of the 14, `vshiftm` and `vshufm`, a second theorem says that an aligned address does not halt.)
 - A gate that holds a number to a census does not hold the sentence to what the census counts. The red here asked for new numbers; the numbers would have been green and the sentence false.
+
 ## D639 — "Intel XED decodes" was false in seven public places; what is trusted is said as it is (O38; the paper seat's fresh reader)
 
 **The find.** README.md (twice), TRUSTBASE.md, the header of `docs/COVERAGE.md`, `X86/Coverage.lean`'s docstring, PROVENANCE.md and the paper said that the AST comes from Intel XED's structured output. **No output of XED was ever used here.** The AST beside each vector is written by hand; its bytes and length are clang's.
@@ -49850,6 +49851,33 @@ Hosted run 51335486126, its emission, wrong models and whole differential. Its f
 - **P3 HELD:** the four wrong models are caught in 16, 8, 9 and 14 cases, in the fields that were named. Their states are all designed ones, so the self-test's count is the run's.
 - **P4 HELD:** asked of the model's own records of the new cases, the drive sees 35 more moves and leaves the 19 of section 1.
 
+## D684 — Row 436 (O4): the limits of the AVX-512 rules moved by a step; two that no processor was asked; SEALED before the probe (12-23, paris z111)
+D681 and D683 moved every limit in the integer and in the SSE rules by a step and asked the differential's cases. x86isa refuses the EVEX forms, so there the witnesses are the rows that processors have read. The same question was put to them: in 44 of the 46 files `hwprobe/mk_evex*_rows.py` every comparison, every bound of a `min` or `max`, every modulus and every mask that `build` runs was moved by a step, one at a time, and the rows were built again. A move is seen when the wanted value of a row changes or the file's two derivations disagree.
+
+### 1. What it read
+549 moves, 120 of them unseen; those were read one by one. (Not asked: the two slowest files, `mk_evexmd_rows.py` and `mk_evexrs_rows.py`; three whose rows hold the inputs alone, `mk_evexkw`, `mk_evexkv` and `mk_evexlo`, since their wanted values are made when the probe's header is written; and a limit that is a variable, such as a count modulo the width.) Most say the same thing in another way (`v > hi` beside `v >= hi`, where both give `hi`), or stand in the branch of a planted fault. **Two are gaps:**
+- **The ignored bit of a 256-bit insert or extract.** VINSERTF32X4, VINSERTF64X2, VINSERTI64X2 and the three VEXTRACT forms take the lane from imm8[0] at EVEX.256 and from imm8[1:0] at EVEX.512. The rows at 256 bits have the counts 0, 1 and FDH, and FDH was there to set the bits above the selector. Its bit 1 is 0. So a model that reads two bits at both lengths agreed with every row.
+- **VPALIGNR's limit.** The result is 0 from a count of 32. The nearest counts asked were 17H and 21H, so any limit from 24 to 33 agreed.
+
+The model has both rules as the manual gives them (`zlaneIdx`, `valignrApply`). Nothing but the manual held them.
+
+### 2. The design
+1. **FEH and 02H at 256 bits** for the six forms, register to register: 12 functions, 24 rows, in set BE's file.
+2. **1FH, 20H and 10H for VPALIGNR** at 512 and at 128 bits: 6 functions, 12 rows, in set AZ's file.
+3. They stand after every older function, because the seeds of all rows come from one stream; the older rows do not move.
+4. **Two wrong rules for the self-tests:** a selector of two bits at EVEX.256, and a VPALIGNR that is 0 from a count of 31. Before the new rows neither was refused by any row; now by 24 and by 4.
+5. The rows are pinned in `Tests/AnchorsEvexBlk.lean` and `Tests/AnchorsEvexShuf.lean` by the generators, additions only.
+
+### 3. Predictions, sealed
+- **P1:** every processor with AVX-512 that the probe draws reads the 36 new rows as wanted, and the older ones as before. WRONG IF any differs: then the model is wrong, not the row.
+- **P2:** the 18 new theorems elaborate by `decide`; no model file changes.
+- **P3, the K:** `Tests.AnchorsEvexBlk` in ku by 2 to 4 %, `Tests.AnchorsEvexShuf` by 2 to 4 %.
+
+### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z111)
+- **P1 HELD on five processors of two vendors.** Set BE's 972 rows and set AZ's 384, the 36 new ones among them, 0 disagreements on each: an AMD EPYC 9V45 (run 51338654686, the whole probe) and, in a run of the two sets alone on ten machines (51341062729), Intel Xeon Platinum 8370C, Xeon Platinum 8573C and Xeon 6975P-C, AMD EPYC 9V45 and 9V74. In each the planted row is refused. The other five machines have no AVX-512.
+- **P2 HELD:** both modules build on a hosted machine, the 18 new theorems by `decide` (run 51338741784). No model file changes.
+- **P3 OWED:** the K.
+
 ## D685 — Row 435 (O4): every step of CI's `build` job reports, whatever its neighbours say (12-23, paris z112)
 **The defect.** A step with no `if:` runs only while every step before it is green, so the job stopped at its first red. On 14e4f349 (run 51325246757) one missing `encoding=` hid 43 steps, and two of those were red as well, for a reason of their own (the demand census and the form page, stale since 51 new vectors). Each red cost one more round of CI.
 
@@ -49868,6 +49896,54 @@ Hosted run 51335486126, its emission, wrong models and whole differential. Its f
 | the new file, the build broken | the build | 59 |
 
 **What it does not do.** A build that fails still hides the rest, on purpose: most of the steps read what it built. A red job now runs to its end, so its conclusion comes later than it did; the red step itself shows at once. A step that follows a red one may read what the red one left behind (a plant not taken back, a page written again), so read the reds from the top. **A step of many commands still names only its first red one** (`bash -e`): the kernel pins have 315 in one step. That is row 438. Two edits still pass check 16: a step folded into its neighbour's `run:`, and `|| true` behind a command. The other jobs are as they were: in `kernel-delta` and `ku-delta` the steps before the verdict test the instrument that gives it, and a red there should stop the verdict.
+
+## D686 — Row 436, the rest (O4): the limits that D684 left out, and the integer compares into a mask that had none; SEALED before the probe (12-23, paris z112)
+D684 moved the constants in 44 files, all of them named `mk_evex*_rows.py`. It had left out the two slowest, three that hold inputs alone, and every limit that is an expression; and the name itself had left out 55 files, the integer compares into a mask among them.
+
+### 1. What was read
+Every move is one step, one at a time, as in D684. The rows are built again; a move is SEEN when a wanted value changes or the file's two derivations disagree on a row. A move that makes the generator read past a vector asks no row, and is counted apart.
+
+| what | moves | seen | unseen | past a vector |
+|---|---|---|---|---|
+| limits that are expressions, the 46 `mk_evex*` files | 588 | 378 | 127 | 83 |
+| constants, 49 other files | 1,032 | 802 | 174 | 56 |
+| expressions, the same 49 | 634 | 408 | 124 | 102 |
+
+The two slow files: section 4. The unseen ones were read by hand. **Not asked:** five files without a `build` (`bound`, `klogic`, `kmask`, `mmxsil`, `packss_mm`), and a function that a file imports from another (it is moved in its own file, over that file's rows).
+
+- **The three with inputs alone have no gap.** `mk_evexkw` and `mk_evexkv` share one select, whose five moves (a lane fewer, a lane more, the mask read from the next bit or the one before, a byte kept above the length) are each seen by 16 rows or more; `mk_evexlo` compares a function with its own renaming and has no limit.
+- **One gap: the ordered integer compares into a mask.** `mk_kcmp_rows.py` draws its elements equal, less, greater or split, at random. Two were one apart in 32 of 2,638 pairs, by chance, all of them bytes; at words, doublewords and quadwords in none of 1,102. So LT with `x < y - 1`, LE with `x <= y + 1` or GT with `x > y + 1` agreed with every row wider than a byte. Of the 36 limits (LT, LE, NLT, NLE, signed and unsigned, and VPCMPGT, at four widths) the rows held 5.
+  ⛔ **CORRECTED (12-23, D689): not one gap but six.** reader-gemini read the list of unseen moves and found limits that I had passed over; D689 has them.
+- **Read and left:** the smallest NaN (fraction 1) is in no row of VSCALEF, VRNDSCALE, VREDUCE, VRANGE or the SAE compares. The model asks one function, `SoftFloat.isNaN`, and x86isa answers for it at that value in the SSE vectors. A scatter or a compressing store never ends exactly at the edge of the probe's page; the model has no pages.
+
+x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only witness.
+
+### 2. The design
+1. **36 near rows** in set BX's file, on 36 functions that are there: no new bytes, no new assembly. Lanes: x = y + 1, x = y - 1, x = y, and the four pairs that are one apart in one order and the whole range apart in the other (the top value beside the one below it, and 0 beside all ones, both ways).
+2. Each has a random stream of its own and they stand after the 119, which do not move (the same rows to the byte, and so set `evexkr`'s, which reads them).
+3. **Three wrong rules** for the self-test, each limit moved by a step, and an arm that wants all 36 limits held: 5 of 36 over the old rows, 36 of 36 now.
+4. 36 theorems in `Tests/AnchorsKcmp.lean`, by the generator, additions only.
+
+### 3. Predictions, sealed
+- **P1:** every processor with AVX-512 that the probe draws reads the 36 new rows as wanted, and the 119 as before. WRONG IF any differs: then the model is wrong, not the row.
+- **P2:** the 36 theorems elaborate by `decide`; no model file changes.
+- **P3, the K:** `Tests.AnchorsKcmp` in ku by 28 to 33 % (36 rows beside 119).
+- **P4:** the two slow files have no gap: what is unseen there says the same thing in another way.
+
+### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z112)
+- **P1 HELD on four processors of two vendors,** six machines of the twelve that run 51347479260 drew: AMD EPYC 9V74 and 9V45, Intel Xeon 6975P-C and 6973P-C. On each 155 rows, the 36 near ones among them, 0 disagreements; the planted row is refused, and so is the planted instruction. The other six (AMD EPYC 7763) have no AVX-512.
+- **P2 HELD:** `Tests.AnchorsKcmp` builds on a hosted machine with the 36 new theorems (the same run). No model file changes.
+- **P3 OWED:** the K.
+- **P4 HELD** (12-23, paris z114; run 51429339666). The two files were not slow: two moves in each make a loop that never ends, and the drive asked its budget between moves only. With an alarm for each move the longest piece takes 21 s, and the 15 pieces of run 51355410599 that were asked again come out the same.
+
+| file | moves | seen | unseen | past a vector | never end |
+|---|---|---|---|---|---|
+| `mk_evexmd`, constants | 31 | 17 | 12 | 0 | 2 |
+| `mk_evexmd`, expressions | 22 | 15 | 3 | 4 | 0 |
+| `mk_evexrs`, constants | 90 | 69 | 16 | 3 | 2 |
+| `mk_evexrs`, expressions | 32 | 22 | 9 | 1 | 0 |
+
+The 40 unseen ones, each read against its line. 20 move the generator's inputs (11), a check of its own (3) or a wrong rule of the self-test (6). 19 say the same thing: a tie of equal values, a power of two that carries, a cut of no bits, a NaN that does not reach the line, an element past the source's end. One, the smallest NaN, is read and left in section 1. Of the 19 one says the same only in this file: a select over one element too many shows on a merge-masked row below 512 bits, and `mk_evexrs` has none; 46 rows of `mk_evexkm` hold it, and the model has one select for every form (`maskSelect`).
 
 ## D687 — A reader's two findings on D683: a quotient that was exact, and four compares that met one zero twice; SEALED before the run (12-23, paris z112)
 reader-gemini read 14e4f349..b83d4124 (0 HIGH, 2 MEDIUM, 3 LOW, 2 NOTE). Both MEDIUMs hold, computed again here.
@@ -49922,6 +49998,38 @@ The tree: 198 jobs, no error; the axiom gate is clean over 14,769 and 10,884 dec
 A write to a place that was not watched would not be seen.
 
 **What it does not do.** That the commands of one step do not need each other is read by a person and not by the gate: of the 24, each is a self-test and its check, or a list of such pairs. The other jobs are as they were.
+
+## D689 — Row 440 (O4): five more limits that no silicon row met, found by a second reader; SEALED before the probe (12-23, paris z114)
+D686 read 343 lines of unseen moves and named one gap. reader-gemini read the same list (0 HIGH, 3 MEDIUM, 2 LOW) and named seven. Each was looked at again in the rows and in the model.
+
+| the limit | what the older rows held | now |
+|---|---|---|
+| VPCMPGTQ (set AN): greater by exactly one | 0 of 96 quadword pairs one apart | 1 row |
+| VPMAXSB (AN): SRC1 one below SRC2 | 0 of 768 byte pairs | 1 row |
+| MPSADBW and VMPSADBW.128 (AN): imm8 bit 0 | never set | 2 functions, 4 rows each |
+| PMOVSX (Y): the most negative element | 0 of 352 elements | 18 rows, one for each register form |
+| VPSRAVD (AK1): the most negative and the greatest doubleword | 0 of 72 lanes | 2 rows |
+| CMPPS and CMPPD (AH): two floats of one sign, one unit in the last place apart | 0 of 4,941 finite pairs (corrected, below) | 8 rows: LT, LE, GE, GT at both widths |
+| the integer compares into a mask in sets CJ and CQ, one apart | 0 of 908 and 1 of 757 lanes | no row: see below |
+
+**Corrected on 12-23** (reader-gemini and gemini, line 204; counted again here): the row said 0 of 6,159 pairs, a number that no count gives. The 2,720 older rows have 7,520 pairs, 5,701 without a NaN and 4,941 of two finite numbers, and of those none stands one apart. 251 more pairs are infinity beside the greatest finite number, one apart in their bits, always with the first operand the greater. So a rule that reads "one above" as "below" was refused by 125 older rows already; the other direction was held by none, and the eight rows are for it.
+
+x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a processor is the only witness there.
+
+- **CJ and CQ get no rows.** Every integer compare into a mask asks one function of the model, `cmpPredHolds`, and D686's 36 rows hold each of its limits. What CJ and CQ have of their own is the broadcast and the mask, and an element one apart says nothing about these.
+- **The near rows stand after every older row,** from random streams of their own: the 3,884 older rows of the four files are the same, compared as built. 38 rows more, 2 functions more.
+- **Each limit, moved by one, is a wrong rule of the self-test now,** and an arm asks that the near rows refuse it and no older row does. So the arm says too that the gap was one.
+- **Looked at after the seal, and held:** set AF (VADDPS and its kin) has three rows that overflow and none that ends exactly at the overflow exponent. One function of the model, `roundPack`, decides overflow for every operation: 28 rows of `mk_rows.py` hold the choice between infinity and the greatest value at MXCSR's four modes, on processors, and D683's first pair is the exact edge at both widths, against x86isa.
+
+**Sealed:**
+- **P1:** every processor that the probe draws reads the 38 rows as wanted, and the older ones as before. WRONG IF one differs: then the model is wrong, not the row.
+- **P2:** the four pin modules elaborate by `decide`; no model file changes.
+- **P3, the K:** `Tests.AnchorsVexSilY` in ku by 9 to 15 %, `Tests.AnchorsTail` and `Tests.AnchorsResid` by 1 to 4 %, `Tests.AnchorsCmp` by less than 1 %.
+
+**READ (12-23, paris z114; run 51432680392 at 9e32c8ef):**
+- **P1 HELD on two processors of two vendors.** AMD EPYC 9V74: sets AN, Y, AK1 and AH read 898, 162, 134 and 2,728 rows with 0 disagreements. The hosted Intel Mac: the same four sets green, and the near rows of AN, AK1 and AH read by name in its listings. The planted row of each set is refused, and so is the planted instruction.
+- **P2 HELD** (run 51432688319): the whole tree builds with the four modules' new theorems, and the axiom gate and every step before the census are green. The job itself was red at the census: its stamp counts the probes' forms, 20 more here, and nobody had written the page again. It is written again; the stamp alone moved.
+- **P3 OWED:** the K (the same run).
 
 ## D690 — Row 445 (O4): what can hide every step of `build` at once is compared whole (12-23, paris z115)
 **The defect.** Check 16 (D685, D688) listed what may stand in CI's `build` job by KEY and by NAME. A reader changed the VALUES (reader-gemini, line 200: 4 HIGH, 2 MEDIUM; gemini scored it MEDIUM, since no such edit stands in the real file). Of the reader's nine edits seven passed the newer check of D688 as well: `defaults:` at the root of the file, a gate inside the build's own `run:`, a build that no line reaches, `test: true` on the action before the build, a gate in place of the excused upload, `set +e` in a script, one concurrency group for every run. Of twenty edits that gemini wrote without sight of the cure, fifteen passed.

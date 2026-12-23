@@ -273,3 +273,15 @@ FN(x_xlatb)
 AT(x_xlatb_at)
         xlatb                                 /* d7 */
         POST
+
+FN(x_mpsadbw03)
+        PRE
+AT(x_mpsadbw03_at)
+        mpsadbw $0x3, %xmm2, %xmm3            /* 66 0f 3a 42 da 03 */
+        POST
+
+FN(x_vmpsadbw128_05)
+        PRE
+AT(x_vmpsadbw128_05_at)
+        vmpsadbw $0x5, %xmm2, %xmm1, %xmm3    /* c4 e3 71 42 da 05 */
+        POST

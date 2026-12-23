@@ -273,13 +273,29 @@ def w_sra_logical(mn, L, shape, imm, y1, y2, y3, f, rax, mem, off):       # (k) 
     return rule(mn, L, shape, imm, y1, y2, y3, f, rax, mem, off)
 
 
+def _sra_sign(limit):                                                     # (l) (m) D689: VPSRAVD's sign from the wrong value on
+    def rl(mn, L, shape, imm, y1, y2, y3, f, rax, mem, off):
+        if mn != "vpsravd":
+            return rule(mn, L, shape, imm, y1, y2, y3, f, rax, mem, off)
+        cnt = y2 if shape == "r" else mem >> (8 * off)
+        r = 0
+        for i in range(L // 32):
+            v, c = (y1 >> (32 * i)) & M32, (cnt >> (32 * i)) & M32
+            r |= ((v - (1 << 32) if v >= limit else v) >> min(c, 31) & M32) << (32 * i)
+        return y1, y2, r, f, mem, rax
+    return rl
+
+
+W_SRA_MIN, W_SRA_MAX = _sra_sign((1 << 31) + 1), _sra_sign((1 << 31) - 1)
 WRONG = [("(a) VEX.128 keeps YMM3[255:128]", w_vex128_keeps), ("(b) VZEROALL keeps bits 127:0", w_vzeroall_upper),
          ("(c) VMOVHLPS/VMOVLHPS SRC1 and SRC2 exchanged", w_movhl_swapped),
          ("(d) EXTRACTPS selecting by imm8 2:0", w_extract_imm3), ("(e) EXTRACTPS writing eight bytes", w_extract_wide),
          ("(f) PTEST's CF from DEST AND NOT SRC", w_ptest_cf_swapped),
          ("(g) PTEST leaving AF/OF/PF/SF", w_ptest_keeps), ("(h) VPTEST.256 reading 128 bits", w_vptest_low),
          ("(i) VPERMPD within each lane", w_permpd_in_lane), ("(j) a shift count masked to 5 bits", w_count_masked),
-         ("(k) VPSRAVD shifting logically", w_sra_logical)]
+         ("(k) VPSRAVD shifting logically", w_sra_logical),
+         ("(l) VPSRAVD reading the most negative doubleword as positive", W_SRA_MIN),
+         ("(m) VPSRAVD reading the greatest doubleword as negative", W_SRA_MAX)]
 
 ROWS = []   # (name, fn, mn, L, shape, imm, y1, y2, y3, f, rax, mem, off, expected (y1, y2, y3, f, mem, rax))
 SHIFT_EDGES = [0, 31, 32, 33, 0xffffffff, 0x80000000, 1, 16]
@@ -287,6 +303,16 @@ SHIFT_EDGES = [0, 31, 32, 33, 0xffffffff, 0x80000000, 1, 16]
 
 def dws(ds):
     return sum((d & M32) << (32 * i) for i, d in enumerate(ds))
+
+
+def near():
+    """D689: one row for each register form of VPSRAVD, its elements the two extremes, which no drawn row held. After every older row,
+    on streams of their own."""
+    lo, hi = 1 << 31, (1 << 31) - 1
+    for op in OPS:
+        if op[1] == "vpsravd" and op[3] == "r":
+            rng = random.Random("near_" + op[0])
+            yield (op, dws([lo, hi, lo, hi, lo, hi, lo + 1, hi - 1]), dws([1, 1, 31, 30, 0, 0, 40, 4]), rng.getrandbits(256), rng.getrandbits(64), rng.getrandbits(512))
 
 
 def build():
@@ -327,6 +353,11 @@ def build():
             if got != tb:
                 raise SystemExit("mk_resid_rows: ⛔ row %s: the rule and the textbook disagree" % name)
             ROWS.append((name, fn, mn, L, shape, imm, y1, y2, y3, f, rax, mem, off, got))
+    for (fn, mn, L, shape, imm, _line), y1, y2, y3, rax, mem in near():
+        got = rule(mn, L, shape, imm, y1, y2, y3, 0, rax, mem, 0)
+        if got != textbook(mn, L, shape, imm, y1, y2, y3, 0, rax, mem, 0):
+            raise SystemExit("mk_resid_rows: ⛔ row %s_near: the rule and the textbook disagree" % fn)
+        ROWS.append((fn[2:] + "_near", fn, mn, L, shape, imm, y1, y2, y3, 0, rax, mem, 0, got))
 
 
 def disagreements(rl):
@@ -369,7 +400,10 @@ def selftest():
     bad = [(fn, enc(mn, L, s, imm), got[line]) for fn, mn, L, s, imm, line in OPS if enc(mn, L, s, imm) != got[line]]
     say(not bad, "the SDM-derived bytes equal clang's for all %d functions%s" % (len(OPS), "" if not bad else ": %r" % bad))
     build()
-    say(len(ROWS) == 6 * len(OPS), "%d rows, each the rule and the textbook agreeing (the build refuses otherwise)" % len(ROWS))
+    say(len(ROWS) == len({r[0] for r in ROWS}) == 6 * len(OPS) + 2 and all(
+        sorted(disagreements(w)) == sorted(r[0] for r in ROWS[-2:]) for w in (W_SRA_MIN, W_SRA_MAX)),
+        "two near rows after the older ones; each refuses (l) and (m), and no other row does")
+    say(len(ROWS) == 6 * len(OPS) + 2, "%d rows, each the rule and the textbook agreeing (the build refuses otherwise)" % len(ROWS))
     for label, rl in WRONG:
         n = len(disagreements(rl))
         say(n > 0, "%s disagrees on %d rows" % (label, n))

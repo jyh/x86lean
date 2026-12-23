@@ -17,7 +17,7 @@ EVEX.128 register at (17, 18) and, `{evex}`, at (1, 2); a memory source at each 
 mnemonic, 15: EVEX.512 register at (dst, src1, src2) = (17, 18, 19), (1, 2, 3), (1, 18, 19), (1, 18, 3), (1, 2, 19);
 EVEX.256 and EVEX.128 register at (17, 18, 19) and, `{evex}`, at (1, 2, 3); a memory source at each width with (dst,
 src1) = (17, 18) and (1, 2). 186 functions; each runs twice (two seeds; a memory source at offset 0 and at an ODD
-offset), 372 rows. The arms are D490 P2's nine wrong rules; each must disagree on at least one named row.
+offset), 372 rows, and D684's 6 functions (VPALIGNR at 1FH, 20H and 10H), 12 rows. The arms are D490 P2's nine wrong rules and D684's one; each must disagree on at least one named row.
 
 Usage: mk_evexsh_rows.py [--plant | --plant-op | --summary | --reach | --refuse-wrong | --asm | --bytes | --selftest]"""
 import os
@@ -75,6 +75,12 @@ def ops():
             mid = ", %%%s%d" % (w, s1) if two else ""
             name = "h_%s_%s_%s_%s" % (mn, t, src, "_".join(str(x) for x in used))
             out.append((name, mn, ln, src, d, s1, s2, imm, "%s%s %s%s%s, %%%s%d" % (pre, mn, ims, rm, mid, w, d)))
+    # D684 (D684): VPALIGNR's counts beside its limit of 32. The nearest above were 0x17 and 0x21, so any limit from 24 to 33 agreed with them; and the count of one whole lane.
+    # APPENDED: `build` draws every row's seeds from one stream in OPS order.
+    for imm in (0x1f, 0x20, 0x10):
+        for ln in (512, 128):
+            w = W[ln][1]
+            out.append(("h_vpalignr_%s_r_17_18_19_i%02x" % (W[ln][0], imm), "vpalignr", ln, "r", 17, 18, 19, imm, "vpalignr $0x%x, %%%s19, %%%s18, %%%s17" % (imm, w, w, w)))
     return out
 
 
@@ -267,6 +273,12 @@ BYTES = {
     "h_vpclmulqdq_y_m_1_2": "62f36d28440b00",
     "h_vpclmulqdq_x_m_17_18": "62e36d00440b01",
     "h_vpclmulqdq_x_m_1_2": "62f36d08440b10",
+    "h_vpalignr_z_r_17_18_19_i1f": "62a36d400fcb1f",
+    "h_vpalignr_x_r_17_18_19_i1f": "62a36d000fcb1f",
+    "h_vpalignr_z_r_17_18_19_i20": "62a36d400fcb20",
+    "h_vpalignr_x_r_17_18_19_i20": "62a36d000fcb20",
+    "h_vpalignr_z_r_17_18_19_i10": "62a36d400fcb10",
+    "h_vpalignr_x_r_17_18_19_i10": "62a36d000fcb10",
 }
 
 
@@ -310,7 +322,7 @@ def lane2(mn, i, imm, a, b, defect=None):
         return a[8 * (sel & 1):][:8] + b[8 * ((sel >> 1) & 1):][:8]
     if mn == "vpalignr":
         t = b + a                                          # SRC1:SRC2, SRC2 the low 16 bytes
-        return bytes(16) if imm >= 32 else (t[imm:] + bytes(32))[:16]
+        return bytes(16) if imm >= (31 if defect == "alignr-31" else 32) else (t[imm:] + bytes(32))[:16]
     x = int.from_bytes(a[8 * (imm & 1):][:8], "little")
     y = int.from_bytes(b[8 * ((imm >> 4) & 1):][:8], "little")
     return clmul(x, y).to_bytes(16, "little")
@@ -368,6 +380,7 @@ WRONG = [
     ("(f) VSHUFPD's lanes 2 and 3 reading imm8[3:2] (VEX.256's high-lane rule reused)", "shufpd-hisel"),
     ("(g) VPALIGNR shifting one len-bit concatenation instead of each lane's own", "alignr-wide"),
     ("(h) VMOVDDUP copying the vector's low quadword into every lane", "ddup-low"),
+    ("(j) VPALIGNR zero from a count of 31 (D684)", "alignr-31"),
     ("(i) the EVEX.512 memory form reading 32 bytes and reusing them for lanes 3:2", "mem32"),
 ]
 
@@ -456,7 +469,7 @@ def selftest():
         print(("  ✔ " if c else "  ⛔ ") + what)
         ok = ok and c
     import oracle_availability as OA
-    say(len(OPS) == 186, "186 functions, as D490 §2.4 seals (%d)" % len(OPS))
+    say(len(OPS) == 192, "192 functions: the 186 that D490 §2.4 seals and D684's 6 (%d)" % len(OPS))
     say(len({o[0] for o in OPS}) == len(OPS), "every function name is distinct")
     say(len(BYTES) == len(OPS) and set(BYTES) == {o[0] for o in OPS},
         "a declared encoding for every function (%d declared, %d functions)" % (len(BYTES), len(OPS)))
@@ -466,7 +479,7 @@ def selftest():
     say(all(len(bytes.fromhex(b)) <= 8 for b in BYTES.values()), "every encoding fits the probe's 8-byte op slot")
     say(all(b.startswith("62") for b in BYTES.values()), "every encoding is EVEX (62), `{evex}` included")
     build()
-    say(len(ROWS) == 372, "372 rows, as sealed (%d)" % len(ROWS))
+    say(len(ROWS) == 384, "384 rows: the 372 as sealed and D684's 12 (%d)" % len(ROWS))
     for label, d in WRONG:
         dis = disagreements(d)
         say(len(dis) > 0, "%s disagrees on %d rows (first: %s)" % (label, len(dis), dis[0] if dis else "-"))
