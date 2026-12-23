@@ -49646,6 +49646,7 @@ paper planted one error at a time behind the sentences in which this repository 
 2. **The cure.** In both arms a memory operand is written before a register. A register destination keeps the SDM's order, so `xadd %rax, %rax` still leaves the sum.
    - Two anchors, base and index, both orders of XCHG's AST. The scan for the same pattern (an address formed after a register write in one arm of `step`) finds these two arms and no other.
    - POP to memory through RSP is not this case: there the SDM forms the address after the increment, and the model and x86isa agree on it.
-3. **Owed:** the vectors. The shapes go into the table with the next batch (row 427), so that the differential asks for them at every run. Until then the model has been held to these two anchors on them, and not to x86isa.
+3. **Who met it.** 400 binaries of the demand corpus hold about 3,800 XADD and 2,800 XCHG with a memory operand; none names a register of its own address. Compilers do not write the shape.
+4. **Owed:** the vectors. The shapes go into the table with the next batch (row 427), so that the differential asks for them at every run. Until then the model has been held to these two anchors on them, and not to x86isa.
 
 **What a green does not say:** the scan reads `step`'s text for a pattern; it does not prove that every address is the old state's.
