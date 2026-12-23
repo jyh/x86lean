@@ -49579,6 +49579,14 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 
 **Arms.** Four runs through the gate itself (new, restated, declared, a row with no reader), the declared list's reader, and four mutants, each red. In `preflight_flags.py` the rule for a report step has no step left in ci.yml; it is driven on two planted ones, and is red without the rule.
 
+**The read of 586e309c (reader-gemini, who did not build it): no HIGH, two MEDIUM, three LOW, all true and cured.**
+- **The step could be let go red again unseen.** The rule that a report's step says `continue-on-error` went away with the last report, and nothing asked the reverse. `preflight_flags.py` refuses a gate over a built tree now whose step, or whose job, carries `continue-on-error`, or whose step has an `if:`.
+- **One declared row stood for every private theorem of its name.** The list was read by the name as the user wrote it. It is read by the census's full name, which holds the module, and the finding prints that name.
+- **A traceback passed for a finding.** Python ends with 1 too. A verdict is the gate's own line now, and the code has to fit it; the step's text was run with a stand-in for the tool in twelve endings, two verdicts and ten "COULD NOT RUN". A base ref that does not resolve is no finding either.
+- **The list of declared theorems** is refused without its header, without its file, or with a row that names no theorem.
+- **An older gap that row 411 widens:** what says that the census read this corpus was the adoption list, and that list only shrinks. The gate asks now that every theorem that `Tests/TheoremsUsed*.lean` uses is in the census with a use. That number grows by each row that leaves the list.
+- 15 new arms were red on the code that was read. Eleven faults planted in the cures are each red; one was green at first, because another rule refused the same row.
+
 **What a green does not say:** that a use is a good one, or that a declared reason is; those two are read by a person or a seat.
 
 ## D669 — Row 412 (O4, O8): the stop gate pins who calls each function that stops (12-22, paris z104)

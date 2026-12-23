@@ -142,6 +142,8 @@ def plan(yml, already):
                     used.add(c)
                     if SKIPS[c] == REPORT and not any(x.strip() == "continue-on-error: true" for x in st):
                         rows.append(("UNREAD", c, "its step is a gate now (no continue-on-error), so `a report` no longer excuses it"))
+                    elif SKIPS[c] == BUILT and any(re.match(r"^      (?:- |  )(?:continue-on-error:(?!\s*false\s*$)|if:)", x) for x in st):
+                        rows.append(("UNREAD", c, "its step may go red (continue-on-error) or need not run (`if:`), so it is no gate, and `a gate over a built tree` does not excuse it"))
                     else:
                         rows.append(("SKIP", c, SKIPS[c]))
                 elif bare in RUNS and not re.search(r"(?:!|\b\w+=[^\s;&|]*)\s+" + re.escape(c), " ".join(line.split())):     # inverted, or given a variable: not the bare command
@@ -149,6 +151,9 @@ def plan(yml, already):
                     rows.append(("RUN", bare, ""))
                 else:
                     rows.append(("UNREAD", c, "no reader takes it and no rule names it"))
+    job = re.search(r"^  build:\s*\n((?:(?:    .*|\s*|  #.*)\n)*)", yml, re.M)
+    if job and re.search(r"^    continue-on-error:(?!\s*false\s*$)", job.group(1), re.M):
+        rows.append(("UNREAD", "continue-on-error on the build job", "the whole job may go red, so none of its steps is a gate"))
     return list(dict.fromkeys(rows)) + [("STALE", k, "no build-job command needs this rule") for k in [*SKIPS, *RUNS] if k not in used]
 
 
@@ -232,6 +237,14 @@ def selftest():
         "a one-line `run:` that YAML folds with the next line is refused")
     arm([k for k, _c in bad(fix.replace("        continue-on-error: true\n", ""))] == ["UNREAD"] * len(planted), "a report whose step became a gate is UNREAD, both")
     arm(bad(fix.replace(" --report-only", ""))[0][0] == "UNREAD", "and so is one whose `--report-only` went")
+    # reader-gemini at 586e309c: the other direction. A gate over a built tree whose step may go red, or need not run, is no gate
+    built = next(c for c in SKIPS if SKIPS[c] == BUILT)
+    for key, want in (("continue-on-error: true", 1), ("continue-on-error: ${{ matrix.soft }}", 1), ("continue-on-error: 'true'", 1), ("if: false", 1), ("if: github.event_name == 'push'", 1),
+                      ("continue-on-error: false", 0), ("timeout-minutes: 20", 0)):
+        got = bad(fix.replace("          " + built + "\n", "", 1) + "      - name: a gate\n        %s\n        run: |\n          %s\n" % (key, built))
+        arm(got == [("UNREAD", built)] * want, "a gate's step with `%s`: %s" % (key, "refused" if want else "still a gate"))
+    soft = fix.replace("  build:\n", "  build:\n    continue-on-error: true\n", 1)
+    arm(any(k == "UNREAD" and "continue-on-error" in c for k, c in bad(soft)), "a build job that may go red as a whole is refused")
     for c in (RUNS[3], "python3 -m pip install --quiet pyyaml"):
         arm(bad(fix.replace("          " + c + "\n", "", 1)) == [("STALE", c)], "a rule whose command is gone is STALE: %s" % c)
     sh = open(os.path.join(ROOT, "scripts", "preflight.sh"), encoding="utf-8").read()

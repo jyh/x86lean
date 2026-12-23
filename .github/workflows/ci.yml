@@ -177,12 +177,17 @@ jobs:
           # A census that read nothing (a wrong tree, no rows) must not read as a green gate: the head's table lists
           # the corpus's theorems that carry a hypothesis, and the baseline list is, row for row, a census of master
           # at adoption. The one-half is TYPED, a sanity floor and not a measurement (salt's, carried).
+          if [ ! -s scripts/vacuity/baseline-theorems.tsv ] || [ ! -s "$P/head-theorems.tsv" ]; then blind "a table is missing or empty"; fi
           H=$(wc -l < "$P/head-theorems.tsv"); B=$(wc -l < scripts/vacuity/baseline-theorems.tsv)
           if [ "$H" -lt $((B / 2)) ]; then blind "$H theorem rows against a baseline list of $B"; fi
           rc=0
-          python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE" | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
-          if [ "$rc" -eq 2 ]; then blind "the gate could not read an input"; fi
-          exit "$rc"
+          python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE" | tee "$P/gate.txt" || rc=$?
+          cat "$P/gate.txt" >> "$GITHUB_STEP_SUMMARY"
+          # A verdict is a LINE of the gate's, and its code has to fit it: a traceback ends with 1 too, and a killed gate with 137.
+          case "$rc:$(grep -oE '^vacuity gate: (RED|GREEN):' "$P/gate.txt" || true)" in
+            "0:vacuity gate: GREEN:"|"1:vacuity gate: RED:") exit "$rc" ;;
+            *) blind "the gate ended with $rc and no verdict that fits it" ;;
+          esac
 
       - name: Upload the vacuity census tables
         if: ${{ always() }}
