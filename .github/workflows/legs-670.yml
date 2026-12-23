@@ -1,0 +1,47 @@
+name: legs-670
+
+# D659 section 5 on hosted machines: the x87 branch merged with the second branch and the stop gate's callers. The whole tree with both axiom gates and the
+# vacuity census, and the differential's emission, which must be the bytes that the second branch emits. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-670']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The stop gate
+        run: |
+          python3 scripts/check_stop_reasons.py --selftest | tail -1
+          python3 scripts/check_stop_reasons.py | cut -c1-200
+      - name: Build everything
+        run: |
+          set -o pipefail
+          lake build X86 X86Native Tests x86lean-diff x86lean-axioms 2>&1 | grep -E 'error|Build completed' | tail -5
+      - name: Axiom gate
+        run: ./scripts/axiom_gate.sh | tail -2
+      - name: Vacuity census, and the gate's whole list
+        run: |
+          python3 scripts/vacuity_census.py census --out "$RUNNER_TEMP/head" | tail -3
+          python3 scripts/vacuity_census.py gate --head "$RUNNER_TEMP/head" --base-ref origin/master --report-only
+  emission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The differential's bytes
+        run: |
+          set -o pipefail
+          lake build x86lean-diff 2>&1 | grep -E 'error|Build completed' | tail -3
+          lake env .lake/build/bin/x86lean-diff emit "$RUNNER_TEMP/lean.txt" | tail -2
+          wc -c < "$RUNNER_TEMP/lean.txt"; sha256sum "$RUNNER_TEMP/lean.txt" | tee "$RUNNER_TEMP/sha"
+          grep -q '^29dbeef58ced' "$RUNNER_TEMP/sha"
