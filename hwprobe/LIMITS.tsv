@@ -1,0 +1,103 @@
+generator	notes	why not
+mk_aes_rows.py	D686	
+mk_bitstr_rows.py	D686	
+mk_bound_rows.py	-	no function builds its rows, so there is none to move
+mk_cmp_rows.py	D686	
+mk_cvt_rows.py	D686	
+mk_evexa_rows.py	D684 D686	
+mk_evexalign_rows.py	D684 D686	
+mk_evexb_rows.py	D684 D686	
+mk_evexbc_rows.py	D684 D686	
+mk_evexbcst_rows.py	D684 D686	
+mk_evexblk_rows.py	D684 D686	
+mk_evexbound_rows.py	D684 D686	
+mk_evexc4_rows.py	D684 D686	
+mk_evexcd_rows.py	D684 D686	
+mk_evexcp_rows.py	D684 D686	
+mk_evexdown_rows.py	D684 D686	
+mk_evexer_rows.py	D684 D686	
+mk_evexfk_rows.py	D684 D686	
+mk_evexfp_rows.py	D684 D686	
+mk_evexgf_rows.py	D684 D686	
+mk_evexk_rows.py	D684 D686	
+mk_evexkb_rows.py	D684 D686	
+mk_evexkc_rows.py	D684 D686	
+mk_evexkd_rows.py	D684 D686	
+mk_evexkf_rows.py	D684 D686	
+mk_evexkm_rows.py	D684 D686	
+mk_evexkr_rows.py	D684 D686	
+mk_evexkst_rows.py	D684 D686	
+mk_evexkv_rows.py	D684 D686	
+mk_evexkw_rows.py	D684 D686	
+mk_evexlo_rows.py	D684 D686	
+mk_evexmd_rows.py	D686	
+mk_evexmm_rows.py	D684 D686	
+mk_evexmov_rows.py	D684 D686	
+mk_evexmova_rows.py	D684 D686	
+mk_evexmovb_rows.py	D684 D686	
+mk_evexperm2_rows.py	D684 D686	
+mk_evexperm_rows.py	D684 D686	
+mk_evexpmovx_rows.py	D684 D686	
+mk_evexqmul_rows.py	D684 D686	
+mk_evexrnd_rows.py	D684 D686	
+mk_evexrs_rows.py	D686	
+mk_evexs_rows.py	D684 D686	
+mk_evexsae_rows.py	D684 D686	
+mk_evexsd_rows.py	D684 D686	
+mk_evexsh_rows.py	D684 D686	
+mk_evexshrot_rows.py	D684 D686	
+mk_evexternlog_rows.py	D684 D686	
+mk_evexvbmi2_rows.py	D684 D686	
+mk_evexvnni_rows.py	D684 D686	
+mk_evexvs_rows.py	D684 D686	
+mk_fma_rows.py	D686	
+mk_gather_rows.py	D686	
+mk_int_rows.py	D686	
+mk_kcmp_rows.py	D686	
+mk_klogic_rows.py	-	no function builds its rows, so there is none to move
+mk_kmask_rows.py	-	no function builds its rows, so there is none to move
+mk_ksel_rows.py	D686	
+mk_mmxmov_rows.py	D686	
+mk_mmxsil_rows.py	-	no function builds its rows, so there is none to move
+mk_movmsk_rows.py	D686	
+mk_mxcsr_rows.py	D686	
+mk_packss_mm_rows.py	-	no function builds its rows, so there is none to move
+mk_pcmp_rows.py	D686	
+mk_resfp_rows.py	D686	
+mk_resid_rows.py	D686	
+mk_rows.py	D683	
+mk_sha_rows.py	D686	
+mk_shuf_rows.py	D686	
+mk_simda_rows.py	D686	
+mk_tail_rows.py	D686	
+mk_tiny_rows.py	D695	
+mk_vexfp_rows.py	D686	
+mk_vexsil_rows.py	D686	
+mk_vexsilaa_rows.py	D686	
+mk_vexsilab_rows.py	D686	
+mk_vexsilac_rows.py	D686	
+mk_vexsilb_rows.py	D686	
+mk_vexsilbm_rows.py	D686	
+mk_vexsilc_rows.py	D686	
+mk_vexsild_rows.py	D686	
+mk_vexsile_rows.py	D686	
+mk_vexsilf_rows.py	D686	
+mk_vexsilg_rows.py	D686	
+mk_vexsilh_rows.py	D686	
+mk_vexsili_rows.py	D686	
+mk_vexsilj_rows.py	D686	
+mk_vexsilk_rows.py	D686	
+mk_vexsill_rows.py	D686	
+mk_vexsilm_rows.py	D686	
+mk_vexsiln_rows.py	D686	
+mk_vexsilo_rows.py	D686	
+mk_vexsilp_rows.py	D686	
+mk_vexsilr_rows.py	D686	
+mk_vexsils_rows.py	D686	
+mk_vexsilt_rows.py	D686	
+mk_vexsilu_rows.py	D686	
+mk_vexsilv_rows.py	D686	
+mk_vexsilw_rows.py	D686	
+mk_vexsilx_rows.py	D686	
+mk_vexsily_rows.py	D686	
+mk_vexsilz_rows.py	D686	

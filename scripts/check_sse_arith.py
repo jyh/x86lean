@@ -12,10 +12,10 @@ The model's record must read what is computed. x86isa's must too, but where `che
 rc 0 every value as computed; 1 a finding; 2 nothing was judged. NOT ASKED: a field that these instructions do not write; a case that both
 sides refuse; the VEX and EVEX forms, which are not in a differential's floating-point part.
 """
-import argparse, os, re, sys
+import argparse, collections, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_declared_values import Fp, INDEF, MX, Pre, SAME, hexw, join, lanes, records, rounding, rules, sgn  # noqa: E402
+from check_declared_values import Fp, INDEF, MX, Pre, SAME, by_vector, hexw, whole_run, join, lanes, records, rounding, rules, sgn  # noqa: E402
 
 IE, DE, ZE, OE, UE, PE = (1 << i for i in range(6))
 SIZE = {'s': 32, 'd': 64}
@@ -276,7 +276,7 @@ def sticky(p, fl):
 
 
 def judge(lean, oracle, ops):
-    known, bad, n = rules(), [], dict(cases=0, values=0, refused=0, declared=0)
+    known, bad, n = rules(), [], dict(cases=0, values=0, refused=0, declared=0, per=collections.Counter())
     for i, (length, pre, post) in lean.items():
         v = i.split('/')[0]
         o = oracle.get(i)
@@ -285,9 +285,11 @@ def judge(lean, oracle, ops):
             continue
         if post['refused'] == '1' == o[2]['refused']:
             n['refused'] += 1
+            n['per'][v, 'stops'] += 1
             continue
         p = Pre(pre)
         n['cases'] += 1
+        n['per'][v, 'cases'] += 1
         wrong = known[v](p, length) if v in known else {}
         for f, w in ops[v](p).items():
             n['values'] += 1
@@ -339,8 +341,13 @@ def selftest():
         l, o = {'v/0': [4, dict(p), dict(post)]}, {'v/0': [4, None, dict(post)]}
         change(l, o)
         bad, n = judge(l, o, asm)
-        ok.append(len(bad) == want and (name == 'no answer' or n['values'] == 7))
+        ok.append(len(bad) == want and (name == 'no answer' or n['values'] == 7 and dict(n['per']) == {('v', 'cases'): 1}))
         print(f"  {'ok ' if ok[-1] else 'RED'} {name}: {bad[0][:120] if bad else 'no finding'}")
+    l, o = {'v/0': [4, dict(p), {**p, 'refused': '1'}]}, {'v/0': [4, None, {**p, 'refused': '1'}]}
+    ok.append(dict(judge(l, o, asm)[1]['per']) == {('v', 'stops'): 1})
+    print(f"  {'ok ' if ok[-1] else 'RED'} a case that both refuse is counted as one that stops, by vector")
+    ok.append(whole_run(__file__, 'v', 'mulsd %xmm1, %xmm0', 4, p, post))
+    print(f"  {'ok ' if ok[-1] else 'RED'} the command itself, over a run of one case: its list, and none with a finding")
     print(f'check_sse_arith selftest: {sum(ok)} of {len(ok)} arms as wanted')
     return 0 if all(ok) else 1
 
@@ -350,6 +357,7 @@ def main():
         return selftest()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('files', nargs=3, metavar='LEAN ORACLE ASM')
+    ap.add_argument('--by-vector', metavar='FILE', help='with no finding, write what was computed for each vector (D695)')
     a = ap.parse_args()
     try:
         ops = {v: read(s.strip()) for v, _, s in (l.partition(':') for l in open(a.files[2], encoding="utf-8")) if s}
@@ -364,6 +372,8 @@ def main():
     print(f"sse arithmetic: {n['values']} values and flags computed over {n['cases']} cases of {len({i.split('/')[0] for i in l})} vectors "
           f"({n['refused']} refused by both; {n['declared']} where x86isa is computed to differ); findings {len(bad)}")
     print('\n'.join('  ' + b for b in bad[:40]))
+    if a.by_vector and not bad:
+        by_vector(a.by_vector, n['per'])
     return 1 if bad else 0
 
 
