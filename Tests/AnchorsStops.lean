@@ -245,6 +245,32 @@ theorem d665_bound14 (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg) (s : Cpu)
       = s.halt (.unimplemented "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)") := by
   simp only [stepEvex, h]
 
+/-- The hypothesis can hold: from RIP 0, a displacement of 2^47 leaves the canonical range. -/
+theorem d665_call_rel_noncanonical_witness :
+    step ⟨.call (.rel 0x800000000000), 5⟩ { ({} : Cpu) with ms := none }
+      = { ({} : Cpu) with ms := none }.halt (.unimplemented "non-canonical branch target (#GP(0) in hardware)") :=
+  d665_call_rel_noncanonical {} 0x800000000000 5 (by decide)
+
+/-- The default state with a value for MXCSR at address 0. -/
+def mxcsrAt (v : Val) : Cpu := { ({} : Cpu) with mem := ({} : Cpu).mem.writeSize .d 0 v }
+
+/-- Both cases are reached: bit 16 is reserved on every vendor, and bit 17 alone is the vendor's. -/
+theorem d665_ldmxcsr_reserved_witness :
+    mxcsrMove false (mxcsrAt 0x10000) 0 4 = (mxcsrAt 0x10000).halt
+      (.byDesign "ldmxcsr of a value with a bit of 31:18 or bit 16 set, reserved on every vendor (#GP(0))")
+    ∧ mxcsrMove false (mxcsrAt 0x20000) 0 4 = (mxcsrAt 0x20000).halt
+      (.unimplemented "ldmxcsr of a value whose only reserved bit is 17: #GP(0) on Intel, AMD's MM where \
+CPUID 8000_0001h ECX[7] (MisAlignSse) is set; vendor-dependent, not modelled (D432 §9)") :=
+  ⟨(d665_ldmxcsr_reserved (mxcsrAt 0x10000) 0 4 0x10000#32 (by decide)).1 (by decide),
+   (d665_ldmxcsr_reserved (mxcsrAt 0x20000) 0 4 0x20000#32 (by decide)).2 (by decide) (by decide)⟩
+
+/-- A denormal lane has no claimed value. -/
+theorem d665_bound14_witness :
+    let s := ({} : Cpu).setZmmEvex .l512 (.lo .x2) 0x00400000
+    stepEvex (.pbound14 false false .l128 (.lo .x1) (.lo .x2)) s 0
+      = s.halt (.unimplemented "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)") :=
+  d665_bound14 false false .l128 (.lo .x1) (.lo .x2) (({} : Cpu).setZmmEvex .l512 (.lo .x2) 0x00400000) 0 (by decide)
+
 /-- MXCSR with the underflow exception unmasked, and two normal factors whose product, `1.5 * 2^-149`, is tiny and not exact. -/
 def underflows : Cpu := (({ mxcsr := 0x1780 } : Cpu).setXmm .x1 0x1AC00000).setXmm .x2 0x1A000000
 
