@@ -1,0 +1,31 @@
+name: legs-702
+
+# D684 (row 436): sets BE and AZ alone, on ten hosted machines, for a processor of the second vendor with AVX-512. No other instruction is probed. Never merged.
+on:
+  push:
+    branches: ['paris/legs-702']
+permissions:
+  contents: read
+jobs:
+  leg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - working-directory: hwprobe
+        run: |
+          R=0
+          for s in evexblk evexsh; do
+            python3 mk_${s}_rows.py > ${s}_rows.h; python3 mk_${s}_rows.py --plant > ${s}_rows_plant.h
+            sed "s/\"evexmov_rows.h\"/\"${s}_rows.h\"/" evexmov_probe.c > ${s}_probe.c; sed "s/\"evexmov_rows.h\"/\"${s}_rows_plant.h\"/" evexmov_probe.c > ${s}_probe_plant.c
+            gcc -O1 -Wall -o ${s}_probe ${s}_probe.c ${s}_ops.S; gcc -O1 -Wall -o ${s}_plant ${s}_probe_plant.c ${s}_ops.S
+            c=0; ./${s}_probe --cpuid > c.out || c=$?; b=$(sed -n 's/^brand //p' c.out)
+            if [ $c = 3 ]; then echo "LEG $s absent on $b"; continue; fi
+            q=0; ./${s}_plant > p.out || q=$?; r=0; ./${s}_probe > o.out || r=$?
+            echo "LEG $s rc $r · plant rc $q (want 1) · $(tail -1 o.out) · $b"; grep -E '^DIFF' o.out | head -5 || true
+            { [ $r = 0 ] && [ $q = 1 ]; } || R=1
+          done; exit $R
