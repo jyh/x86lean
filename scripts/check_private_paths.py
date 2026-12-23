@@ -168,11 +168,13 @@ import io
 import os
 import hashlib
 import pathlib
+import random
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 def self_id() -> str:
     """This file's own content hash, printed in every verdict.
@@ -449,26 +451,20 @@ _END_NAME = r"(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9_-])"
 #   `~/bench-dry/<root>`, `host:~/dir/<root>` and `/srv/<root>` passed. An anchor (`~`, `.`, `..`, `<host>:`) now takes any
 #   number of directories after it, and a LEADING `/` (not preceded by a name character) is an anchor too. `jyh/<root>` and
 #   `dir/<root>` stay names.
-_END_ROOT = (rf"(?:(?:~|\.\.?|{_PSEG}:~?)(?:{_SEP}{_PSEG})*|{_PSEG}{_SEP}{_PSEG}|(?<![A-Za-z0-9_.>~$:-])(?:{_SEP}{_PSEG})+)"
+# EACH PART IS BOUNDED, so the time grows with the line and not with its square (row 407; reader-gemini's LOW on the first cure, a quick
+#   test before the slow pattern, which one `jyh/<root>` on the line got past: 9 s for 30,000 characters). A path with two directories
+#   before the root is the two-segment form whatever stands before them, so an anchor needs no more than ONE directory of its own; a
+#   segment begins once in a run of name characters (_AT), and a leading separator at the first or the second of a run of them.
+_AT = r"(?<![A-Za-z0-9_.$>-])"
+_END_ROOT = (rf"(?:\.|(?:~|{_AT}{_PSEG}:~?)(?:{_SEP}{_PSEG})?|{_AT}{_PSEG}{_SEP}{_PSEG}|(?<![A-Za-z0-9_.>~$:-])(?<![/\\][/\\]){_SEP}{_PSEG})"
              rf"{_SEP}(?:{_ROOT_ALT}){_END_NAME}(?!{_SEP}[A-Za-z0-9_.-])"
              rf"|(?<=[A-Za-z0-9>_-]):(?:{_ROOT_ALT}){_END_NAME}")
-
-class _OnlyWhere:
-    """A pattern that is asked only where a shorter one is found, which stands in every match of it. The long one begins a path again at
-    each character of a run without a space, so its time grew with the square of the run: 24 s for 64,000 characters, and a clean
-    push waited for it (scripts/push_shapes_test.py, clean_long_line). The verdict is the long one's own."""
-
-    def __init__(self, inside: str, pattern: str):
-        self._inside, self._full = re.compile(inside), re.compile(pattern)
-
-    def search(self, text: str):
-        return self._full.search(text) if self._inside.search(text) else None
 
 
 FORBIDDEN = [
     (re.compile(_INTO),
      "a path into a private-record repo"),
-    (_OnlyWhere(rf"[/\\:](?:{_ROOT_ALT}){_END_NAME}", _END_ROOT),
+    (re.compile(_END_ROOT),
      "a path ending AT a private-record root"),
     (re.compile(_CFGDIR),
      "a per-" + _SEAT + " runtime config directory"),
@@ -917,6 +913,30 @@ def _self_test_inner() -> int:
     # 1. THE EMPTY SET, FIRST. A scan with nothing in it must not read as clean.
     if scan([]) != []:
         failures.append("scan([]) should find nothing to report")
+
+    # 1b. A PATH THAT ENDS AT A ROOT, ITS BOUNDED FORM (row 407). The reference is the form it replaced, without bounds: the same verdict
+    #     on random strings of the pieces such a path is made of. Then every shape on long clean lines, in this process's own CPU seconds
+    #     (a busy machine does not move them): 32,000 characters cost about 0.01 s each, and took the old form 9 s.
+    ref1b = re.compile(rf"(?:(?:~|\.\.?|{_PSEG}:~?)(?:{_SEP}{_PSEG})*|{_PSEG}{_SEP}{_PSEG}|(?<![A-Za-z0-9_.>~$:-])(?:{_SEP}{_PSEG})+)"
+                       rf"{_SEP}(?:{_ROOT_ALT}){_END_NAME}(?!{_SEP}[A-Za-z0-9_.-])|(?<=[A-Za-z0-9>_-]):(?:{_ROOT_ALT}){_END_NAME}")
+    new1b, rnd1b = re.compile(_END_ROOT), random.Random(407)
+    root1b = next(r for r in _ROOT_ALT.split("|") if re.fullmatch(r"[a-z0-9-]+", r))
+    bits1b = ["/", "/", "/", "\\", "~", ".", "..", ":", "a", "b1", "$", ">", "-", " ", "(", "_", ",", root1b, "/" + root1b, "/" + root1b]
+    said1b = [0, 0]
+    for _ in range(30000):
+        s1b = "".join(rnd1b.choice(bits1b) for _ in range(rnd1b.randint(1, 12)))
+        want1b = bool(ref1b.search(s1b)); said1b[want1b] += 1
+        if bool(new1b.search(s1b)) != want1b:
+            failures.append(f"the bounded form of a path that ends at a root must say what the unbounded one says ({want1b}) of {s1b!r}")
+            break
+    if min(said1b) < 3000:
+        failures.append(f"the random strings must hold both verdicts often, or the comparison tests nothing: {said1b}")
+    for unit1b in ("x", "./", "/", "a/", "a:", "~/", ".", "\\", "a-", " ", "jyh/" + root1b + " "):
+        line1b = unit1b * (32000 // len(unit1b)) + " jyh/" + root1b
+        for pat1b, what1b in FORBIDDEN:
+            t1b = time.process_time(); pat1b.search(line1b); t1b = time.process_time() - t1b
+            if t1b > 2:
+                failures.append(f"{what1b}: {t1b:.1f} CPU seconds on a line of 32,000 characters ({unit1b!r} again and again); a push waits for it")
     if not _is_empty_scan_fatal([]):
         failures.append("an empty scan must be FATAL, not green")
 

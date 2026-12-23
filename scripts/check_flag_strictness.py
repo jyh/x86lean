@@ -146,6 +146,11 @@ def sibling(rel, raw):
     return SIBLING.get(rel) == hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
 
 
+def lost_siblings(tracked, sib=None):
+    """The exempt paths that are tracked no more: their row would wait, unseen, for whatever file takes the name next."""
+    return sorted(set(SIBLING if sib is None else sib) - set(tracked))
+
+
 def population():
     """Every TRACKED .py in the repository, from git — the AUTHORITY, not a glob.
 
@@ -253,7 +258,10 @@ def selftest() -> int:
        "CONTROL — scan() reads the real scripts directory and returns rows")
     ok({s for _, s in scan()} <= {"protected", "data", "unprotected", "sibling"},
        "every row's state is one of the four named states")
-    for rel in SIBLING:
+    ok(lost_siblings(["a.py", "b.py"], {"b.py": "0", "gone.py": "0"}) == ["gone.py"] and lost_siblings(["b.py"], {"b.py": "0"}) == [],
+       "⛔ an exempt path that is tracked no more is named, and one that is tracked is not")
+    ok(not lost_siblings(population()), "every path in SIBLING is a tracked file")
+    for rel in sorted(set(SIBLING) & set(population())):
         with open(os.path.join(ROOT, rel), "rb") as fh:
             raw = fh.read()
         ok(sibling(rel, raw) and classify(raw.decode("utf-8")) == "unprotected", f"{rel} is exempt at its pinned bytes, and needs to be")
@@ -284,6 +292,10 @@ def main() -> int:
     excluded = (f"{len(data)} data module(s) with no main path EXCLUDED, each named: "
                 f"{', '.join(data)}" if data else "0 data modules excluded")
     sib = [n for n, s in rows if s == "sibling"]
+    lost = lost_siblings([n for n, _ in rows])
+    if lost:
+        print(f"⛔ flag-strictness gate: {len(lost)} row(s) of SIBLING name a file that is not tracked: {', '.join(lost)}. Take the row out.")
+        return 1
     if sib:
         excluded += f"; {len(sib)} exempt at its pinned bytes: {', '.join(sib)}"
     base = load_baseline()
