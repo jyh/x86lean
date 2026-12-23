@@ -49876,7 +49876,7 @@ The model has both rules as the manual gives them (`zlaneIdx`, `valignrApply`). 
 ### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z111)
 - **P1 HELD on five processors of two vendors.** Set BE's 972 rows and set AZ's 384, the 36 new ones among them, 0 disagreements on each: an AMD EPYC 9V45 (run 51338654686, the whole probe) and, in a run of the two sets alone on ten machines (51341062729), Intel Xeon Platinum 8370C, Xeon Platinum 8573C and Xeon 6975P-C, AMD EPYC 9V45 and 9V74. In each the planted row is refused. The other five machines have no AVX-512.
 - **P2 HELD:** both modules build on a hosted machine, the 18 new theorems by `decide` (run 51338741784). No model file changes.
-- **P3 OWED:** the K.
+- **P3 MISSED, both low** (12-23, run 51432688319, exact unfoldings): `Tests.AnchorsEvexBlk` by 75,720 (0.51 %) and `Tests.AnchorsEvexShuf` by 58,412 (1.40 %), where the seal said 2 to 4 %. The seal took each new row at the module's mean, and the new ones are the short lengths: 3,155 and 4,868 unfoldings a row beside 15,655 and 11,210.
 
 ## D685 — Row 435 (O4): every step of CI's `build` job reports, whatever its neighbours say (12-23, paris z112)
 **The defect.** A step with no `if:` runs only while every step before it is green, so the job stopped at its first red. On 14e4f349 (run 51325246757) one missing `encoding=` hid 43 steps, and two of those were red as well, for a reason of their own (the demand census and the form page, stale since 51 new vectors). Each red cost one more round of CI.
@@ -49933,7 +49933,7 @@ x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only wi
 ### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z112)
 - **P1 HELD on four processors of two vendors,** six machines of the twelve that run 51347479260 drew: AMD EPYC 9V74 and 9V45, Intel Xeon 6975P-C and 6973P-C. On each 155 rows, the 36 near ones among them, 0 disagreements; the planted row is refused, and so is the planted instruction. The other six (AMD EPYC 7763) have no AVX-512.
 - **P2 HELD:** `Tests.AnchorsKcmp` builds on a hosted machine with the 36 new theorems (the same run). No model file changes.
-- **P3 OWED:** the K.
+- **P3 HELD** (12-23, run 51432688319): `Tests.AnchorsKcmp` by 459,687 unfoldings, 32.05 %. So both cost gates are red for this one module (the time went from 5,720 to 7,550 ms), and for no other. ⛔ **The landing owes two lines in `scripts/delta_accept.txt`,** `ku` and `ms`, at the base of that day, that name D686 for `Tests.AnchorsKcmp`; the window of three decisions (D684, D686, D689) has room for it, 0.54 of 846,035 in ku.
 - **P4 HELD** (12-23, paris z114; run 51429339666). The two files were not slow: two moves in each make a loop that never ends, and the drive asked its budget between moves only. With an alarm for each move the longest piece takes 21 s, and the 15 pieces of run 51355410599 that were asked again come out the same.
 
 | file | moves | seen | unseen | past a vector | never end |
@@ -50029,7 +50029,7 @@ x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a proce
 **READ (12-23, paris z114; run 51432680392 at 9e32c8ef):**
 - **P1 HELD on two processors of two vendors.** AMD EPYC 9V74: sets AN, Y, AK1 and AH read 898, 162, 134 and 2,728 rows with 0 disagreements. The hosted Intel Mac: the same four sets green, and the near rows of AN, AK1 and AH read by name in its listings. The planted row of each set is refused, and so is the planted instruction.
 - **P2 HELD** (run 51432688319): the whole tree builds with the four modules' new theorems, and the axiom gate and every step before the census are green. The job itself was red at the census: its stamp counts the probes' forms, 20 more here, and nobody had written the page again. It is written again; the stamp alone moved.
-- **P3 OWED:** the K (the same run).
+- **P3: two of four HELD, two MISSED low** (12-23, the same run): `Tests.AnchorsVexSilY` by 31,740 unfoldings, 8.55 % (sealed 9 to 15); `Tests.AnchorsTail` by 31,834, 1.58 % (1 to 4, held); `Tests.AnchorsResid` by 3,851, 0.53 % (1 to 4); `Tests.AnchorsCmp` by 37,662, 0.33 % (under 1, held). None is near its allowance.
 
 ## D690 — Row 445 (O4): what can hide every step of `build` at once is compared whole (12-23, paris z115)
 **The defect.** Check 16 (D685, D688) listed what may stand in CI's `build` job by KEY and by NAME. A reader changed the VALUES (reader-gemini, line 200: 4 HIGH, 2 MEDIUM; gemini scored it MEDIUM, since no such edit stands in the real file). Of the reader's nine edits seven passed the newer check of D688 as well: `defaults:` at the root of the file, a gate inside the build's own `run:`, a build that no line reaches, `test: true` on the action before the build, a gate in place of the excused upload, `set +e` in a script, one concurrency group for every run. Of twenty edits that gemini wrote without sight of the cure, fifteen passed.
@@ -50112,7 +50112,7 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 - **P3:** after the harvest, EVIDENCE.md has no form that stands on nothing, and three lines more, 6,156: `vpshufhw` at two lengths and `vpshuflw` at 256 bits, which no corpus has.
 - **P4, the K:** `Tests.AnchorsVexSilU` in ku by 15 to 25 % (36 rows beside 150, each with memory).
 
-**Read so far:** **P2 HELD** (12-23, run 51446422131, a hosted machine): the module builds with the 12 theorems, a pin with one imm8 changed is refused by the kernel, and COVERAGE.md is what the model writes. P1 and P3 wait for the probe run 51446322389, P4 for the K of the stack.
+**Read so far:** **P2 HELD** (12-23, run 51446422131, a hosted machine): the module builds with the 12 theorems, a pin with one imm8 changed is refused by the kernel, and COVERAGE.md is what the model writes. **P1, two Intel processors read the 186 rows as wanted** (12-23, run 51446322389: Core i7-8700B and Xeon Platinum 8370C; and a Xeon 6975P-C on the merged tree, run 51451462016), and each plant is red. An AMD one is owed, and P3 with it. P4 waits for the K of the stack.
 
 ## D694 — Row 447 (O4): how many rows each form was asked, and a set that no form was read from (12-23, paris z115)
 **Not sealed.** I counted before I wrote a prediction, so this note has none; the check is a second count, below.
@@ -50143,6 +50143,16 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 - **P4:** `mk_tiny_rows.py` has at least one limit that no row of it sees. It holds one-operand states that were chosen by hand for D657, D663 and the control-word forms, not for limits.
 
 WRONG IF a line says `third` and the vector's name is in no output of the two scripts.
+
+### BUILT: what the predictions read (12-23, paris z116)
+The list is of a whole run at this tree: 51452117743, 205,179 cases, the three checkers without a finding and with record 69's totals to the unit.
+- **P1 HELD:** 1,736 and 289 vectors with exactly those cases, none read by both, 14 by neither: CLI, STI, POPFQ, CPUID, RDTSC, RDRAND, UD1, LDMXCSR and STMXCSR.
+- **P2 MISSED by one, and the miss is the finding:** 15 forms of 1,459 have a vector and no third result, not 14. Three of them are common: `movl` from memory (324,640 instructions of the corpus, the tenth form in number), `movb` to memory (67,753) and `cmovneq` from memory (345). Each has ONE vector in the table, and it goes through `%fs:`, whose base the records do not carry. The rule is one function of the size and other sizes are asked, so no fault is likely; but the page says what was asked, and a plain `movl (%rbx), %eax` was not. Row 449.
+- **P4 HELD by the letter, and it was badly put.** `mk_tiny_rows.py`: 94 moves, 39 seen, 55 not. Read one by one, none is a gap of its own: 20 say the same thing in another way (at a power of two, or where the number is not zero), 14 feed a planted wrong rule alone, 2 an assertion, and 19 move the rounding (a tie, a direction, its place), which one function of the model does for every operation and D683 holds. ⛔ The first drive read "seen 0": it compared the file's `ROWS`, which hold inputs here and not wanted values. The figures are of the drive that compares what `build()` returns.
+
+**The list of moved limits has 101 generators and not 102:** the set of `mk_packss_mm_rows.py` is read from a committed header, so it stands with the sets that are written by hand. 97 were moved; four have no function that builds their rows.
+
+**The self-tests** have 13 arms more. Of 25 mutants five passed at first (the counts of stops and of uncomputed cases by vector, in both checkers; the page's count of unmoved lines; a moved set whose rows nobody has read): each has an arm now, and all 25 are red. The checkers' own commands are run end to end by their self-tests since: a missing import in one `main` had passed every arm.
 
 ## D696 — Row 441 (O4, O8): the axiom gate read a merged environment, where one of two proofs of one name is gone; SEALED before the run (12-23, paris z116)
 **The gap** (evidence, of saltworks; no fault is known here). `AxiomGate.lean` starts from `env.constants`. If two modules hold a theorem of one name and one statement with two proofs, Lean's import keeps one of them and says nothing. An axiom or a `sorry` under the other is not read, and the gate prints CLEAN over both modules.
