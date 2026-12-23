@@ -1,0 +1,46 @@
+name: legs-708
+
+# Row 407: the hook and the gates that read git's objects. The old hook is driven red by the same test. Never merged.
+on:
+  push:
+    branches: ['paris/legs-708']
+permissions:
+  contents: read
+jobs:
+  old:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: |
+          mkdir -p "$RUNNER_TEMP/old"; git archive 8a28b757a00eea23cdd9e781a132549715f461dd .githooks scripts | tar -x -C "$RUNNER_TEMP/old"
+          rc=0; python3 scripts/push_shapes_test.py --tree "$RUNNER_TEMP/old" > old.out 2>&1 || rc=$?; tail -70 old.out | cut -c1-220; echo "OLD rc $rc (want 1)"; [ $rc = 1 ]
+  new:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: time python3 scripts/push_shapes_test.py | tail -8 | cut -c1-220
+        shell: bash -eo pipefail {0}
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: time bash .githooks/prove_pre_push.sh 2>&1 | tail -30 | cut -c1-240
+        shell: bash -eo pipefail {0}
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cmd: ['check_private_paths.py --self-test', 'check_pr_descriptions.py --self-test', 'check_commit_trailers.py --self-test', 'check_infra_names.py --self-test', 'check_private_paths.py --tree', 'check_private_paths.py --history', 'check_private_paths.py --messages', 'check_pr_descriptions.py --history', 'check_infra_names.py --range HEAD', 'check_commit_trailers.py --range HEAD', 'check_flag_strictness.py', 'check_encoding.py', 'check_lean_route.py']
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: python3 scripts/${{ matrix.cmd }} 2>&1 | tail -12 | cut -c1-260
+        shell: bash -eo pipefail {0}
