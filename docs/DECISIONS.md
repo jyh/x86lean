@@ -48866,4 +48866,14 @@ x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only wi
 ### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z112)
 - **P1 HELD on four processors of two vendors,** six machines of the twelve that run 51347479260 drew: AMD EPYC 9V74 and 9V45, Intel Xeon 6975P-C and 6973P-C. On each 155 rows, the 36 near ones among them, 0 disagreements; the planted row is refused, and so is the planted instruction. The other six (AMD EPYC 7763) have no AVX-512.
 - **P2 HELD:** `Tests.AnchorsKcmp` builds on a hosted machine with the 36 new theorems (the same run). No model file changes.
-- **P3 OWED:** the K. **P4 OWED:** the two slow files (run 51346029312).
+- **P3 OWED:** the K.
+- **P4 HELD** (12-23, paris z114; run 51429339666). The two files were not slow: two moves in each make a loop that never ends, and the drive asked its budget between moves only. With an alarm for each move the longest piece takes 21 s, and the 15 pieces of run 51355410599 that were asked again come out the same.
+
+| file | moves | seen | unseen | past a vector | never end |
+|---|---|---|---|---|---|
+| `mk_evexmd`, constants | 31 | 17 | 12 | 0 | 2 |
+| `mk_evexmd`, expressions | 22 | 15 | 3 | 4 | 0 |
+| `mk_evexrs`, constants | 90 | 69 | 16 | 3 | 2 |
+| `mk_evexrs`, expressions | 32 | 22 | 9 | 1 | 0 |
+
+The 40 unseen ones, each read against its line. 20 move the generator's inputs (11), a check of its own (3) or a wrong rule of the self-test (6). 19 say the same thing: a tie of equal values, a power of two that carries, a cut of no bits, a NaN that does not reach the line, an element past the source's end. One, the smallest NaN, is read and left in section 1. Of the 19 one says the same only in this file: a select over one element too many shows on a merge-masked row below 512 bits, and `mk_evexrs` has none; 46 rows of `mk_evexkm` hold it, and the model has one select for every form (`maskSelect`).

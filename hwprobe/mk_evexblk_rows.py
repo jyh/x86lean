@@ -128,7 +128,7 @@ def ops():
                         "%d_%d_i%x" % (d, a, i))
         # EVEX.256 reads imm8[1:0] only: 0xfe sets every bit above them (lane 0 of src1, lane 1 of src2)
         add("shuf", mn, 256, "r", 18, 17, 19, 0xfe, "%s $0xfe, %%ymm19, %%ymm17, %%ymm18" % mn, "18_17_19_ife")
-    # D684 (D684): the bit JUST above the selector at EVEX.256. 0xfd leaves imm8[1] clear, so no row above asks whether it is ignored: with a selector of two bits every one of them
+    # D684: the bit JUST above the selector at EVEX.256. 0xfd leaves imm8[1] clear, so no row above asks whether it is ignored: with a selector of two bits every one of them
     # reads the same. 0xfe has it set among all the others, 0x02 alone. APPENDED: `build` draws every row's seeds from one stream in OPS order.
     for t in BLK128:
         for i in (0xfe, 0x02):
