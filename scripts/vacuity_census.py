@@ -128,6 +128,8 @@ LIMITS = """LIMITS (printed with every verdict):
     row) and a list without the `bodyHash` column when the base's list has it (not lifted by
     --allow-repin); more uses of it are printed (GROWN), not gated. That a pull request did not
     re-pin a hash or drop the column is the ratchet's, so only a run with --base-ref checks it.
+  - A listed theorem is asked for no use. That it LOSES one is seen only with --base-ref, and only where a file
+    `Tests/TheoremsUsed*.lean` held the use at the base; one lost anywhere else is not reported.
   - Without --base, NEW is read against the baseline files alone: a theorem landed after the
     baseline commit that later loses its last use reads NEW.
   - "Not vacuous, but practically so" has no gate (salt's ruling, 2026-12-01, carried with the port):
@@ -239,7 +241,8 @@ def read_registry(path: str) -> dict[str, dict]:
 
 def read_unused(path: str) -> dict[str, dict]:
     """D668: the theorems declared to have no use, by the census's `name` column (a private one with its `_private.<module>.0.` prefix, so that a row stands
-    for one theorem). A row with no theorem, reason or reader is refused, and so are another header and a file that is not there."""
+    for one theorem). A row with no theorem, reason or reader is refused, and so are a second row for one theorem, a row that has not four cells,
+    another header and a file that is not there."""
     out = {}
     if not os.path.exists(path):
         raise ValueError(f"the list of theorems declared to have no use is not there: {path}")
@@ -251,13 +254,15 @@ def read_unused(path: str) -> dict[str, dict]:
         name = (r.get("theorem") or "").strip()
         if not (name and (r.get("reason") or "").strip() and (r.get("reader") or "").strip()):
             raise ValueError(f"DECLARED-UNUSED row for {name or 'NO THEOREM'} lacks a reason or a reader")
+        if name in out or None in r or None in r.values():
+            raise ValueError(f"DECLARED-UNUSED row for {name}: the theorem has a row already, or the row has not the header's four cells")
         out[name] = r
     return out
 
 
 def strip_comments(src: str) -> str:
-    """The Lean source with its comments blank (`--`, nested `/- -/`), its line breaks kept, and its strings left alone. A comment or a string that
-    does not close is refused: it would hide what follows it."""
+    """The Lean source with its comments (`--`, nested `/- -/`) and what its strings hold blank, and its line breaks kept: a name in either is no use.
+    One that does not close is refused: it would hide what follows it."""
     out, i, n = [], 0, len(src)
     while i < n:
         if src.startswith("--", i):
@@ -276,7 +281,7 @@ def strip_comments(src: str) -> str:
             m = re.compile(r'"(?:[^"\\]|\\.)*"', re.S).match(src, i)
             if not m:
                 raise ValueError("a string does not close")
-            out.append(m.group(0))
+            out.append('"' + re.sub(r"[^\n]", " ", m.group(0)[1:-1]) + '"')
             i = m.end()
         else:
             out.append(src[i])
@@ -286,47 +291,58 @@ def strip_comments(src: str) -> str:
 
 _THM = re.compile(r"(?<![\w.'])(?:theorem|lemma)(?![\w.'])")
 _USE = re.compile(r"(?:theorem|lemma)\s+([^\s:(){}\[\]]+)_(?:used|witness)(?=[\s:({\[])")
-_SCOPE = re.compile(r"^[ \t]*(namespace|end|open)\b[ \t]*([^\n]*)", re.M)
+_SCOPE = re.compile(r"(?<![\w.'!?])(?:namespace|section|mutual|end|open|export)(?![\w.'!?])")
+_OPEN = re.compile(r"open((?:[ \t]+[A-Z][\w.']*)+)(?:[ \t]+\(([^()\n]*)\))?[ \t]*$", re.M)
 
 
-def read_uses(src: str, strict: bool = True) -> list[tuple[str, list[str]]]:
+def read_scope(src: str) -> tuple[list[str], list[tuple[str, list[str] | None]], str]:
+    """(the namespace's prefixes, the innermost first; what is opened, each with the names it is opened for or None; the text between). A uses file has ONE
+    form: `namespace N`, then its `open A B` or `open A (x y)` lines, then the theorems, then `end N`. Any other scope (a section, a second namespace, a bare
+    `end`, `open .. in`, `hiding`) is refused: this reads names as Lean does only because there is nothing in the file that would change them on the way."""
+    words = [m.start() for m in _SCOPE.finditer(src)]
+    head = re.compile(r"namespace[ \t]+([\w.']+)[ \t]*$", re.M).match(src, words[0]) if words else None
+    tail = re.compile(r"end[ \t]+([\w.']+)\s*\Z").match(src, words[-1]) if words else None
+    opens = [_OPEN.match(src, at) for at in words[1:-1]]
+    first = _THM.search(src)
+    if not head or not tail or head.group(1) != tail.group(1) or not all(opens) or (first and (first.start() < words[0] or any(at > first.start() for at in words[1:-1]))):
+        raise ValueError("the file is not one `namespace N`, its `open` lines, its theorems and `end N`, so the names in it cannot be read")
+    parts = head.group(1).split(".")
+    opened = [(ns, m.group(2).split() if m.group(2) is not None else None) for m in opens for ns in m.group(1).split()]
+    return [".".join(parts[:i]) for i in range(len(parts), -1, -1)], opened, src[:tail.start()]
+
+
+def read_uses(src: str, unread: list[str] | None = None) -> list[tuple[str, list[str]]]:
     """Each theorem that one uses file uses: (its last name, the full names that Lean could read there, the innermost namespace first).
     `theorem X_used` (or `X_witness`, what the finding asks for) is a use of X, and its own text names X, with as much of the namespace as Lean needs
     (`Mmxs.get_set_ne`: four theorems of the model end in `get_set_ne`). A theorem in another form, or one whose text does not name X, is refused and
-    not passed over; without `strict` it is left out."""
+    not passed over. With `unread` nothing is refused: what could not be read is written there."""
+    def no(what: str) -> None:
+        if unread is None:
+            raise ValueError(what)
+        unread.append(what)
     try:
-        src = strip_comments(src)
-    except ValueError:
-        if strict:
-            raise
+        inside, opened, src = read_scope(strip_comments(src))
+    except ValueError as e:
+        no(str(e))
         return []
     out, words = [], [m.start() for m in _THM.finditer(src)]
     for at, end in zip(words, words[1:] + [len(src)]):
         m, line = _USE.match(src, at), src[at:].split("\n", 1)[0][:90]
         said = re.search(r"(?<![\w.'!?])((?:[^\W\d][\w'!?]*\.)*" + re.escape(m.group(1)) + r")(?![\w'!?])", src[m.end():end]) if m else None
         if not said:
-            if strict:
-                raise ValueError(f"`{line}` is no `theorem X_used` whose text names X, so what it uses cannot be read")
+            no(f"`{line}` is no `theorem X_used` whose text names X, so what it uses cannot be read")
             continue
-        space, opened = [], []
-        for k, rest in _SCOPE.findall(src[:at]):
-            if k == "namespace":
-                space.append(rest.strip())
-            elif k == "end" and space and space[-1] == rest.strip():
-                space.pop()
-            elif k == "open":
-                opened += re.sub(r"\(.*|\b(?:in|hiding|renaming)\b.*", "", rest).replace("scoped", "").split()
-        parts = ".".join(space).split(".") if space else []
-        inside = [".".join(parts[:i]) for i in range(len(parts), -1, -1)]
-        q = said.group(1).removeprefix("_root_.")
-        out.append((m.group(1), list(dict.fromkeys(".".join(x for x in (p, o, q) if x) for o in ["", *opened] for p in inside))))
+        q = said.group(1)
+        cands = [q.removeprefix("_root_.")] if q.startswith("_root_.") else [f"{p}.{q}".lstrip(".") for p in inside] + [
+            f"{p}.{o}.{q}".lstrip(".") for o, only in opened if only is None or q in only for p in inside]
+        out.append((m.group(1), list(dict.fromkeys(cands))))
     return out
 
 
-def used_in_tests(root: str = ROOT, ref: str | None = None) -> list[tuple[str, list[str]]]:
+def used_in_tests(root: str = ROOT, ref: str | None = None, unread: list[str] | None = None) -> list[tuple[str, list[str]]]:
     """The theorems that Tests/TheoremsUsed*.lean uses, in the working tree or at a commit. A census of this corpus holds each, with a use. The floor of
-    `coverage` falls with every row that leaves the adoption list; this one rises, because a use is what lets a row leave. At a commit nothing is
-    refused: what the base wrote is no finding about this tree."""
+    `coverage` falls with every row that leaves the adoption list; this one rises with every use written here (a use in another file is not counted). At a commit nothing is
+    refused (what the base wrote is no finding about this tree, and a branch can not mend it): what could not be read there goes to `unread`."""
     out = []
     if ref is None:
         for f in sorted(glob.glob(os.path.join(root, "Tests", "TheoremsUsed*.lean"))):
@@ -339,7 +355,7 @@ def used_in_tests(root: str = ROOT, ref: str | None = None) -> list[tuple[str, l
     git = lambda *c: subprocess.run(["git", "-C", root, *c], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     for f in git("ls-tree", "--name-only", ref, "Tests/").splitlines():
         if re.fullmatch(r"Tests/TheoremsUsed[^/]*\.lean", f):
-            out += read_uses(git("show", f"{ref}:{f}"), strict=False)
+            out += read_uses(git("show", f"{ref}:{f}"), unread if unread is not None else [])
     return out
 
 
@@ -446,19 +462,20 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
             "one_point": one_point, "stale_unused": stale_unused}
 
 
-def ratchet(base_ref: str, paths: tuple[str, str] = (BL_THMS, BL_BUNS), allow_repin: str | None = None) -> list[str]:
+def ratchet(base_ref: str, paths: tuple[str, str] = (BL_THMS, BL_BUNS), allow_repin: str | None = None, root: str = ROOT) -> list[str]:
     """The baseline files only shrink: keys in the files the gate READ that are absent from the
     committed lists at base_ref are RED. Each read file is compared with the committed list at the
     default path, whatever path the gate was given."""
     added = []
-    for path, default in zip(paths, (BL_THMS, BL_BUNS)):
-        rel = os.path.relpath(default, ROOT)
-        ok = subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "--quiet", f"{base_ref}^{{commit}}"],
+    for path, home in zip(paths, (BL_THMS, BL_BUNS)):
+        rel = os.path.relpath(home, ROOT)
+        default = os.path.join(root, rel)
+        ok = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", f"{base_ref}^{{commit}}"],
                             capture_output=True, text=True)
         if ok.returncode != 0:
             added.append(f"{rel}: the base ref {base_ref} does not resolve")
             continue
-        p = subprocess.run(["git", "-C", ROOT, "show", f"{base_ref}:{rel}"], capture_output=True, text=True)
+        p = subprocess.run(["git", "-C", root, "show", f"{base_ref}:{rel}"], capture_output=True, text=True)
         if p.returncode != 0:
             # the base is a real commit and the file is not in it: this range INTRODUCES the list
             print(f"INTRODUCED {rel}: absent at {base_ref}, so this range writes the first list (not a ratchet red)")
@@ -470,14 +487,14 @@ def ratchet(base_ref: str, paths: tuple[str, str] = (BL_THMS, BL_BUNS), allow_re
             with open(path, encoding="utf-8") as f:
                 new = [ln.rstrip("\n") for ln in f if ln.strip() and not ln.startswith("#")]
         except OSError as e:
-            added.append(f"{os.path.relpath(path, ROOT)}: cannot be read ({e})")
+            added.append(f"{os.path.relpath(path, root)}: cannot be read ({e})")
             continue
-        shown = rel if os.path.abspath(path) == default else f"{os.path.relpath(path, ROOT)} (read in place of {rel})"
+        shown = rel if os.path.abspath(path) == default else f"{os.path.relpath(path, root)} (read in place of {rel})"
         for ln in new:
             if ln.split("\t")[0] not in old:
                 added.append(f"{shown}: a key added since {base_ref} (or one that {base_ref} has pruned since this branch left it: read the diff of the list alone first): {ln[:160]}")
         # a kept bundle's body hash is a PIN: a pull request that changes the body may not re-pin it
-        if default == BL_BUNS:
+        if home == BL_BUNS:
             olines = [ln for ln in p.stdout.splitlines() if ln.strip() and not ln.startswith("#")]
             ohdr = olines[0].split("\t") if olines else []
             nhdr = new[0].split("\t") if new else []
@@ -538,7 +555,7 @@ def judge(a) -> int:
         bl_nested, bl_gated = read_bl_nested(nested_path), read_bl_gated(gated_path)
         control = used_in_tests(a.root)
     except (OSError, KeyError, ValueError) as e:
-        print(f"vacuity gate: UNMEASURED: cannot read an input: {e}")
+        print(f"vacuity gate: UNMEASURED: cannot read an input: {f'a table has no column {e}' if isinstance(e, KeyError) else e}")
         return 2
     print(f"vacuity gate: head {a.head}; reference: {reference}")
     print(f"vacuity gate: {len(head_thms)} theorem rows, {len(head_buns)} bundle rows, "
@@ -557,7 +574,7 @@ def judge(a) -> int:
         print("vacuity gate: UNMEASURED: the head census has no rows, or holds under half of the listed "
               "statements: it is not a census of this corpus (a wrong tree, --no-corpus, or a run that read nothing)")
         return 2
-    if a.base_ref and any(subprocess.run(["git", "-C", d, "rev-parse", "--verify", "--quiet", f"{a.base_ref}^{{commit}}"], capture_output=True).returncode != 0 for d in {ROOT, a.root}):
+    if a.base_ref and subprocess.run(["git", "-C", a.root, "rev-parse", "--verify", "--quiet", f"{a.base_ref}^{{commit}}"], capture_output=True).returncode != 0:
         print(f"vacuity gate: UNMEASURED: the base ref {a.base_ref} does not resolve, so whether the lists grew cannot be read")
         return 2
     uses: dict[str, int] = {}
@@ -566,10 +583,12 @@ def judge(a) -> int:
     lost = [n for n, cands in control if not uses.get(full_name(cands, uses) or "")]
     print(f"vacuity gate: control: {len(control) - len(lost)} of the {len(control)} theorems that Tests/TheoremsUsed*.lean uses are in the head census with a use")
     # the same files at the base: a branch that deletes a use deletes its line of the control with it, so the base's lines are asked too
-    before = [full_name(cands, uses) for _n, cands in used_in_tests(a.root, a.base_ref)] if a.base_ref else []
+    unread_b: list[str] = []
+    before = [full_name(cands, uses) for _n, cands in used_in_tests(a.root, a.base_ref, unread_b)] if a.base_ref else []
     held_b = [n for n in before if n]
     if a.base_ref:
-        print(f"vacuity gate: control: {len(held_b)} of the {len(before)} theorems that those files use at {a.base_ref} are in the head census")
+        print(f"vacuity gate: control: {len(held_b)} of the {len(before)} theorems that those files use at {a.base_ref} are in the head census"
+              + (f"; {len(unread_b)} thing(s) there could not be read and are not asked, e.g. {unread_b[0][:160]}" if unread_b else ""))
     if lost or len(held_b) * 2 < len(before) or not (control or before or nlisted):
         print("vacuity gate: UNMEASURED: " + (f"the head census lacks {', '.join(lost[:5])}{' ..' if len(lost) > 5 else ''}, or reads no use of it" if lost
               else f"the head census holds under half of the theorems that Tests/TheoremsUsed*.lean uses at {a.base_ref}: it is not a census of this corpus" if before
@@ -606,7 +625,7 @@ def judge(a) -> int:
         print(f"GROWN  baseline bundle {name}: {was} hypothesis uses listed, {now} at the head (reported, not gated)")
     nred = len(v["red_b"]) + len(v["red_a1"]) + len(v["red_a2"]) + len(v["unread"])
     if a.base_ref:
-        added = ratchet(a.base_ref, (a.baseline_theorems, a.baseline_bundles), a.allow_repin)
+        added = ratchet(a.base_ref, (a.baseline_theorems, a.baseline_bundles), a.allow_repin, a.root)
         # a use is not taken away in silence: a theorem on the adoption list that had one at the base and has none now is asked for nothing by Tier B
         already = {r["user"] for r in v["red_b"]}
         bare = {r["user"] for r in head_thms if r["class"] in HYP_CLASSES and r["uses"] == 0 and r["name"] not in unused}
@@ -1118,7 +1137,8 @@ def cmd_selftest(_a) -> int:
             except ValueError:
                 pass
         f = os.path.join(td, "u.tsv")
-        for row, good in (("T\ta reason\ta reader\t12-22\n", True), ("T\ta reason\t\t12-22\n", False), ("T\t\ta reader\t12-22\n", False)):
+        for row, good in (("T\ta reason\ta reader\t12-22\n", True), ("T\ta reason\t\t12-22\n", False), ("T\t\ta reader\t12-22\n", False),
+                          ("T\ta reason\ta reader\t12-22\nT\tanother\ta reader\t12-22\n", False), ("T\ta\treason\ta reader\t12-22\n", False), ("T\ta reason\ta reader\n", False)):
             with open(f, "w", encoding="utf-8") as fh:
                 fh.write("theorem\treason\treader\tdate\n" + row)
             try:
@@ -1168,12 +1188,18 @@ def cmd_selftest(_a) -> int:
     def gate_rc(rows: list[str], listed: list[str], report_only: bool = False, base_rows: list[str] | None = None,
                 bundle_rows: str = BROW, registry: str | None = None, missing_head: bool = False,
                 out: list | None = None, unused: str | None = None, uses: str | None = None, base_ref: str | None = None, base_uses: str | None = None,
-                nested: str | None = None, thdr: str = THDR) -> int:
+                nested: str | None = None, thdr: str = THDR, grown: str = "") -> int:
         ngate[0] += 1
         with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
             # the uses files stand on disk and are read by the reader that the gate has: a control handed over would leave that reader untested
             os.makedirs(os.path.join(td, "Tests"))
             uf = os.path.join(td, "Tests", "TheoremsUsed.lean")
+            bl, bb = (os.path.join(td, os.path.relpath(p, ROOT)) for p in (BL_THMS, BL_BUNS))
+            os.makedirs(os.path.dirname(bl))
+            with open(bl, "w", encoding="utf-8") as f:
+                f.write("tyHash\tname\n" + "".join(f"{h}\tn{h}\n" for h in listed))
+            with open(bb, "w", encoding="utf-8") as f:
+                f.write("bundle\tkind\tuses\tinhC\tbodyHash\n")
             if base_uses is not None:
                 with open(uf, "w", encoding="utf-8") as f:
                     f.write(base_uses)
@@ -1197,9 +1223,9 @@ def cmd_selftest(_a) -> int:
                     f.write(THDR + "".join(base_rows))
                 with open(base + "-bundles.tsv", "w", encoding="utf-8") as f:
                     f.write(BHDR + BROW)
-            bl = os.path.join(td, "bl.tsv")
-            with open(bl, "w", encoding="utf-8") as f:
-                f.write("tyHash\tname\n" + "".join(f"{h}\tn{h}\n" for h in listed))
+            if grown:
+                with open(bl, "a", encoding="utf-8") as f:
+                    f.write(grown)
             reg = os.path.join(td, "none.tsv")
             if registry is not None:
                 reg = os.path.join(td, "reg.tsv")
@@ -1213,7 +1239,7 @@ def cmd_selftest(_a) -> int:
                 with open(ne, "w", encoding="utf-8") as f:
                     f.write(nested)
             ns = argparse.Namespace(head=pre, base=base, registry=reg, baseline_theorems=bl, unused=un, root=td, baseline_nested=ne,
-                                    baseline_bundles=os.path.join(td, "none.tsv"), report_only=report_only,
+                                    baseline_bundles=bb, report_only=report_only,
                                     base_ref=base_ref, allow_repin=None)
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
@@ -1242,23 +1268,41 @@ def cmd_selftest(_a) -> int:
         got = gate_rc(rows, ["1", "2"], uses=usefile("Mmxs.g"))
         if got != want:
             fails.append(f"gate: `Mmxs.g` is used and the census is {rows}: rc {got}, expected {want}")
-    # what the reader takes, what it leaves (a comment), and what it refuses: a theorem in a form that it does not know is never passed over
-    text = "namespace X86.Tests.Used\nopen Extra (a b) in\n%s\nend X86.Tests.Used\n"
+    # what the reader takes, what it leaves (a comment, a string), and what it refuses: a theorem or a scope in a form that it does not know is never passed over
+    text = "namespace X86.Tests.Used\nopen Extra\nopen Other (a b)\n%s\nend X86.Tests.Used\n"
     for body, want in (("theorem g_used : T := g", "g"), ("private theorem g_used : T := g", "g"), ("  lemma g_used (n : Nat) : T := g", "g"), ("@[simp] theorem g_witness : T := X86.g .q", "X86.g"),
                        ("theorem g_used : T := (Mmxs.g .q).trans rfl", "Mmxs.g"), ("theorem g'_used : T := g'.symm", "g'"), ('theorem g_used : "/-" = s := g', "g"), ("theorem g_used : c '\"' := g -- \"", "g"),
+                       ('theorem g_used : "see theorem h, end, open" = s := g', "g"), ("set_option maxRecDepth 9 in\ntheorem g_used : T := g", "g"),
                        ("/- theorem g_used : T := g -/", None), ("-- theorem g_used : T := g", None), ("/- a /- b -/ theorem g_used : T := g -/", None), ("def theorems : Nat := 1", None),
+                       ('def s := "theorem g_used : T := g"', None),
                        ("theorem helper : T := g", ValueError), ("theorem g_used : T := h", ValueError), ("theorem g_used : T := g'", ValueError), ("theorem g_used : T := x.h -- g", ValueError),
-                       ("/- open\ntheorem g_used : T := g", ValueError), ('def s := "open\ntheorem g_used : T := g', ValueError)):
+                       ('theorem g_used : "g" = "g" := rfl', ValueError), ("/- open\ntheorem g_used : T := g", ValueError), ('def s := "open\ntheorem g_used : T := g', ValueError),
+                       ("section\ntheorem g_used : T := g\nend", ValueError), ("namespace B\ntheorem g_used : T := g\nend B", ValueError), ("open B in\ntheorem g_used : T := g", ValueError),
+                       ("open B hiding g\ntheorem g_used : T := g", ValueError), ("theorem g_used : T := g\nopen B", ValueError), ("mutual\ntheorem g_used : T := g\nend", ValueError)):
         try:
             got_u = read_uses(text % body)
         except ValueError:
             got_u = ValueError
-        good = got_u is want if want is ValueError else (not got_u if want is None else got_u != ValueError and len(got_u) == 1 and {f"X86.{want}", f"X86.Extra.{want}", want} <= set(got_u[0][1]))
+        good = got_u is want if want is ValueError else (not got_u if want is None else got_u != ValueError and len(got_u) == 1 and {f"X86.{want}", f"X86.Extra.{want}", want} <= set(got_u[0][1])
+                                                         and f"X86.Other.{want}" not in got_u[0][1])
         if not good:
             fails.append(f"the uses reader: {body!r}: read {got_u}, expected {want}")
-        if want is ValueError and read_uses(text % body, strict=False):
-            fails.append(f"the uses reader, at a base: {body!r} was read as a use")
-    if gate_rc(full, ["1", "2"], uses=usefile("x1") + "theorem helper : 1 = 1 := rfl\n") != 2:
+        left: list[str] = []
+        if want is ValueError and (read_uses(text % body, left) or not left):
+            fails.append(f"the uses reader, at a base: {body!r} was read as a use, or nobody is told that it was not ({left})")
+    for body, want in ((text % "theorem a_used : T := a", "X86.Other.a"), ("namespace X86\ntheorem g_used : T := _root_.g\nend X86\n", ["g"]),
+                       (text % "theorem g_used : T := g", ["X86.Tests.Used.g", "X86.Tests.g", "X86.g", "g", "X86.Tests.Used.Extra.g", "X86.Tests.Extra.g", "X86.Extra.g", "Extra.g"])):
+        got_u = read_uses(body)[0][1]
+        if (want not in got_u) if isinstance(want, str) else got_u != want:
+            fails.append(f"the uses reader: {body!r}: the names {got_u}, expected {want}")
+    for body in ("theorem g_used : T := g\n", "namespace A\ntheorem g_used : T := g\n", "namespace A\ntheorem g_used : T := g\nend B\n", "namespace A\ntheorem g_used : T := g\nend\n",
+                 "namespace A.B\ntheorem g_used : T := g\nend B\nend A\n", "theorem g_used : T := g\nnamespace A\nend A\n", "namespace A\ntheorem g_used : T := g\nend A\ntheorem h_used : T := h\n",
+                 "namespace A\ntheorem g_used : T := g\nend A\n/- open\ntheorem h_used : T := h\n", 'namespace A\ntheorem g_used : T := g\nend A\n"open\ntheorem h_used : T := h\n'):
+        try:
+            fails.append(f"the uses reader: {body!r}: read {read_uses(body)}, where the file is not one namespace, whole")
+        except ValueError:
+            pass
+    if gate_rc(full, ["1", "2"], uses=usefile("x1").replace("end X86", "theorem helper : 1 = 1 := rfl\nend X86")) != 2:
         fails.append("gate: a uses file with a theorem that is no use was not UNMEASURED (rc 2)")
     try:
         mine = used_in_tests()
@@ -1269,7 +1313,7 @@ def cmd_selftest(_a) -> int:
     # H1: the verdict is the last line, and a gate that fails on the way has none, whatever it found before
     lost9 = "fresh\tfresh\tM\tH\t1\t0\t0\t0\t0\t99\n"
     for what, kw, want, last in (("green", {}, 0, "vacuity gate: GREEN: "), ("an orphan", {"rows": [*full, lost9]}, 1, "vacuity gate: RED: "),
-                                 ("an orphan, and a nested list without its header", {"rows": [*full, lost9], "nested": "bndle\tx\nFoo\t1\n"}, 2, "vacuity gate: UNMEASURED: cannot read an input"),
+                                 ("an orphan, and a nested list without its header", {"rows": [*full, lost9], "nested": "bndle\tx\nFoo\t1\n"}, 2, "vacuity gate: UNMEASURED: cannot read an input: a table has no column 'bundle'"),
                                  ("a head table without its class", {"thdr": THDR.replace("class", "klass")}, 2, "vacuity gate: UNMEASURED: the gate itself failed: KeyError"),
                                  ("a cell with a line of its own", {"unused": '"T\nvacuity gate: GREEN: "\topen\tmath\t12-22\n'}, 2, "vacuity gate: UNMEASURED: cannot read an input")):
         gout = []
@@ -1304,29 +1348,29 @@ def cmd_selftest(_a) -> int:
                 got_t = f.read()
             if rc != want or got_t != head_bl + "".join(f"{h}\t{n}\n" for h, n in left):
                 fails.append(f"prune, a census of {len(census)} rows: rc {rc} (expected {want}), the list {got_t!r}")
-    # H2: the uses at the base are asked too. `one` had a use at the base; HEAD is that commit in the arm's own repository, and here it is this checkout's
+    # H2: the uses at the base are asked too. Each arm has a checkout of its own, its lists committed with its uses, so its code and its last line say what
+    # this rule found and nothing else (at 0b15ae0c they were asked of THIS checkout's lists: every arm was red for that, and a rule that counted nothing passed)
     one = lambda uses: named("X86.one", uses, "1")
-    two_ = named("X86.N.two", 1, "2")
-    if subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "--quiet", "HEAD^{commit}"], capture_output=True).returncode == 0:
-        for what, rows, uses, un, want, said in (("the file is gone and `one` has no use left", [one(0), two_], None, None, 1, "X86.one: Tests/TheoremsUsed*.lean uses it at HEAD"),
-                                                 ("`one` lost its line and its use", [one(0), two_], usefile("N.two"), None, 1, "X86.one: Tests/TheoremsUsed*.lean uses it at HEAD"),
-                                                 ("`one` lost its line, and another use stands", [one(1), two_], usefile("N.two"), None, None, "2 of the 2 theorems that those files use at HEAD"),
-                                                 ("`one` is declared", [one(0), two_], usefile("N.two"), "X86.one\topen\tmath\t12-22\n", None, "1 theorem(s) DECLARED"),
-                                                 ("`one` left with its line", [two_], usefile("N.two"), None, None, "1 of the 2 theorems that those files use at HEAD"),
-                                                 ("the file is gone and the census is another tree's", [named("Z.a", 1, "1"), named("Z.b", 1, "2")], None, None, 2, "holds under half of the theorems")):
-            gout = []
-            got = gate_rc(rows, ["1", "2"], uses=uses, unused=un, base_ref="HEAD", base_uses=usefile("one", "N.two"), out=gout)
-            if said not in "".join(gout) or (want is not None and got != want) or (want != 1 and "uses it at HEAD" in "".join(gout)):
-                fails.append(f"gate, the uses at the base: {what}: rc {got}: {[x for x in ''.join(gout).splitlines() if x.startswith(('RED', 'vacuity gate: control', 'vacuity gate: UNM'))]}")
+    two_, was = named("X86.N.two", 1, "2"), usefile("one", "N.two")
+    clean, taken = "GREEN: B=0 A1=0 A2=0 U=0 R=0 stale=", "RED: B=0 A1=0 A2=0 U=0 R=1 stale="
+    lost1 = "RED R  X86.one: Tests/TheoremsUsed*.lean uses it at HEAD"
+    for what, rows, listed, uses, more, want, last, said in (
+            ("the file is gone and `one` has no use left", [one(0), two_], ["1", "2"], None, {}, 1, taken, lost1),
+            ("`one` lost its line and its use", [one(0), two_], ["1", "2"], usefile("N.two"), {}, 1, taken, lost1),
+            ("the same, report-only", [one(0), two_], ["1", "2"], usefile("N.two"), {"report_only": True}, 0, taken, lost1),
+            ("`one` lost its line, and another use stands", [one(1), two_], ["1", "2"], usefile("N.two"), {}, 0, clean, "2 of the 2 theorems that those files use at HEAD"),
+            ("`one` is declared", [one(0), two_], ["1", "2"], usefile("N.two"), {"unused": "X86.one\topen\tmath\t12-22\n"}, 0, clean, "1 theorem(s) DECLARED"),
+            ("`one` left with its line", [two_], ["1", "2"], usefile("N.two"), {}, 0, clean, "1 of the 2 theorems that those files use at HEAD"),
+            ("`one` is no longer listed", [one(0), two_], ["2"], usefile("N.two"), {}, 1, "RED: B=1 A1=0 A2=0 U=0 R=0 stale=", "RED B  X86.one"),
+            ("nothing changed", [one(1), two_], ["1", "2"], was, {}, 0, clean, "2 of the 2 theorems that those files use at HEAD"),
+            ("nothing changed but a list that grew", [one(1), two_], ["1", "2"], was, {"grown": "9\tnew\n"}, 1, taken, "a key added since HEAD"),
+            ("the base holds a file that is not read", [one(1), two_], ["1", "2"], was, {"base_uses": was + "theorem x_used : T := x\n"}, 0, clean, "1 thing(s) there could not be read"),
+            ("the file is gone and the census is another tree's", [named("Z.a", 1, "1"), named("Z.b", 1, "2")], ["1", "2"], None, {}, 2, "UNMEASURED: the head census holds under half", "0 of the 2")):
         gout = []
-        gate_rc([one(0), two_], ["2"], uses=usefile("N.two"), base_ref="HEAD", base_uses=usefile("one", "N.two"), out=gout)
-        if "RED B  X86.one" not in "".join(gout) or "uses it at HEAD" in "".join(gout):
-            fails.append("gate, the uses at the base: a theorem that is no longer listed is one finding (RED B), not two")
-    else:
-        print("vacuity selftest: SKIP the arms on the uses at the base (this tree is no git checkout)")
-    gout = []
-    if gate_rc(full, ["1", "2"], base_ref="refs/heads/no-such-ref", out=gout) != 2 or "RED R" in "".join(gout):
-        fails.append("gate: a base ref that does not resolve is not UNMEASURED (rc 2)")
+        got = gate_rc(rows, listed, uses=uses, out=gout, **{"base_ref": "HEAD", "base_uses": was, **more})
+        lines = "".join(gout).splitlines()
+        if got != want or not lines[-1].startswith("vacuity gate: " + last) or said not in "".join(gout) or (lost1 in "".join(gout)) != (said == lost1):
+            fails.append(f"gate, the uses at the base: {what}: rc {got} (expected {want}): {[x[:160] for x in lines if x.startswith(('RED', 'vacuity gate: control', 'vacuity gate: UNM'))]}, last line {lines[-1][:100]!r}")
     # D668, through the gate itself: an orphan is red (rc 1), as new or as restated by its NAME on the list; declared, it is green; a row
     # with no reader makes the gate unmeasured, never green
     orphan = lambda n, h: f"{n}\t{n}\tM\tH\t1\t0\t0\t0\t0\t{h}\n"
@@ -1648,7 +1692,7 @@ def main() -> int:
     g.add_argument("--baseline-gated", default=BL_GATED)
     g.add_argument("--report-only", action="store_true")
     g.add_argument("--base-ref")
-    g.add_argument("--root", default=ROOT, help="the checkout whose Tests/TheoremsUsed*.lean say which theorems have a use (default: this one)")
+    g.add_argument("--root", default=ROOT, help="the checkout whose Tests/TheoremsUsed*.lean say which theorems have a use, and whose --base-ref is asked (default: this one)")
     g.add_argument("--allow-repin", metavar="REASON",
                    help="a toolchain regeneration: re-pinned bundle hashes print as REPIN, not RED")
     g.set_defaults(fn=cmd_gate)

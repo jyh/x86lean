@@ -78,55 +78,44 @@ def uncomment(line):
     return line if cut is None else line[:cut].rstrip()
 
 
-# What may stand on a gate over a built tree, on its job, and at the file's top. Any other key is refused, and not only the ones known to soften a gate
-# (`if:`, `continue-on-error:`, `needs:` on a job that may be skipped, `shell:` without -e, `defaults:`): YAML has more spellings of those than a list would hold.
-STEP_KEYS = re.compile(r"(?:name|id|env|run|timeout-minutes):(?:\s|$)|continue-on-error:\s+false$")
-JOB_KEYS = re.compile(r"(?:runs-on|concurrency|permissions|timeout-minutes|steps):(?:\s|$)|continue-on-error:\s+false$")
-TOP_KEYS = re.compile(r"(?:name|on|concurrency|permissions|jobs):(?:\s|$)")
+# What may stand on a step of the build job that runs something, on the job, and at the file's top. Any other key is refused, and not only the ones known
+# to soften a gate (`if:`, `continue-on-error:`, `needs:` on a job that may be skipped, `shell:` without -e, `defaults:`).
+STEP_KEYS = {"name", "id", "env", "run", "timeout-minutes"}
+JOB_KEYS = {"runs-on", "concurrency", "permissions", "timeout-minutes", "steps"}
+TOP_KEYS = {"name", "on", True, "concurrency", "permissions", "jobs"}           # `on` is a truth value to YAML 1.1, and so to this parser
 
 
-def odd_keys(yml):
-    """The keys of the file and of its build job that the lists above do not hold. Read by indentation, comments dropped wherever they start."""
-    out, in_build = [], False
-    for line in yml.split("\n"):
-        t = uncomment(line).rstrip()
-        deep = len(t) - len(t.lstrip())
-        if not t:
-            continue
-        if deep == 0 and not TOP_KEYS.match(t):
-            out.append(("the file", t))
-        if deep <= 2:
-            in_build = t == "  build:"
-        elif in_build and deep <= 5 and not (deep == 4 and JOB_KEYS.match(t.strip())):
-            out.append(("the build job", t.strip()))
-    return out
+def parsed(yml):
+    """(the file, its build job, the job's steps) as a YAML parser reads them. Until D668's third read the structure was read by column, and three valid
+    spellings of `if: false` went by it (a header that ends in a backslash, a job's keys at another depth, a bare `-`)."""
+    import yaml
+    doc = yaml.safe_load(yml)
+    job = doc["jobs"]["build"]
+    if not isinstance(job["steps"], list) or not all(isinstance(st, dict) for st in job["steps"]):
+        raise ValueError("a step of the build job is no mapping")
+    return doc, job, job["steps"]
 
 
-def odd_step(st):
-    """The keys of one step that STEP_KEYS does not hold."""
-    keys = [m.group(1).rstrip() for m in (re.match(r"^      (?:- |  )(\S.*)$", x) for x in st) if m]
-    return [k for k in keys if not STEP_KEYS.match(k)]
+def odd(keys, known):
+    """The entries of a mapping that `known` does not hold; `continue-on-error: false` says what no key says."""
+    return ["%s: %s" % ("on" if k is True else k, str(v).split("\n")[0][:60]) for k, v in keys.items() if k not in known and not (k == "continue-on-error" and v is False)]
 
 
-def steps(yml):
-    """The build job's steps, each a list of its lines: `\\` continuations joined, comments (`uncomment`) dropped."""
-    out, in_build, held = [], False, ""
-    for line in yml.split("\n"):
-        j = re.match(r"^  ([a-z][\w-]*):\s*$", line)
-        if j:
-            in_build, held = j.group(1) == "build", ""
-            continue
-        if not in_build:
-            continue
+def shell(run):
+    """The lines of a step's shell text: `\\` continuations joined, comments (`uncomment`) dropped."""
+    out, held = [], ""
+    for line in str(run or "").split("\n"):
         line = held + uncomment(line)
         held = ""
         if line.rstrip().endswith("\\"):
             held = line.rstrip()[:-1] + " "
-            continue
-        if re.match(r"^      - ", line) or not out:
-            out.append([])
-        out[-1].append(line)
-    return out
+        else:
+            out.append(line)
+    return out + ([held] if held else [])
+
+
+def label(st):
+    return str(st.get("name") or str(st.get("run") or st.get("uses") or st).split("\n")[0])
 
 
 def read_line(line):
@@ -146,22 +135,32 @@ def read_line(line):
 
 def commands(yml):
     """The build job's python commands in order, each once."""
-    return list(dict.fromkeys(c for st in steps(yml) for line in st for c in read_line(line)[0]))
+    return list(dict.fromkeys(c for st in parsed(yml)[2] for line in shell(st.get("run")) for c in read_line(line)[0]))
 
 
 def plan(yml, already):
     """[(kind, command, reason)], STALE rows last; a READ command gives no row."""
     read = {" ".join(x.replace("ABOVE ", "", 1).split()) for x in already if x.strip()}
     rows, used = [], set()
-    for st in steps(yml):
-        for at, line in enumerate(st):
+    try:
+        doc, job, steps = parsed(yml)
+    except ImportError:
+        return [("UNREAD", "ci.yml", "no YAML parser here (`python3 -m pip install pyyaml`), so nothing of it is read")]
+    except Exception as e:  # noqa: BLE001 (the parser's errors, and a file without the job)
+        return [("UNREAD", "ci.yml", "not read as a workflow with a build job: %s" % " ".join(str(e).split())[:200])]
+    rows += [("UNREAD", key, "on %s: a key this reader does not know may let the whole job go red, or not run, so none of its steps is a gate" % where)
+             for where, keys, known in (("the file", doc, TOP_KEYS), ("the build job", job, JOB_KEYS)) for key in odd(keys, known)]
+    for st in steps:
+        lines = shell(st.get("run"))
+        kinds = [SKIPS.get(c) for line in lines for c in read_line(line)[0]]
+        # each step that runs something is a gate, whether the preflight runs it too or not (the axiom gate is a `.sh`). Only one whose every command is
+        # a report may be soft, and that one must be; a step that is a `uses:` alone may carry what it likes
+        report = bool(kinds) and all(k == REPORT for k in kinds)
+        extra = [] if "uses" in st and "run" not in st else odd({k: v for k, v in st.items() if not (report and k == "continue-on-error" and v is True)}, STEP_KEYS)
+        if extra:
+            rows.append(("UNREAD", label(st), "a step that runs something carries %s, which may let it go red or not run at all, so it is no gate" % ", ".join("`%s`" % k for k in extra)))
+        for line in lines:
             cmds, left = read_line(line)
-            one = re.match(r"^(\s*(?:-\s*)?)run:\s*[^|>\s]", line)
-            nxt = next((x for x in st[at + 1:] if x.strip()), "")
-            if one and len(nxt) - len(nxt.lstrip()) > len(one.group(1)):
-                rows.append(("UNREAD", (line.strip() + " " + nxt.strip()), "a one-line `run:` that YAML folds with the line under it: one command, and this reads them apart"))
-            if re.match(r"^\s*(?:-\s*)?run:\s*>", line):
-                rows.append(("UNREAD", line.strip(), "a folded run block: its lines are one command, and this reads them apart"))
             if left:
                 rows.append(("UNREAD", line.strip(), "%s in a shape this reader does not know" % ", ".join("`%s`" % w for w in left)))
             for c in cmds:
@@ -170,10 +169,8 @@ def plan(yml, already):
                     continue
                 if c in SKIPS:
                     used.add(c)
-                    if SKIPS[c] == REPORT and not any(x.strip() == "continue-on-error: true" for x in st):
+                    if SKIPS[c] == REPORT and st.get("continue-on-error") is not True:
                         rows.append(("UNREAD", c, "its step is a gate now (no continue-on-error), so `a report` no longer excuses it"))
-                    elif SKIPS[c] == BUILT and odd_step(st):
-                        rows.append(("UNREAD", c, "its step carries %s, which may let it go red or not run at all, so `a gate over a built tree` does not excuse it" % ", ".join("`%s`" % k for k in odd_step(st))))
                     else:
                         rows.append(("SKIP", c, SKIPS[c]))
                 elif bare in RUNS and not re.search(r"(?:!|\b\w+=[^\s;&|]*)\s+" + re.escape(c), " ".join(line.split())):     # inverted, or given a variable: not the bare command
@@ -181,7 +178,6 @@ def plan(yml, already):
                     rows.append(("RUN", bare, ""))
                 else:
                     rows.append(("UNREAD", c, "no reader takes it and no rule names it"))
-    rows += [("UNREAD", key, "on %s: a key this reader does not know may let the whole job go red, or not run, so none of its steps is a gate" % where) for where, key in odd_keys(yml)]
     return list(dict.fromkeys(rows)) + [("STALE", k, "no build-job command needs this rule") for k in [*SKIPS, *RUNS] if k not in used]
 
 
@@ -247,10 +243,11 @@ def selftest():
     gate = "      - name: a gate\n        continue-on-error: %s\n        run: |\n          %s\n"
     rep = next(c for c in SKIPS if SKIPS[c] == REPORT)
     for flag, why in (("false", "`continue-on-error: false` is not true"), ("${{ matrix.soft }}", "nor is an expression")):
-        arm(bad(fix.replace("          " + rep + "\n", "", 1) + gate % (flag, rep)) == [("UNREAD", rep)], "a report's excuse is its own step's, and %s" % why)
+        arm(("UNREAD", rep) in bad(fix.replace("          " + rep + "\n", "", 1) + gate % (flag, rep)), "a report's excuse is its own step's, and %s" % why)
     for s in ("! " + RUNS[1], "FOO=1 " + RUNS[1]):
         arm([k for k, _c in bad(fix.replace("          " + RUNS[1] + "\n", "          " + s + "\n", 1))] == ["UNREAD", "STALE"], "a RUN command that ci.yml inverts or gives a variable is not run as the bare one: %s" % s[:40])
-    arm([c for _k, c in bad(fix.replace("        run: |", "        run: >", 1))] == ["run: >"], "a folded run block is refused, not misread")
+    folded = fix + "      - run: >\n          python3 scripts/new_gate.py --odd\n          --strict\n"
+    arm(bad(folded) == [("UNREAD", "python3 scripts/new_gate.py --odd --strict")] and not bad(folded, done + ["python3 scripts/new_gate.py --odd --strict"]), "a folded run block is one command, as YAML folds it")
     # kent's read of #282: the shapes bash runs and the first cut of D598 did not see, and the protections that had no arm
     odd = "python3 scripts/new_gate.py --odd"
     for text, what in ((r'echo \" && echo " # 3" && ' + odd, 'a `\\"` outside quotes opens nothing'), (r"echo $'it\'s' && echo ' # 3' && " + odd, "`$'...'` has escapes"),
@@ -261,30 +258,37 @@ def selftest():
     arm(uncomment("echo a # b") == "echo a" and uncomment(r"echo \\ # b") == r"echo \\", "a comment is still cut, after an escaped backslash too")
     arm(WORD.findall("python -m x; python3 -m y") == ["python", "python3"], "the count sees a bare `python` as well as `python3`")
     two = "jobs:\n  build:\n    steps:\n      - name: a\n        run: python3 hwprobe/mk_mmxsil_rows.py --reach\n          --strict\n"
-    arm(any(k == "UNREAD" and "--strict" in c for k, c, _w in plan(two, [])) and not any("--strict" in c for _k, c, _w in plan(two.replace("          --strict", "        env: x"), [])),
-        "a one-line `run:` that YAML folds with the next line is refused")
+    arm(any(k == "UNREAD" and "--strict" in c for k, c, _w in plan(two, [])) and ("RUN", RUNS[4], "") in plan(two.replace("          --strict", "        env: x"), []),
+        "a one-line `run:` that YAML folds with the next line is one command, and another than its first line")
     arm([k for k, _c in bad(fix.replace("        continue-on-error: true\n", ""))] == ["UNREAD"] * len(planted), "a report whose step became a gate is UNREAD, both")
     arm(bad(fix.replace(" --report-only", ""))[0][0] == "UNREAD", "and so is one whose `--report-only` went")
-    # reader-gemini at 586e309c: the other direction. A gate over a built tree whose step may go red, or need not run, is no gate
-    built = next(c for c in SKIPS if SKIPS[c] == BUILT)
-    for key, want in (("continue-on-error: true", 1), ("continue-on-error: ${{ matrix.soft }}", 1), ("continue-on-error: 'true'", 1), ("if: false", 1), ("if: github.event_name == 'push'", 1),
-                      ("continue-on-error: false", 0), ("timeout-minutes: 20", 0)):
-        got = bad(fix.replace("          " + built + "\n", "", 1) + "      - name: a gate\n        %s\n        run: |\n          %s\n" % (key, built))
-        arm(got == [("UNREAD", built)] * want, "a gate's step with `%s`: %s" % (key, "refused" if want else "still a gate"))
-    # and at a890e9d3: a job's `if:`, and a comment in column 0 that ended the reader's view of the job. The step, the job and the file each have a list of
-    # the keys they may carry now, so a spelling that nobody planted is refused too
-    job = "  build:\n"
-    for key, want in (("continue-on-error: true", 1), ("if: false", 1), ("if: github.event_name == 'push'", 1), ("needs: scrub", 1), ('"continue-on-error": true', 1), ("'if': false", 1), ("if : false", 1),
-                      ("defaults: {run: {shell: 'bash {0}'}}", 1), ("continue-on-error: false", 0), ("timeout-minutes: 90", 0), ("runs-on: ubuntu-latest", 0)):
-        for note in ("", "# a comment in column 0\n", "  # one in column 2\n", "\n"):
-            got = bad(fix.replace(job, job + note + "    %s\n" % key, 1))
-            arm(got == [("UNREAD", key)] * want, "the build job with `%s`%s: %s" % (key, " after %r" % note if note else "", "refused" if want else "still a gate"))
-    arm(bad(fix.replace(job, job + "   if: false\n", 1)) == [("UNREAD", "if: false")], "a key of the build job at another depth is refused")
+    # reader-gemini, three times (586e309c, a890e9d3, 0b15ae0c): a step that runs something, its job, or the file, with a key that may let it go red or not
+    # run. The first two cures read YAML by column, and each time another spelling went by; a parser reads it now, and these are arms on what it means.
+    def why(yml, already=done):
+        return [(c, w) for k, c, w in plan(yml, already) if k in ("UNREAD", "STALE")]
+    built, axiom = next(c for c in SKIPS if SKIPS[c] == BUILT), "./scripts/a_gate.sh"
+    keys = (("continue-on-error: true", "continue-on-error: True"), ("continue-on-error: ${{ matrix.soft }}", "continue-on-error: ${{"), ("continue-on-error: 'true'", "continue-on-error: true"), ('"continue-on-error": true', "continue-on-error: True"),
+            ("if: false", "if: False"), ("if: github.event_name == 'push'", "if: github.event_name"), ("'if': false", "if: False"), ("if : false", "if: False"), ("? if\n%s: false", "if: False"),
+            ("continue-on-error: false", None), ("timeout-minutes: 20", None))
+    for run in (built, axiom, done[0], "echo x"):
+        for key, said in keys + (("shell: bash {0}", "shell: bash {0}"), ("working-directory: x", "working-directory: x"), ("env: {A: b}", None), ("id: x", None)):
+            got = why(fix.replace("          " + run + "\n", "", 1) + "      - name: a gate\n        %s\n        run: |\n          %s\n" % (key.replace("%s", " " * 8), run), done)
+            arm(len(got) == 1 and got[0][0] == "a gate" and said in got[0][1] if said else not got, "a step that runs `%s` with `%s`: %s" % (run[:40], key.replace("\n%s", " "), "refused" if said else "still a gate"))
+    for at, head in (("the build job", "  build:\n    %s\n"), ("the build job", "  build:\n# a comment in column 0\n    %s\n"), ("the build job", "  build:\n\n  # one in column 2\n    %s\n")):
+        for key, said in keys + (("needs: scrub", "needs: scrub"), ("defaults: {run: {shell: 'bash {0}'}}", "defaults: "), ("strategy: {fail-fast: false}", "strategy: "), ("runs-on: ubuntu-latest", None)):
+            got = why(fix.replace("  build:\n", head % key.replace("%s", "    "), 1))
+            arm(len(got) == 1 and got[0][0].startswith(said) and at in got[0][1] if said else not got, "%s with `%s`: %s" % (at, key.replace("\n%s", " "), "refused" if said else "still a gate"))
+    got = why("defaults:\n  run:\n    shell: bash {0}\n" + fix)
+    arm(len(got) == 1 and got[0][0].startswith("defaults: ") and "the file" in got[0][1], "the file's `defaults:` is refused")
     arm(not bad(fix.replace("  scrub:\n", "  scrub:\n    if: false\n", 1)), "another job's `if:` is not the build job's")
-    arm(bad("defaults:\n  run:\n    shell: bash {0}\n" + fix) == [("UNREAD", "defaults:")], "the file's `defaults:` is refused")
-    for key, want in (('"if": false', 1), ("if : false", 1), ("shell: bash {0}", 1), ("? if", 1), ("working-directory: x", 1), ("env: {A: b}", 0), ("id: x", 0)):
-        got = bad(fix.replace("          " + built + "\n", "", 1) + "      - name: a gate\n        %s\n        run: |\n          %s\n" % (key, built))
-        arm(got == [("UNREAD", built)] * want, "a gate's step with `%s`: %s" % (key, "refused" if want else "still a gate"))
+    arm(not bad(fix + "      - name: x\n        if: always()\n        continue-on-error: true\n        uses: actions/upload-artifact@v4\n"), "an upload may carry `if:`")
+    arm([c for c, _w in why(fix + "      - {name: x, if: false, run: ./scripts/a_gate.sh}\n")] == ["x"], "a step written on one line is read")
+    # LOW-2 at 0b15ae0c: what excuses a report is for a report alone
+    soft = "      - name: a mix\n        continue-on-error: true\n        run: |\n          %s\n          %s\n"
+    arm([c for c, _w in why(fix.replace("          " + rep + "\n", "", 1) + soft % (rep, odd), done + [odd])] == ["a mix"], "a gate that shares a report's soft step is refused")
+    arm([c for c, _w in why(fix.replace("        continue-on-error: true\n", "        continue-on-error: true\n        if: false\n", 1))] == ["a report"], "a report that need not run is refused")
+    for broken, what in (("jobs: [", "a file that does not parse"), ("jobs:\n  scrub: {}\n", "a file without a build job"), (fix + "      -\n", "an empty step")):
+        arm([c for c, _w in why(broken)] == ["ci.yml"], "%s is refused" % what)
     for c in (RUNS[3], "python3 -m pip install --quiet pyyaml"):
         arm(bad(fix.replace("          " + c + "\n", "", 1)) == [("STALE", c)], "a rule whose command is gone is STALE: %s" % c)
     sh = open(os.path.join(ROOT, "scripts", "preflight.sh"), encoding="utf-8").read()
@@ -292,10 +296,29 @@ def selftest():
     arm(re.search(r"^      if TMPDIR=\"\$ftmp\" \$cmd </dev/null >/dev/null 2>&1;", sh, re.M), "and runs a RUN command with no stdin (the plan is the loop's) and its own TMPDIR")
     for c in planted:
         del SKIPS[c]
+    have, sys.modules["yaml"] = sys.modules.get("yaml"), None          # makes `import yaml` raise ImportError
+    try:
+        arm([(k, c) for k, c, _w in plan(fix, done)] == [("UNREAD", "ci.yml")], "without a YAML parser nothing is read, and that is refused")
+    finally:
+        sys.modules["yaml"] = have
+    # the reader's five edits of the real file, and one that is none
     real = open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
+    mine = [c for c in commands(real) if re.search(r"--check\S*$|--self-?test\S*$|\bselftest$", c) or re.fullmatch(r"python3 \S+", c)]
+    vac, axi = "      - name: Vacuity census and gate (O114)\n        id: vacuity\n", "      - name: Axiom allowlist over the model library\n"
+    deep = re.search(r"(?m)^    runs-on: .*\n    concurrency:\n(?:      .*\n)+    steps:\n", real[real.index("  build:\n"):]).group(0)
+    six = re.sub(r"(?m)^      (?=\S)", " " * 9, deep)
+    six = re.sub(r"(?m)^    (?=\S)", " " * 6, six).replace("      steps:\n", "      if: false\n      continue-on-error: true\n      steps:\n")
+    step = real[real.index(vac):real.index("      - name: Upload the vacuity census tables")]
+    dash = "      -\n" + "".join((" " + ln if ln.strip() else ln) for ln in step.replace("      - name", "        name", 1).replace("        id: vacuity\n", "        id: vacuity\n        if: false\n", 1).splitlines(True))
+    for what, old, new, want in (("no edit", vac, vac, []), ("a name that ends in a backslash, then `if:`", vac, vac.replace("(O114)", "(O114) \\").replace("        id", "        if: false\n        id"), ["Vacuity census and gate (O114) \\"]),
+                                 ("an id that ends in a backslash, then `continue-on-error:`", vac, vac.replace("id: vacuity", "id: vacuity \\\n        continue-on-error: true"), ["Vacuity census and gate (O114)"]),
+                                 ("the axiom gate's name that ends in a backslash, then `if:`", axi, axi.replace("\n", " \\\n        if: false\n"), ["Axiom allowlist over the model library \\"]),
+                                 ("the job's keys two columns deeper", deep, six, ["if: False", "continue-on-error: True"]), ("a bare dash, and its keys one column deeper", step, dash, ["Vacuity census and gate (O114)"])):
+        got = why(real.replace(old, new, 1), mine)
+        arm(old in real and (new != old) == bool(want) and [c for c, _w in got] == want, "the real file, %s: %s" % (what, "refused" if want else "nothing to say"))
     cmds = commands(real)
     rows = plan(real, [c for c in cmds if re.search(r"--check\S*$|--self-?test\S*$|\bselftest$", c) or re.fullmatch(r"python3 \S+", c)])
-    words = sum(len(WORD.findall(re.sub(r"(?<=python3 )\S+\.py", "", line))) for st in steps(real) for line in st)
+    words = sum(len(WORD.findall(re.sub(r"(?<=python3 )\S+\.py", "", line))) for st in parsed(real)[2] for line in shell(st.get("run")))
     arm(len(cmds) > 100 and not [r for r in rows if r[0] in ("UNREAD", "STALE")], "the real ci.yml: %d commands, %d python words, every one inside a command; beyond the other readers' shapes "
         "%d RUN, %d SKIP, 0 UNREAD, 0 STALE%s" % (len(cmds), words, sum(r[0] == "RUN" for r in rows), sum(r[0] == "SKIP" for r in rows),
                                                   "".join("\n        " + " ".join(r) for r in rows if r[0] in ("UNREAD", "STALE"))))
