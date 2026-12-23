@@ -352,7 +352,7 @@ def main():
     ap.add_argument('files', nargs=3, metavar='LEAN ORACLE ASM')
     a = ap.parse_args()
     try:
-        ops = {v: read(s.strip()) for v, _, s in (l.partition(':') for l in open(a.files[2])) if s}
+        ops = {v: read(s.strip()) for v, _, s in (l.partition(':') for l in open(a.files[2], encoding="utf-8")) if s}
         ops = {v: f for v, f in ops.items() if f}
         l, o = records(a.files[0], ops), records(a.files[1], ops)
         if not l or not o:

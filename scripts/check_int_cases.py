@@ -679,7 +679,7 @@ def read(asm):
 def records(path, names, part=0, parts=1):
     """The named vectors' cases, one at a time: (case, length, PRE, POST, UNDEF); every `parts`-th vector of the file, from `part`."""
     cur, last, k, mine = None, None, -1, False
-    for l in open(path):
+    for l in open(path, encoding="utf-8"):
         h = l[:5]
         if h == 'CASE ':
             if cur:
@@ -749,7 +749,7 @@ def part(job):
 
 
 def forms(path):
-    asm = {v: s.strip() for v, _, s in (l.partition(':') for l in open(path)) if s.strip()}
+    asm = {v: s.strip() for v, _, s in (l.partition(':') for l in open(path, encoding="utf-8")) if s.strip()}
     return asm, {v: f for v, f in ((v, read(s)) for v, s in asm.items()) if f}
 
 

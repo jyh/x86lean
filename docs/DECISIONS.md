@@ -49687,3 +49687,9 @@ x86isa answered the 50 texts (XCHG's two orders are one text) at 93 states of re
 - **P6 OWED:** the K, with that of the branch below it.
 - **One vector says less than it seems to:** `callq *(%rsp)` stops in 91 of its 93 cases, because the shared states hold no canonical address on the stack. The two uncoupled states run it. `call_m`, whose target is the swept quadword, runs in 61 of its 93.
 - **One text was dropped before the seal and one fault was mine:** the first arm that I wrote for `check_int_cases.py`'s CMPXCHG passed with the old order put back, because the wrong store fell outside the window. Its value now points inside (the reader named the same trap on its own).
+
+### 5. After its read (reader-gemini, line 181: 0 HIGH, 2 MEDIUM, 2 LOW) and its CI (12-23, paris z111)
+- **"Each of those has one destination" was false for CMPXCHG8B,** which writes EDX and EAX where the comparison fails. The model is right: it reads the memory before either write, and nothing reads the address after them. The page says it so now. x86isa was asked the shapes that no vector has, `cmpxchg8b` by the address in RAX, RDX and RCX, with LOCK and without: 32 cases, 0 of 2,848 fields differ from the third computation. No vector is added: RAX, RDX and RCX are not pointers in the shared states.
+- **Six numbers of the page had no source on it.** They are those of the 51 vectors alone, from the artifact of run 51321276169, with x86isa asked on the seat's machine; that log is kept nowhere. The run was made again and gives the same six. The page names both runs.
+- **The main-table line** had left out its 2,189 declared differences; the line above it had them.
+- **CI run 51325246757 was red in `kernel-cost-selftest`,** which no one had foreseen: D673's checker opened a temporary directory without this repository's prefix. One word; no other script of this branch does it.
