@@ -3860,18 +3860,19 @@ def wrongComisSigned (i : Instr) (s : Cpu) : Cpu :=
 
 /-- ⭐ D683 — +0 AND -0 COMPARE UNEQUAL: the rule's `±0` case deleted and the rest right. P2 batch 32 wrote this arm and took it out again, because no state held two zeros of
 opposite sign and an arm that can not fire is a false entry in the list of arms. That was true of the shared states, whose registers differ by one nibble repeated; until D683 the
-case was held by `fcmp_ieee_binary64` and `fcmp_ieee_binary32` (Tests/Anchors.lean) alone. `fpZeroStates` holds the two zeros in both orders. -/
+case was held by `fcmp_ieee_binary64` and `fcmp_ieee_binary32` (Tests/Anchors.lean) alone. `fpZeroStates` holds the two zeros in both orders. (D687: the memory forms too.) -/
 def wrongComisSignedZero (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  let wrong (sz : Size) (a b : BitVec 64) : Cpu :=
+    let m : BitVec 64 := if sz == .q then 0x7FFFFFFFFFFFFFFF else 0x7FFFFFFF
+    let g : BitVec 64 := m + 1
+    if (a &&& m) == 0 && (b &&& m) == 0 && ((a ^^^ b) &&& g) != 0 then
+      let r := if (a &&& g) == 0 then SoftFloat.FCmp.gt else SoftFloat.FCmp.lt
+      (s.setFlags (Flags.fcmpFlags r s.flags)).setRip nr
+    else step i s
   match i.op with
-  | .vcomis _ sz dst src =>
-      let m : BitVec 64 := if sz == .q then 0x7FFFFFFFFFFFFFFF else 0x7FFFFFFF
-      let g : BitVec 64 := m + 1
-      let a : BitVec 64 := (s.getXmm dst).setWidth 64
-      let b : BitVec 64 := (s.getXmm src).setWidth 64
-      if (a &&& m) == 0 && (b &&& m) == 0 && ((a ^^^ b) &&& g) != 0 then
-        let r := if (a &&& g) == 0 then SoftFloat.FCmp.gt else SoftFloat.FCmp.lt
-        (s.setFlags (Flags.fcmpFlags r s.flags)).setRip (s.rip + BitVec.ofNat 64 i.len)
-      else step i s
+  | .vcomis _ sz dst src => wrong sz ((s.getXmm dst).setWidth 64) ((s.getXmm src).setWidth 64)
+  | .vcomism _ sz dst ea => wrong sz ((s.getXmm dst).setWidth 64) (s.readMem sz (ea.addr s nr))
   | _ => step i s
 
 /-- ⛔ IT ALSO WRITES THE DESTINATION REGISTER, as an ALU op would.  The compare

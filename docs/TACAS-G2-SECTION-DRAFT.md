@@ -67,7 +67,7 @@ sentence is withdrawn: across a stream, an earlier draw can steer a later branch
 ### 3.2 THE UNDEFINED SET IS DERIVED, NEVER DECLARED (D6)
 `X86.undefinedFlags` runs the same step under **two opposite oracles** and reports which flags moved.
 The harness holds no list **of flags**. ⚠️ *For REGISTERS it holds one on purpose* (P1 batch 14,
-`declaredUndefGPRs`): a register set derived from the same two runs the leak check compares would
+`declaredUndefParts`, until D679 `declaredUndefGPRs`): a register set derived from the same two runs the leak check compares would
 re-read every leak as "undefined here". So registers have two sources, the AST+SDM rule and the
 observed runs, and the check is their equality. `undefinedLeaked` is the companion: if the two runs differ anywhere
 **outside** the flags, an undefined bit has reached a register, RIP, memory or the model state.

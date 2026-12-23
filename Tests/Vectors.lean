@@ -6936,19 +6936,20 @@ def isByteCountVec (v : Vec) : Bool :=
 
 /-- ⭐⭐ D683 (row 433) — OPERANDS AT THE LIMITS OF THE FLOATING-POINT RULES, (first, second), in the same order at both widths. A product just below twice the
 largest power of two, which the round alone takes out of range. The largest value and half of its last bit, a tie, for ADD and for SUB. 1.5 times the largest power of two, by 1.
-Four quotients that are not exact in the format: a tie among the subnormals that goes down, one that goes up, one that is no tie, and one in the lowest normal binade. A product just
-below the least normal value, which the round alone takes up to it, so that it is not tiny. The largest value by 1. -/
+Four quotients: a tie among the subnormals that goes down, one that goes up, one that is no tie, and one in the lowest normal binade. A product just
+below the least normal value, which the round alone takes up to it, so that it is not tiny. The largest value by 1. And (D687) one more subnormal quotient: an exact one here, and at
+binary32 the one that is no tie, because there the seventh is exact (its significand, 2^23 + 1, is a multiple of 3). -/
 def fpLimits64 : List (BitVec 64 × BitVec 64) :=
   [ (0x5FE5555555555557, 0x5FF7FFFFFFFFFFFE), (0x7FEFFFFFFFFFFFFF, 0x7C90000000000000), (0x7FEFFFFFFFFFFFFF, 0xFC90000000000000)
   , (0x7FE8000000000000, 0x3FF0000000000000), (0x0010000000000001, 0x4000000000000000), (0x0010000000000003, 0x4000000000000000)
   , (0x0010000000000001, 0x3FF8000000000000), (0x0020000000000003, 0x3FF8000000000000), (0x2005555555555557, 0x1FF7FFFFFFFFFFFE)
-  , (0x7FEFFFFFFFFFFFFF, 0x3FF0000000000000) ]
+  , (0x7FEFFFFFFFFFFFFF, 0x3FF0000000000000), (0x0010000000000002, 0x4000000000000000) ]
 
-/-- D683: `fpLimits64` at binary32. -/
+/-- D683: `fpLimits64` at binary32; the seventh and the eleventh have changed places (D687). -/
 def fpLimits32 : List (BitVec 32 × BitVec 32) :=
   [ (0x5F2AAAAF, 0x5FBFFFFB), (0x7F7FFFFF, 0x73000000), (0x7F7FFFFF, 0xF3000000), (0x7F400000, 0x3F800000)
   , (0x00800001, 0x40000000), (0x00800003, 0x40000000), (0x00800001, 0x3FC00000), (0x01000003, 0x3FC00000)
-  , (0x202AAAAF, 0x1FBFFFFB), (0x7F7FFFFF, 0x3F800000) ]
+  , (0x202AAAAF, 0x1FBFFFFB), (0x7F7FFFFF, 0x3F800000), (0x00800002, 0x3FC00000) ]
 
 /-- D683: the sources of a conversion to an integer, each with its MXCSR (round to nearest, or down): the last value below 2^31 and below 2^63, the power itself, its negative,
 and the next value below that. At binary64 four more, half an integer from the ends of the 32-bit range, where the round decides whether the value fits. -/
@@ -6969,11 +6970,11 @@ def fpNarrow : List (BitVec 64 × BitVec 64) :=
   , (0x380FFFFFF0000000, 0x3FF0000000000000), (0x3810000010000000, 0x3FF0000000000000), (0x3800000000000000, 0x3FF0000000000000)
   , (0x3800000008000000, 0x3FF0000000000000) ]
 
-/-- D683: one state for each (MXCSR, X, Y): X in XMM0, XMM3 and XMM9, Y in the other thirteen, and Y's low quadword at RBX. No sticky flag is preset, so each flag that comes out is
-the instruction's own. -/
-def fpLimitStates (base : Nat) (cs : List (BitVec 32 × BitVec 128 × BitVec 128)) : List Cpu :=
+/-- D683: one state for each (MXCSR, X, Y): X in XMM0, XMM3 and XMM9, Y in the other thirteen, and Y's low quadword at RBX, or X's (`xAtRbx`, D687). No sticky flag is preset, so
+each flag that comes out is the instruction's own. -/
+def fpLimitStates (base : Nat) (cs : List (BitVec 32 × BitVec 128 × BitVec 128)) (xAtRbx : Bool := false) : List Cpu :=
   cs.zipIdx.map fun ((mx, x, y), j) =>
-    let s := mkPre (x.setWidth 64) (y.setWidth 64) j
+    let s := mkPre (x.setWidth 64) ((if xAtRbx then x else y).setWidth 64) j
     let ys : List XmmReg := [.x1, .x2, .x4, .x5, .x6, .x7, .x8, .x10, .x11, .x12, .x13, .x14, .x15]
     let xs := ys.foldl (fun m r => m.set r y) (((s.xmm.set .x0 x).set .x3 x).set .x9 x)
     { s with mxcsr := mx, xmm := zmmHiPattern (ymmHiPattern xs (base + j)) (base + j) }
@@ -6993,12 +6994,13 @@ def fpToIntStates (dbl : Bool) (base : Nat) : List Cpu :=
 def fpNarrowStates (base : Nat) : List Cpu :=
   fpLimitStates base (fpNarrow.map fun (a, b) => let v : BitVec 128 := (b.setWidth 128 <<< 64) ||| a.setWidth 128; (0x1F80, v, v))
 
-/-- D683: +0 against -0 and -0 against +0, for the ordered and unordered compares. No earlier state holds two zeros of opposite sign for them. -/
-def fpZeroStates (dbl : Bool) (base : Nat) : List Cpu :=
+/-- D683: +0 against -0 and -0 against +0, for the ordered and unordered compares. No earlier state holds two zeros of opposite sign for them. A compare with memory whose
+register is one of the thirteen that hold Y meets Y at RBX too, two zeros of ONE sign, until X stands there (`xAtRbx`, D687: a reader's finding). -/
+def fpZeroStates (dbl : Bool) (base : Nat) (xAtRbx : Bool := false) : List Cpu :=
   let nz : BitVec 128 := if dbl then 0x8000000000000000 else 0x80000000
-  fpLimitStates base [(0x1F80, 0, nz), (0x1F80, nz, 0)]
+  fpLimitStates base [(0x1F80, 0, nz), (0x1F80, nz, 0)] xAtRbx
 
-/-- D678, D681, D683: the states that come after the uncoupled ones, for the forms that have any. -/
+/-- D678, D681, D683, D687: the states that come after the uncoupled ones, for the forms that have any. -/
 def edgeStates (v : Vec) (base : Nat) : List Cpu :=
   if isBranchEdgeVec v then branchEdgeStates base
   else if isBitEdgeVec v then bitEdgeStates base
@@ -7015,7 +7017,8 @@ def edgeStates (v : Vec) (base : Nat) : List Cpu :=
     | .vcvtsd2ss _ _ => fpNarrowStates base
     | .vcvtpd2ps _ _ => fpNarrowStates base
     | .vcomis _ sz _ _ => fpZeroStates (sz == .q) base
-    | .vcomism _ sz _ _ => fpZeroStates (sz == .q) base
+    | .vcomism _ sz dst _ => fpZeroStates (sz == .q) base ++
+        (if ([.x0, .x3, .x9] : List XmmReg).contains dst then [] else fpZeroStates (sz == .q) (base + 2) (xAtRbx := true))
     | _ => []
 
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone

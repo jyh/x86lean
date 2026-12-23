@@ -507,12 +507,12 @@ destination undefined when the count exceeds the operand size, the second of the
 Deriving the undefined registers from the same
 two runs would disarm the check that matters most: an oracle bit reaching a register by mistake would
 be re-read as ``that register is undefined here'' and filed as explained. So registers have two
-sources, required to agree. \lean{declaredUndefGPRs} reads the instruction and the manual's rule;
+sources, required to agree. \lean{declaredUndefParts} reads the instruction and the manual's rule;
 \lean{undefinedRegs} observes which registers differ between the two runs. A register that moves
 without being declared is a leak; a register that is declared and does not move is a false claim of
 undefinedness, which would otherwise license the harness to explain away disagreements in that register
 indefinitely.
-\src{X86/Serialize.lean declaredUndefGPRs (the witnesses state through its string view declaredUndefRegs), undefinedRegs, and the P1 batch 18 note; Tests/Nonvacuity.lean
+\src{X86/Serialize.lean declaredUndefParts (the witnesses state through its string view declaredUndefRegs), undefinedRegs, and the P1 batch 18 note; Tests/Nonvacuity.lean
 shld\_w\_bad\_count\_declares\_and\_moves\_its\_destination, bsf\_zero\_source\_declares\_and\_moves\_no\_register; docs/DECISIONS.md D346:
 BSF and BSR declared their destination here at a zero source until 325462-093US, read at its PDF 2026-10-14
 (``If the content of the source operand is zero, the destination operand is unmodified.1''), made it unmodified}

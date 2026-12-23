@@ -21,7 +21,7 @@ The whole run, at the same tree and reference model (rc 0, so no declared entry 
 cases=205147 matched=170167 explained=49695 unexplained=0 oracle-divergence=3291 oracle-leaks=0 missing=0
 ```
 - **The new cases: 461.** 24 vectors of ADD, SUB, MUL and DIV at ten operand pairs (240); 17 conversions to an integer at eight or twelve sources (168); three
-  conversions from binary64 to binary32 at seven (21); 16 vectors of COMISS, COMISD, UCOMISS and UCOMISD at +0 beside -0 in both orders (32). None of them stops.
+  conversions from binary64 to binary32 at seven (21); 16 vectors of COMISS, COMISD, UCOMISS and UCOMISD at +0 beside -0 in both orders (32). None of them stops. ⛔ (12-23, D687, a reader's finding: ten of the 32 hold two zeros of ONE sign: one vector compares a register with itself, and four compare XMM1 with memory, where the state had put the same zero. Record 69 has the eight that were meant.)
 - **The 204,686 old cases** are record 67's bytes on both sides. No declared difference is new.
 - `matched` counts cases and `explained` counts fields. Both can move a little from one run to the next with neither model moving: a flag that the manual
   leaves undefined is drawn on both sides, x86isa's from a seed that runs from case to case.
@@ -46,6 +46,6 @@ The fourth is a wrong model that P2 batch 32 wrote and took out again, because n
 
 ## 4. WHAT THIS RUN DOES NOT SAY
 - The 19 moves that no case can see: near 2^31 and 2^63 a binary32 has no fraction, and a binary64 none near 2^63, so three questions about the ends of the range are not
-  questions for such a source; and a quotient of two significands never lies between a power of two and the last value of the format below it.
+  questions for such a source; and a quotient of two significands never lies between a power of two and the last value of as many bits below it.
 - The memory forms of the arithmetic and of the conversions get no state at the limits. They go through the same function of the operand.
 - The moves were made in the rules of `scripts/check_sse_arith.py`, one at a time. A wrong rule of another kind is not among them.

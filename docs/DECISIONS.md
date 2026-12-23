@@ -49820,7 +49820,7 @@ D681 moved every limit in the integer rules. This does the same to `scripts/chec
 
 **19 of the 54 can not be seen, by any case:**
 - 6 and 6: the largest integer in range, and the one below the lowest, are no value of the source format (binary32 at 32 and 64 bits, binary64 at 64). 3: near those bounds such a source has no fraction, so the range asked before the round and after it are one question.
-- 4: a quotient of two significands never lies between the last value of the format below a power of two and that power, so DIV has no overflow and no tininess that the round alone decides.
+- 4: a quotient of two significands of p bits never lies between the last value of p bits below a power of two and that power, so DIV has no overflow and no tininess that the round alone decides.
 
 **35 can, and none was asked:** the largest binade of MUL, DIV and CVTPD2PS (5); an overflow that the round alone makes, in ADD, SUB, MUL and CVTPD2PS (5); tininess of DIV and CVTPD2PS on both sides of its bound, and the exact tiny value (7); ties of DIV and CVTPD2PS (6); the ends of the range of CVTT… (8); +0 beside -0 in the four COMIS forms (4).
 
@@ -49829,7 +49829,7 @@ D681 moved every limit in the integer rules. This does the same to `scripts/chec
 ### 2. The design
 1. **Ten operand pairs at each width for the 24 vectors of ADD, SUB, MUL and DIV with a register source,** scalar and packed; the lanes above the first hold small integers whose results are exact.
 2. **Eight sources at binary32 and twelve at binary64 for the 17 conversions to an integer from a register;** seven for the three from binary64 to binary32.
-3. **Two pairs of zeros of opposite sign for the 16 vectors of COMISS, COMISD, UCOMISS and UCOMISD,** the memory forms too.
+3. **Two pairs of zeros of opposite sign for the 16 vectors of COMISS, COMISD, UCOMISS and UCOMISD,** the memory forms too. ⛔ (Four of the eight memory forms met one zero twice: D687.)
 4. The vectors are named by the constructor and not by the assembly text. (D681's count was made from the text, and its P1 missed by 14 for it.) The memory forms of 1 and 2 go through the same function of the operand and get no state.
 5. MXCSR rounds to nearest, but twice down, and presets no sticky flag: each flag that comes out is the instruction's own. The states follow the uncoupled two.
 6. **Four wrong models for the self-test:** a scalar product or quotient in the largest binade that comes out infinite; an overflow by the round alone without OE; a truncating conversion that takes 2^31 or 2^63 for in range; COMIS with +0 and -0 unequal. The fourth is an arm that P2 batch 32 wrote and took out, because no state could make it fire. Its paragraph in `Main.lean` goes.
@@ -49868,3 +49868,23 @@ Hosted run 51335486126, its emission, wrong models and whole differential. Its f
 | the new file, the build broken | the build | 59 |
 
 **What it does not do.** A build that fails still hides the rest, on purpose: most of the steps read what it built. A red job now runs to its end, so its conclusion comes later than it did; the red step itself shows at once. A step that follows a red one may read what the red one left behind (a plant not taken back, a page written again), so read the reds from the top. The other jobs are as they were: in `kernel-delta` and `ku-delta` the steps before the verdict test the instrument that gives it, and a red there should stop the verdict.
+
+## D687 — A reader's two findings on D683: a quotient that was exact, and four compares that met one zero twice; SEALED before the run (12-23, paris z112)
+reader-gemini read 14e4f349..b83d4124 (0 HIGH, 2 MEDIUM, 3 LOW, 2 NOTE). Both MEDIUMs hold, computed again here.
+
+1. **The seventh pair of `fpLimits32` is not what its comment says.** 0x00800001 by 1.5 is exactly 5,592,406 units of 2^-149, because 2^23 + 1 is a multiple of 3 (2^52 + 1 is not). So among these pairs DIV at binary32 had no quotient below the normal range that is inexact and no tie, and at binary64 none that is exact.
+2. **Four compares with memory never saw +0 beside -0.** `fpLimitStates` puts Y in XMM1 and at RBX, and `comiss`, `comisd`, `ucomiss` and `ucomisd (%rbx), %xmm1` compare those two. With the one vector that compares a register with itself, ten of the 32 cases that record 68 calls "+0 beside -0" hold two zeros of one sign. Nothing showed it: the wrong model of D683 looked at the register forms alone.
+
+No rule was unasked for it. The four forms with XMM9 had the right zeros, all go through one function, and the drive of D683 counted what the cases see and not what the comments say.
+
+### The cure, additions only
+- An eleventh pair at each width, so that each width has both quotients: 24 cases.
+- The two states again with X at RBX, for the four forms whose register holds Y: 8 cases. The 205,147 old cases do not move.
+- `wrongComisSignedZero` reads the memory forms too.
+- In words: D683 and record 68 where they said it, the bound of a quotient (as many BITS, not "the format", which has fewer below the normal range), and two texts that still named `declaredUndefGPRs`, which D679 had replaced.
+
+### Predictions, sealed
+- **P1:** 32 more cases, 205,179 in all and 178,209 in the main table; the old ones are record 68's bytes on both sides.
+- **P2:** 0 unexplained, 3,291 declared differences as before, none of the 32 stops.
+- **P3:** the wrong model of the zeros is caught in `zf` in 30 cases: the 14 of record 68, 8 with XMM9 and memory, and the 8 new ones. The other three as before, in 16, 8 and 9.
+- **P4:** at binary32 the new quotient raises UE and PE, at binary64 the new one neither.
