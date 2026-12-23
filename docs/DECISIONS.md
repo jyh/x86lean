@@ -49600,12 +49600,12 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 
 **What a green does not say:** that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or that it is given what it was given. The first and the last were driven on one VEX.128 arm, with the call made and thrown away and with the flags given as zero, and both are green here. Nor that the callers pinned are the right ones: the file was born from the text, and says that none has changed since.
 
-## D671 — Row 411 (O4, O114): fifty more theorems with a use, and the adoption list from 486 rows to 394 (12-22, paris z104)
-1. **`Tests/TheoremsUsed2.lean`: fifty theorems of `X86/Theorems.lean`,** each taken to one state, every hypothesis discharged there, one value read off the result, as in D666. It imports `X86` alone.
-   - **Most are frame theorems** (`flags = s.flags`), which any state satisfies if both sides are empty there. So the state has CF and ZF set, a 7 in memory and 12 in RAX, and each use reads one of those.
-   - **Each can fail:** all fifty expected values were changed at once, and fifty theorems went red by name; the unchanged file elaborates. They stand on the three standard axioms.
-   - **Cost:** 19,586 ku, 392 a theorem, where row 411 had priced 700; three passes of 62, 65 and 61 ms (run 51250904640).
-2. **92 rows leave the list of D518:** these fifty, and 42 of the 52 theorems that `Tests/TheoremsUsed.lean` uses. The other ten were never on it. A listed theorem that has a use is asked for nothing, so its row only hid the day it loses that use.
-3. **What is left:** 394 rows, of which 212 have no use (by the census table of 12-22): 100 of `X86.Theorems`, 13 of `X86.Syntax`, 10 of `X86.Program`, the others of 35 modules, most of them tests.
+## D671 — Row 411 (O4, O114): every theorem of `X86/Theorems.lean` has a use, and the adoption list goes from 486 rows to 294 (12-22, paris z104)
+1. **150 theorems, each taken to one state,** every hypothesis discharged there, one value read off the result, as in D666: fifty in `Tests/TheoremsUsed2.lean`, a hundred in `Tests/TheoremsUsed3.lean`. With them no theorem of `X86/Theorems.lean` with a hypothesis is without a use.
+   - **Most are frame theorems** (`flags = s.flags`), which any state satisfies if both sides are empty there. So the states have CF and ZF set, a 7 in memory, 12 in RAX, five undefined bits drawn, a 9 in MM1 and TOP at 3, and each use reads one of those.
+   - **Each can fail:** all expected values of a file were changed at once, and 50 of 50 and 100 of 100 theorems went red by name; the unchanged files elaborate. They stand on the three standard axioms.
+   - **Cost:** the first file reads 19,586 ku, 392 a theorem, where row 411 had priced 700; three passes of 62, 65 and 61 ms (run 51250904640). @@COST3@@
+2. **192 rows leave the list of D518:** these 150, and 42 of the 52 theorems that `Tests/TheoremsUsed.lean` uses. The other ten were never on it. A listed theorem that has a use is asked for nothing, so its row only hid the day it loses that use.
+3. **What is left:** 294 rows, of which 112 have no use (by the census table of 12-22): 39 in twelve modules of `X86/`, 13 of them in `X86.Syntax` and 10 in `X86.Program`, and 73 in 25 modules of the tests.
 
 **What a green does not say:** one state each. That the hypotheses can hold is shown; that the theorem is the one wanted is not.
