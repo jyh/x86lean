@@ -74,6 +74,8 @@ if __name__ == "__main__":
     from portable import strict_flags as _strict_flags
     _strict_flags(__file__)
 
+import every_command
+
 SKIP_IF = "needs.selftest-gate.outputs.skip != 'true'"
 
 
@@ -351,8 +353,37 @@ OWN_IF = {
 }
 CONTINUES = {CENSUS, TABLES}        # the report-only steps: a red of theirs is told by BLIND and not by the job
 BEFORE = ("actions/checkout", "leanprover/lean-action")      # all that may stand before the build, in this order
+PINS = "B0's kernel pins are hwprobe's rows, byte for byte"
+SIDE_BY_SIDE = {PINS: 4}            # the steps whose commands run N at a time: D688 measured that no two of them write one file
+_BASH = "a shell script: its later lines need what the earlier ones made"
+# The steps that stay `bash -e`, so that a red line hides the lines after it, each with the reason (D688).
+SCRIPTS = {
+    CENSUS: _BASH, BLIND: "two `echo`s, one of them into the summary",
+    "The one non-stdlib dependency the gates need": "an install behind `||`",
+    "Demand-census mapping + scope partition + staleness (both halves) + red probe": _BASH,
+    "Form coverage selftest and page (D599)": "it puts LLVM's objdump first in PATH",
+    "Primitive census selftest + its silicon join over this tree": "it puts LLVM's objdump first in PATH and asks which one it got",
+    "Delta budgets are DERIVED from the committed corpus, not hand-written": "it writes a file and then compares it",
+    "Vector run-index certificate is GENERATED, not written": "it writes a file and then compares it",
+    "Coverage table is GENERATED, not written": "it writes a file and then compares it",
+}
+ONE_PLAIN = re.compile(r"%s(?: %s)*" % (every_command.WORD, every_command.WORD))        # one command and its words, whatever runs it
 JOB_KEYS = {"runs-on", "concurrency", "steps"}
 STEP_KEYS = {"name", "run", "uses", "with", "env", "if"}     # and `id`, `timeout-minutes` and `continue-on-error` where they are named below
+
+
+def _run_reports(nm, run, shell):
+    """What keeps this step's `run:` from naming each red command of its own (D688)."""
+    ls = every_command.lines(run)
+    if nm in SCRIPTS:
+        out = [] if shell is None else [f"is a script (SCRIPTS) and has the shell {shell!r}: it stays `bash -e`, GitHub's own"]
+        return out + ([] if [ln for ln in ls if not ONE_PLAIN.fullmatch(ln)] else ["is named in SCRIPTS and is plain commands: take its row out"])
+    if len(ls) < 2:
+        return ([f"has the shell {shell!r} and one command: GitHub's own names it"] if shell is not None else []) \
+            + ([] if ls and ONE_PLAIN.fullmatch(ls[0]) else [f"is not one plain command: {(ls or [''])[0][:90]!r} can hide or excuse a red; name it in SCRIPTS with its reason"])
+    want = every_command.SHELL_JOBS % SIDE_BY_SIDE[nm] if nm in SIDE_BY_SIDE else every_command.SHELL
+    out = [] if shell == want else [f"has {len(ls)} commands and the shell {shell!r}, not {want!r}: a red command hides the ones after it"]
+    return out + [f"has a line that every_command.py refuses, so none of its commands would run: {ln[:90]!r}" for ln in every_command.refused(run)]
 
 
 def check_every_step_reports(text):
@@ -370,9 +401,12 @@ def check_every_step_reports(text):
     name. So the job's keys, the steps before the build, and each step's keys are lists of what is allowed.
     ⛔ A BROKEN BUILD STILL HIDES THEM, on purpose: most of these steps read the oleans or the built executable, and
     their reds over a tree that was not built say nothing. The build's own red is the one to cure.
-    ⛔ NOT READ: what a step's own commands hide. A `run:` of many lines stops at its first red line (`bash -e`), so
-    a step names one red command and not each (the kernel pins have 315); a step folded into its neighbour's `run:`, and a
-    command with `|| true` behind it, pass here (gemini's two of 16 edits that stay open). And the other jobs: in kernel-delta and ku-delta
+    ⛔ AND EVERY RED COMMAND OF A STEP (D688, row 438). `bash -e` ends a step at its first red line (the kernel pins have 315), so a
+    step of more than one line has every_command.py as its shell, to the letter, and each line is one plain command in that tool's
+    grammar; a step of one line is one plain command too. What is a script is named in SCRIPTS with its reason. So `|| true` behind
+    a command, and two commands on one line, are refused here (they were gemini's two of 16 edits that passed D685).
+    ⛔ NOT READ: what a step of SCRIPTS hides behind its first red line, or excuses; that the commands of one step do not need each
+    other; a command taken out of ci.yml. And the other jobs: in kernel-delta and ku-delta
     the steps before the verdict test the instrument that gives it, so a red there SHOULD stop the verdict."""
     try:
         import yaml
@@ -407,12 +441,14 @@ def check_every_step_reports(text):
         if names.count(nm) > 1:
             out.append(f"`build` step {i}: {names.count(nm)} steps have the name {nm[:60]!r}, so one can hide behind the other's row here")
         may = STEP_KEYS | ({"continue-on-error"} if nm in CONTINUES else set()) | ({"id", "timeout-minutes"} if nm == CENSUS else set())
+        if "run" in st:
+            out += [f"`build` step {i} ({nm[:60]!r}) " + w for w in _run_reports(nm, str(st["run"]), st.get("shell"))]
+            may |= {"shell"}                    # read by _run_reports, to the letter
         for k in sorted(set(map(str, st)) - may):
             out.append(f"`build` step {i} ({nm[:60]!r}) has the key `{k}`, which is not allowed there: "
                        + ("its red would leave the job green" if k == "continue-on-error" else "name it in this check with its reason"))
-    for nm in OWN_IF:
-        if nm not in names:
-            out.append(f"check 16: OWN_IF names a step that `build` does not have after its build: {nm!r}")
+    for table, rows in (("OWN_IF", OWN_IF), ("SCRIPTS", SCRIPTS), ("SIDE_BY_SIDE", SIDE_BY_SIDE)):
+        out += [f"check 16: {table} names a step that `build` does not have after its build: {nm!r}" for nm in rows if nm not in names]
     if BLIND in names and [n for n, st in zip(names, later) if st.get("id") == "vacuity"] != [CENSUS] or CENSUS in names and BLIND in names and names.index(BLIND) != names.index(CENSUS) + 1:
         out.append("check 16: BLIND reads `steps.vacuity.outcome`, so the census step must have the id `vacuity` and stand just before it: else BLIND never runs")
     if len(later) <= len(OWN_IF):
@@ -818,7 +854,7 @@ def _skip_seam_selftest():
         edit("a gate moved before the build is caught", "a gate goes AFTER the build", lambda d: bs(d).insert(tr, {k: v for k, v in bs(d).pop(late[-1]).items() if k != "if"}))
         edit("a step that sets an excuse before the build is caught", "a gate goes AFTER the build", lambda d: bs(d)[0].update({"continue-on-error": True}))
         edit("a `needs:` on the job (another job's red skips it whole) is caught", "has the key `needs`", lambda d: d["jobs"]["build"].update({"needs": "selftest-gate"}))
-        edit("a `shell:` on a gate (no `-e`: only its last command counts) is caught", "has the key `shell`", lambda d: bs(d)[late[-1]].update({"shell": "bash {0}"}))
+        edit("a `shell:` on a gate (no `-e`: only its last command counts) is caught", "and the shell 'bash {0}', not", lambda d: bs(d)[late[-1]].update({"shell": "bash {0}"}))
         edit("a step in the MIDDLE with no condition is caught", "SKIPPED", lambda d: bs(d)[late[len(late) // 2]].pop("if"))
         edit("a second step of BLIND's name is caught", "steps have the name", lambda d: bs(d).append({"name": BLIND, "if": OWN_IF[BLIND], "run": "true"}))
         edit("the census without its id is caught", "BLIND never runs", lambda d: nth(d, CENSUS).pop("id"))
@@ -828,9 +864,30 @@ def _skip_seam_selftest():
         edit("BLIND with another condition is caught", "does not know", lambda d: nth(d, BLIND).update({"if": "${{ always() && false }}"}))
         edit("two steps with the build's id are caught", "2 step(s) with the id", lambda d: bs(d)[late[-1]].update({"id": TREE_ID}))
         edit("a job whose steps after the build are gone is caught", "it read nothing", lambda d: d["jobs"]["build"].update({"steps": [st for st in bs(d)[:tr + 1]] + [nth(d, BLIND), nth(d, TABLES)]}))
-    for nm in OWN_IF:
+    # D688: each red COMMAND of a step
+    runs = [i for i in late if "run" in bs(base)[i]]
+    many = [i for i in runs if bs(base)[i].get("shell") == every_command.SHELL]; single = [i for i in runs if len(every_command.lines(bs(base)[i]["run"])) == 1 and bs(base)[i].get("name") not in SCRIPTS]
+    arm("CONTROL 16: the REAL ci.yml has steps of many commands and of one", base_text, False, check=lambda t: [] if len(many) > 9 and len(single) > 9 and PINS in {st.get("name") for st in bs(base)} else [f"{len(many)}, {len(single)}"])
+    if many and single and PINS in {st.get("name") for st in bs(base)}:
+        more = lambda i, s: lambda d: bs(d)[i].update({"run": str(bs(d)[i]["run"]).rstrip("\n") + s})
+        for what, i in (("first", many[0]), ("last", many[-1])):
+            edit(f"the {what} step of many commands without the shell is caught", "a red command hides the ones after it", lambda d, i=i: bs(d)[i].pop("shell"))
+        edit("the pins one at a time (seven minutes for two) are caught", "--jobs 4 {0}'", lambda d: nth(d, PINS).update({"shell": every_command.SHELL}))
+        edit("side by side where nobody measured it is caught", "a red command hides", lambda d: bs(d)[many[0]].update({"shell": every_command.SHELL_JOBS % 4}))
+        edit("the shell with another word is caught", "a red command hides", lambda d: bs(d)[many[0]].update({"shell": "bash -c 'python3 scripts/every_command.py {0} || true'"}))
+        edit("a second command under a step of one is caught", "has 2 commands and the shell None", more(single[-1], "\npython3 scripts/new_gate.py"))
+        for s in (" || true", " && python3 scripts/new_gate.py", "; python3 scripts/new_gate.py", " | tail -1", " > /dev/null", " $X"):
+            edit(f"`{s.strip()}` behind the command of a step of one is caught", "is not one plain command", more(single[-1], s))
+            edit(f"`{s.strip()}` behind the last command of a step of many is caught", "that every_command.py refuses", more(many[-1], s))
+        edit("a script put into a step of many is caught", "that every_command.py refuses", more(many[-1], "\nset +e"))
+        edit("a step of one with a shell is caught", "and one command", lambda d: bs(d)[single[-1]].update({"shell": "bash {0}"}))
+        edit("a script with a shell (GitHub's `bash` alone would add pipefail) is caught", "is a script", lambda d: nth(d, CENSUS).update({"shell": "bash"}))
+        edit("a script that has become plain commands is caught", "take its row out", lambda d: nth(d, BLIND).update({"run": "true"}))
+        edit("a run block that is only a comment is caught", "is not one plain command", lambda d: bs(d)[single[-1]].update({"run": "# python3 scripts/new_gate.py"}))
+        edit("a `shell:` on a `uses:` step is caught", "has the key `shell`", lambda d: nth(d, TABLES).update({"shell": every_command.SHELL}))
+    for nm in {**OWN_IF, **SCRIPTS, **SIDE_BY_SIDE}:
         d = copy.deepcopy(base); d["jobs"]["build"]["steps"] = [st for st in bs(d) if st.get("name") != nm]
-        arm(f"PLANT 16: OWN_IF's row for a step that is gone is caught ({nm[:30]})", d, True, "does not have", check=c16)
+        arm(f"PLANT 16: a table's row for a step that is gone is caught ({nm[:30]})", d, True, "does not have", check=c16)
     d = copy.deepcopy(base); d["jobs"]["build-renamed"] = d["jobs"].pop("build")
     arm("PLANT 16: the job renamed away is caught, not read as clean", d, True, "no job `build`", check=c16)
 
@@ -961,6 +1018,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"github.sha); NOT READ by check 13: `uses:` steps, other workflows, and `if:` (a publisher that never "
       f"runs passes); and it runs in `build`, which is not a required context; and every step of `build` after its build "
       f"runs whatever its neighbours said, and nothing on the job, on the build or before it can skip or excuse them (check 16; not read by it: "
-      f"the other jobs, and the later lines of a step whose first line is red). "
+      f"the other jobs), and names each red command and not its first alone (every_command.py), but for the {len(SCRIPTS)} steps that are "
+      f"scripts, whose later lines a red one hides (SCRIPTS; check 16 does not read whether the commands of one step need each other). "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")

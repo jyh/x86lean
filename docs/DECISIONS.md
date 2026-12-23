@@ -49614,3 +49614,23 @@ paper planted one error at a time behind the sentences in which this repository 
 | the new file, the build broken | the build | 59 |
 
 **What it does not do.** A build that fails still hides the rest, on purpose: most of the steps read what it built. A red job now runs to its end, so its conclusion comes later than it did; the red step itself shows at once. A step that follows a red one may read what the red one left behind (a plant not taken back, a page written again), so read the reds from the top. **A step of many commands still names only its first red one** (`bash -e`): the kernel pins have 315 in one step. That is row 438. Two edits still pass check 16: a step folded into its neighbour's `run:`, and `|| true` behind a command. The other jobs are as they were: in `kernel-delta` and `ku-delta` the steps before the verdict test the instrument that gives it, and a red there should stop the verdict.
+
+## D688 — Row 438 (O4): a step of CI's `build` job names every red command, not its first alone (12-23, paris z113)
+**The hole.** GitHub runs a step's `run:` as `bash -e`, which ends at the first red line. D685 made every step report; a step of many commands still named one red. The kernel pins have 315 commands in one step, and 32 steps have more than one.
+
+**The cure.** `scripts/every_command.py` is the `shell:` of the 24 steps that are lists of plain commands, so the commands stay in ci.yml, where its other readers (`preflight.sh`, `preflight_flags.py`, `ci_local.py`) want them. It runs each line whatever the others said, and names each red one at the end with its return code, and in one annotation. It is not a shell: a line is `python3 scripts/….py` or `python3 hwprobe/….py` and plain words, and anything else (a variable, a pipe, `&&`, `|| true`, a quote) is refused with rc 2 before any command runs. Run past a red, a script would go on with what the red line did not make.
+
+**What stays `bash -e`.** Nine steps are scripts: a variable, a PATH, a file that is written and then compared. Check 16 names each with its reason (`SCRIPTS`), and a red line there still hides the lines after it.
+
+**The gate.** Check 16 of `scripts/check_ci_shards.py` now reads commands too: a step of more than one command has that shell to the letter and lines that the tool takes; a step of one command is one plain command. So the two edits that passed D685, `|| true` behind a command and a step folded into its neighbour's line, are refused. A row of `SCRIPTS` whose step is gone, or has become plain commands, is red. 65 arms of check 16, of 135.
+
+**The pins run four at a time** (`--jobs 4`), and they alone. That asks that no two of them write one file, which run 51359154219 watches (inotify, over the checkout and `/tmp`).
+
+**Sealed before that run was read** (a throwaway branch, the real step's 315 commands under both shells, clean and with a red planted at command 2 and at command 314):
+- P1: the new shell names both planted reds and no other; the old one names command 2 and runs nothing after it.
+- P2: on the clean tree the new shell ends with 315 commands, 0 red, and takes no longer than the old one (427 s on master's last run).
+- P3: outside `__pycache__` no path is made more than once, and the tree is clean at the end.
+
+**Read:** OWED.
+
+**What it does not do.** That the commands of one step do not need each other is read by a person and not by the gate: of the 24, each is a self-test and its check, or a list of such pairs. The other jobs are as they were.

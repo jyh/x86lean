@@ -52,7 +52,7 @@ runs the same afternoon.
 usage: ci_local.py [--job build] [--list] [--jobs] [--from N] [--to N]
 ⚠️ ONE JOB PER INVOCATION, and `--jobs` lists what that leaves out.
 """
-import collections, os, re, subprocess, sys
+import collections, os, re, subprocess, sys, tempfile
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS. This script dispatched on
 # `"--x" in sys.argv` and otherwise fell through to its main path, so a mistyped
@@ -64,6 +64,8 @@ if __name__ == "__main__":
     _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
     from portable import strict_flags as _strict_flags
     _strict_flags(__file__)
+
+import every_command
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WF = os.path.join(ROOT, ".github", "workflows", "ci.yml")
@@ -108,6 +110,15 @@ def steps(job):
             nxt = next((l for l in lines[i + 1:] if l.strip()), "")
             indent = len(nxt) - len(nxt.lstrip())
             block = []
+            continue
+        # D688: a step of many commands has every_command.py as its shell, and this runs it under the same one. A `shell:` BELOW its
+        # `run:` would be lost here (the step is closed at the end of its block), so it is refused, not passed over.
+        m = re.match(r"^        shell:\s*(\S.*)$", ln)
+        if m:
+            if cur is None or "run" in cur:
+                print(f"⛔ {WF}:{i + 1}: a `shell:` below its step's `run:`, which this reader would lose; put it above")
+                sys.exit(2)
+            cur["shell"] = m.group(1)
             continue
         m = re.match(r"^        run:\s*(\S.*)$", ln)
         if m and cur is not None:
@@ -197,9 +208,19 @@ VALUED_FLAGS = {"--job", "--from", "--to"}
 # to a FILE and filter the file is for. Silence is a defect; noise is a filter
 # problem. [[feedback-a-gate-that-refuses-must-say-what-it-saw]]
 # [[feedback-read-what-the-instrument-measured]]
-def run_step(cmd, echo=True):
-    """(rc, last 30 lines) — streams the child's output as it arrives."""
-    p = subprocess.Popen(["bash", "-e", "-c", cmd], cwd=ROOT, text=True,
+def run_step(cmd, echo=True, shell=None):
+    """(rc, last 30 lines) — streams the child's output as it arrives. `shell`: the step's own, `{0}` the file that holds `cmd`,
+    as GitHub calls it; without one, `bash -e`."""
+    if shell is not None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "step")
+            open(path, "w", encoding="utf-8").write(cmd + "\n")
+            return _stream([path if w == "{0}" else w for w in shell.split()], echo)
+    return _stream(["bash", "-e", "-c", cmd], echo)
+
+
+def _stream(argv, echo):
+    p = subprocess.Popen(argv, cwd=ROOT, text=True, encoding="utf-8",
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          bufsize=1)
     tail = collections.deque(maxlen=30)
@@ -253,7 +274,18 @@ def selftest():
     # ── run_step: the half of D94 that was missing (D176) ─────────────────────
     rc_ok, tail_ok = run_step("echo 'SCOPE: 12 units unpoliced'; echo second", echo=False)
     rc_bad, tail_bad = run_step("echo before; echo to-stderr >&2; exit 3", echo=False)
+    # D688: the real ci.yml's steps carry their shell, and it is the one used: `bash -e` stops at the first red, that one does not
+    shells = [s.get("shell") for s in steps("build")]
+    two = "python3 scripts/no_such_a.py\npython3 scripts/no_such_b.py"
+    rc_sh, tail_sh = run_step(two, echo=False, shell=every_command.SHELL)
+    rc_ba, tail_ba = run_step(two, echo=False)
     step_arms = [
+        (shells.count(every_command.SHELL) > 9 and every_command.SHELL_JOBS % 4 in shells and None in shells,
+         f"CONTROL — the real build job: {len([x for x in shells if x])} of its {len(shells)} steps have a shell of their own, and it is read"),
+        (rc_sh == 1 and sum("no_such_b.py" in x for x in tail_sh) >= 1 and "2 red" in " ".join(tail_sh),
+         "a step runs under its OWN shell: of two red commands both are named"),
+        (rc_ba == 2 and not any("no_such_b.py" in x for x in tail_ba),
+         "...and a step without one under `bash -e`, which stops at the first"),
         (rc_ok == 0 and "SCOPE: 12 units unpoliced" in tail_ok,
          "CONTROL — a PASSING step's own output is returned, not discarded: that "
          "is the half of D94 this runner was missing, and a 45-minute green once "
@@ -352,7 +384,7 @@ def main():
             continue
         ran += 1
         print(f"── [{i}/{len(runnable)}] {s['name']}", flush=True)
-        rc, tail = run_step(s["run"])
+        rc, tail = run_step(s["run"], shell=s.get("shell"))
         if rc == 0:
             print("   ✔", flush=True)
         else:
