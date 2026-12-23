@@ -5,5 +5,5 @@
 #   reason    why it has no use, and what would give it one
 #   reader    a seat that did not write the theorem and has read the reason (the gate asks that the cell is filled; review asks who)
 #   date      when it was read
-# A row whose theorem gains a use, or is gone, is reported STALE: delete it. EMPTY since it was made.
+# A row whose theorem gains a use, or is gone, is a finding: delete it. EMPTY since it was made.
 theorem	reason	reader	date
