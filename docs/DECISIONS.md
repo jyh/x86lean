@@ -49517,3 +49517,20 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 6. **Its self-test has 22 arms,** each one edit from a green model. Two of them are mistakes of the first draft: it read a name inside a sentence as a use, and it read proofs as well as statements. A third was found by the tree: a statement that opens with `let r := ..` was cut at the `let`.
 
 **What a green does not say:** that a row's claim reaches the place (the gate reads text, and tells two places with one constructor and one reason apart by number alone), that a pin is over every state, or that nothing was written before the stop. **Owed by the x87 branch when it meets this gate:** the texts of `errPending` and `errRaised`, which its theorems give by name only.
+
+## D666 — Row 409 (O4, O114): the fifty theorems that had a hypothesis and no use are each used at one state (12-22, paris z103)
+**What the row said, and what the tables say.** Row 409 said that fifty theorems, new against master, come with the second branch. Master reads the same count.
+The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 for the second branch) were put through the gate here:
+
+| | theorems without a use that the gate calls new |
+|---|---|
+| master 9ebcfb5c | 50 |
+| the second branch | 50 |
+| of the branch's fifty, a name that master lacks | 2: `step_ud1`, `step_int3` |
+| of the branch's fifty, a name on the adoption list of D518 | 40 |
+
+1. **Why a listed theorem comes back as new.** The list holds a hash of each statement as the kernel has it. `{ s with rip := .. }` is there with every field of `Cpu`, so a new field gives a new hash to a statement whose text did not move. Between the two commits (the branch adds `sys`), of the 504 theorems whose statement has the same text (and whose name is found once): 73 of the 77 with a record update have a new hash, and none of the 427 without one.
+2. **`Tests/TheoremsUsed.lean`: fifty theorems, one for each.** Each takes its theorem to a concrete state, discharges every hypothesis there, and reads one value off the result (a stop: the whole state). A theorem with a use is not asked for again, whatever its hash does.
+3. **What is left:** 264 theorems on the list have no use, and 2 of them have a record update in their statement. So the next new field brings back about two, not forty.
+
+**What a green does not say:** one state each. That the hypotheses can hold is shown; that they hold wherever the theorem is wanted is not.
