@@ -16,7 +16,7 @@ records do not show, are counted beside the verdict.
 import argparse, collections, itertools, multiprocessing, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_declared_values import Pre, SAME, hexw, join, lanes, rules, sgn  # noqa: E402
+from check_declared_values import Pre, SAME, by_vector, hexw, join, lanes, rules, sgn, whole_run  # noqa: E402
 
 M64 = (1 << 64) - 1
 NAMES = ('ax', 'cx', 'dx', 'bx', 'sp', 'bp', 'si', 'di')
@@ -721,6 +721,7 @@ def judge(lean, oracle, ops):
             want = s.done()
         except Unseen:
             n['unseen'] += 1
+            n[v, 'unseen'] += 1
             continue
         except Stop:
             halts = True
@@ -730,6 +731,7 @@ def judge(lean, oracle, ops):
             bad.append(f'{i}: the model {"stops" if real[0] else "runs"}, x86isa {"stops" if real[1] else "runs"}; computed: it {"stops" if halts else "runs"}')
             continue
         n['stops' if halts else 'cases'] += 1
+        n[v, 'stops' if halts else 'cases'] += 1
         if halts:
             continue
         if set(und) != s.undef:
@@ -791,8 +793,8 @@ def selftest():
                                ('another case in its place', lambda a, b: b.__setitem__(0, 'v/1'), 'out of its place')):
         a, b = ['v/0', 3, dict(pre), dict(post), ['af']], ['v/0', 3, None, dict(post), []]
         change(a, b)
-        bad, _ = judge(iter([a]), iter([b]), {'v': f})
-        say(name, not bad if want is None else len(bad) == 1 and want in bad[0], bad[0][:100] if bad else 'no finding')
+        bad, n = judge(iter([a]), iter([b]), {'v': f})
+        say(name, not bad and n['v', 'cases'] == n['cases'] == 1 if want is None else len(bad) == 1 and want in bad[0], bad[0][:100] if bad else 'no finding')
     f = read('shldw $0x14, %cx, %ax')
     s = State(pre, 5)
     f(s)
@@ -829,6 +831,9 @@ def selftest():
     none = [t for t in ('cpuid', 'rdtsc', 'popfq', 'ud1l %eax, %ecx', 'vpermq $1, %ymm0, %ymm1', 'addsd %xmm1, %xmm0', 'lock paddb %xmm1, %xmm0', 'paddz %xmm1, %xmm0',
                         'addz %rcx, %rax', 'addq %rzx, %rax', 'vmovd %ecx, %xmm0', 'vmovlps (%rbx), %xmm1, %xmm0', 'vpsllw %xmm1, %xmm2, %xmm0', 'addr32 movsb') if read(t)]
     say('forms that are not computed are not read', not none, none or '14 of 14 give nothing')
+    f, s = read('incq %rax'), State(pre, 3)
+    f(s)
+    say('the command itself, over a run of one case: its list, and none with a finding', whole_run(__file__, 'v', 'incq %rax', 3, pre, s.done(), '--parts', '1'), 'rc 0 and 1')
     print(f'check_int_cases selftest: {sum(ok)} of {len(ok)} arms as wanted')
     return 0 if all(ok) else 1
 
@@ -838,6 +843,7 @@ def main():
         return selftest()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('files', nargs=3, metavar='LEAN ORACLE ASM')
+    ap.add_argument('--by-vector', metavar='FILE', help='with no finding, write what was computed for each vector (D695)')
     ap.add_argument('--parts', type=int, default=4, help='processes, each over its own vectors (default 4)')
     a = ap.parse_args()
     try:
@@ -854,6 +860,8 @@ def main():
           f"instruction; {n['stops']} more cases stop; {n['undefined']} undefined fields and {n['drawn']} drawn low parts, the same as the model's; findings {len(bad)}")
     print(f"NOT COMPUTED: {n['unseen']} cases that turn on a byte or a segment base outside the records; vectors of other forms: {len(asm) - len(ops)}")
     print('\n'.join('  ' + b for b in bad[:60]))
+    if a.by_vector and not bad:
+        by_vector(a.by_vector, collections.Counter({k: c for k, c in n.items() if isinstance(k, tuple)}))
     return 1 if bad else 0
 
 

@@ -445,6 +445,29 @@ def against_host(n=4000):
     return seen, None
 
 
+def by_vector(path, per):
+    """The list behind a checker's totals (D695): for each vector the cases computed, the cases that stop, and the cases not computed. `per` is {(vector, kind): cases}."""
+    with open(path, 'w', encoding='utf-8') as o:
+        for v in sorted({v for v, _ in per}):
+            o.write('\t'.join([v] + [str(per[v, k]) for k in ('cases', 'stops', 'unseen')]) + '\n')
+
+
+def whole_run(script, v, asm, length, pre, post, *more):
+    """For a checker's self-test: its own command over a run of one case. True if it writes that case's list and, with one register wrong on both sides, rc 1 and none."""
+    import os, subprocess, tempfile
+    got = []
+    with tempfile.TemporaryDirectory() as d:
+        at = lambda n: os.path.join(d, n)
+        line = lambda k, f: k + ' ' + ' '.join(f'{a}={b}' for a, b in f.items()) + '\n'
+        for x in (post, {k: 'f' * len(w) if k in ('xmm0', 'rax') else w for k, w in post.items()}):
+            for n, body in (('lean', f'CASE id={v}/0 len={length}\n' + line('PRE', pre) + line('POST', x) + 'UNDEF -\n'), ('oracle', f'CASE id={v}/0 len={length}\n' + line('POST', x)), ('asm', f'{v}: {asm}\n')):
+                with open(at(n), 'w', encoding='utf-8') as o:
+                    o.write(body)
+            r = subprocess.run([sys.executable, script, at('lean'), at('oracle'), at('asm'), '--by-vector', at(f'list{len(got)}'), *more], capture_output=True, text=True, encoding='utf-8')
+            got.append((r.returncode, open(at(f'list{len(got)}'), encoding='utf-8').read() if os.path.exists(at(f'list{len(got)}')) else None))
+    return got == [(0, f'{v}\t1\t0\t0\n'), (1, None)] or print('   ', got, r.stdout[-300:], r.stderr[-300:]) or False
+
+
 def selftest():
     import copy, os, tempfile
     R = rules()
