@@ -1,0 +1,26 @@
+# scripts/ci_jobs.txt -- the hash of each job of each workflow, and of the workflow beside its jobs, as a person last read it (check 18, D701).
+# Written by `check_ci_shards.py --write-commands`. A line that moves: read that job's diff first. Can a red be hidden, skipped or excused now?
+artifact-image.yml (beside the jobs) b9d8d8e30ba22367
+artifact-image.yml emulated 6d4ab4501c6337f8
+artifact-image.yml image 339083040041faa9
+ci-close.yml (beside the jobs) ec0208e19e23a87c
+ci-close.yml close 259d933407f96bfb
+ci.yml (beside the jobs) 4f4a2acce726df0c
+ci.yml build 6f8ef6d6f4844b2a
+ci.yml harness-pin-v4270 dff215c8e43e4358
+ci.yml kernel-cost-selftest 57a90147df277151
+ci.yml kernel-delta a930c2873b5058dd
+ci.yml kernel-delta-redfirst 12a4908ce0cd0105
+ci.yml kernel-delta-shard 337c9688104bbe50
+ci.yml ku-delta 302ba0f9d3b93e05
+ci.yml ku-delta-redfirst faccbc4eb46b9497
+ci.yml ku-delta-shard 2a55769f0c080f97
+ci.yml selftest 7b889e5d30e44a82
+ci.yml selftest-gate a28ed93bb2af998e
+scrub.yml (beside the jobs) 74a58a6f61072aff
+scrub.yml infra-names 7fd8317a7331761b
+scrub.yml pr-descriptions 4f6f88e67704fef9
+scrub.yml private-paths 901321254df6074f
+scrub.yml prose-lean 25a767de40a85ea2
+scrub.yml trailers 7482de6e2140d5a8
+scrub.yml verification-claims b6ea2760334daac9
