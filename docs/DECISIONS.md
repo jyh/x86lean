@@ -49582,3 +49582,15 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
    - The places (D665) still read a pattern by its dotted constructors. There a finer name would ask for more rows.
 
 **What a green does not say:** that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or that it is given what it was given. The first and the last were driven on one VEX.128 arm, with the call made and thrown away and with the flags given as zero, and both are green here. Nor that the callers pinned are the right ones: the file was born from the text, and says that none has changed since.
+
+## D670 — Row 414 (O8, O88): four headers that said more than their script does (12-22, paris z104)
+paper planted one error at a time behind the sentences in which this repository says what a script checks. Every sentence was true that day; four scripts would not have noticed the day it stopped being true. Each plant below is green (or a refusal for another reason) in the old script and red in the new one, on the real files.
+
+| script | what it now reads |
+|---|---|
+| `check_readme_snapshot.py` | 355, 374 and 149 of README's snapshot paragraph, against `docs/COVERAGE.md`; the unexplained cases and the oracle leaks of its status block, against the last record. 29 figures where it was 24 |
+| `check_listings.py` | an `alltt` block without a marker is red, by its line; a paper without a listing is refused. With every marker taken out it had said "CLEAN, 0 listing(s)" |
+| `check_encodings.py` | the list of lengths and the assembled file must name the same vectors. A vector missing from the list had read CLEAN, and so had an empty list, at 0 forms |
+| `liblisa_hardware_check.py` | nothing more. It refuses since 6dc843b4 (2026-09-17), when `knownDivergences` grew past its proxies. Its result stands at a832042e, where it was run again (rc 0, 5 of 5 plants), and the page and the refusal now name that commit |
+
+**Not done:** proxies for the entries added since. libLISA's data covers the VEX forms of the ten that the page is about, and no reader asks for the others. **Owed in the paper,** at its next version: it says that the build fails if a cited value is absent from "the sentence" that it annotates, and `check_claims.py` reads the passage back to the marker before.

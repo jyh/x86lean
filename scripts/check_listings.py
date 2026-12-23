@@ -46,10 +46,9 @@ block is the copy.  --write regenerates the copy from the authority; the check (
 flag) is what CI runs, and it fails whenever the copy and the authority differ.
 
 WHAT IT ESTABLISHES.  Every block between markers equals its regenerated source.  It
-does NOT establish that the prose around a listing still describes it, nor that a
-listing outside any marker is current: an alltt block without a marker is invisible
-to this gate.  The --selftest control counts markers, and the paper's own listings
-are expected to be marked, every one.
+does NOT establish that the prose around a listing still describes it.  An alltt block that
+stands outside every marker is RED, by its line, and a .tex file without any listing is
+refused (rc 2): until row 414 (2026-12-22) both read CLEAN.
 
 Usage:
     python3 scripts/check_listings.py [--tex paper/x86lean-semantics.tex]
@@ -235,6 +234,12 @@ def scan(tex_lines):
         i += 1
 
 
+def unmarked(tex_lines, blocks):
+    """The lines, from 1, that open an alltt block which no marker holds. What stands behind a `%` is a comment."""
+    held = {k for i, j, _, _ in blocks for k in range(i, j + 1)}
+    return [k + 1 for k, ln in enumerate(tex_lines) if k not in held and re.match(r"(?:[^%\\]|\\.)*?\\begin\{alltt\}", ln)]
+
+
 def run(tex_path, root, write):
     tex = open(tex_path, encoding="utf-8").read().split("\n")
     blocks = list(scan(tex))
@@ -253,12 +258,19 @@ def run(tex_path, root, write):
                 f.write("\n".join(out))
         print(f"check_listings --write: {len(blocks)} listing(s); rewrote {len(bad)}: {', '.join(bad) or 'none'}")
         return 0
+    loose = unmarked(tex, blocks)
+    if loose:
+        print(f"check_listings: RED, {len(loose)} alltt block(s) without a LISTING marker, at line(s) {', '.join(map(str, loose))}: nothing compares them with their source")
+        return 1
+    if not blocks:
+        print("check_listings: REFUSED, no listing in this file: nothing was compared")
+        return 2
     if bad:
         print(f"check_listings: RED, {len(bad)} of {len(blocks)} listing(s) differ from their source: {', '.join(bad)}")
         print("  regenerate with: python3 scripts/check_listings.py --write   (then read the diff)")
         return 1
     print(f"check_listings: CLEAN, {len(blocks)} listing(s) equal their source. "
-          "Not checked: prose describing a listing; any alltt block without a marker.")
+          "Every alltt block has a marker. Not checked: prose describing a listing.")
     return 0
 
 
@@ -361,6 +373,16 @@ def selftest():
         except ListingError as e:
             print(f"  selftest ok  red: unclosed marker refused ({e})")
             results.append(True)
+        # RED (row 414): a listing that no marker holds, beside a good one and alone; a comment that names the environment is none.
+        loose = "\\begin{alltt}\ndef typed := 1\n\\end{alltt}\n"
+        open(tex, "w", encoding="utf-8").write(good_tex + loose)
+        results.append(check(1, "red: an alltt block without a marker, beside a marked one"))
+        open(tex, "w", encoding="utf-8").write("\n".join(l for l in good_tex.split("\n") if "LISTING" not in l))
+        results.append(check(1, "red: every marker taken out"))
+        open(tex, "w", encoding="utf-8").write("prose only\n")
+        results.append(check(2, "refused: a file without a listing"))
+        open(tex, "w", encoding="utf-8").write(good_tex + "% the \\begin{alltt} above is generated\n")
+        results.append(check(0, "green: the environment's name in a comment"))
         n_ok = sum(results)
         print(f"check_listings --selftest: {n_ok}/{len(results)} arms as expected")
         return 0 if n_ok == len(results) else 1
