@@ -125,8 +125,8 @@ o88-2026-11-28-007	paper/x86lean-semantics.tex	485a8cbf758d	cite:afp-x86	ef3d274
 o38-2026-12-21-007	paper/x86lean-semantics.tex	a9f2b6bdbe17	X86/Theorems.lean::step_dshift_mem_undefined_refuses	1db64be4ab90	paris	paper	2026-12-21
 o88-2026-12-01-006	paper/x86lean-semantics.tex	2f934e7e2acd	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	paris	paper	2026-12-01
 o88-2026-12-01-007	paper/x86lean-semantics.tex	3938795d3623	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	paris	paper	2026-12-01
-o88-2026-12-03-002	README.md	7287b3eb7e6a	X86/Semantics.lean::step	96ae583cd9db	paris	math	2026-12-22
-o88-2026-12-03-004	paper/x86lean-semantics.tex	282145fc10eb	X86/Semantics.lean::step	96ae583cd9db	paris	math	2026-12-22
+o88-2026-12-03-002	README.md	7287b3eb7e6a	X86/Semantics.lean::step	9c9ad2d03ce7	paris	math	2026-12-23
+o88-2026-12-03-004	paper/x86lean-semantics.tex	282145fc10eb	X86/Semantics.lean::step	9c9ad2d03ce7	paris	math	2026-12-23
 o88-2026-12-03-005	README.md	974ac20f266b	X86/Coverage.lean::Tier	11b63684eb49	paper	kent	2026-12-07
 o88-2026-12-03-007	paper/x86lean-semantics.tex	2ccd2ec85d8c	X86/State.lean::getXmm_setXmm_same	3388da3dd2e5	paper	kent	2026-12-03
 o88-2026-12-03-009	paper/x86lean-semantics.tex	957924e64c78	X86/Theorems.lean::step_dshift_mem_undefined_refuses	1db64be4ab90	paper	kent	2026-12-03
@@ -149,5 +149,5 @@ o88-2026-12-07-006	README.md	1575cf0e1115	Tests/Nonvacuity.lean::and_af_undefine
 o88-2026-12-07-007	README.md	1a8dc50dfa76	Tests/Nonvacuity.lean::and_af_undefined	c681fd03f247	kent	math	2026-12-07
 o88-2026-12-22-101	README.md	c1bf4d65e2f6	X86/Bound.lean::rcpCanon_within	86c15cd337f9	paper	paris	2026-12-22
 o88-2026-12-22-102	README.md	fcedc287fdc4	X86/Theorems.lean::step_shift_reg_nonzero	3e8f76cb6676	paper	paris	2026-12-22
-o88-2026-12-22-103	README.md	32db478b54c2	X86/Semantics.lean::step	96ae583cd9db	paris	math	2026-12-22
+o88-2026-12-22-103	README.md	32db478b54c2	X86/Semantics.lean::step	9c9ad2d03ce7	paris	math	2026-12-23
 o88-2026-12-22-104	README.md	19aa2ec14c45	X86/Program.lean::runP	63a97bf0f933	paper	bench	2026-12-22
