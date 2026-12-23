@@ -48808,7 +48808,7 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 D681 and D683 moved every limit in the integer and in the SSE rules by a step and asked the differential's cases. x86isa refuses the EVEX forms, so there the witnesses are the rows that processors have read. The same question was put to them: in 44 of the 46 files `hwprobe/mk_evex*_rows.py` every comparison, every bound of a `min` or `max`, every modulus and every mask that `build` runs was moved by a step, one at a time, and the rows were built again. A move is seen when the wanted value of a row changes or the file's two derivations disagree.
 
 ### 1. What it read
-549 moves, 120 of them unseen; those were read one by one. (Not asked: the two slowest files, `mk_evexfp_rows.py` and `mk_evexrs_rows.py`; three whose rows hold the inputs alone, `mk_evexkw`, `mk_evexkv` and `mk_evexlo`, since their wanted values are made when the probe's header is written; and a limit that is a variable, such as a count modulo the width.) Most say the same thing in another way (`v > hi` beside `v >= hi`, where both give `hi`), or stand in the branch of a planted fault. **Two are gaps:**
+549 moves, 120 of them unseen; those were read one by one. (Not asked: the two slowest files, `mk_evexmd_rows.py` and `mk_evexrs_rows.py`; three whose rows hold the inputs alone, `mk_evexkw`, `mk_evexkv` and `mk_evexlo`, since their wanted values are made when the probe's header is written; and a limit that is a variable, such as a count modulo the width.) Most say the same thing in another way (`v > hi` beside `v >= hi`, where both give `hi`), or stand in the branch of a planted fault. **Two are gaps:**
 - **The ignored bit of a 256-bit insert or extract.** VINSERTF32X4, VINSERTF64X2, VINSERTI64X2 and the three VEXTRACT forms take the lane from imm8[0] at EVEX.256 and from imm8[1:0] at EVEX.512. The rows at 256 bits have the counts 0, 1 and FDH, and FDH was there to set the bits above the selector. Its bit 1 is 0. So a model that reads two bits at both lengths agreed with every row.
 - **VPALIGNR's limit.** The result is 0 from a count of 32. The nearest counts asked were 17H and 21H, so any limit from 24 to 33 agreed.
 
@@ -48825,3 +48825,8 @@ The model has both rules as the manual gives them (`zlaneIdx`, `valignrApply`). 
 - **P1:** every processor with AVX-512 that the probe draws reads the 36 new rows as wanted, and the older ones as before. WRONG IF any differs: then the model is wrong, not the row.
 - **P2:** the 18 new theorems elaborate by `decide`; no model file changes.
 - **P3, the K:** `Tests.AnchorsEvexBlk` in ku by 2 to 4 %, `Tests.AnchorsEvexShuf` by 2 to 4 %.
+
+### 4. READ BY ONE VENDOR, AND BUILT (12-23, paris z111)
+- **P1 HELD on an AMD EPYC 9V45** (run 51338654686, the Linux leg): set BE's 972 rows and set AZ's 384, the 36 new ones among them, 0 disagreements; the planted rows are refused. The leg on an Intel Mac has no AVX-512. **OWED: an Intel processor that has it,** which a later draw of the Linux leg gives or does not.
+- **P2 HELD:** both modules build on a hosted machine, the 18 new theorems by `decide` (run 51338741784). No model file changes.
+- **P3 OWED:** the K.
