@@ -151,8 +151,8 @@ jobs:
       # whose hypotheses can never all hold is accepted by the kernel like any other; TIER B asks that a NEW theorem
       # with a hypothesis be USED (a witness is a use) or DECLARED (scripts/vacuity/DECLARED-UNUSED.tsv, a reason and
       # a reader), TIER A that every bundle used as a hypothesis have an unconditional inhabitant, a DECLARED-OPEN
-      # row or a baseline row. The corpus at adoption is the baseline (scripts/vacuity/baseline-*.tsv), as salt's
-      # was, and those lists only shrink (the --base-ref ratchet).
+      # row or a baseline row. What was open at adoption is the baseline (scripts/vacuity/baseline-*.tsv), as salt's
+      # was. Those lists only shrink (the --base-ref ratchet), and a row that exempts nothing any more is a finding.
       # IT BINDS (D668; math's word for O114, 2026-12-22): it was report-only for two weeks, read B=0 once, and came
       # back to 50 with nobody told. A finding is rc 1. A step that could not judge (the self-test, the plants, the
       # census, an input) is red too, IN ITS OWN WORDS, so that nobody looks for a theorem that is fine.
@@ -174,12 +174,6 @@ jobs:
           python3 scripts/vacuity_census.py selftest || blind "its self-test failed"
           python3 scripts/vacuity_census.py plants || blind "a planted control did not come back as designed"
           python3 scripts/vacuity_census.py census --out "$P/head" || blind "the census did not finish"
-          # A census that read nothing (a wrong tree, no rows) must not read as a green gate: the head's table lists
-          # the corpus's theorems that carry a hypothesis, and the baseline list is, row for row, a census of master
-          # at adoption. The one-half is TYPED, a sanity floor and not a measurement (salt's, carried).
-          if [ ! -s scripts/vacuity/baseline-theorems.tsv ] || [ ! -s "$P/head-theorems.tsv" ]; then blind "a table is missing or empty"; fi
-          H=$(wc -l < "$P/head-theorems.tsv"); B=$(wc -l < scripts/vacuity/baseline-theorems.tsv)
-          if [ "$H" -lt $((B / 2)) ]; then blind "$H theorem rows against a baseline list of $B"; fi
           rc=0
           python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE" | tee "$P/gate.txt" || rc=$?
           cat "$P/gate.txt" >> "$GITHUB_STEP_SUMMARY" || echo "::warning::the step summary could not be written; the verdict is in this log"

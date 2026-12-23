@@ -1,6 +1,7 @@
 # O114 baseline list, from the vacuity census at x86lean 331ac43f. It ONLY SHRINKS:
 # the gate's --base-ref arm refuses an added line. Regenerate it only on a toolchain change.
 # 331ac43f is master at #251's merge; the branch that adopts the census (D518) changes no .lean file, so this is the corpus at adoption.
+# A row stands for one theorem without a use (D668). `vacuity_census.py prune` deletes those that exempt nothing any more; the gate refuses them.
 tyHash	name
 2984751179	Tests.Logic.clampLoop_terminates
 2109134571	Tests.Logic.clampLoop_to_jne
