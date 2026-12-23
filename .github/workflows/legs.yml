@@ -1,0 +1,77 @@
+name: legs-677
+
+# D668 and D671 (rows 410 and 411) on hosted machines: the vacuity step's own text, taken out of ci.yml, on two whole trees as built. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-677']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        row: ['410', '411']
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The tree of the row
+        env: { ROW: "${{ matrix.row }}" }
+        run: |
+          cp -r lab "$RUNNER_TEMP/lab"; echo "LAB=$RUNNER_TEMP/lab" >> "$GITHUB_ENV"
+          if [ "$ROW" = 410 ]; then git checkout -q --detach 5dea2cb676b37633b98c1f6f38bf0920061eb513; else git checkout -q --detach 7fa2bd31f22810cdbb80ee5e4e27fab44c8a0a0a; fi
+          git log --oneline -1; python3 "$RUNNER_TEMP/lab/step.py" > "$RUNNER_TEMP/lab/step.sh"; wc -l "$RUNNER_TEMP/lab/step.sh"
+          git update-ref refs/remotes/origin/lab HEAD
+      - name: Build everything
+        run: |
+          set -o pipefail
+          lake build X86 X86Native Tests x86lean-diff x86lean-axioms 2>&1 | grep -E 'error|Build completed' | tail -5
+      - name: As it stands, against master and against itself
+        run: |
+          BASE=master bash "$LAB/drive.sh" "clean, against master" 0 '^vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 L=0 R=0'
+          BASE=lab bash "$LAB/drive.sh" "clean, against itself" 0 '^vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 L=0 R=0'
+          mkdir "$LAB/clean"; cp "$LAB"/head-*.tsv "$LAB/clean/"
+      - name: Two uses taken away, and the module built again
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "Tests/TheoremsUsed.lean"; t = open(p, encoding="utf-8").read()
+          for x in ("step_sub_reg_reg", "step_lea_ignores_seg"):
+              t, n = re.subn(r"^theorem " + x + r"_used\b.*\n(?:  .*\n)*", "", t, count=1, flags=re.M)
+              assert n == 1, x
+          t = re.sub(r"^/-- A segment prefix on `lea` changes nothing.*\n", "", t, count=1, flags=re.M)
+          open(p, "w", encoding="utf-8").write(t)
+          PY
+          lake build Tests 2>&1 | grep -E 'error|Build completed' | tail -3
+          BASE=lab bash "$LAB/drive.sh" "two uses taken away, one of them of a theorem that D518 had listed" 1 '^RED B  X86.step_lea_ignores_seg \(X86.Theorems\): a new H' '^vacuity gate: RED: B=2 A1=0 A2=0 U=0 L=0 R=0'
+          H=$(awk -F'\t' '$2 == "X86.step_lea_ignores_seg" { print $10 }' "$LAB/head-theorems.tsv")
+          printf '%s\tX86.step_lea_ignores_seg\n' "$H" >> scripts/vacuity/baseline-theorems.tsv
+          BASE=lab bash "$LAB/drive.sh" "the same, and a row written for one" 1 '^RED R .*step_lea_ignores_seg' '^vacuity gate: RED: B=1 A1=0 A2=0 U=0 L=0 R=1'
+          git checkout -q -- scripts
+          for x in step_sub_reg_reg step_lea_ignores_seg; do printf 'X86.%s\ta lab row\tthe lab\t2026-12-22\n' "$x" >> scripts/vacuity/DECLARED-UNUSED.tsv; done
+          BASE=lab bash "$LAB/drive.sh" "the same, declared" 0 '^vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 L=0 R=0' '2 theorem.s. DECLARED'
+          git checkout -q -- scripts
+          sed -i 's/^bundle\t/bndle\t/' scripts/vacuity/baseline-nested.tsv
+          BASE=lab bash "$LAB/drive.sh" "the finding, and a nested list without its header" 1 "UNMEASURED: cannot read an input: a table has no column .bundle." 'VACUITY CENSUS COULD NOT RUN|Vacuity census COULD NOT RUN'
+          git checkout -q -- Tests scripts
+      - name: A listed theorem gets a use
+        run: |
+          sed -i 's/^end X86.Tests.Used$/theorem lab_dead : True := by have _h := @_root_.Tests.Logic.countdownN_reaches_a_run; trivial\nend X86.Tests.Used/' Tests/TheoremsUsed.lean; tail -2 Tests/TheoremsUsed.lean
+          lake build Tests 2>&1 | grep -E 'error|Build completed' | tail -3
+          BASE=lab bash "$LAB/drive.sh" "a listed theorem has a use now, and its row stands" 1 '^RED L  baseline theorem Tests.Logic.countdownN_reaches_a_run: it has a use' '^vacuity gate: RED: B=0 A1=0 A2=0 U=0 L=1 R=0'
+          python3 scripts/vacuity_census.py prune --from "$LAB/head"; git diff --stat -- scripts
+          BASE=lab bash "$LAB/drive.sh" "the same, pruned" 0 '^vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 L=0 R=0'
+          git checkout -q -- Tests scripts
+      - name: Axiom gate
+        run: ./scripts/axiom_gate.sh | tail -2
+      - name: Every drive as wanted
+        if: always()
+        run: if [ -e "$LAB/bad" ]; then cat "$LAB/bad"; exit 1; else echo "ALL DRIVES AS WANTED"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "census-677-${{ matrix.row }}", path: "${{ runner.temp }}/lab/clean/" }
