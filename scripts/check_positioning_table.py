@@ -247,6 +247,10 @@ def selftest():
     m = base.index("| **" + next(iter(EXEMPT_ROWS)))
     n = base.index("\n", m) + 1
     run("PLANT 5b: a second row under an exempt label is a FINDING", base[:n] + base[m:n] + base[n:], 1, "each stands for one row")
+    # both at once: as many rows as exemptions, and not the same ones
+    EXEMPT_ROWS["no such row"] = "a plant"
+    run("PLANT 5c: a dead exemption beside a second exempt row is a FINDING", base[:n] + base[m:n] + base[n:], 1, "each stands for one row")
+    del EXEMPT_ROWS["no such row"]
 
     print(f"\n  arms={len(arms)} red={red}")
     return 1 if red else 0

@@ -242,11 +242,22 @@ def selftest() -> int:
     # the gate's own verdict, on rows made here: one script without a refusal is red whatever else stands, and it is named
     import contextlib
     import io
-    for rows, want in (([("a.py", "protected"), ("b.py", "data")], 0), ([("a.py", "protected"), ("new.py", "unprotected")], 1)):
+    for rows, want in (([("a.py", "protected"), ("b.py", "data")], 0), ([("a.py", "protected"), ("new.py", "unprotected")], 1),
+                       ([("new.py", "unprotected"), ("other.py", "unprotected")], 1), ([], 2), ([("a.py", "protected"), ("c.py", "?")], 2)):
         said = io.StringIO()
         with contextlib.redirect_stdout(said):
             rc = verdict(rows)
         ok(rc == want and ("new.py" in said.getvalue()) == (want == 1), f"the verdict on {rows}: rc {rc}")
+
+    # and the command's own exit code is that verdict
+    real, argv = globals()["scan"], sys.argv
+    try:
+        globals()["scan"], sys.argv = (lambda: [("new.py", "unprotected")]), argv[:1]
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = main()
+    finally:
+        globals()["scan"], sys.argv = real, argv
+    ok(rc == 1, f"main() returns the verdict: rc {rc} on one script without a refusal")
 
     if bad:
         return 1
@@ -264,6 +275,10 @@ def main() -> int:
 
 
 def verdict(rows) -> int:
+    odd = sorted({s for _, s in rows} - {"protected", "data", "unprotected"})
+    if not rows or odd:
+        print(f"⛔ flag-strictness gate: REFUSED, {f'states this does not know: {odd}' if odd else 'no script was read'}")
+        return 2
     unprotected = [n for n, s in rows if s == "unprotected"]
     data = [n for n, s in rows if s == "data"]
     excluded = (f"{len(data)} data module(s) with no main path EXCLUDED, each named: "

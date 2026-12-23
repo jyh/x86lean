@@ -48819,6 +48819,6 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
    - `encoding_sweep_baseline.tsv` may grow by a line with a reason, and says so: it is a declaration and not a debt.
 5. **Not asked here:** the gates that this repository shares with others (private paths, infrastructure names, pull request texts, prose about Lean, verification claims), whose lists are their owners'.
 
-**Arms.** Five faults planted in the two scripts are each red, and both controls green.
+**Arms.** Five faults planted in the first two scripts are each red, and both controls green; the third has an arm for an excuse that names no vector. The read of this change (0 HIGH, 0 MEDIUM) found three faults that stayed green, and each has an arm now: the exemptions counted and not compared, a verdict that asks for exactly one bad script, and a `main` that drops the verdict. No row, or a state that the gate does not know, is refused.
 
 **What a green does not say:** that a reason beside an excuse is a good one.
