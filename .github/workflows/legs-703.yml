@@ -1,0 +1,726 @@
+name: legs-703
+'on':
+  push:
+    branches:
+    - paris/legs-703
+permissions:
+  contents: read
+jobs:
+  old-two-reds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: actions/checkout@v4
+      run: 'true'
+    - name: leanprover/lean-action@v1
+      run: 'true'
+    - name: Build everything (model, native tier, tests, executables)
+      run: 'true'
+    - name: Vacuity census and gate (O114, report-only)
+      id: vacuity
+      continue-on-error: true
+      run: 'true'
+    - name: Vacuity census BLIND (the report-only step failed)
+      if: ${{ steps.vacuity.outcome == 'failure' }}
+      run: 'true'
+    - name: Upload the vacuity census tables
+      if: ${{ always() }}
+      continue-on-error: true
+      run: 'true'
+    - name: Axiom allowlist over the model library
+      run: 'true'
+    - name: Axiom gate RED-FIRST drive (the gate must be seen to fail)
+      run: 'true'
+    - name: Native tier isolation
+      run: exit 1
+    - name: Encoding cross-check (every `Instr.len` against a real assembler)
+      run: 'true'
+    - name: Asm front end (B2) — every core vector translates EQUAL, every other is refused
+      run: 'true'
+    - name: Oracle probe encodings — the `hx` that RUNS is the `asm` that NAMES it
+      run: 'true'
+    - name: Shard partition gate (shards 1..20 name every selftest arm exactly once)
+      run: 'true'
+    - name: Oracle leak check, its cursor plant, and the undefined column (D226)
+      run: 'true'
+    - name: The indexed comparator renders byte-equal to the linear reference (row 130)
+      run: 'true'
+    - name: The local CI runner refuses an unknown flag instead of running a job
+      run: 'true'
+    - name: The one non-stdlib dependency the gates need
+      run: 'true'
+    - name: The CI matrix agrees with the shard count it passes
+      run: 'true'
+    - name: Flag strictness (an unknown flag must refuse, not run)
+      run: 'true'
+    - name: Probe names (no hwprobe function name defined in two sources)
+      run: 'true'
+    - name: Every stop of the model has its reason in a theorem
+      run: 'true'
+    - name: Lean route (no bare lake in any tracked script)
+      run: 'true'
+    - name: Encoding (every text-mode open in a tracked script names its encoding)
+      run: 'true'
+    - name: Shared-reduction red probe (7 conjuncts + control)
+      run: 'true'
+    - name: Packed-shift count guard, driven red (2 red arms + control + held out)
+      run: 'true'
+    - name: Segment-base red probe (4 arms + control)
+      run: 'true'
+    - name: Demand-census mapping + scope partition + staleness (both halves) + red probe
+      run: 'true'
+    - name: EVEX encoding sweep selftest (D524)
+      run: 'true'
+    - name: Form coverage selftest and page (D599)
+      run: 'true'
+    - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
+      run: 'true'
+    - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+      run: 'true'
+    - name: Primitive census selftest + its silicon join over this tree
+      run: 'true'
+    - name: README lean blocks compile (+selftest)
+      run: 'true'
+    - name: Coverage prose names every batch that has a differential record
+      run: 'true'
+    - name: Named cross-references in comments point at something real
+      run: 'true'
+    - name: Every published number re-derives from its own stated command
+      run: 'true'
+    - name: Every Lean listing in the paper equals its source
+      run: 'true'
+    - name: Every positioning-table cell carries its provenance
+      run: 'true'
+    - name: Every differential record names the pinned reference model
+      run: 'true'
+    - name: Prose that names a data corpus agrees with the tool that consumes it
+      run: 'true'
+    - name: Deterministic-cost rewriter, diagnostics parser and sign statistic
+      run: 'true'
+    - name: Unfolding calibration — the selection rule and the null, driven red
+      run: 'true'
+    - name: Threads A/B parse and positive-control logic
+      run: 'true'
+    - name: User-CPU budget report (denominator artifact, coverage, shared rule)
+      run: 'true'
+    - name: Delta budgets are DERIVED from the committed corpus, not hand-written
+      run: 'true'
+    - name: README headline numbers agree with the generated coverage table
+      run: 'true'
+    - name: README's sources sentence agrees with what the tree actually runs
+      run: 'true'
+    - name: XMM record format agrees across the Lean/ACL2 boundary
+      run: 'true'
+    - name: MXCSR record format agrees across the Lean/ACL2 boundary
+      run: 'true'
+    - name: MMX record format agrees across the Lean/ACL2 boundary
+      run: 'true'
+    - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+      run: 'true'
+    - name: B0's kernel pins are hwprobe's rows, byte for byte
+      run: 'true'
+    - name: Watch windows agree across the Lean/ACL2 boundary
+      run: 'true'
+    - name: 'Fetch the K semantics (sparse: `semantics/` only, 15 MB of 2.8 GB)'
+      run: 'true'
+    - name: P1 roster derivation selftest (13 SDM facts, driven red-first)
+      run: 'true'
+    - name: P1 roster is DERIVED from K's tree, not written
+      run: 'true'
+    - name: P2 roster derivation selftest (the join, in both directions)
+      run: 'true'
+    - name: P2 roster is DERIVED from K + the census, not written
+      run: 'true'
+    - name: The buildable residue's rounding split, driven red-first
+      run: 'true'
+    - name: The vector batch-size price names its tool, and its inputs still parse
+      run: 'true'
+    - name: Vector run-index certificate is GENERATED, not written
+      run: 'true'
+    - name: Coverage table is GENERATED, not written
+      run: 'true'
+    - name: Coverage numbers are DERIVED from the vectors and the roster
+      run: exit 1
+  new-two-reds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: actions/checkout@v4
+      run: 'true'
+    - name: leanprover/lean-action@v1
+      run: 'true'
+    - name: Build everything (model, native tier, tests, executables)
+      id: tree
+      run: 'true'
+    - name: Vacuity census and gate (O114, report-only)
+      id: vacuity
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      continue-on-error: true
+      run: 'true'
+    - name: Vacuity census BLIND (the report-only step failed)
+      if: ${{ !cancelled() && steps.vacuity.outcome == 'failure' }}
+      run: 'true'
+    - name: Upload the vacuity census tables
+      if: ${{ always() }}
+      continue-on-error: true
+      run: 'true'
+    - name: Axiom allowlist over the model library
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Axiom gate RED-FIRST drive (the gate must be seen to fail)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Native tier isolation
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: exit 1
+    - name: Encoding cross-check (every `Instr.len` against a real assembler)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Asm front end (B2) — every core vector translates EQUAL, every other is refused
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Oracle probe encodings — the `hx` that RUNS is the `asm` that NAMES it
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Shard partition gate (shards 1..20 name every selftest arm exactly once)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Oracle leak check, its cursor plant, and the undefined column (D226)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The indexed comparator renders byte-equal to the linear reference (row 130)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The local CI runner refuses an unknown flag instead of running a job
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The one non-stdlib dependency the gates need
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The CI matrix agrees with the shard count it passes
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Flag strictness (an unknown flag must refuse, not run)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Probe names (no hwprobe function name defined in two sources)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every stop of the model has its reason in a theorem
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Lean route (no bare lake in any tracked script)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Encoding (every text-mode open in a tracked script names its encoding)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Shared-reduction red probe (7 conjuncts + control)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Packed-shift count guard, driven red (2 red arms + control + held out)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Segment-base red probe (4 arms + control)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Demand-census mapping + scope partition + staleness (both halves) + red probe
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX encoding sweep selftest (D524)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Form coverage selftest and page (D599)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Primitive census selftest + its silicon join over this tree
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README lean blocks compile (+selftest)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage prose names every batch that has a differential record
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Named cross-references in comments point at something real
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every published number re-derives from its own stated command
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every Lean listing in the paper equals its source
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every positioning-table cell carries its provenance
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every differential record names the pinned reference model
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Prose that names a data corpus agrees with the tool that consumes it
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Deterministic-cost rewriter, diagnostics parser and sign statistic
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Unfolding calibration — the selection rule and the null, driven red
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Threads A/B parse and positive-control logic
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: User-CPU budget report (denominator artifact, coverage, shared rule)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Delta budgets are DERIVED from the committed corpus, not hand-written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README headline numbers agree with the generated coverage table
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README's sources sentence agrees with what the tree actually runs
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: XMM record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: MXCSR record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: MMX record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: B0's kernel pins are hwprobe's rows, byte for byte
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Watch windows agree across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: 'Fetch the K semantics (sparse: `semantics/` only, 15 MB of 2.8 GB)'
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P1 roster derivation selftest (13 SDM facts, driven red-first)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P1 roster is DERIVED from K's tree, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P2 roster derivation selftest (the join, in both directions)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P2 roster is DERIVED from K + the census, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The buildable residue's rounding split, driven red-first
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The vector batch-size price names its tool, and its inputs still parse
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Vector run-index certificate is GENERATED, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage table is GENERATED, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage numbers are DERIVED from the vectors and the roster
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: exit 1
+  new-no-red:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: actions/checkout@v4
+      run: 'true'
+    - name: leanprover/lean-action@v1
+      run: 'true'
+    - name: Build everything (model, native tier, tests, executables)
+      id: tree
+      run: 'true'
+    - name: Vacuity census and gate (O114, report-only)
+      id: vacuity
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      continue-on-error: true
+      run: 'true'
+    - name: Vacuity census BLIND (the report-only step failed)
+      if: ${{ !cancelled() && steps.vacuity.outcome == 'failure' }}
+      run: 'true'
+    - name: Upload the vacuity census tables
+      if: ${{ always() }}
+      continue-on-error: true
+      run: 'true'
+    - name: Axiom allowlist over the model library
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Axiom gate RED-FIRST drive (the gate must be seen to fail)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Native tier isolation
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Encoding cross-check (every `Instr.len` against a real assembler)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Asm front end (B2) — every core vector translates EQUAL, every other is refused
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Oracle probe encodings — the `hx` that RUNS is the `asm` that NAMES it
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Shard partition gate (shards 1..20 name every selftest arm exactly once)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Oracle leak check, its cursor plant, and the undefined column (D226)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The indexed comparator renders byte-equal to the linear reference (row 130)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The local CI runner refuses an unknown flag instead of running a job
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The one non-stdlib dependency the gates need
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The CI matrix agrees with the shard count it passes
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Flag strictness (an unknown flag must refuse, not run)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Probe names (no hwprobe function name defined in two sources)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every stop of the model has its reason in a theorem
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Lean route (no bare lake in any tracked script)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Encoding (every text-mode open in a tracked script names its encoding)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Shared-reduction red probe (7 conjuncts + control)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Packed-shift count guard, driven red (2 red arms + control + held out)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Segment-base red probe (4 arms + control)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Demand-census mapping + scope partition + staleness (both halves) + red probe
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX encoding sweep selftest (D524)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Form coverage selftest and page (D599)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Primitive census selftest + its silicon join over this tree
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README lean blocks compile (+selftest)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage prose names every batch that has a differential record
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Named cross-references in comments point at something real
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every published number re-derives from its own stated command
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every Lean listing in the paper equals its source
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every positioning-table cell carries its provenance
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every differential record names the pinned reference model
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Prose that names a data corpus agrees with the tool that consumes it
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Deterministic-cost rewriter, diagnostics parser and sign statistic
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Unfolding calibration — the selection rule and the null, driven red
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Threads A/B parse and positive-control logic
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: User-CPU budget report (denominator artifact, coverage, shared rule)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Delta budgets are DERIVED from the committed corpus, not hand-written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README headline numbers agree with the generated coverage table
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README's sources sentence agrees with what the tree actually runs
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: XMM record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: MXCSR record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: MMX record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: B0's kernel pins are hwprobe's rows, byte for byte
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Watch windows agree across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: 'Fetch the K semantics (sparse: `semantics/` only, 15 MB of 2.8 GB)'
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P1 roster derivation selftest (13 SDM facts, driven red-first)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P1 roster is DERIVED from K's tree, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P2 roster derivation selftest (the join, in both directions)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P2 roster is DERIVED from K + the census, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The buildable residue's rounding split, driven red-first
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The vector batch-size price names its tool, and its inputs still parse
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Vector run-index certificate is GENERATED, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage table is GENERATED, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage numbers are DERIVED from the vectors and the roster
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+  new-build-broken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: actions/checkout@v4
+      run: 'true'
+    - name: leanprover/lean-action@v1
+      run: 'true'
+    - name: Build everything (model, native tier, tests, executables)
+      id: tree
+      run: exit 1
+    - name: Vacuity census and gate (O114, report-only)
+      id: vacuity
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      continue-on-error: true
+      run: 'true'
+    - name: Vacuity census BLIND (the report-only step failed)
+      if: ${{ !cancelled() && steps.vacuity.outcome == 'failure' }}
+      run: 'true'
+    - name: Upload the vacuity census tables
+      if: ${{ always() }}
+      continue-on-error: true
+      run: 'true'
+    - name: Axiom allowlist over the model library
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Axiom gate RED-FIRST drive (the gate must be seen to fail)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Native tier isolation
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Encoding cross-check (every `Instr.len` against a real assembler)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Asm front end (B2) — every core vector translates EQUAL, every other is refused
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Oracle probe encodings — the `hx` that RUNS is the `asm` that NAMES it
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Shard partition gate (shards 1..20 name every selftest arm exactly once)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Oracle leak check, its cursor plant, and the undefined column (D226)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The indexed comparator renders byte-equal to the linear reference (row 130)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The local CI runner refuses an unknown flag instead of running a job
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The one non-stdlib dependency the gates need
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The CI matrix agrees with the shard count it passes
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Flag strictness (an unknown flag must refuse, not run)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Probe names (no hwprobe function name defined in two sources)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every stop of the model has its reason in a theorem
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Lean route (no bare lake in any tracked script)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Encoding (every text-mode open in a tracked script names its encoding)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Shared-reduction red probe (7 conjuncts + control)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Packed-shift count guard, driven red (2 red arms + control + held out)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Segment-base red probe (4 arms + control)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Demand-census mapping + scope partition + staleness (both halves) + red probe
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX encoding sweep selftest (D524)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Form coverage selftest and page (D599)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX element-width table (Z4-0, D555) — selftest, then the table against x86isa and LLVM
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: EVEX masking-layer tables (Z2-3a, D571) — selftest, then the tables against stepEvex
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Primitive census selftest + its silicon join over this tree
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README lean blocks compile (+selftest)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage prose names every batch that has a differential record
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Named cross-references in comments point at something real
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every published number re-derives from its own stated command
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every Lean listing in the paper equals its source
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every positioning-table cell carries its provenance
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Every differential record names the pinned reference model
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Prose that names a data corpus agrees with the tool that consumes it
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Deterministic-cost rewriter, diagnostics parser and sign statistic
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Unfolding calibration — the selection rule and the null, driven red
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Threads A/B parse and positive-control logic
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: User-CPU budget report (denominator artifact, coverage, shared rule)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Delta budgets are DERIVED from the committed corpus, not hand-written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README headline numbers agree with the generated coverage table
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: README's sources sentence agrees with what the tree actually runs
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: XMM record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: MXCSR record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: MMX record format agrees across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: set AS's FAULT rows are each stated by a theorem, and no RUN row is
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: B0's kernel pins are hwprobe's rows, byte for byte
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Watch windows agree across the Lean/ACL2 boundary
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: 'Fetch the K semantics (sparse: `semantics/` only, 15 MB of 2.8 GB)'
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P1 roster derivation selftest (13 SDM facts, driven red-first)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P1 roster is DERIVED from K's tree, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P2 roster derivation selftest (the join, in both directions)
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: P2 roster is DERIVED from K + the census, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The buildable residue's rounding split, driven red-first
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: The vector batch-size price names its tool, and its inputs still parse
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Vector run-index certificate is GENERATED, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage table is GENERATED, not written
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+    - name: Coverage numbers are DERIVED from the vectors and the roster
+      if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+      run: 'true'
+
