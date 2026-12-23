@@ -2,10 +2,10 @@
 # Tests.TheoremsUsed4 — D671 (row 411): 37 theorems of the model's other modules that had a hypothesis and no use, each used at one point
 
 The form, the state `u` and the limits are `Tests/TheoremsUsed2.lean`'s. The thirteen on `lockIllegal` take a memory operand without the prefix: a
-register would meet their hypothesis whatever it said. `agreeOutside_rfl` and `agreeOutside_trans` are used inside one use, on a read of memory.
+register would meet their hypothesis whatever it said. `agreeOutside_rfl` and `agreeOutside_trans` are used inside one use, on a memory with two writes.
 
-Two theorems of `X86/Program.lean` are NOT here and stay on the adoption list: `loaded_empty` and `holdsBytes_nil` speak of every member of an empty
-list. Their hypothesis can never hold, on purpose, so no use could say anything.
+Two theorems of `X86/Program.lean` are NOT here: `loaded_empty` and `holdsBytes_nil` speak of every member of an empty list, so their hypothesis can
+never hold, on purpose. Their use is the one place that wants them, `hyps_default` in `Tests/Logic.lean`.
 
 ⚠️ ONE POINT EACH. A use says that the hypotheses can hold, never that the theorem is the one wanted. LANE. Personal lane, public sources only.
 -/
@@ -70,8 +70,23 @@ theorem runP_block_then_used : (runP one (1 + 0) u).flags.cf = true :=
   (congrArg (·.flags.cf) (runP_block_then one [⟨.flagop .stc, 1⟩] u 0 ⟨by rfl, by rfl, trivial⟩)).trans (by decide)
 /-- The second step stops, at 0x101, and five more change nothing. -/
 theorem runP_final_used : (runP one (2 + 5) u).rip = 0x101 := (congrArg (·.rip) (runP_final (p := one) (s := u) 2 5 (by decide))).trans (by decide)
-theorem runP_safe_used : (runP ⟨[]⟩ 3 u).regs.get .rax = 12 :=
-  runP_safe ⟨[]⟩ (·.regs = u.regs) (·.regs.get .rax = 12) (fun s h => by cases hm : s.ms <;> simp_all [stepP, Program.at?, Cpu.halt, Cpu.stopped])
+/-- No step of `one` moves a register, from any state: `stc` runs, and off the program it stops. -/
+theorem runP_safe_used : (runP one 3 u).regs.get .rax = 12 :=
+  runP_safe one (·.regs = u.regs) (·.regs.get .rax = 12)
+    (fun s h => by
+      show (stepP one s).regs = u.regs
+      unfold stepP
+      split
+      · exact h
+      · next hs =>
+        split
+        · next i hi =>
+          have e : i = ⟨.flagop .stc, 1⟩ := by
+            first
+            | (simp [one, Program.at?] at hi; exact hi.2.symm)
+            | (simp only [one, Program.at?, List.find?] at hi; split at hi <;> simp_all)
+          rw [e, step_flagop_regs _ (live_of_not_stopped hs)]; exact h
+        · rw [halt_regs]; exact h)
     (fun s h => by rw [h]; decide) 3 u rfl
 theorem region_disjoint_below_used : ¬ Below 0x1000 0x2004 :=
   region_disjoint_below (rsp0 := 0x1000) (b := 0x2000) (len := 8) (by decide) (by decide) 0x2004 ⟨4, by decide, by decide⟩
@@ -80,9 +95,16 @@ theorem region_disjoint_of_le'_used : ¬ Region 0x3000 8 0x2004 :=
 /-- The last byte of a table of 256 dwords. -/
 theorem table_entry_in_region_used : Region 0x2000 1024 (0x2000 + BitVec.ofNat 64 (4 * 255) + BitVec.ofNat 64 3) :=
   table_entry_in_region 0x2000 255 (by decide) 3 (by decide)
-theorem read_of_agreeOutside_disjoint_used : u.mem.read 0x2000 = 7 :=
-  (read_of_agreeOutside_disjoint (agreeOutside_trans (agreeOutside_rfl (Below 0x1000) u.mem) (agreeOutside_rfl _ _))
-    (region_disjoint_below (b := 0x2000) (len := 8) (by decide) (by decide)) 0x2000 ⟨0, by decide, by decide⟩).trans (by decide)
+/-- `u`'s memory after one write below 0x1000, and after a second. -/
+def low1 : Mem := u.mem.write 0xFF8 1
+def low2 : Mem := low1.write 0xFF0 2
+/-- The second write is there, and the 7 at 0x2000 came through both. -/
+theorem read_of_agreeOutside_disjoint_used : low2.read 0xFF0 = 2 ∧ low2.read 0x2000 = 7 :=
+  ⟨by decide,
+   (read_of_agreeOutside_disjoint
+      (agreeOutside_trans (agreeOutside_write (a := 0xFF8) (v := 1) (agreeOutside_rfl (Below 0x1000) u.mem) (by unfold Below; decide))
+        (agreeOutside_write (a := 0xFF0) (v := 2) (agreeOutside_rfl (Below 0x1000) low1) (by unfold Below; decide)))
+      (region_disjoint_below (b := 0x2000) (len := 8) (by decide) (by decide)) 0x2000 ⟨0, by decide, by decide⟩).symm.trans (by decide)⟩
 theorem calleeSaved_rfl_used : u.getReg .q .rbx = 10 := (calleeSaved_rfl u .rbx (by simp)).trans (by decide)
 
 end X86.Tests.Used4

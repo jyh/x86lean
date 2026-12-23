@@ -1,0 +1,54 @@
+name: legs-685
+
+# D671 (row 411) after its read, on hosted machines: the changed uses, wrong values beside them, their cost; the whole tree with the vacuity step's own text. Never merged.
+on:
+  push:
+    branches: ['paris/legs-685']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  uses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The files as they stand
+        run: |
+          rc=0; lake build Tests.TheoremsUsed2 Tests.TheoremsUsed3 Tests.TheoremsUsed4 Tests.Logic > build.log 2>&1 || rc=$?
+          echo "BUILD rc $rc"; grep -A12 -E 'error|Build completed' build.log | cut -c1-300 | head -90; exit $rc
+      - name: Wrong values
+        run: python3 lab/plant.py; rm -f LabPlant*.lean
+      - name: Cost
+        if: always()
+        run: |
+          python3 lab/ku.py 2>&1 | tail -3
+          for m in TheoremsUsed2 TheoremsUsed3 TheoremsUsed4 Logic; do for p in 1 2 3; do python3 scripts/kernel_cost.py --emit-json --only-files Tests/$m.lean 2> /dev/null | grep -oE "\"Tests.$m\": [0-9.]+" | head -1 | sed 's/^/MS /'; done; done
+  tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          cp -r lab "$RUNNER_TEMP/lab"; echo "LAB=$RUNNER_TEMP/lab" >> "$GITHUB_ENV"; python3 lab/step.py > "$RUNNER_TEMP/lab/step.sh"; wc -l "$RUNNER_TEMP/lab/step.sh"
+          git update-ref refs/remotes/origin/lab d83de3fd6213f65a4ab571fbf79723b3a19b6a29
+      - name: Build everything
+        run: |
+          set -o pipefail
+          lake build X86 X86Native Tests x86lean-diff x86lean-axioms 2>&1 | grep -E 'error|Build completed' | tail -8
+      - name: The step, against master and against row 410's head
+        run: |
+          BASE=master bash "$LAB/drive.sh" "against master" 0 '^vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 L=0 R=0'
+          BASE=lab bash "$LAB/drive.sh" "against row 410" 0 '^vacuity gate: GREEN: B=0 A1=0 A2=0 U=0 L=0 R=0'
+          python3 scripts/vacuity_census.py prune --from "$LAB/head"; git diff --stat -- scripts
+      - run: ./scripts/axiom_gate.sh | tail -2
+      - if: always()
+        run: if [ -e "$LAB/bad" ]; then cat "$LAB/bad"; exit 1; else echo "ALL DRIVES AS WANTED"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "census-685", path: "${{ runner.temp }}/lab/head-*.tsv" }

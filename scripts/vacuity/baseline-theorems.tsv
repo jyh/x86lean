@@ -76,5 +76,3 @@ tyHash	name
 3393291517	X86.Tests.VexSilZ.d428_frame_vexshufm256
 4219191108	X86.Tests.every_vector_mnemonic_is_in_the_table
 3646808464	X86.Tests.vmov_kind_irrelevant
-3736715310	X86.holdsBytes_nil
-3505243151	X86.loaded_empty

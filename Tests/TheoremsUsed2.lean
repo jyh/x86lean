@@ -150,9 +150,14 @@ theorem vmovgld_zeroes_upper_used : (step ⟨.vmovgld .d .x4 at_rsi, 4⟩ (u.set
 /-- W0 = 5 and W4 = 7: the low dword is 5 + σ0(0), the top one 0 + σ0(7), which is 7 rotated right by 7 and by 18. -/
 theorem step_vsham_aligned_used : (step ⟨.vsham .msg1 .x2 at_rsi, 4⟩ u).getXmm .x2 = 0x0E01C000000000000000000000000005 :=
   (congrArg (·.getXmm .x2) (step_vsham_aligned .msg1 .x2 at_rsi rfl rfl (by decide))).trans (by decide)
-/-- Two values of XMM0 that differ from bit 64 up. -/
-theorem sha256rnds2_reads_xmm0_low_used : shaApply .rnds2 1 2 3 = shaApply .rnds2 1 2 0x10000000000000003 :=
-  sha256rnds2_reads_xmm0_low 1 2 3 0x10000000000000003 (by decide) (by decide)
-theorem sha_msg_ignores_xmm0_used : shaApply .msg1 1 2 3 = shaApply .msg1 1 2 4 := sha_msg_ignores_xmm0 .msg1 (by decide) 1 2 3 4
+/-- Two operands for the SHA forms, with every dword that a form reads its own number. The values below were worked out from FIPS 180-4's functions, away from
+the model, by a script that gives SHA-256 of `abc` from the same three instructions. -/
+abbrev shaA : BitVec 128 := 0x00000004000000030000000200000001
+abbrev shaB : BitVec 128 := 0x00000006000000050000000200000001
+/-- XMM0 has a bit at 64, which the form does not read. -/
+theorem sha256rnds2_reads_xmm0_low_used : shaApply .rnds2 shaA shaB 0x10000000400000003 = 0x86F4EF70887019091CC08B8C08400107 :=
+  (sha256rnds2_reads_xmm0_low shaA shaB 0x10000000400000003 0x400000003 (by decide) (by decide)).trans (by decide)
+theorem sha_msg_ignores_xmm0_used : shaApply .msg1 shaA 2 9 = 0x04008004080100030600C00204008001 :=
+  (sha_msg_ignores_xmm0 .msg1 (by decide) shaA 2 9 0).trans (by decide)
 
 end X86.Tests.Used2

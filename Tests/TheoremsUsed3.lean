@@ -9,7 +9,7 @@ oracle reads a number; `m` has a 9 in MM1 and TOP at 3, so that the MMX forms ha
 import Tests.TheoremsUsed2
 
 namespace X86.Tests.Used3
-open X86.Tests.Used2 (u f at_rsi)
+open X86.Tests.Used2 (u f at_rsi shaA shaB)
 
 def o : Cpu := { u with oracle := { u.oracle with cursor := 5 } }
 def m : Cpu := { u with mmx := { u.mmx with mm1 := 9, fpTop := 3 } }
@@ -203,11 +203,12 @@ theorem step_vextr_narrow_zero_extends_used :
   (congrArg (·.regs.get .rax) (step_vextr_narrow_zero_extends .rax .x2 0 rfl (.inl rfl))).trans (by decide)
 theorem vbinm_is_vbin_with_a_loaded_operand_used : (step ⟨.vbinm .addd .x2 at_rsi, 4⟩ u).xmm.get .x2 = 12 :=
   (Batch15.vbinm_is_vbin_with_a_loaded_operand .addd .x2 at_rsi rfl rfl (by decide) (by decide) (by decide)).trans (by decide)
-/-- Two second operands with one low dword. -/
-theorem sha256msg1_reads_src2_low_used : shaApply .msg1 1 2 3 = shaApply .msg1 1 0x100000002 3 :=
-  sha256msg1_reads_src2_low 1 2 0x100000002 3 (by decide)
-/-- Two second operands that differ in the low dword alone. -/
-theorem sha256msg2_reads_src2_high_used : shaApply .msg2 1 1 3 = shaApply .msg2 1 2 3 := sha256msg2_reads_src2_high 1 1 2 3 (by decide) (by decide)
+/-- The second operand has a bit at 32, which the form does not read. -/
+theorem sha256msg1_reads_src2_low_used : shaApply .msg1 shaA 0x100000002 0 = 0x04008004080100030600C00204008001 :=
+  (sha256msg1_reads_src2_low shaA 0x100000002 2 0 (by decide)).trans (by decide)
+/-- The low two dwords of the second operand are 2 and 1, which the form does not read. -/
+theorem sha256msg2_reads_src2_high_used : shaApply .msg2 shaA shaB 0 = 0x980140F55400A08C0003C00200022001 :=
+  (sha256msg2_reads_src2_high shaA shaB 0x00000006000000050000000000000000 0 (by decide) (by decide)).trans (by decide)
 
 /-! ### MMX -/
 

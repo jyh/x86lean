@@ -188,10 +188,7 @@ theorem atHead_default : AtHead ({} : Cpu) { ({} : Cpu) with rip := 0x1000 } := 
 entry, buffer and return address all `0`, the default state. It shows the four conjuncts are jointly satisfiable;
 it says nothing about a real routine's call (`Separated` carries its own witness, `separated_trivial`). -/
 theorem hyps_default : Hyps {} 0 ⟨[]⟩ [] 0 0 0 ({} : Cpu) := by
-  unfold Hyps SysVCall Loaded HoldsBytes
-  refine ⟨?_, ⟨rfl, rfl, rfl, ?_, rfl, rfl⟩, ?_, separated_trivial _⟩
-  · intro p hp; cases hp
-  · decide
-  · intro i h; exact absurd h (Nat.not_lt_zero i)
+  unfold Hyps SysVCall
+  exact ⟨loaded_empty _, ⟨rfl, rfl, rfl, by decide, rfl, rfl⟩, holdsBytes_nil _ _, separated_trivial _⟩
 
 end Tests.Logic
