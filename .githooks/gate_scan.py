@@ -232,6 +232,8 @@ def tag_mode(trailers, paths, subject, infra, tag_sha: str) -> int:
         raw = "\n".join(kept) + sep + body
         bad += [(short, what, ln) for _, what, ln in trailers.scan([(short, raw)])]
         bad += [(short, what, ln) for _, what, ln in paths.scan([(short, raw)])]
+        fresh = getattr(paths, "NEW_ONLY", [])      # a new tag's message is new text
+        bad += [(short, what, "") for _, what, _ in paths.scan([(short, raw)], fresh)] if fresh else []
         if infra is not None:
             bad += [(short, "an infrastructure name", f"line {ln}") for _, ln, _ in infra.scan([(short, raw)])]
         message = raw.split("\n\n", 1)[1] if "\n\n" in raw else ""
