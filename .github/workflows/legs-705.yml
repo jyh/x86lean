@@ -1,0 +1,31 @@
+name: legs-705
+
+# Row 436, the rest: the limits of the AVX-512 rule files moved by a step. Throwaway, never merged.
+on:
+  push:
+    branches: ['paris/legs-705']
+permissions:
+  contents: read
+jobs:
+  thr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [const-md, const-rs, var-md, var-rs, var-0, var-1, var-2, var-3, var-4, var-5, const-0, const-1, const-2, const-3, const-4, const-5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move the limits
+        env: { BUDGET: '1800', LEG: '${{ matrix.leg }}' }
+        run: |
+          python3 --version; mode=${LEG%-*}; part=${LEG#*-}
+          case "$part" in
+            md) names="evexmd:4";;
+            rs) names="evexrs:4";;
+            *) names=$(ls hwprobe/mk_evex*_rows.py | sed 's|.*/mk_||; s|_rows.py||' | grep -vxE 'evexmd|evexrs' | awk -v k="$part" 'NR % 6 == k');;
+          esac
+          python3 lab/thr2.py "$PWD" "$RUNNER_TEMP/$LEG.jsonl" "$mode" 4 $names
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'thr-${{ matrix.leg }}', path: '${{ runner.temp }}/*.jsonl', retention-days: 7 }
