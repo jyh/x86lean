@@ -114,13 +114,13 @@ echo '(include-book "projects/x86isa/top" :dir :system)' | docker run --rm -i x8
 docker run --rm x86lean-artifact python3 scripts/check_claims.py
 ```
 
-What each must print, and how long it took once on a hosted x86-64 machine with 4 cores:
+What each must print, and how long it took in two runs on hosted x86-64 machines with 4 cores:
 
-1. `Loaded image: x86lean-artifact:latest` (36 s)
-2. `Lean (version 4.32.0-rc1, ...)` (14 s, most of it the first start of a container)
-3. warnings of a naming linter, then `Build completed successfully (12 jobs).` (19 s)
-4. `"/x86lean/vendor/acl2/books/projects/x86isa/top.lisp"`, then `Bye.` (8 s)
-5. `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (4 s; one of the figures needs the network, see above)
+1. `Loaded image: x86lean-artifact:latest` (36 and 40 s)
+2. `Lean (version 4.32.0-rc1, ...)` (14 and 15 s, most of it the first start of a container)
+3. warnings of a naming linter, then `Build completed successfully (12 jobs).` (19 and 20 s)
+4. `"/x86lean/vendor/acl2/books/projects/x86isa/top.lisp"`, then `Bye.` (8 and 10 s)
+5. `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (4 s both times; one of the figures needs the network, see above)
 
 ## Running it
 
