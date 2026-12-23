@@ -25,7 +25,8 @@ goes is an edit that a reader sees. A call is a name in the code of X86/, and `f
 constructor, or stands where no code is read, no call can be told: that is refused.
 
 WHAT A GREEN DOES NOT SAY (printed beside it):
-  - that a call which stays is reached, or is given what it was given: `s.withSimd 0#32 k` for `s.withSimd p.2 k` keeps its line.
+  - that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or is given what it was given: so does `s.withSimd 0#32 k`
+    for `s.withSimd p.2 k`.
   - that the callers pinned are the right ones: the file was born from the text. It says that none has changed.
   - that the row's claim reaches THIS place: the gate reads text. A wildcard arm (`| _ => ..`) asks for one row, whatever it stands for.
   - that a theorem's hypotheses can hold together: `scripts/vacuity_census.py` asks that.
@@ -124,20 +125,33 @@ def decls(t):
     return [(m.group(1) or m.group(2), m.group(3), m.start(), ms[k + 1].start() if k + 1 < len(ms) else len(t)) for k, m in enumerate(ms)]
 
 
-def alternatives(pat):
-    """The constructors of each alternative of a pattern: `.a (.b x) y | .c` is ((a, b), (c,)); a wildcard is the empty tuple."""
+def cut_at(mark, pat):
+    """The parts of a pattern between the `mark`s that stand in no bracket."""
     parts, d = [""], 0
     for c in pat:
         d += (c in "([{⟨") - (c in ")]}⟩")
-        if c == "|" and d == 0:
+        if c == mark and d == 0:
             parts.append("")
         else:
             parts[-1] += c
-    return tuple(tuple(re.findall(r"(?:^|[,(\s])\.(\w+)", x)) for x in parts if x.strip())
+    return [x for x in parts if x.strip()]
 
 
-def arms_of(t, start, pos):
-    """The arms of the declaration that hold `pos`, outermost first, each as its alternatives."""
+def alternatives(pat):
+    """The constructors of each alternative of a pattern: `.a (.b x) y | .c` is ((a, b), (c,)); a wildcard is the empty tuple."""
+    return tuple(tuple(re.findall(r"(?:^|[,(\s])\.(\w+)", x)) for x in cut_at("|", pat))
+
+
+def pattern(pat):
+    """A pattern as a pin writes it, one part for each thing matched on: its constructors, with `none`, `some`, `true`, `false` and numbers among them,
+    and as it stands where no constructor has a dot. So `none`, `some w, _`, `some w, some ea` and `_` are four arms."""
+    word = re.compile(r"(?<![\w'.)\]])(?:[A-Z][\w']*)?\.\w+|(?<![\w.'])(?:none|some|true|false|\d[\w#]*)(?![\w'])")
+    return "|".join(", ".join(".".join(w.split(".")[-1] for w in word.findall(x)) if re.search(r"\.\w", x) else " ".join(x.split()) for x in cut_at(",", alt))
+                    for alt in cut_at("|", pat))
+
+
+def arms_of(t, start, pos, read=alternatives):
+    """The arms of the declaration that hold `pos`, outermost first, each as `read` gives its pattern."""
     lines = t[start:pos].split("\n")
     indent, found = len(lines[-1]) - len(lines[-1].lstrip()) if lines[-1].strip() else 10 ** 6, []
     for k in range(len(lines) - 1, -1, -1):
@@ -147,7 +161,7 @@ def arms_of(t, start, pos):
             j = k - 1
             while j >= 0 and (n := re.match(r"(\s*)\|(?!\|)\s*(.*)", lines[j])) and len(n.group(1)) == indent and "=>" not in n.group(2):
                 pat, j = n.group(2) + " | " + pat, j - 1
-            found.append(alternatives(pat.split("=>")[0]))
+            found.append(read(pat.split("=>")[0]))
     return found[::-1]
 
 
@@ -388,7 +402,7 @@ def calls(files, places):
             if kind in STATED + IDLE or (kind in CODE and t.index(name, a) <= m.start() < t.index(name, a) + len(name)):
                 continue
             if kind in CODE:
-                path = " / ".join("|".join(".".join(alt) or "_" for alt in arm) or "_" for arm in arms_of(t, a, m.start()))
+                path = " / ".join(arms_of(t, a, m.start(), pattern))
                 count[m.group(0), name.split(".")[-1], path or "-"] += 1
             else:
                 unread.append((f, t.count("\n", 0, m.start()) + 1, name or kind, "`%s`, which stops, outside every definition that was read" % m.group(0)))
@@ -508,7 +522,7 @@ def main(root, listing=False, callers_only=False):
     for f in findings:
         print("  ⛔ " + f)
     print("check_stop_reasons: %s: %d places, %d held with their reason, %d declared unreachable; %d calls of what stops pinned; %d finding(s). NOT SAID: that a row "
-          "reaches its place (text is read, not proofs), that nothing was written before the stop, or that a call which stays is reached or given what it was given."
+          "reaches its place (text is read, not proofs), that nothing was written before the stop, or that a call which stays is reached, when, or with what."
           % ("CLEAN" if not findings else "FAILED", len(places), held, dec, sum(read_pins(pins)[0].values()), len(findings)))
     return 1 if findings else 0
 
@@ -566,6 +580,17 @@ CALLERS = '''  | .jr d => chk s d
       | .y => s
   | .ja d | .jb d => chk s d
   | .both d => chk (wrap s d) d
+  | .opt o d =>
+      match o with
+      | none => chk s d
+      | some _ => s
+  | .duo a b d =>
+      match a, b with
+      | some w, _ => chk s d
+      | some w, some e => s
+      | _, _ => s
+  | .nst (some e) => chk s e
+  | .nst none => s
 '''
 TEST_TWINS = [("step", "ld", "misaligned", ("ld1", "ld2"))]
 TEST_DECLARED = [("stepV", "dead", ": not taken", "nothing_reaches_dead")]
@@ -669,9 +694,9 @@ def selftest():
     helped, base = CALLED + MODEL + CALLERS, lines(CALLED + MODEL + CALLERS)
     tests = TESTS + 'theorem far : step ⟨.jr d, 1⟩ s = s.halt (.unimplemented "far") := rfl\n'
     got = run(model=helped, tests=tests, pins=base)
-    arms.append(("the model with callers: 11 lines, 12 calls", got[0] == [] and got[4] == [] and base.count("\n") == 10 and sum(read_pins(base)[0].values()) == 12))
-    bare = run(model=helped.replace("chk s d", "raw s d").replace("wrap s", "raw s"), tests=TESTS + 'theorem far : chk s d = s.halt (.unimplemented "far") := rfl\n', pins="")
-    arms.append(("no pins are refused, and seven callers have left where nothing else in the gate sees one",
+    arms.append(("the model with callers: 14 lines, 15 calls", got[0] == [] and got[4] == [] and base.count("\n") == 13 and sum(read_pins(base)[0].values()) == 15))
+    bare = run(model=helped.replace("chk s d", "raw s d").replace("wrap s", "raw s").replace("chk s e", "raw s e"), tests=TESTS + 'theorem far : chk s d = s.halt (.unimplemented "far") := rfl\n', pins="")
+    arms.append(("no pins are refused, and ten callers have left where nothing else in the gate sees one",
                  bare[0] == [] and len(bare[4]) == 1 and "no pin in it" in bare[4][0][3]))
 
     def left(name, old, new, want, count=1):
@@ -681,6 +706,10 @@ def selftest():
     left("that function leaves the helper", "def wrap (s : Cpu) (d : D) : Cpu := chk", "def wrap (s : Cpu) (d : D) : Cpu := raw", "wrap calls `chk`", count=3)  # and its own two callers: it carries nothing now
     left("one of two calls under one arm leaves", "if b then chk s d else chk s e", "if b then chk s d else raw s e", "make the line `chk\tstep\ttwo\t1`")
     left("a call moves to the arm beside it", "| .x => chk s d\n      | .y => s", "| .x => s\n      | .y => chk s d", "without its line", count=2)
+    # gemini's read of a497aa7f: `none`, `some` and a wildcard were one arm in a pin
+    left("`none` and `some` change places", "| none => chk s d\n      | some _ => s", "| none => s\n      | some _ => chk s d", "without its line", count=2)
+    left("two arms that begin alike change places", "| some w, _ => chk s d\n      | some w, some e => s", "| some w, _ => s\n      | some w, some e => chk s d", "without its line", count=2)
+    left("`none` and `some` inside a constructor change places", "| .nst (some e) => chk s e\n  | .nst none => s", "| .nst (some e) => s\n  | .nst none => chk s e", "without its line", count=2)
     left("the second alternative leaves an arm of two", "| .ja d | .jb d => chk s d", "| .ja d => chk s d\n  | .jb d => raw s d", "`chk\tstep\tja\t1`", count=2)
     left("the first alternative leaves an arm of two", "| .ja d | .jb d => chk s d", "| .ja d => raw s d\n  | .jb d => chk s d", "`chk\tstep\tjb\t1`", count=2)
     left("a caller of a named reason leaves", "| .kb k => s.halt k.KStop", "| .kb k => s", "step calls `KStop`", count=3)  # and the name's two reasons, which nothing reaches

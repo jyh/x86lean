@@ -1,11 +1,12 @@
 # Row 412 (D669): who calls what stops. scripts/check_stop_reasons.py reads this file and never writes it.
 # A line: the function that stops (or that carries a stop on), its caller, the arms around the call from the outermost in, and how many calls stand there.
-#   `_` is a wildcard arm, `a|b` one arm of two alternatives, `x.y` a pattern with two constructors, `-` a call under no arm.
+#   Arms are cut by ` / `. `x.y` is a pattern with two constructors, `a|b` one arm of two alternatives, `-` a call under no arm. A pattern in which no
+#   constructor has a dot stands as it is written: `none`, `some w, _`, and `_` for a wildcard.
 # A LINE THAT GOES IS A REFUSAL THAT GOES. The commit that takes one out says where the refusal stands now, or why that arm has none.
 # `python3 scripts/check_stop_reasons.py --callers` prints the lines as the tree has them.
 Spec	ReadsOnly	-	2
 Spec	Total	-	1
-bcstHalt	stepKBcst	cmp / _	1
+bcstHalt	stepKBcst	cmp / none	1
 errPending	stepX87	-	1
 errRaised	fpush	-	2
 errRaised	stepX87	fabs	1
@@ -33,7 +34,7 @@ mxcsrMove	stepVex	vmxcsr	1
 pcmpstrStep	step	pcmpstr	1
 pcmpstrStep	step	pcmpstrm	1
 runP	Spec	-	1
-runP	runP	_	1
+runP	runP	n + 1, s	1
 setRipChecked	step	jcc	1
 setRipChecked	step	jcxz	1
 setRipChecked	step	jmp / indirect	1
@@ -41,30 +42,30 @@ setRipChecked	step	jmp / rel	1
 setRipChecked	step	loop	1
 stepEnv	step	env	1
 stepEvex	step	evex	1
-stepEvex	stepEvexBcst	_	1
-stepEvex	stepEvexMask	_ / _	1
-stepEvex	stepEvexMask	_ / _ / store	1
+stepEvex	stepEvexBcst	some w, some ea	1
+stepEvex	stepEvexMask	some w, _ / none / store	1
+stepEvex	stepEvexMask	some w, _ / some (len, r)	1
 stepEvex	stepEvexRnd	-	1
 stepEvex	stepEvexSae	-	1
 stepEvexBcst	step	evexb	1
 stepEvexBcst	stepEvexMod	bcst	1
-stepEvexFpMask	stepEvexMask	_ / parith	1
-stepEvexFpMask	stepEvexMask	_ / parithm	1
-stepEvexGather	stepEvexMask	_ / _ / gather	1
+stepEvexFpMask	stepEvexMask	some w, _ / parith	1
+stepEvexFpMask	stepEvexMask	some w, _ / parithm	1
+stepEvexGather	stepEvexMask	some w, _ / none / gather	1
 stepEvexMask	step	evexk	1
 stepEvexMaskMod	step	evexkm	1
-stepEvexMod	stepEvexMaskMod	_ / _	1
+stepEvexMod	stepEvexMaskMod	some w, _ / some (len, r)	1
 stepEvexRnd	step	evexr	1
 stepEvexRnd	stepEvexMod	er	1
 stepEvexSae	step	evexs	1
 stepEvexSae	stepEvexMod	sae	1
-stepEvexScatter	stepEvexMask	_ / _ / scatter	1
+stepEvexScatter	stepEvexMask	some w, _ / none / scatter	1
 stepKBcst	step	kbcst	1
 stepKCmp	step	kcmp	1
-stepKCmp	stepKBcst	cmp / _	1
+stepKCmp	stepKBcst	cmp / some (w, ea)	1
 stepKSel	step	ksel	1
-stepKSel	stepKBcst	sel / _	1
-stepP	runP	_	1
+stepKSel	stepKBcst	sel / some (w, ea)	1
+stepP	runP	n + 1, s	1
 stepSysFlag	step	sysflag	1
 stepVex	step	vex	1
 stepX87	step	x87	1
@@ -108,7 +109,7 @@ withSimd	stepEvex	fma	1
 withSimd	stepEvex	fmam	1
 withSimd	stepEvex	parith	1
 withSimd	stepEvex	parithm	1
-withSimd	stepEvex	pbound14 / _	1
+withSimd	stepEvex	pbound14 / some r	1
 withSimd	stepEvex	pgetexp	1
 withSimd	stepEvex	pgetexpm	1
 withSimd	stepEvex	pgetmant	1
