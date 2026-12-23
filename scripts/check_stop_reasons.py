@@ -18,14 +18,23 @@ whole statement. Places that agree in all three are told apart by the arms insid
   - THE REMAINDER IS REFUSED: a `halt`, an `ms := ..` or a constructor of a reason in the code of X86/ that is in no place that was read is rc 2.
   - DECLARED below: the places that nothing can reach, each with the theorem that says so. A declared place that is gone, or is held, is a finding.
 
+THE CALLERS (row 412, D669). A stop in a helper is ONE place, held once for whoever calls it, so an arm that leaves its helper loses the refusal and no
+place moves. `scripts/stop_callers.tsv` pins every call of every function that stops, or that carries such a call on: the function, the caller, the arms
+around the call, how many. A call that leaves, comes or changes its arm is a finding that prints its line. This tool never writes the file: a line that
+goes is an edit that a reader sees. A call is a name in the code of X86/, and `f'` is not `f`. Where the name is shared with another definition or with a
+constructor, or stands where no code is read, no call can be told: that is refused.
+
 WHAT A GREEN DOES NOT SAY (printed beside it):
+  - that a call which stays is reached, or is given what it was given: `s.withSimd 0#32 k` for `s.withSimd p.2 k` keeps its line.
+  - that the callers pinned are the right ones: the file was born from the text. It says that none has changed.
   - that the row's claim reaches THIS place: the gate reads text. A wildcard arm (`| _ => ..`) asks for one row, whatever it stands for.
   - that a theorem's hypotheses can hold together: `scripts/vacuity_census.py` asks that.
   - that the state is general, or that nothing was written before the stop: D655's `StopAt` rows say that, and an older pin may be at one state.
   - that a theorem which says only `.stopped = true` is wrong: it holds the stop, and its reason is what is missing. Such a place is printed as such.
 
-Usage: check_stop_reasons.py [--root DIR] [--list] [--selftest]
-  rc 0 CLEAN · rc 1 a place without its reason, or a declaration that no longer fits · rc 2 REFUSED: no stop, or a stop that this cannot read
+Usage: check_stop_reasons.py [--root DIR] [--list] [--callers] [--selftest]
+  rc 0 CLEAN · rc 1 a place without its reason, or a declaration that no longer fits · rc 2 REFUSED: no stop, or a stop, a call
+  or a line of the callers' file that this cannot read
 """
 import argparse
 import collections
@@ -44,6 +53,9 @@ DECLARED = [
 CARRIERS = {("X86/State.lean", "halt"), ("X86/Serialize.lean", "MsErr.render")}
 # places that agree in function, arm, reason and inner arms, which no text tells apart: (function, constructor, a piece of the reason, a theorem for each)
 TWINS = []
+PINS = "scripts/stop_callers.tsv"
+IDLE = ("namespace", "end", "section", "open", "attribute")  # a function named there is not called
+NAME = r"[\w'!?]+"
 HOLE = "\x00"
 REASON = re.compile(r'\.(%s)\s+(s!)?"((?:[^"\\]|\\.)*)"' % KINDS, re.S)
 PRE = r"(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|scoped|local|partial|unsafe|nonrec)\s+)*"
@@ -235,7 +247,7 @@ def read_tree(root):
 
 
 def callers(files, parsed):
-    """fn -> (the functions that reach it, the constructors of `step`'s arms that do), over the calls in the text of X86/."""
+    """(fn -> (the functions that reach it, the constructors of `step`'s arms that do), fn -> the names in its text), over the calls in the text of X86/."""
     body, arms = collections.defaultdict(str), []
     for f, t in files.items():
         for kind, name, a, b in parsed[f] if f.startswith("X86/") else ():
@@ -247,11 +259,11 @@ def callers(files, parsed):
                     for x, y in zip(at, at[1:]):
                         hold += s[x:y]
                         if "=>" in hold:
-                            arms.append(({c[0] for c in alternatives(hold.split("=>")[0].strip().lstrip("|")) if c}, set(re.findall(r"\w+", hold.split("=>", 1)[1]))))
+                            arms.append(({c[0] for c in alternatives(hold.split("=>")[0].strip().lstrip("|")) if c}, set(re.findall(NAME, hold.split("=>", 1)[1]))))
                             hold = ""
                 else:
                     body[fn] += s
-    words = {fn: set(re.findall(r"\w+", s)) for fn, s in body.items()}
+    words = {fn: set(re.findall(NAME, s)) for fn, s in body.items()}
 
     def up(fn):
         got, todo = {fn}, [fn]
@@ -262,7 +274,7 @@ def callers(files, parsed):
                     got.add(h)
                     todo.append(h)
         return got, {c for cs, w in arms if w & got for c in cs}
-    return up
+    return up, words
 
 
 def census(files):
@@ -306,7 +318,7 @@ def census(files):
             for m in list(STOPPISH.finditer(said)) + ([] if fn in named else list(call.finditer(said))):
                 if not any(x <= a + m.start() < y for x, y in spans):
                     unread.append((f, line(a + m.start()), fn or kind, "`%s` outside every stop that was read" % m.group(0)))
-    up, places = callers(files, parsed), []
+    up, places = callers(files, parsed)[0], []
     reach = {fn: up(fn) for fn in {s[2] for s in spots}}
     for f, ln, fn, arms, r, nm in spots:
         for alt in (arms[0] if arms else ((),)):
@@ -341,6 +353,83 @@ def census(files):
     return places, rows, unread
 
 
+def calls(files, places):
+    """({(function, caller, the arms around the call): how many}, what was not read), for every function but `step` that stops or carries a stop on."""
+    parsed, homes, made = {f: decls(t) for f, t in files.items() if f.startswith("X86/")}, collections.defaultdict(list), collections.defaultdict(list)
+    where = lambda f, x: "%s:%d" % (f, files[f].count("\n", 0, x) + 1)
+    for f, ds in parsed.items():
+        for kind, name, a, b in ds:
+            if kind in CODE:
+                homes[name.split(".")[-1]].append((f, a))
+            elif kind == "inductive":
+                for m in re.finditer(r"\|\s*(%s)" % NAME, unquoted(files[f][a:b])):
+                    made[m.group(1)].append((f, a + m.start(1)))
+    words, carry, todo = callers(files, parsed)[1], set(), sorted({p["fn"] for p in places} - {"step"})
+    shared = {g for g in homes if len(homes[g]) > 1 or made[g]}
+    while todo:
+        g = todo.pop()
+        if g not in carry:
+            carry.add(g)
+            todo += [] if g in shared else [h for h, w in words.items() if g in w]
+    count, unread = collections.Counter(), []
+    for g in sorted(carry & shared):
+        unread.append((homes[g][0][0], files[homes[g][0][0]].count("\n", 0, homes[g][0][1]) + 1, g, "`%s` stops, and its name is shared: definitions at %s%s. A call of one reads "
+                       "like a call of the other, so what stops needs a name of its own" % (g, ", ".join(where(*h) for h in homes[g]), "".join(", a constructor at " + where(*h) for h in made[g]))))
+    rx = re.compile(r"(?<![\w'])(?:%s)(?![\w'!?])" % "|".join(map(re.escape, sorted(carry - shared))) if carry - shared else r"(?!)")
+    for f, ds in parsed.items():
+        t, said = files[f], unquoted(files[f])
+        known = {a: (kind, name) for kind, name, a, _ in ds}
+        heads = sorted([*known.items()] + [(m.start(), ("?", m.group(0))) for m in re.finditer(r"^[a-z#@]\S*", said, re.M) if m.start() not in known])
+        for m in rx.finditer(said):
+            a, (kind, name) = max([h for h in heads if h[0] <= m.start()], default=(0, ("?", "")))
+            if kind in STATED + IDLE or (kind in CODE and t.index(name, a) <= m.start() < t.index(name, a) + len(name)):
+                continue
+            if kind in CODE:
+                path = " / ".join("|".join(".".join(alt) or "_" for alt in arm) or "_" for arm in arms_of(t, a, m.start()))
+                count[m.group(0), name.split(".")[-1], path or "-"] += 1
+            else:
+                unread.append((f, t.count("\n", 0, m.start()) + 1, name or kind, "`%s`, which stops, outside every definition that was read" % m.group(0)))
+    return dict(count), unread
+
+
+def line_of(key, n):
+    return "\t".join(key + (str(n),))
+
+
+def read_pins(text):
+    """({(function, caller, arms): how many}, the lines that are no pin). No text, or none with a pin, is not an empty list: it is refused."""
+    pins, bad = {}, []
+    for k, line in enumerate((text or "").splitlines(), 1):
+        if line.strip() and not line.startswith("#"):
+            w = line.split("\t")
+            if len(w) != 4 or not all(w) or not re.fullmatch(r"[1-9]\d*", w[3]) or tuple(w[:3]) in pins:
+                bad.append((PINS, k, "the callers", "not `function, caller, arms, count` between tabs, or a line twice: %r" % line[:80]))
+            else:
+                pins[tuple(w[:3])] = int(w[3])
+    return pins, bad
+
+
+def compare(now, pins):
+    """The findings: each call that left, came or changed its arm."""
+    out = []
+    for key in sorted(set(now) | set(pins)):
+        n, was = now.get(key, 0), pins.get(key, 0)
+        if n < was:
+            out.append("a caller has left: %s calls `%s`, which stops, %d time(s) under %s, and %d are pinned. Its refusal is gone, or stands elsewhere: say which, then %s"
+                       % (key[1], key[0], n, key[2], was, "make the line `%s`" % line_of(key, n) if n else "take the line `%s` out" % line_of(key, was)))
+        elif n > was:
+            out.append("a caller without its line: %s calls `%s`, which stops, %d time(s) under %s, and %d are pinned. The line is `%s`" % (key[1], key[0], n, key[2], was, line_of(key, n)))
+    return out
+
+
+def pins_of(root):
+    p = os.path.join(root, PINS)
+    if not os.path.exists(p):
+        return ""
+    with open(p, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def names(p, words, dotted):
     """Does the row name every constructor of the place's arm, and its function, one that calls it, or an arm of `step` that reaches it?"""
     return all(c in dotted for c in p["arm"]) and (p["fn"] == "step" or bool(p["via"] & words) or bool(p["owner"] & dotted))
@@ -351,11 +440,16 @@ def tells(p, dotted):
     return all(any(all(c in dotted for c in alt) for alt in arm) for arm in p["path"])
 
 
-def judge(files, declared=None, twins=None):
-    """(findings, held, declared places, places, unread)."""
+def judge(files, declared=None, twins=None, pins=None):
+    """(findings, held, declared places, places, unread). `pins` is the text of the callers' file."""
     declared, twins = DECLARED if declared is None else declared, TWINS if twins is None else twins
     places, rows, unread = census(files)
     findings, held, dec, used = [], 0, 0, set()
+    now, unheard = calls(files, places)
+    pinned, bad = read_pins(pins_of(ROOT) if pins is None else pins)
+    unread = unread + unheard + bad
+    if now and not pinned:
+        unread.append((PINS, 0, "the callers", "no pin in it, or no such file, and %d call(s) to pin" % sum(now.values())))
     rows = [(f, n, x, r, set(re.findall(r"\w+", s)), set(re.findall(r"\.(\w+)", s))) for f, n, x, r, s in rows]
     groups = collections.defaultdict(list)
     for p in places:
@@ -387,25 +481,32 @@ def judge(files, declared=None, twins=None):
             findings.append("DECLARED and not in the model: %s .%s \"%s\"" % d[:3])
         elif not any(re.search(r"\btheorem\s+%s\b" % re.escape(d[3]), t) for t in files.values()):
             findings.append("DECLARED by a theorem that does not exist: %s (%s .%s)" % (d[3], d[0], d[1]))
-    return findings, held, dec, places, unread
+    return findings + ([] if unheard or bad or not pinned else compare(now, pinned)), held, dec, places, unread
 
 
-def main(root, listing=False):
+def main(root, listing=False, callers_only=False):
     files = read_tree(root)
-    findings, held, dec, places, unread = judge(files)
+    if callers_only:
+        now, unheard = calls(files, census(files)[0])
+        print("\n".join(line_of(k, n) for k, n in sorted(now.items())))
+        for u in unheard:
+            print("  ⛔ %s:%s in %s: %s" % u, file=sys.stderr)
+        return 2 if unheard or not now else 0
+    pins = pins_of(root)
+    findings, held, dec, places, unread = judge(files, pins=pins)
     if listing:
         for p in places:
             print("  %s:%d %s %s %s" % (p["file"], p["line"], p["fn"], ".".join(p["arm"]) or "-", p["reason"][1].replace(HOLE, "{..}")))
     if unread or not places:
         for u in unread:
-            print("  ⛔ %s:%s in %s: a stop whose reason this cannot read: %s" % u)
-        print("check_stop_reasons: REFUSED (%s)" % ("no stop was found under X86/" if not places else "%d stop(s) not read" % len(unread)))
+            print("  ⛔ %s:%s in %s: a stop, a call or a pin that this cannot read: %s" % u)
+        print("check_stop_reasons: REFUSED (%s)" % ("no stop was found under X86/" if not places else "%d stop(s), call(s) or pin(s) not read" % len(unread)))
         return 2
     for f in findings:
         print("  ⛔ " + f)
-    print("check_stop_reasons: %s: %d places, %d held with their reason, %d declared unreachable, %d finding(s). NOT SAID: that a row reaches its place "
-          "(text is read, not proofs), or that nothing was written before the stop."
-          % ("CLEAN" if not findings else "FAILED", len(places), held, dec, len(findings)))
+    print("check_stop_reasons: %s: %d places, %d held with their reason, %d declared unreachable; %d calls of what stops pinned; %d finding(s). NOT SAID: that a row "
+          "reaches its place (text is read, not proofs), that nothing was written before the stop, or that a call which stays is reached or given what it was given."
+          % ("CLEAN" if not findings else "FAILED", len(places), held, dec, sum(read_pins(pins)[0].values()), len(findings)))
     return 1 if findings else 0
 
 
@@ -446,14 +547,36 @@ def want : MsErr := .unimplemented "q is not modelled"
 theorem named : step ⟨.kb .q, 3⟩ s = s.halt want := rfl
 theorem nothing_reaches_dead : True := trivial
 '''
+CALLED = '''
+def raw (s : Cpu) (d : D) : Cpu := s
+def chk' (s : Cpu) (d : D) : Cpu := s
+def chk (s : Cpu) (d : D) : Cpu := if ok d then raw s d else s.halt (.unimplemented "far")
+def wrap (s : Cpu) (d : D) : Cpu := chk (s.next) d
+'''
+CALLERS = '''  | .jr d => chk s d
+  | .jc d => chk s d
+  | .lp d => wrap s d
+  | .two b d e => if b then chk s d else chk s e
+  | .inn i d =>
+      match i with
+      | .x => chk s d
+      | .y => s
+  | .ja d | .jb d => chk s d
+  | .both d => chk (wrap s d) d
+'''
 TEST_TWINS = [("step", "ld", "misaligned", ("ld1", "ld2"))]
 TEST_DECLARED = [("stepV", "dead", ": not taken", "nothing_reaches_dead")]
 
 
 def selftest():
-    def run(model=MODEL, tests=TESTS, declared=None):
+    def lines(model):
+        files = {"X86/M.lean": strip(model)}
+        return "\n".join(line_of(k, n) for k, n in sorted(calls(files, census(files)[0])[0].items()))
+
+    def run(model=MODEL, tests=TESTS, declared=None, pins=None):
+        """An arm that is not about the callers pins the callers of its own model."""
         files = {"X86/M.lean": strip(model), "Tests/T.lean": strip(tests)}
-        f, held, dec, places, unread = judge(files, TEST_DECLARED if declared is None else declared, TEST_TWINS)
+        f, held, dec, places, unread = judge(files, TEST_DECLARED if declared is None else declared, TEST_TWINS, lines(model) if pins is None else pins)
         return f, held, dec, len(places), unread
 
     def cut(t, old, new=""):
@@ -539,6 +662,42 @@ def selftest():
     arms.append(("a named reason inside a sentence is not a stop", f == [] and un == []))
     un = run(model=MODEL + "  | .odd e => s.halt e\n")[4]
     arms.append(("a stop that cannot be read is refused", len(un) == 1 and un[0][3] == "e"))
+    # row 412: gemini's edits, an arm that leaves the helper in which its stop stands. Every one of these is green in the gate without the pins
+    helped, base = CALLED + MODEL + CALLERS, lines(CALLED + MODEL + CALLERS)
+    tests = TESTS + 'theorem far : step ⟨.jr d, 1⟩ s = s.halt (.unimplemented "far") := rfl\n'
+    got = run(model=helped, tests=tests, pins=base)
+    arms.append(("the model with callers: 11 lines, 12 calls", got[0] == [] and got[4] == [] and base.count("\n") == 10 and sum(read_pins(base)[0].values()) == 12))
+    bare = run(model=helped.replace("chk s d", "raw s d").replace("wrap s", "raw s"), tests=TESTS + 'theorem far : chk s d = s.halt (.unimplemented "far") := rfl\n', pins="")
+    arms.append(("no pins are refused, and seven callers have left where nothing else in the gate sees one",
+                 bare[0] == [] and len(bare[4]) == 1 and "no pin in it" in bare[4][0][3]))
+
+    def left(name, old, new, want, count=1):
+        red(name, want, count=count, model=cut(helped, old, new), tests=tests, pins=base)
+    left("an arm leaves its helper", "| .jc d => chk s d", "| .jc d => raw s d", "step calls `chk`, which stops, 0 time(s) under jc, and 1 are pinned")
+    left("an arm leaves a function that only carries the stop on", "| .lp d => wrap s d", "| .lp d => raw s d", "step calls `wrap`")
+    left("that function leaves the helper", "def wrap (s : Cpu) (d : D) : Cpu := chk", "def wrap (s : Cpu) (d : D) : Cpu := raw", "wrap calls `chk`", count=3)  # and its own two callers: it carries nothing now
+    left("one of two calls under one arm leaves", "if b then chk s d else chk s e", "if b then chk s d else raw s e", "make the line `chk\tstep\ttwo\t1`")
+    left("a call moves to the arm beside it", "| .x => chk s d\n      | .y => s", "| .x => s\n      | .y => chk s d", "without its line", count=2)
+    left("the second alternative leaves an arm of two", "| .ja d | .jb d => chk s d", "| .ja d => chk s d\n  | .jb d => raw s d", "`chk\tstep\tja\t1`", count=2)
+    left("the first alternative leaves an arm of two", "| .ja d | .jb d => chk s d", "| .ja d => raw s d\n  | .jb d => chk s d", "`chk\tstep\tjb\t1`", count=2)
+    left("a caller of a named reason leaves", "| .kb k => s.halt k.KStop", "| .kb k => s", "step calls `KStop`", count=3)  # and the name's two reasons, which nothing reaches
+    left("a primed twin takes the call", "| .jc d => chk s d", "| .jc d => chk' s d", "0 time(s) under jc")
+    left("the call stands in a comment", "| .jc d => chk s d", "| .jc d => raw s d -- chk s d", "0 time(s) under jc")
+    left("the call stands in a sentence", "| .jc d => chk s d", '| .jc d => note s "chk s d"', "0 time(s) under jc")
+    red("a new caller asks for its line", "The line is `chk\tstep\tnw\t1`", model=helped + "  | .nw d => chk s d\n", tests=tests, pins=base)
+    red("a line for a caller that is not there", "take the line `chk\tstep\tzz\t1` out", model=helped, tests=tests, pins=base + "\nchk\tstep\tzz\t1")
+    red("a line that is missing", "The line is `chk\tstep\tjc\t1`", model=helped, tests=tests, pins=cut(base, "chk\tstep\tjc\t1\n"))
+    got = run(model=helped + "theorem t : chk s d = s := by simp [chk, wrap]\nattribute [local simp] chk\n", tests=tests, pins=base)
+    arms.append(("a theorem and an attribute that name a helper do not call it", got[0] == [] and got[4] == []))
+    for name, more, why in (("a second definition of a helper's name", "def Other.chk (s : Cpu) (d : D) : Cpu := s\n", "`chk` stops, and its name is shared: definitions at X86/M.lean:4, X86/M.lean:"),
+                            ("a constructor of that name", "inductive I where\n  | chk (d : D)\n", "a constructor at X86/M.lean:"),
+                            ("a call in a command that this does not read", "opaque o : Cpu := chk s d\n", "outside every definition"),
+                            ("a call in a macro", 'macro "m" : term => `(chk s d)\n', "outside every definition")):
+        got = run(model=helped + more, tests=tests, pins=base)
+        arms.append((name + " is refused", got[0] == [] and len(got[4]) == 1 and why in got[4][0][3]))
+    for name, pins in (("a line twice", base + "\n" + base.split("\n")[0]), ("a line of three words", base + "\nchk\tstep\t1"), ("a count of zero", base + "\nchk\tstep\tzz\t0"),
+                       ("a line with blanks for tabs", base + "\nchk step zz 1")):
+        arms.append((name + " in the callers' file is refused", len(run(model=helped, tests=tests, pins=pins)[4]) == 1))
     arms.append(("a model without a stop has no place", run(model="def step (s : Cpu) : Cpu := s\n", declared=[])[3] == 0))
     for name, good in arms:
         ok &= good
@@ -551,6 +710,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="every stop of the model has its reason in a theorem", allow_abbrev=False)
     ap.add_argument("--root", default=ROOT, help="read this tree's X86/ and Tests/ instead")
     ap.add_argument("--list", action="store_true", help="print every place")
+    ap.add_argument("--callers", action="store_true", help="print the lines of the callers' file as this tree has them; it writes nothing")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
-    sys.exit(selftest() if args.selftest else main(args.root, args.list))
+    sys.exit(selftest() if args.selftest else main(args.root, args.list, args.callers))
