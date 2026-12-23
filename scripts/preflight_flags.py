@@ -12,7 +12,7 @@ THE RULE. Each python command of the build job is exactly one of
   UNREAD  none of these: the preflight FAILS and names it. An unknown command is never run to find out what it does.
 A RUNS or SKIPS entry that meets no command is STALE, and fails too: an excuse cannot outlive its command.
 
-EVERY STEP IS A GATE (D668). A step of the build job, the job, and the file carry only keys that this file lists, so nothing lets a step go red, or not run, unseen.
+EVERY STEP IS A GATE (D668). A step of the build job, the job, and the file carry only keys that this file lists, so no key makes a step soft or skips it.
 Keys are asked and no value is; the upload of the tables is the one step that may be soft.
 
 ⭐ THE CONTROL (D591; kent's read of #280). `commands` knows a few shapes, so a command in another (`python3 -m x`, `timeout 60 python3 …`, `./scripts/x.py`)
@@ -25,7 +25,8 @@ not know every shape: it must know when it has met one it does not.
 
 NOT SEEN: an interpreter that is not spelled `python` as a word (`"$PY"`, `/usr/bin/python3`, `${PYTHON:-python3}`), a `.py` file outside scripts, hwprobe, tools and
 paper run by its path, and a `#` on a line inside a string that spans lines (kent's L2 on #280); a `lake env` binary (preflight.sh declares those), a `.sh` (its second reader takes them), a command inside another script, and the
-other jobs (they profile or shard); and what a gate's own shell text does with its code (`|| true`, `set +e`), which is for its reader. The selftest's real-ci arm GUESSES what the three readers take; the preflight itself is the check.
+other jobs (they profile or shard); what a value says (`on:` narrowed, a variable in `env:` that turns a gate, `concurrency:`), and a gate's step taken out of the file or
+turned into another `uses:`, which the diff shows its reader; and what a gate's own shell text does with its code (`|| true`, `set +e`), which is for its reader. The selftest's real-ci arm GUESSES what the three readers take; the preflight itself is the check.
 LANE. Personal lane, public sources only."""
 import os
 import re

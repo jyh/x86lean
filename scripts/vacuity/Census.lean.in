@@ -60,10 +60,12 @@ namespace SaltVacuity
 def isTool (n : Name) : Bool := (`SaltVacuity).isPrefixOf n
 
 /-- OURS: declared in a module under `X86`, `X86Native` or `Tests`, or in the file being elaborated (the plants). -/
+def ourModule (m : Name) : Bool :=
+  (`X86).isPrefixOf m || (`X86Native).isPrefixOf m || (`Tests).isPrefixOf m
+
 def isOurs (env : Environment) (n : Name) : Bool :=
   match env.getModuleIdxFor? n with
-  | some i => let m := env.header.moduleNames[i]!
-    (`X86).isPrefixOf m || (`X86Native).isPrefixOf m || (`Tests).isPrefixOf m
+  | some i => ourModule env.header.moduleNames[i]!
   | none => !isTool n && !(privateToUserName n).isInternal
 
 def modOf (env : Environment) (n : Name) : Name :=
@@ -557,6 +559,7 @@ def run (out : String) : CoreM Unit := do
   let mut nU := 0; let mut nH := 0; let mut nSub := 0; let mut nStr := 0; let mut nRef := 0; let mut nFail := 0
   let mut nOrphan := 0; let mut nPriv := 0
   let mut tl : Array String := #["name\tuser\tmodule\tclass\tnProp\tnSub\tnStr\thidden\tuses\ttyHash"]
+  let mut written : Array Name := #[]
   for (n, ci) in thms do
     let r := trows.getD n { cls := "FAIL" }
     if isPrivateName n then nPriv := nPriv + 1
@@ -570,6 +573,7 @@ def run (out : String) : CoreM Unit := do
     if r.cls == "H" || r.cls == "SUB" || r.cls == "STR" || r.cls == "FAIL" then
       let u := uses.getD n 0
       if u == 0 && r.cls != "FAIL" then nOrphan := nOrphan + 1
+      written := written.push (modOf env n)
       tl := tl.push s!"{n}\t{userName n}\t{modOf env n}\t{r.cls}\t{r.nProp}\t{r.nSub}\t{r.nStr}\t{r.hidden}\t{u}\t{ci.type.hash}"
   IO.FS.writeFile s!"{out}-theorems.tsv" ("\n".intercalate tl.toList ++ "\n")
   let used := bundles.toList.filter fun (_, r) => r.uses > 0 || r.refU > 0 || r.usesNested > 0 || r.usesGated > 0
@@ -579,6 +583,13 @@ def run (out : String) : CoreM Unit := do
   for (n, r) in used do
     bl := bl.push s!"{n}\t{r.kind}\t{modOf env n}\t{r.arity}\t{r.uses}\t{r.usesClosed}\t{r.inhU}\t{r.inhC}\t{r.refU}\t{r.alarms}\t{r.bodyHash}\t{r.sampleUse}\t{r.sampleInh}\t{r.sampleRef}\t{r.sampleAlarm}\t{r.usesNested}\t{r.alarmsNested}\t{r.sampleNested}\t{r.usesGated}\t{r.sampleGated}"
   IO.FS.writeFile s!"{out}-bundles.tsv" ("\n".intercalate bl.toList ++ "\n")
+  -- the corpus's modules in this environment, each with its rows in the two tables: the gate compares the modules with
+  -- the tree's files and the numbers with the tables, so that a census of a part is refused (D668)
+  let mods := env.header.moduleNames.filter ourModule
+  let bundleMods := used.map fun (n, _) => modOf env n
+  let rowsOf (a : Array Name) (m : Name) : Nat := (a.filter (· == m)).size
+  let ml := mods.map fun m => s!"{m}\t{rowsOf written m}\t{rowsOf bundleMods m}"
+  IO.FS.writeFile s!"{out}-modules.tsv" ("\n".intercalate ("module\ttheorems\tbundles" :: ml.toList) ++ "\n")
   let hb := used.filter fun (_, r) => r.uses > 0
   let byKind (k : String) := (hb.filter fun (_, r) => r.kind == k).size
   IO.println s!"VAC theorems={thms.size} (private={nPriv}) U={nU} H={nH} SUB={nSub} STR={nStr} REF={nRef} FAIL={nFail} orphans(H+SUB+STR, uses 0)={nOrphan}"

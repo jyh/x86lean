@@ -192,6 +192,7 @@ jobs:
           path: |
             ${{ runner.temp }}/vacuity/head-theorems.tsv
             ${{ runner.temp }}/vacuity/head-bundles.tsv
+            ${{ runner.temp }}/vacuity/head-modules.tsv
           retention-days: 7
           if-no-files-found: warn
 
