@@ -14,6 +14,9 @@ side, and every match on one side must give the same value:
   absent        the declared divergences that belong to the further tables and so do not occur in the main one
 
 usage: python3 artifact/check_expected.py README LOG [LOG ...]     rc 0 all five agree, 1 a figure differs, 2 a figure could not be read
+       python3 artifact/check_expected.py README                   the README alone: each of the five can be read, with one value. The workflow
+                                                                   asks this first, because the logs take 40 minutes (a smoke test had
+                                                                   given `jobs` a second value, and only the last step would have said so)
 It does not read the README's times, sizes or hashes.
 """
 import argparse
@@ -42,12 +45,16 @@ def one(pattern, text, what):
 def main():
     ap = argparse.ArgumentParser(description="hold artifact/README.md's expected output to the logs of the image")
     ap.add_argument("readme")
-    ap.add_argument("logs", nargs="+")
+    ap.add_argument("logs", nargs="*")
     a = ap.parse_args()
     readme = open(a.readme, encoding="utf-8").read()
     logs = "\n".join(open(p, encoding="utf-8", errors="replace").read() for p in a.logs)
     rc = 0
     for name, (in_readme, in_log) in WANT.items():
+        if not a.logs:
+            says = one(in_readme, readme, f"{name} in the README")
+            rc = 2 if says is None else rc
+            continue
         says, printed = one(in_readme, readme, f"{name} in the README"), one(in_log, logs, f"{name} in the logs")
         if says is None or printed is None:
             rc = 2
@@ -56,7 +63,7 @@ def main():
             rc = max(rc, 1)
         else:
             print(f"ok      {name}: {says}")
-    print("check_expected: " + ("CLEAN" if rc == 0 else f"FAILED (rc {rc})"))
+    print("check_expected: " + ("" if a.logs else "the README alone: ") + ("CLEAN" if rc == 0 else f"FAILED (rc {rc})"))
     return rc
 
 

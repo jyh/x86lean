@@ -118,8 +118,9 @@ What each must print, and how long it took in two runs on hosted x86-64 machines
 
 1. `Loaded image: x86lean-artifact:latest` (36 and 40 s)
 2. `Lean (version 4.32.0-rc1, ...)` (14 and 15 s, most of it the first start of a container)
-3. warnings of a naming linter, then `Build completed successfully (12 jobs).` (19 and 20 s)
-4. `"/x86lean/vendor/acl2/books/projects/x86isa/top.lisp"`, then `Bye.` (8 and 10 s)
+3. warnings of a naming linter, then a last line that begins `Build completed successfully` and counts 12 jobs, a part of the tree (19 and 20 s, with as many
+   threads as the machine has; on a machine with little memory put `-e LEAN_NUM_THREADS=2` after `--rm`)
+4. ACL2's banner and a summary of the book, a screen or two; it ends with `"/x86lean/vendor/acl2/books/projects/x86isa/top.lisp"` and, after a prompt, `Bye.` (8 and 10 s)
 5. `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (4 s both times; one of the figures needs the network, see above)
 
 ## Running it

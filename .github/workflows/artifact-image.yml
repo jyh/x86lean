@@ -18,6 +18,9 @@ jobs:
         with:
           fetch-depth: 0     # check_claims re-derives each figure at the commit it names
           persist-credentials: false   # the Dockerfile copies the whole tree, .git/config with it: every image built before 2026-12-21 carries its job's (expired) token there
+      # first, because it takes a second and the last check of the same page comes after 40 minutes
+      - name: The README gives one value for each figure it is held to
+        run: python3 artifact/check_expected.py artifact/README.md
       - name: Build the image (no credentials; public downloads only)
         run: |
           start=$(date +%s)
