@@ -48829,7 +48829,7 @@ The model has both rules as the manual gives them (`zlaneIdx`, `valignrApply`). 
 ### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z111)
 - **P1 HELD on five processors of two vendors.** Set BE's 972 rows and set AZ's 384, the 36 new ones among them, 0 disagreements on each: an AMD EPYC 9V45 (run 51338654686, the whole probe) and, in a run of the two sets alone on ten machines (51341062729), Intel Xeon Platinum 8370C, Xeon Platinum 8573C and Xeon 6975P-C, AMD EPYC 9V45 and 9V74. In each the planted row is refused. The other five machines have no AVX-512.
 - **P2 HELD:** both modules build on a hosted machine, the 18 new theorems by `decide` (run 51338741784). No model file changes.
-- **P3 OWED:** the K.
+- **P3 MISSED, both low** (12-23, run 51432688319, exact unfoldings): `Tests.AnchorsEvexBlk` by 75,720 (0.51 %) and `Tests.AnchorsEvexShuf` by 58,412 (1.40 %), where the seal said 2 to 4 %. The seal took each new row at the module's mean, and the new ones are the short lengths: 3,155 and 4,868 unfoldings a row beside 15,655 and 11,210.
 
 ## D686 — Row 436, the rest (O4): the limits that D684 left out, and the integer compares into a mask that had none; SEALED before the probe (12-23, paris z112)
 D684 moved the constants in 44 files, all of them named `mk_evex*_rows.py`. It had left out the two slowest, three that hold inputs alone, and every limit that is an expression; and the name itself had left out 55 files, the integer compares into a mask among them.
@@ -48867,7 +48867,7 @@ x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only wi
 ### 4. READ BY TWO VENDORS, AND BUILT (12-23, paris z112)
 - **P1 HELD on four processors of two vendors,** six machines of the twelve that run 51347479260 drew: AMD EPYC 9V74 and 9V45, Intel Xeon 6975P-C and 6973P-C. On each 155 rows, the 36 near ones among them, 0 disagreements; the planted row is refused, and so is the planted instruction. The other six (AMD EPYC 7763) have no AVX-512.
 - **P2 HELD:** `Tests.AnchorsKcmp` builds on a hosted machine with the 36 new theorems (the same run). No model file changes.
-- **P3 OWED:** the K.
+- **P3 HELD** (12-23, run 51432688319): `Tests.AnchorsKcmp` by 459,687 unfoldings, 32.05 %. So both cost gates are red for this one module (the time went from 5,720 to 7,550 ms), and for no other. ⛔ **The landing owes two lines in `scripts/delta_accept.txt`,** `ku` and `ms`, at the base of that day, that name D686 for `Tests.AnchorsKcmp`; the window of three decisions (D684, D686, D689) has room for it, 0.54 of 846,035 in ku.
 - **P4 HELD** (12-23, paris z114; run 51429339666). The two files were not slow: two moves in each make a loop that never ends, and the drive asked its budget between moves only. With an alarm for each move the longest piece takes 21 s, and the 15 pieces of run 51355410599 that were asked again come out the same.
 
 | file | moves | seen | unseen | past a vector | never end |
@@ -48909,4 +48909,4 @@ x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a proce
 **READ (12-23, paris z114; run 51432680392 at 9e32c8ef):**
 - **P1 HELD on two processors of two vendors.** AMD EPYC 9V74: sets AN, Y, AK1 and AH read 898, 162, 134 and 2,728 rows with 0 disagreements. The hosted Intel Mac: the same four sets green, and the near rows of AN, AK1 and AH read by name in its listings. The planted row of each set is refused, and so is the planted instruction.
 - **P2 HELD** (run 51432688319): the whole tree builds with the four modules' new theorems, and the axiom gate and every step before the census are green. The job itself was red at the census: its stamp counts the probes' forms, 20 more here, and nobody had written the page again. It is written again; the stamp alone moved.
-- **P3 OWED:** the K (the same run).
+- **P3: two of four HELD, two MISSED low** (12-23, the same run): `Tests.AnchorsVexSilY` by 31,740 unfoldings, 8.55 % (sealed 9 to 15); `Tests.AnchorsTail` by 31,834, 1.58 % (1 to 4, held); `Tests.AnchorsResid` by 3,851, 0.53 % (1 to 4); `Tests.AnchorsCmp` by 37,662, 0.33 % (under 1, held). None is near its allowance.
