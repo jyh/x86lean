@@ -245,6 +245,28 @@ theorem d665_bound14 (rsq dbl : Bool) (len : EvexLen) (dst src : ZReg) (s : Cpu)
       = s.halt (.unimplemented "vrcp14/vrsqrt14 of a denormal source or in VRCP14's underflow region: not modelled (D543 §2)") := by
   simp only [stepEvex, h]
 
+/-- The kinds whose legacy XMM form exists and is not modelled, one by one: another kind moved among them, or one of them moved out, is red (D665 §7). -/
+theorem d665_xmm_stops : [VBinKind.cmpgtq, .maxsb, .cmpeqq].map VBinKind.xmmStop
+    = [.unimplemented "xmm pcmpgtq", .unimplemented "xmm pmaxsb", .unimplemented "xmm pcmpeqq"] := by decide
+
+/-- The same for the MMX forms. -/
+theorem d665_mmx_stops : [VBinKind.addq, .subq, .muludq, .signb, .signd, .haddw, .haddd, .haddsw].map VBinKind.mmxStop
+    = [.unimplemented "mmx paddq", .unimplemented "mmx psubq", .unimplemented "mmx pmuludq", .unimplemented "mmx psignb",
+       .unimplemented "mmx psignd", .unimplemented "mmx phaddw", .unimplemented "mmx phaddd", .unimplemented "mmx phaddsw"] := by decide
+
+/-- VFPCLASS from memory under an embedded broadcast. -/
+theorem d665_fpclass_bcst_stop : (KCmp.fpclassm false 0 .l512 .k1 { base := some .rbx }).bcstHalt
+    = .unimplemented "vfpclassps with an embedded broadcast: not modelled (D592 §2)" := by decide
+
+/-- VPSRAQ at the three arms beside `.shifti` (D665 §7). -/
+theorem d665_vpsraq_elsewhere (s : Cpu) : StopAt { s with ms := none }
+  [ (⟨.evex (.shiftim .sra .w64 .l512 (.lo .x0) { base := some .rbx } 3), 7⟩, .unimplemented "VPSRAQ is class C (D487 §2.2), not modelled"),
+    (⟨.evex (.shiftx .sra .w64 .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩, .unimplemented "VPSRAQ is class C (D487 §2.2), not modelled"),
+    (⟨.evex (.shiftxm .sra .w64 .l512 (.lo .x0) (.lo .x1) { base := some .rbx }), 6⟩,
+      .unimplemented "VPSRAQ is class C (D487 §2.2), not modelled") ] := by
+  simp only [StopAt]
+  repeat' constructor
+
 /-- The hypothesis can hold: from RIP 0, a displacement of 2^47 leaves the canonical range. -/
 theorem d665_call_rel_noncanonical_witness :
     step ⟨.call (.rel 0x800000000000), 5⟩ { ({} : Cpu) with ms := none }

@@ -6,17 +6,20 @@ THAT it stopped. A stop whose reason no theorem states can become a different cl
 green. D655 closed a census of 59 such reasons by hand; two stops that came after the census had none (RDRAND and RDSEED at 8 bits, D663), and a
 reader found them, not a gate. This is the census as a gate.
 
-THE RULE. A PLACE is a stop in a `def` of X86/: the function, the outermost arm that holds it (`.vexmov256 ..`), and the reason. It is HELD when one
-ROW of a theorem states the reason, and the row names that arm's constructor, and names the function or the arm of `step` that reaches it. A row is
-the smallest tuple that pairs an instruction with the reason, or else the whole declaration. Places that agree in all three need as many rows.
+THE RULE. A PLACE is a stop in the code of X86/: the function, ONE alternative of the outermost arm that holds it (`.rdrand ..` and `.rdseed ..` are two
+places), and ONE reason. It is HELD when a ROW of a theorem states the reason, and the row names every constructor of that alternative, and names the
+function, one that calls it, or an arm of `step` that reaches it. A row is the smallest tuple that pairs an instruction with the reason, or else the
+whole statement. Places that agree in all three are told apart by the arms inside (`.rel`, `.indirect`), and need as many rows where those agree too.
   - An interpolated reason (`s!"v{k.mnemonic} has no load form"`) matches any text in its holes, on both sides.
-  - A stop through a named reason (`k.xmmStop`, `X87Op.errRaised`) is held by a row with one of that name's reasons, or with the name itself. Each
-    reason of the name's definition has to be stated, as text, somewhere: a theorem that says the name alone follows the definition wherever it goes.
-  - A theorem's STATEMENT counts, anywhere in X86/ or Tests/; its proof does not. A `def` of Tests/ that holds a reason counts where a statement names it.
+  - A stop through a named reason (`k.xmmStop`) is a place for EACH of that name's reasons, held by a row with the reason or with the name; and each
+    reason in the name's own definition is a place there, by its arm, so that a kind which moves from one reason to another needs a row of its own.
+  - What a theorem's STATEMENT claims counts, anywhere in X86/ or Tests/: not its proof, its hypotheses, or what stands under a `≠` or a `¬`. A `def`
+    of Tests/ that holds a reason counts where a statement names it. A theorem and its `_witness` or `_used` are one row.
+  - THE REMAINDER IS REFUSED: a `halt`, an `ms := ..` or a constructor of a reason in the code of X86/ that is in no place that was read is rc 2.
   - DECLARED below: the places that nothing can reach, each with the theorem that says so. A declared place that is gone, or is held, is a finding.
 
 WHAT A GREEN DOES NOT SAY (printed beside it):
-  - that the row's claim reaches THIS place: the gate reads text. Two arms with one constructor and one reason are told apart by their number alone.
+  - that the row's claim reaches THIS place: the gate reads text. A wildcard arm (`| _ => ..`) asks for one row, whatever it stands for.
   - that the state is general, or that nothing was written before the stop: D655's `StopAt` rows say that, and an older pin may be at one state.
   - that a theorem which says only `.stopped = true` is wrong: it holds the stop, and its reason is what is missing. Such a place is printed as such.
 
@@ -38,8 +41,11 @@ DECLARED = [
 ]
 HOLE = "\x00"
 REASON = re.compile(r'\.(%s)\s+(s!)?"((?:[^"\\]|\\.)*)"' % KINDS, re.S)
-DECL = re.compile(r"^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|scoped|local)\s+)*"
-                  r"(def|theorem|lemma|abbrev|instance|example|structure|inductive|namespace|end|section|open|variable|set_option|macro|syntax|attribute)\b\s*(\S*)", re.M)
+PRE = r"(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|scoped|local|partial|unsafe|nonrec)\s+)*"
+DECL = re.compile(r"^(?:[ \t]*%s(def|theorem|lemma|abbrev|instance|example)|%s(structure|inductive|namespace|end|section|open|variable|set_option|macro|syntax|attribute))\b[ \t]*(\S*)"
+                  % (PRE, PRE), re.M)
+CODE, STATED = ("def", "abbrev", "instance"), ("theorem", "lemma", "example")
+STOPPISH = re.compile(r"\bhalt\b|\bms\s*:=(?!\s*none\b)|(?:\.|\bMsErr\.)(?:%s)\b" % KINDS)
 
 
 def strip(t):
@@ -95,20 +101,34 @@ def same(a, b):
 def decls(t):
     """(kind, name, start, end) of every declaration that starts a line."""
     ms = list(DECL.finditer(t))
-    return [(m.group(1), m.group(2), m.start(), ms[k + 1].start() if k + 1 < len(ms) else len(t)) for k, m in enumerate(ms)]
+    return [(m.group(1) or m.group(2), m.group(3), m.start(), ms[k + 1].start() if k + 1 < len(ms) else len(t)) for k, m in enumerate(ms)]
 
 
-def arm_of(t, start, pos):
-    """The constructor of the OUTERMOST arm of the declaration that holds `pos`, or None."""
+def alternatives(pat):
+    """The constructors of each alternative of a pattern: `.a (.b x) y | .c` is ((a, b), (c,)); a wildcard is the empty tuple."""
+    parts, d = [""], 0
+    for c in pat:
+        d += (c in "([{⟨") - (c in ")]}⟩")
+        if c == "|" and d == 0:
+            parts.append("")
+        else:
+            parts[-1] += c
+    return tuple(tuple(re.findall(r"(?:^|[,(\s])\.(\w+)", x)) for x in parts if x.strip())
+
+
+def arms_of(t, start, pos):
+    """The arms of the declaration that hold `pos`, outermost first, each as its alternatives."""
     lines = t[start:pos].split("\n")
-    indent, best = len(lines[-1]) - len(lines[-1].lstrip()) if lines[-1].strip() else 10 ** 6, None
+    indent, found = len(lines[-1]) - len(lines[-1].lstrip()) if lines[-1].strip() else 10 ** 6, []
     for k in range(len(lines) - 1, -1, -1):
         m = re.match(r"(\s*)\|(?!\|)\s*(.*)", lines[k])
         if m and (len(m.group(1)) < indent or k == len(lines) - 1):
-            indent = len(m.group(1))
-            pat = m.group(2) + " " + (lines[k + 1] if "=>" not in m.group(2) and k + 1 < len(lines) else "")
-            best = re.findall(r"(?:^|[|,(\s])\.(\w+)", pat.split("=>")[0])
-    return tuple(best) if best else None
+            indent, pat = len(m.group(1)), m.group(2) + " " + (lines[k + 1] if "=>" not in m.group(2) and k + 1 < len(lines) else "")
+            j = k - 1
+            while j >= 0 and (n := re.match(r"(\s*)\|(?!\|)\s*(.*)", lines[j])) and len(n.group(1)) == indent and "=>" not in n.group(2):
+                pat, j = n.group(2) + " | " + pat, j - 1
+            found.append(alternatives(pat.split("=>")[0]))
+    return found[::-1]
 
 
 TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[(\[{⟨]|[)\]}⟩]|(?<![\w.])let\b|:=', re.S)
@@ -145,6 +165,40 @@ def group_end(t, i):
     return len(t)
 
 
+LEVEL = re.compile(r'"(?:[^"\\]|\\.)*"|[(\[{⟨]|[)\]}⟩]|:=|:|→|∧|∨|,|=>|≠|!=|¬|\b(?:then|else)\b', re.S)
+
+
+def asserted(t, a, b, pos):
+    """Is `pos` in what the statement `t[a:b]` claims: after its colon, under no `≠` and no `¬`, and not left of a `→`?"""
+    toks, d, colon = [], 0, None
+    for m in LEVEL.finditer(t, a, b):
+        k = m.group(0)
+        if k[0] == '"':
+            continue
+        if k in ")]}⟩":
+            d -= 1
+        toks.append((m.start(), d, k))
+        if k in "([{⟨":
+            d += 1
+        elif k == ":" and d == 0 and colon is None:
+            colon = m.start()
+    if colon is None or pos < colon:
+        return False
+    here = [x for x in toks if x[0] > colon]
+    level = sum((k in "([{⟨") - (k in ")]}⟩") for x, _, k in here if x < pos)
+    for lv in range(level, -1, -1):
+        lo = max([x for x, e, k in here if x < pos and e == lv - 1 and k in "([{⟨"], default=colon)
+        hi = min([x for x, e, k in here if x > pos and e == lv - 1 and k in ")]}⟩"], default=b)
+        mine = [(x, k) for x, e, k in here if lo < x < hi and e == lv and k not in "([{⟨)]}⟩"]
+        if any(k == "→" and x > pos for x, k in mine):
+            return False
+        cut = max([x for x, k in mine if x < pos and k in ("∧", "∨", ",", "→", "=>", "then", "else")], default=lo)
+        end = min([x for x, k in mine if x > pos and k in ("∧", "∨", ",", "then", "else")], default=hi)
+        if any(k in ("≠", "!=", "¬") and cut < x < end for x, k in mine):
+            return False
+    return True
+
+
 def rows_at(t, start, end, pos):
     """The row that holds `pos`: the smallest `(⟨..⟩ .. )` tuple around it, else the statement."""
     opens = []
@@ -171,115 +225,159 @@ def read_tree(root):
     return files
 
 
+def callers(files, parsed):
+    """fn -> (the functions that reach it, the constructors of `step`'s arms that do), over the calls in the text of X86/."""
+    body, arms = collections.defaultdict(str), []
+    for f, t in files.items():
+        for kind, name, a, b in parsed[f] if f.startswith("X86/") else ():
+            if kind in CODE:
+                s, fn = unquoted(t[a:b]), name.split(".")[-1]
+                if fn == "step":
+                    at = [m.start() for m in re.finditer(r"^  \|(?!\|)", s, re.M)] + [len(s)]
+                    hold = ""
+                    for x, y in zip(at, at[1:]):
+                        hold += s[x:y]
+                        if "=>" in hold:
+                            arms.append(({c[0] for c in alternatives(hold.split("=>")[0].strip().lstrip("|")) if c}, set(re.findall(r"\w+", hold.split("=>", 1)[1]))))
+                            hold = ""
+                else:
+                    body[fn] += s
+    words = {fn: set(re.findall(r"\w+", s)) for fn, s in body.items()}
+
+    def up(fn):
+        got, todo = {fn}, [fn]
+        while todo:
+            g = todo.pop()
+            for h, w in words.items():
+                if g in w and h not in got:
+                    got.add(h)
+                    todo.append(h)
+        return got, {c for cs, w in arms if w & got for c in cs}
+    return up
+
+
 def census(files):
-    """(places, named, rows, unread). A place: dict(file, line, fn, arm, reasons=[(kind, text)], named)."""
-    named, places, unread, rows, owner = {}, [], [], [], collections.defaultdict(set)
+    """(places, rows, unread). A place: dict(file, line, fn, arm, path, reason=(kind, text), named, via, owner)."""
+    named, spots, unread, rows = {}, [], [], []
     parsed = {f: decls(t) for f, t in files.items()}
     model = [f for f in files if f.startswith("X86/")]
     for f in model:
         t = files[f]
         for kind, name, a, b in parsed[f]:
-            if kind != "def":
-                continue
-            fn = name.split(".")[-1]
-            if re.search(r":\s*MsErr\s*:=", t[a:b]):
-                named[fn] = [(m.group(1), text_of(m.group(2), m.group(3))) for m in REASON.finditer(t, a, b)]
-            if fn == "step":
-                for m in re.finditer(r"^  \| \.(\w+)[^\n]*=>\s*(?:\n\s*)?(\w+)\b", t[a:b], re.M):
-                    owner[m.group(2)].add(m.group(1))
+            if kind in CODE and re.search(r":\s*MsErr\s*:=", t[a:b]):
+                named[name.split(".")[-1]] = [(m.group(1), text_of(m.group(2), m.group(3))) for m in REASON.finditer(t, a, b)]
+    call = re.compile(r"\b(?:%s)\b" % "|".join(map(re.escape, named)) if named else r"(?!)")
     for f in model:
         t = files[f]
         for kind, name, a, b in parsed[f]:
-            fn = name.split(".")[-1]
-            if kind != "def" or fn in named or fn in ("halt", "render"):
+            fn, line = name.split(".")[-1], lambda x: t.count("\n", 0, x) + 1
+            if kind in STATED or kind in ("inductive", "structure") or fn in ("halt", "render"):
                 continue
             spans = []
-            for m in re.finditer(r"\.halt\b\s*|\bms\s*:=\s*some\s*", t[a:b]):
-                pos = a + m.end()
-                arg = t[pos:group_end(t, pos)] if t[pos] == "(" else re.match(r"[\w.]*", t[pos:]).group(0)
-                spans.append((a + m.start(), arg))
-            for m in re.finditer(r"\b(?:\w+\.)?(%s)\b" % "|".join(map(re.escape, named)) if named else r"(?!)", unquoted(t[a:b])):
-                if not any(p <= a + m.start() < p + 400 and m.group(1) in g for p, g in spans):
-                    unread.append((f, t.count("\n", 0, a + m.start()) + 1, fn, "a named reason outside a halt"))
-            for pos, arg in spans:
-                line = t.count("\n", 0, pos) + 1
-                lit = [(m.group(1), text_of(m.group(2), m.group(3))) for m in REASON.finditer(arg)]
-                nm = [n for n in named if re.search(r"(?:\b|\.)%s\b" % re.escape(n), arg)]
-                if lit or nm:
-                    places.append(dict(file=f, line=line, fn=fn, arm=arm_of(t, a, pos), reasons=lit or named[nm[0]], named=nm[0] if nm and not lit else None))
-                else:
-                    unread.append((f, line, fn, " ".join(arg.split())[:80]))
+            if fn in named:
+                for m in REASON.finditer(t, a, b):
+                    spans.append((m.start(), m.end()))
+                    spots.append((f, line(m.start()), fn, arms_of(t, a, m.start()), (m.group(1), text_of(m.group(2), m.group(3))), None))
+            else:
+                for m in re.finditer(r"\.halt\b\s*|\bms\s*:=\s*some\s*", t[a:b]):
+                    pos = a + m.end()
+                    end = group_end(t, pos) if t[pos:pos + 1] == "(" else pos + len(re.match(r"[\w.]*", t[pos:]).group(0))
+                    lit = [(r.group(1), text_of(r.group(2), r.group(3))) for r in REASON.finditer(t, pos, end)]
+                    nm = [n.group(0) for n in call.finditer(unquoted(t[pos:end]))]
+                    if len(re.findall(r"(?:\.|\bMsErr\.)(?:%s)\b" % KINDS, unquoted(t[pos:end]))) == len(lit) and lit or nm:
+                        spans.append((a + m.start(), end))
+                        arms = arms_of(t, a, a + m.start())
+                        spots += [(f, line(a + m.start()), fn, arms, r, None) for r in lit]
+                        spots += [(f, line(a + m.start()), fn, arms, r, n) for n in nm for r in named[n]]
+                    else:
+                        spans.append((a + m.start(), end))
+                        unread.append((f, line(a + m.start()), fn, " ".join(t[pos:end].split())[:80]))
+            said = unquoted(t[a:b])
+            for m in list(STOPPISH.finditer(said)) + ([] if fn in named else list(call.finditer(said))):
+                if not any(x <= a + m.start() < y for x, y in spans):
+                    unread.append((f, line(a + m.start()), fn or kind, "`%s` outside every stop that was read" % m.group(0)))
+    up, places = callers(files, parsed), []
+    reach = {fn: up(fn) for fn in {s[2] for s in spots}}
+    for f, ln, fn, arms, r, nm in spots:
+        for alt in (arms[0] if arms else ((),)):
+            places.append(dict(file=f, line=ln, fn=fn, arm=alt, path=arms[1:], reason=r, named=nm, via=reach[fn][0], owner=reach[fn][1]))
     for f, t in files.items():
-        helpers, ends = {}, {a: statement_end(t, a, b) for kind, _, a, b in parsed[f] if kind in ("theorem", "lemma", "example")}
+        helpers, ends = {}, {a: statement_end(t, a, b) for kind, _, a, b in parsed[f] if kind in STATED}
         for kind, name, a, b in parsed[f]:
-            theorem = kind in ("theorem", "lemma", "example")
-            if theorem:
+            if kind in STATED:
                 b = ends[a]
                 said = unquoted(t[a:b])
-                rows += [(f, name, a, ("name", n), t[a:b]) for n in named if re.search(r"(?:\b|\.)%s\b" % re.escape(n), said)]
-            if not theorem and not (f.startswith("Tests/") and kind in ("def", "abbrev")):
+                for m in call.finditer(said):
+                    if asserted(t, a, b, a + m.start()):
+                        x, y = rows_at(t, a, b, a + m.start())
+                        rows.append((f, name, x, ("name", m.group(0)), unquoted(t[x:y])))
+            elif not (f.startswith("Tests/") and kind in CODE):
                 continue
             for m in REASON.finditer(t, a, b):
                 r = (m.group(1), text_of(m.group(2), m.group(3)))
-                if theorem:
+                if kind not in STATED:
+                    helpers.setdefault(name, []).append((r, unquoted(t[a:b])))
+                elif asserted(t, a, b, m.start()):
                     x, y = rows_at(t, a, b, m.start())
-                    rows.append((f, name, x, r, t[x:y]))
-                else:
-                    helpers.setdefault(name, []).append((r, t[a:b]))
+                    rows.append((f, name, x, r, unquoted(t[x:y])))
         for kind, name, a, b in parsed[f]:
-            if kind in ("theorem", "lemma", "example"):
+            if kind in STATED and helpers:
                 b = ends[a]
+                said = unquoted(t[a:b])
                 for h, rs in helpers.items():
-                    if re.search(r"(?<![\w.])%s\b" % re.escape(h), t[a:b]):
-                        rows += [(f, name, a, r, t[a:b] + body) for r, body in rs]
-    for p in places:
-        p["owner"] = sorted(owner.get(p["fn"], ()))
-    return places, named, rows, unread
+                    if any(asserted(t, a, b, a + m.start()) for m in re.finditer(r"(?<![\w.])%s\b" % re.escape(h), said)):
+                        rows += [(f, name, a, r, said + body) for r, body in rs]
+    return places, rows, unread
 
 
-def names(p, text):
-    """Does the row's text name the place's arm, and its function or the arm of `step` that reaches it?"""
-    arm = not p["arm"] or any(re.search(r"\.%s\b" % re.escape(c), text) for c in p["arm"])
-    if p["fn"] == "step" or not p["owner"]:
-        return arm
-    return arm and (re.search(r"\b%s\b" % re.escape(p["fn"]), text) is not None or any(re.search(r"\.%s\b" % re.escape(c), text) for c in p["owner"]))
+def names(p, words, dotted):
+    """Does the row name every constructor of the place's arm, and its function, one that calls it, or an arm of `step` that reaches it?"""
+    return all(c in dotted for c in p["arm"]) and (p["fn"] == "step" or bool(p["via"] & words) or bool(p["owner"] & dotted))
+
+
+def tells(p, dotted):
+    """Does the row name an alternative of each inner arm around the place?"""
+    return all(any(all(c in dotted for c in alt) for alt in arm) for arm in p["path"])
 
 
 def judge(files, declared=None):
-    """(findings, held, declared places, places, unread, reasons of a named stop that no row states)."""
+    """(findings, held, declared places, places, unread)."""
     declared = DECLARED if declared is None else declared
-    places, named, rows, unread = census(files)
+    places, rows, unread = census(files)
     findings, held, dec, used = [], 0, 0, set()
+    known = {n for _, n, _, _, _ in rows}
+    rows = [(f, n if re.sub(r"_(?:witness|used)$", "", n) not in known else re.sub(r"_(?:witness|used)$", "", n), x, r, set(re.findall(r"\w+", s)), set(re.findall(r"\.(\w+)", s)))
+            for f, n, x, r, s in rows]
     groups = collections.defaultdict(list)
     for p in places:
-        groups[p["fn"], p["arm"], p["named"] or tuple(p["reasons"])].append(p)
-    for (fn, arm, _), ps in sorted(groups.items(), key=lambda g: (g[1][0]["file"], g[1][0]["line"])):
-        p = ps[0]
-        hit = {(f, n, x) for f, n, x, r, text in rows if (r == ("name", p["named"]) or any(r[0] == q[0] and same(q[1], r[1]) for q in p["reasons"])) and names(p, text)}
-        mine = [k for k, d in enumerate(declared) if d[0] == fn and arm and d[1] in arm and any(d[2] in q[1].replace(HOLE, "") for q in p["reasons"])]
-        where = "%s:%s %s%s" % (p["file"], ",".join(str(q["line"]) for q in ps), fn, " | ." + " | .".join(arm) if arm else "")
-        what = " / ".join('.%s "%s"' % (k, t.replace(HOLE, "{..}")) for k, t in p["reasons"])
-        if mine:
-            used.update(mine)
-            dec += len(ps)
-            if hit:
-                findings.append("DECLARED unreachable and yet a theorem states its reason: %s  %s" % (where, what))
-        elif len(hit) >= len(ps):
-            held += len(ps)
-        elif hit:
-            held += len(hit)
-            findings.append("%d place(s) and %d row(s): %s  %s" % (len(ps), len(hit), where, what))
-        else:
-            findings.append("no theorem states the reason: %s  %s" % (where, what))
+        groups[p["fn"], p["arm"], p["named"], p["reason"]].append(p)
+    for (fn, arm, nm, r), ps in sorted(groups.items(), key=lambda g: (g[1][0]["file"], g[1][0]["line"], g[0][1], g[0][3])):
+        hit = [w for w in rows if (w[3] == ("name", nm) or (w[3][0] == r[0] and same(r[1], w[3][1]))) and names(ps[0], w[4], w[5])]
+        mine = [k for k, d in enumerate(declared) if d[0] == fn and d[1] in arm and d[2] in r[1].replace(HOLE, "")]
+        paths = collections.defaultdict(list)
+        for p in ps:
+            paths[tuple(p["path"]) if len(ps) > 1 else ()].append(p)
+        for path, qs in paths.items():
+            where = "%s:%s %s%s%s" % (qs[0]["file"], ",".join(str(q["line"]) for q in qs), fn, " | ." + " .".join(arm) if arm else "", " (through `%s`)" % nm if nm else "")
+            what = '.%s "%s"' % (r[0], r[1].replace(HOLE, "{..}"))
+            got = {(f, n) if n.startswith("step_") else (f, n, x) for f, n, x, _, _, dotted in hit if len(ps) == 1 or tells(qs[0], dotted)}
+            if mine:
+                used.update(mine)
+                dec += len(qs)
+                if got:
+                    findings.append("DECLARED unreachable and yet a theorem states its reason: %s  %s" % (where, what))
+            elif len(got) >= len(qs):
+                held += len(qs)
+            elif got:
+                held += len(got)
+                findings.append("%d place(s) and %d row(s): %s  %s" % (len(qs), len(got), where, what))
+            else:
+                findings.append("no theorem states the reason: %s  %s" % (where, what))
     for k, d in enumerate(declared):
         if k not in used:
             findings.append("DECLARED and not in the model: %s .%s \"%s\"" % d[:3])
         elif not any(re.search(r"\btheorem\s+%s\b" % re.escape(d[3]), t) for t in files.values()):
             findings.append("DECLARED by a theorem that does not exist: %s (%s .%s)" % (d[3], d[0], d[1]))
-    for n, rs in sorted(named.items()):
-        for r in rs:
-            if not any(r[0] == q[0] and same(r[1], q[1]) for _, _, _, q, _ in rows):
-                findings.append('a reason of `%s` that no theorem states: .%s "%s"' % (n, r[0], r[1].replace(HOLE, "{..}")))
     return findings, held, dec, places, unread
 
 
@@ -288,7 +386,7 @@ def main(root, listing=False):
     findings, held, dec, places, unread = judge(files)
     if listing:
         for p in places:
-            print("  %s:%d %s %s %s" % (p["file"], p["line"], p["fn"], p["arm"], [t.replace(HOLE, "{..}") for _, t in p["reasons"]]))
+            print("  %s:%d %s %s %s" % (p["file"], p["line"], p["fn"], ".".join(p["arm"]) or "-", p["reason"][1].replace(HOLE, "{..}")))
     if unread or not places:
         for u in unread:
             print("  ⛔ %s:%s in %s: a stop whose reason this cannot read: %s" % u)
@@ -354,7 +452,7 @@ def selftest():
 
     arms, ok = [], True
     f, held, dec, n, un = run()
-    arms.append(("the green model: 6 places, 5 held, 1 declared", (f, held, dec, n, un) == ([], 5, 1, 6, [])))
+    arms.append(("the green model: 9 places, 8 held, 1 declared", (f, held, dec, n, un) == ([], 8, 1, 9, [])))
 
     def red(name, want, count=1, **kw):
         got, _, _, _, unread = run(**kw)
@@ -371,17 +469,44 @@ def selftest():
     red("the reason in a comment only", "and at 8 bits", tests=cut(TESTS, '(⟨.and .b .rax, 3⟩, .illegalOperands "and at 8 bits"),\n',
                                                                    '-- (⟨.and .b .rax, 3⟩, .illegalOperands "and at 8 bits"),\n'))
     red("a new stop in the model", "xor at 8 bits", model=MODEL + '  | .xor d => s.halt (.illegalOperands "xor at 8 bits")\n')
-    red("one reason of a named stop is unstated", "a reason of `KStop`", tests=cut(TESTS, '(⟨.kb .p, 3⟩, .illegalOperands "no such p")', "(⟨.kb .p, 3⟩, e)"))
+    red("one reason of a named stop is unstated, at its caller and in its definition", "KStop | .p", count=2,
+        tests=cut(TESTS, '(⟨.kb .p, 3⟩, .illegalOperands "no such p")', "(⟨.kb .p, 3⟩, e)"))
     red("a declared place is gone", "DECLARED and not in the model", model=cut(MODEL, '  | .dead k => s.halt (.unimplemented s!"v{k.name}: not taken")\n'))
     red("a declared place is held", "DECLARED unreachable and yet", tests=TESTS + 'theorem d : step ⟨.v (.dead .q), 3⟩ s = s.halt (.unimplemented "vq: not taken") := rfl\n')
     red("the declaring theorem is gone", "by a theorem that does not exist", tests=cut(TESTS, "theorem nothing_reaches_dead", "theorem other"))
     red("the reason stands in a proof only", "and at 8 bits", tests=cut(TESTS, '(⟨.and .b .rax, 3⟩, .illegalOperands "and at 8 bits"),\n')
         + 'theorem and_b : True := by have : step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits") := rfl; trivial\n')
-    red("a named reason is held by its name, and its text by nothing", "a reason of `KStop` that no theorem states: .illegalOperands",
+    red("a named reason is held by its name at its caller, and its text by nothing", 'KStop | .p  .illegalOperands "no such p"',
         tests=cut(TESTS, '(⟨.kb .p, 3⟩, .illegalOperands "no such p")', "(⟨.kb .p, 3⟩, K.p.KStop)"))
-    red("the name stands beside another instruction", "no theorem states the reason", count=3,
+    red("the name stands beside another instruction", "no theorem states the reason", count=4,
         tests=cut(cut(TESTS, '(⟨.kb .p, 3⟩, .illegalOperands "no such p")', "(⟨.kc .p, 3⟩, K.p.KStop)"), "step ⟨.kb .q, 3⟩ s = s.halt want", "s = s"))
     red("an undeclared dead place", "not taken", declared=[])
+    # reader-gemini's mutants of the first version (line 92), each green there
+    red("a kind of a named stop with no row of its own", "KStop | .p2", model=cut(MODEL, "  | .p => ", "  | .p | .p2 => "))
+    two = MODEL + '  | .rd d\n  | .rs d => s.halt (.illegalOperands "random at 8 bits")\n'
+    row = 'theorem rnd : step ⟨.rd .b, 3⟩ s = s.halt (.illegalOperands "random at 8 bits") := rfl\n'
+    red("an arm of two instructions and a row for one", "step | .rs", model=two, tests=TESTS + row)
+    gath = 'def gath (s : Cpu) : Cpu := s.halt (.illegalOperands "no mask")\n' + MODEL + "  | .ga d => gath s\n"
+    red("a function without an arm, and a row for an instruction that never comes to it", "gath", model=gath,
+        tests=TESTS + 'theorem g : step ⟨.nop, 1⟩ s = s.halt (.illegalOperands "no mask") := rfl\n')
+    got = run(model=gath, tests=TESTS + 'theorem g : step ⟨.ga d, 1⟩ s = s.halt (.illegalOperands "no mask") := rfl\n')
+    arms.append(("the same function, and a row for the arm that reaches it", got[0] == [] and got[4] == []))
+    bare = cut(TESTS, '(⟨.and .b .rax, 3⟩, .illegalOperands "and at 8 bits"),\n')
+    for name, th in (("under a ≠", 'x : step ⟨.and .b d, 3⟩ s ≠ s.halt (.illegalOperands "and at 8 bits")'),
+                     ("in a hypothesis", '(h : step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits")) : True'),
+                     ("left of an arrow", ': step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits") → True'),
+                     ("under a ¬", ': ¬ (step ⟨.and .b d, 3⟩ s = s.halt (.illegalOperands "and at 8 bits"))')):
+        red("the reason stands " + name, "and at 8 bits", tests=bare + "theorem neg " + th + " := x\n")
+    call = MODEL + '  | .call t =>\n      match t with\n      | .rel d => s.halt (.byDesign "far")\n      | .ind o => s.halt (.byDesign "far")\n'
+    rel = 'theorem c_rel : step ⟨.call (.rel d), 3⟩ s = s.halt (.byDesign "far") := rfl\ntheorem c_rel_witness : step ⟨.call (.rel 5), 3⟩ s = s.halt (.byDesign "far") := rfl\n'
+    red("two arms inside, and a theorem with its witness for one of them", "step | .call", model=call, tests=TESTS + rel)
+    red("a second reason in one halt", "neither", model=MODEL + '  | .nd c => s.halt (if c then .byDesign "misaligned" else .byDesign "neither")\n', count=2)
+    red("a stop in an abbrev", "hidden", model='abbrev hid (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
+    red("a stop in an indented partial def", "hidden", model='  partial def hid (s : Cpu) : Cpu := s.halt (.byDesign "hidden")\n' + MODEL)
+    for name, line in (("`halt` without its state", '  | .nh => halt s (.byDesign "x")\n'), ("`ms := Option.some`", '  | .nh => { s with ms := Option.some (.byDesign "x") }\n'),
+                       ("a reason bound to a name first", '  | .nh => let e := MsErr.byDesign "x"; s\n')):
+        un = run(model=MODEL + line)[4]
+        arms.append((name + " is refused", len(un) >= 1))
     f, _, _, _, un = run(model=MODEL + 'def note : String := "it halts with KStop"\n')
     arms.append(("a named reason inside a sentence is not a stop", f == [] and un == []))
     un = run(model=MODEL + "  | .odd e => s.halt e\n")[4]

@@ -49514,9 +49514,18 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
    - **The hypotheses can hold:** three of the four have one, and a witness each (`.._witness`), the LDMXCSR one for both of its reasons. The vacuity census asked for them. A planted copy that stores another value is red in both branches.
    - **Cost:** the module reads 248,366 ku where it read 166,561, and that run gave the old number to the unit; with the witnesses, 249,906 (run 51217572092).
 5. **Declared, with the theorem that says so:** `vexbin` and `vexbin256` refuse a kind that no table takes, and `vexbin_every_kind_taken` says there is none (D655 section 3). The gate is red when a declared place is gone, is held, or has lost its theorem.
-6. **Its self-test has 22 arms,** each one edit from a green model. Two of them are mistakes of the first draft: it read a name inside a sentence as a use, and it read proofs as well as statements. A third was found by the tree: a statement that opens with `let r := ..` was cut at the `let`.
+6. **Its self-test had 22 arms** (37 since section 7), each one edit from a green model. Two of them are mistakes of the first draft: it read a name inside a sentence as a use, and it read proofs as well as statements. A third was found by the tree: a statement that opens with `let r := ..` was cut at the `let`.
 
-**What a green does not say:** that a row's claim reaches the place (the gate reads text, and tells two places with one constructor and one reason apart by number alone), that a pin is over every state, or that nothing was written before the stop. **Owed by the x87 branch when it meets this gate:** the texts of `errPending` and `errRaised`, which its theorems give by name only.
+7. **The first version asked for ANY where it had to ask for EACH** (reader-gemini's read of af9ac5a1: nine changes to the tree or the tests, each green there). The rule above is the first version's; now:
+   - a place is one ALTERNATIVE of an arm (`.rdrand` and `.rdseed` are two) and one reason; a stop through a named reason is a place for each reason of that name, and each arm of the name's own definition is a place;
+   - a row names the function, one that calls it, or an arm of `step` that reaches it, also where the function has no arm of its own;
+   - what stands in a hypothesis, left of an arrow, or under a `≠` or a `¬` is no row, and a theorem with its witness is one;
+   - two places with one constructor are told apart by the arms inside (`call` by `.rel` and `.indirect`);
+   - a `halt`, an `ms := ..` or a reason's constructor that is in no place is REFUSED: abbrevs, instances and indented definitions are read, and what is written another way is not passed over.
+   - **13 more places had no row,** 207 in all where 178 were counted: VPSRAQ at three arms, nine kinds of the legacy XMM and MMX stops, VFPCLASS under a broadcast. Four theorems state them (`d665_xmm_stops`, `d665_mmx_stops`, `d665_fpclass_bcst_stop`, `d665_vpsraq_elsewhere`).
+   - Eight of the nine changes were made again on this tree: seven are red in the gate. **The eighth is not, and can not be:** PCMPGTQ moved from "not modelled" to "no encoding" leaves every text in place. `d665_xmm_stops` says that kind's reason by `decide`, so the build is red. The ninth was no miss: `withSimd_sticky` states both reasons of `withSimd` for every state.
+
+**What a green does not say:** that a row's claim reaches the place (the gate reads text; a wildcard arm asks for one row, whatever it stands for), that a pin is over every state, or that nothing was written before the stop. **Owed by the x87 branch when it meets this gate:** the texts of `errPending` and `errRaised`, which its theorems give by name only.
 
 ## D666 — Row 409 (O4, O114): the fifty theorems that had a hypothesis and no use are each used at one state (12-22, paris z103)
 **What the row said, and what the tables say.** Row 409 said that fifty theorems, new against master, come with the second branch. Master reads the same count.
