@@ -342,15 +342,21 @@ def check_kernel_delta_shards(text, plan_n, job=KD_SHARD_JOB, script="kernel_del
 
 TREE_ID = "tree"        # the id of `build`'s "Build everything" step
 EVERY_STEP_IF = "${{ !cancelled() && steps.tree.outcome == 'success' }}"
+CENSUS, BLIND, TABLES = ("Vacuity census and gate (O114, report-only)", "Vacuity census BLIND (the report-only step failed)",
+                         "Upload the vacuity census tables")
 # The steps after the build that carry another condition, each with the exact one and why it still reports.
 OWN_IF = {
-    "Vacuity census BLIND (the report-only step failed)": "${{ !cancelled() && steps.vacuity.outcome == 'failure' }}",
-    "Upload the vacuity census tables": "${{ always() }}",
+    BLIND: "${{ !cancelled() && steps.vacuity.outcome == 'failure' }}",
+    TABLES: "${{ always() }}",
 }
+CONTINUES = {CENSUS, TABLES}        # the report-only steps: a red of theirs is told by BLIND and not by the job
+BEFORE = ("actions/checkout", "leanprover/lean-action")      # all that may stand before the build, in this order
+JOB_KEYS = {"runs-on", "concurrency", "steps"}
+STEP_KEYS = {"name", "run", "uses", "with", "env", "if"}     # and `id`, `timeout-minutes` and `continue-on-error` where they are named below
 
 
 def check_every_step_reports(text):
-    """16. ONE RUN NAMES EVERY RED OF `build` (D685, row 435, 2026-12-23).
+    """16. ONE RUN NAMES EVERY RED STEP OF `build` (D685, row 435, 2026-12-23).
 
     A step with no `if:` runs only while every step before it is green, so the job stopped at its first red and hid the
     rest. Measured on 14e4f349 (run 51325246757): one missing `encoding=` hid 43 steps, and two of those were red too,
@@ -358,10 +364,15 @@ def check_every_step_reports(text):
     condition that OWN_IF names for it.
     ⛔ A CONDITION WITH NO STATUS FUNCTION IS NOT ENOUGH: GitHub puts `success() &&` before it, so
     `steps.tree.outcome == 'success'` alone is skipped after a red like a step with no condition.
+    ⛔ WHAT IS NOT NAMED HERE IS REFUSED, not passed over. The first form read the `if:` of the later steps and nothing
+    else, and a reader (reader-gemini, line 195) hid all of them in five ways with it green: an `if:` or a
+    `continue-on-error` on the build, an `if:` on the job, a gate moved before the build, a second step of a named one's
+    name. So the job's keys, the steps before the build, and each step's keys are lists of what is allowed.
     ⛔ A BROKEN BUILD STILL HIDES THEM, on purpose: most of these steps read the oleans or the built executable, and
     their reds over a tree that was not built say nothing. The build's own red is the one to cure.
-    ⛔ NOT READ: the other jobs. In kernel-delta and ku-delta the steps before the verdict test the instrument that
-    gives it, so a red there SHOULD stop the verdict."""
+    ⛔ NOT READ: what a step's own commands hide. A `run:` of many lines stops at its first red line (`bash -e`), so
+    a step names one red command and not each (the kernel pins have 315). And the other jobs: in kernel-delta and ku-delta
+    the steps before the verdict test the instrument that gives it, so a red there SHOULD stop the verdict."""
     try:
         import yaml
     except ImportError:
@@ -369,28 +380,42 @@ def check_every_step_reports(text):
     job = ((yaml.safe_load(text) or {}).get("jobs") or {}).get("build")
     if not isinstance(job, dict):
         return ["check 16: ci.yml has no job `build`, so nothing says that its steps report (renamed? name the new job)"]
+    out = [f"check 16: the job `build` has the key `{k}`, which is not in JOB_KEYS: an `if:`, a `continue-on-error` or a job-level timeout "
+           f"there can end or excuse every step at once" for k in sorted(set(map(str, job)) - JOB_KEYS)]
     steps = job.get("steps") or []
+    name = lambda st: str(st.get("name") or st.get("uses") or str(st.get("run", "")).split("\n")[0])
     at = [i for i, st in enumerate(steps) if st.get("id") == TREE_ID]
-    if len(at) != 1 or not re.search(r"\blake\s+build\b", str(steps[at[0]].get("run", ""))):
-        return [f"check 16: `build` has {len(at)} step(s) with the id `{TREE_ID}` that every condition names, and it must "
-                f"be the one that runs `lake build`: without it every step after the build is SKIPPED and the job is green"]
-    out, own = [], set()
-    for i, st in enumerate(steps[at[0] + 1:], at[0] + 2):
-        nm = str(st.get("name") or st.get("uses") or str(st.get("run", "")).split("\n")[0])
-        want = OWN_IF.get(nm, EVERY_STEP_IF)
-        if nm in OWN_IF:
-            own.add(nm)
-        got = st.get("if")
+    if len(at) != 1 or not re.search(r"^\s*lake\s+build\b", str(steps[at[0]].get("run", "")), re.M):
+        return out + [f"check 16: `build` has {len(at)} step(s) with the id `{TREE_ID}` that every condition names, and it must "
+                      f"be the one that runs `lake build`: without it every step after the build is SKIPPED and the job is green"]
+    first, tree, later = steps[:at[0]], steps[at[0]], steps[at[0] + 1:]
+    if tuple(str(st.get("uses", "")).split("@")[0] for st in first) != BEFORE or any(set(st) - {"uses", "with"} for st in first):
+        out.append(f"check 16: before the build stand {[name(st)[:50] for st in first]!r}, not {list(BEFORE)} with `with:` alone: a red there "
+                   f"skips the build, and with it every step; a gate goes AFTER the build")
+    if set(tree) != {"name", "id", "run"}:
+        out.append(f"check 16: the build step has the keys {sorted(tree)}, not name, id and run: skipped, or excused by `continue-on-error`, it "
+                   f"skips every step after it and the job is green")
+    names = [name(st) for st in later]
+    for i, st in enumerate(later, at[0] + 2):
+        nm = name(st); want = OWN_IF.get(nm, EVERY_STEP_IF); got = st.get("if")
         if got != want:
             out.append(f"`build` step {i} ({nm[:60]!r}) has `if:` {got!r}, not {want!r}: "
                        + ("after any red before it the step is SKIPPED, and its own red is not in the run"
                           if got is None or not re.search(r"cancelled\(\)|always\(\)|failure\(\)", str(got))
                           else "a condition that this check does not know; name it in OWN_IF with its reason"))
+        if names.count(nm) > 1:
+            out.append(f"`build` step {i}: {names.count(nm)} steps have the name {nm[:60]!r}, so one can hide behind the other's row here")
+        may = STEP_KEYS | ({"continue-on-error"} if nm in CONTINUES else set()) | ({"id", "timeout-minutes"} if nm == CENSUS else set())
+        for k in sorted(set(map(str, st)) - may):
+            out.append(f"`build` step {i} ({nm[:60]!r}) has the key `{k}`, which is not allowed there: "
+                       + ("its red would leave the job green" if k == "continue-on-error" else "name it in this check with its reason"))
     for nm in OWN_IF:
-        if nm not in own:
+        if nm not in names:
             out.append(f"check 16: OWN_IF names a step that `build` does not have after its build: {nm!r}")
-    if len(steps) - at[0] - 1 <= len(OWN_IF):
-        out.append(f"check 16: only {len(steps) - at[0] - 1} step(s) stand after the build, so it read nothing")
+    if BLIND in names and [n for n, st in zip(names, later) if st.get("id") == "vacuity"] != [CENSUS] or CENSUS in names and BLIND in names and names.index(BLIND) != names.index(CENSUS) + 1:
+        out.append("check 16: BLIND reads `steps.vacuity.outcome`, so the census step must have the id `vacuity` and stand just before it: else BLIND never runs")
+    if len(later) <= len(OWN_IF):
+        out.append(f"check 16: only {len(later)} step(s) stand after the build, so it read nothing")
     return out
 
 
@@ -778,6 +803,27 @@ def _skip_seam_selftest():
     arm("⛔ PLANT 16: the build's id gone (every step skipped, the job green) is caught", d, True, "the job is green", check=c16)
     d = copy.deepcopy(base); [st.pop("id") for st in bs(d) if st.get("id") == TREE_ID]; bs(d)[0]["id"] = TREE_ID
     arm("⛔ PLANT 16: the id on a step that builds nothing is caught", d, True, "be the one that runs", check=c16)
+    # The reader's edits (reader-gemini, line 195): each was green in the first form of this check.
+    tr = next((i for i, st in enumerate(bs(base)) if st.get("id") == TREE_ID), None)
+    nth = lambda d, nm: next(st for st in bs(d) if st.get("name") == nm)
+    def edit(what, needle, f):
+        d = copy.deepcopy(base); f(d); arm("⛔ PLANT 16: " + what, d, True, needle, check=c16)
+    if tr is not None and len(late) > 1 and {CENSUS, BLIND, TABLES} <= {st.get("name") for st in bs(base)}:
+        edit("the build with an `if:` is caught", "the build step has the keys", lambda d: bs(d)[tr].update({"if": "${{ false }}"}))
+        edit("the build with continue-on-error is caught", "the build step has the keys", lambda d: bs(d)[tr].update({"continue-on-error": True}))
+        edit("an `if:` on the job is caught", "has the key `if`", lambda d: d["jobs"]["build"].update({"if": "${{ false }}"}))
+        edit("continue-on-error on the job is caught", "has the key `continue-on-error`", lambda d: d["jobs"]["build"].update({"continue-on-error": True}))
+        edit("a timeout on the job is caught", "has the key `timeout-minutes`", lambda d: d["jobs"]["build"].update({"timeout-minutes": 5}))
+        edit("a gate moved before the build is caught", "a gate goes AFTER the build", lambda d: bs(d).insert(tr, {k: v for k, v in bs(d).pop(late[-1]).items() if k != "if"}))
+        edit("a step that sets an excuse before the build is caught", "a gate goes AFTER the build", lambda d: bs(d)[0].update({"continue-on-error": True}))
+        edit("a second step of BLIND's name is caught", "steps have the name", lambda d: bs(d).append({"name": BLIND, "if": OWN_IF[BLIND], "run": "true"}))
+        edit("the census without its id is caught", "BLIND never runs", lambda d: nth(d, CENSUS).pop("id"))
+        edit("BLIND before the census is caught", "BLIND never runs", lambda d: bs(d).insert(tr + 1, bs(d).pop(bs(d).index(nth(d, BLIND)))))
+        edit("continue-on-error on a gate is caught", "its red would leave the job green", lambda d: bs(d)[late[-1]].update({"continue-on-error": True}))
+        edit("a build that is only a comment is caught", "the job is green", lambda d: bs(d)[tr].update({"run": "true  # lake build X86"}))
+        edit("BLIND with another condition is caught", "does not know", lambda d: nth(d, BLIND).update({"if": "${{ always() && false }}"}))
+        edit("two steps with the build's id are caught", "2 step(s) with the id", lambda d: bs(d)[late[-1]].update({"id": TREE_ID}))
+        edit("a job whose steps after the build are gone is caught", "it read nothing", lambda d: d["jobs"]["build"].update({"steps": [st for st in bs(d)[:tr + 1]] + [nth(d, BLIND), nth(d, TABLES)]}))
     for nm in OWN_IF:
         d = copy.deepcopy(base); d["jobs"]["build"]["steps"] = [st for st in bs(d) if st.get("name") != nm]
         arm(f"PLANT 16: OWN_IF's row for a step that is gone is caught ({nm[:30]})", d, True, "does not have", check=c16)
@@ -910,6 +956,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"@shards {KD_N}; and {KU_SHARD_JOB}'s matrix is 1..{KU_N}, passing /{KU_N}, ku's plan's @shards {KU_N}, and every shard of both plans holds a module of the base tree and of the head tree; and every check run a ci.yml `run:` step POSTs lands on VERDICT_SHA (a PR's head, else "
       f"github.sha); NOT READ by check 13: `uses:` steps, other workflows, and `if:` (a publisher that never "
       f"runs passes); and it runs in `build`, which is not a required context; and every step of `build` after its build "
-      f"runs whatever its neighbours said (check 16; the other jobs are not read by it). "
+      f"runs whatever its neighbours said, and nothing on the job, on the build or before it can skip or excuse them (check 16; not read by it: "
+      f"the other jobs, and the later lines of a step whose first line is red). "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")
