@@ -371,7 +371,8 @@ def check_every_step_reports(text):
     ⛔ A BROKEN BUILD STILL HIDES THEM, on purpose: most of these steps read the oleans or the built executable, and
     their reds over a tree that was not built say nothing. The build's own red is the one to cure.
     ⛔ NOT READ: what a step's own commands hide. A `run:` of many lines stops at its first red line (`bash -e`), so
-    a step names one red command and not each (the kernel pins have 315). And the other jobs: in kernel-delta and ku-delta
+    a step names one red command and not each (the kernel pins have 315); a step folded into its neighbour's `run:`, and a
+    command with `|| true` behind it, pass here (gemini's two of 16 edits that stay open). And the other jobs: in kernel-delta and ku-delta
     the steps before the verdict test the instrument that gives it, so a red there SHOULD stop the verdict."""
     try:
         import yaml
@@ -816,6 +817,9 @@ def _skip_seam_selftest():
         edit("a timeout on the job is caught", "has the key `timeout-minutes`", lambda d: d["jobs"]["build"].update({"timeout-minutes": 5}))
         edit("a gate moved before the build is caught", "a gate goes AFTER the build", lambda d: bs(d).insert(tr, {k: v for k, v in bs(d).pop(late[-1]).items() if k != "if"}))
         edit("a step that sets an excuse before the build is caught", "a gate goes AFTER the build", lambda d: bs(d)[0].update({"continue-on-error": True}))
+        edit("a `needs:` on the job (another job's red skips it whole) is caught", "has the key `needs`", lambda d: d["jobs"]["build"].update({"needs": "selftest-gate"}))
+        edit("a `shell:` on a gate (no `-e`: only its last command counts) is caught", "has the key `shell`", lambda d: bs(d)[late[-1]].update({"shell": "bash {0}"}))
+        edit("a step in the MIDDLE with no condition is caught", "SKIPPED", lambda d: bs(d)[late[len(late) // 2]].pop("if"))
         edit("a second step of BLIND's name is caught", "steps have the name", lambda d: bs(d).append({"name": BLIND, "if": OWN_IF[BLIND], "run": "true"}))
         edit("the census without its id is caught", "BLIND never runs", lambda d: nth(d, CENSUS).pop("id"))
         edit("BLIND before the census is caught", "BLIND never runs", lambda d: bs(d).insert(tr + 1, bs(d).pop(bs(d).index(nth(d, BLIND)))))
