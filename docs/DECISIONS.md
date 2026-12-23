@@ -49611,5 +49611,6 @@ paper planted one error at a time behind the sentences in which this repository 
    - Each wrong value of point 1 is a finding, one for one, but for the control in a field that no entry names, which is `compare`'s.
    - Each of the 75 vectors' rules was made wrong in two ways, x86isa's rule in the SDM's place and the reverse: 150 of 150 are seen on the stored run. The self-test has 24 arms over made records; CI runs those.
 4. `divergenceFor` had no caller and is gone. `liblisa_hardware_check.py` found the list's end by the function after it, and reads to the next declaration now.
+5. **`hwprobe/` has lists of its own, which row 418 did not name.** `GNU_DIFFERS` is exact both ways. `check_evex_mask.py`'s `DECLARED` was not: an entry for a constructor that is gone, or that needs no excuse, was silent, and one that stands excused any write. An entry names its writes now, five arms.
 
 **What a green does not say:** where the rule computes no value (a quotient, a root or a conversion outside the declared defect), the model is held to x86isa's value and not to the SDM's. The rules are one more reading of the same manual, by the seat that wrote the model.

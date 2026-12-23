@@ -43,8 +43,10 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECLARED = {"pmovdn": "writes .l512 over a len/2-len/8-bit result: its VL is not an EVEX length",
-            "movg": "a GPR or an XMM destination, by the toXmm field"}
+# D673: constructor -> (exactly the writes that it excuses, the reason). It was the reason alone, so an entry excused any write, and one
+# whose constructor was gone, or needed no excuse, was silent.
+DECLARED = {"pmovdn": ({(".l512", "dst")}, "writes .l512 over a len/2-len/8-bit result: its VL is not an EVEX length"),
+            "movg": ({(".l128", "x")}, "a GPR or an XMM destination, by the toXmm field")}
 
 
 def strip(src):
@@ -212,7 +214,7 @@ def vsib_arms(sem, st):
     return red
 
 
-def check(syntax, evexelem, sem):
+def check(syntax, evexelem, sem, declared=DECLARED):
     """(red findings, notes). Raises ValueError when a file does not parse."""
     syntax, evexelem, sem = strip(syntax), strip(evexelem), strip(sem)
     ctors = constructors(syntax)
@@ -229,6 +231,7 @@ def check(syntax, evexelem, sem):
         extra = [c for c in tbl if c not in names]
         if miss or extra:
             red.append(f"D3 {what}: missing {miss} extra {extra}")
+    red += [f"D1 DECLARED {c}: no arm of that name with `none` in dstZ?" for c in declared if c not in st or dst.get(c, ("", ""))[1] != "none"]
     compared = 0
     for c in names:
         if c not in dst or c not in st:
@@ -239,10 +242,11 @@ def check(syntax, evexelem, sem):
         w = writes(body)
         m = re.match(r"some \((\.l128|\.l256|\.l512|\w+), (\w+)\)$", text)
         if text == "none":
-            if w and c not in DECLARED:
-                red.append(f"D1 {c}: dstZ? is none but the arm writes {sorted(w)}")
-            elif c in DECLARED:
-                notes.append(f"DECLARED {c}: none ({DECLARED[c]})")
+            want, why = declared.get(c, (set(), ""))
+            if set(w) != want:
+                red.append(f"D1 {c}: dstZ? is none but the arm writes {sorted(w)}" + (f"; DECLARED {sorted(want)}" if want else ""))
+            elif why:
+                notes.append(f"DECLARED {c}: none ({why})")
             continue
         if not m:
             red.append(f"D1 {c}: dstZ? row not read: {text!r}")
@@ -380,13 +384,28 @@ def selftest():
                 fails.append(f"plant `{what}` must stay CLEAN, got {r[:2]}")
         elif not any(x.startswith(want) for x in r):
             fails.append(f"plant `{what}` must red `{want}`, got {r[:3] or 'CLEAN'}")
+    # D673: a declared exception stands for one constructor and its writes, exactly
+    moved = se.replace("(s.setZmmEvex .l512 dst (vpmovdnAux", "(s.setZmmEvex .l256 dst (vpmovdnAux", 1)
+    exceptions = [
+        ("an entry for no constructor", {**DECLARED, "nosuch": ({(".l512", "dst")}, "x")}, se, "D1 DECLARED nosuch"),
+        ("an entry for one that needs none", {**DECLARED, "shiftv": ({("len", "dst")}, "x")}, se, "D1 DECLARED shiftv"),
+        ("an entry with another write", {**DECLARED, "pmovdn": ({(".l256", "dst")}, "x")}, se, "D1 pmovdn"),
+        ("the arm of an entry writes another length", DECLARED, moved, "D1 pmovdn"),
+        ("no entry", {k: v for k, v in DECLARED.items() if k != "movg"}, se, "D1 movg"),
+    ]
+    if moved == se:
+        fails.append("plant `the arm of an entry` did not apply (its anchor moved)")
+    for what, decl, s2, want in exceptions:
+        r, _ = check(sy, ee, s2, decl)
+        if len(r) != 1 or not r[0].startswith(want):
+            fails.append(f"exception `{what}` must red `{want}` alone, got {r[:3] or 'CLEAN'}")
     # the stripper: a comment or a string naming a call is not the call
     t = strip('x -- withSimd here\n/- setZmmEvex .l512 dst -/ y "withSimd" z')
     if "withSimd" in t or "setZmmEvex" in t:
         fails.append("strip() left a call named in a comment or a string")
     for f in fails:
         print("SELFTEST FAIL:", f)
-    print(f"check_evex_mask selftest: {'FAIL' if fails else 'PASS'} ({len(plants)} plants, 1 control, 1 stripper arm)")
+    print(f"check_evex_mask selftest: {'FAIL' if fails else 'PASS'} ({len(plants)} plants, {len(exceptions)} exceptions, 1 control, 1 stripper arm)")
     return 1 if fails else 0
 
 
