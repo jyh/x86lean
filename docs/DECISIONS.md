@@ -49580,6 +49580,7 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
    - A pin writes each pattern now: its constructors, with `none`, `some`, `true`, `false` and numbers among them, one part for each thing matched on, and as it stands where no constructor has a dot. The first word alone is enough for this tree, but not for two arms that differ in the second thing matched on (`some w, _` and `some w, some e`); the self-test has that pair.
    - Both edits are green in the first version and red in this one. 14 of the 177 lines have another text; the 187 calls are the same.
    - The places (D665) still read a pattern by its dotted constructors. There a finer name would ask for more rows.
+   - gemini read the cure (cf4ec3b0) and counted: of 2,941 arms in 157 files no two that differ have one name in a pin. One shape could: `.p (some a) _` and `.p _ (some b)` are both `p.some`. The script says so.
 
 **What a green does not say:** that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or that it is given what it was given. The first and the last were driven on one VEX.128 arm, with the call made and thrown away and with the flags given as zero, and both are green here. Nor that the callers pinned are the right ones: the file was born from the text, and says that none has changed since.
 

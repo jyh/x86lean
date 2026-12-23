@@ -28,6 +28,7 @@ WHAT A GREEN DOES NOT SAY (printed beside it):
   - that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or is given what it was given: so does `s.withSimd 0#32 k`
     for `s.withSimd p.2 k`.
   - that the callers pinned are the right ones: the file was born from the text. It says that none has changed.
+  - which argument of a constructor a `some` or a number stands in: `.p (some a) _` and `.p _ (some b)` are both `p.some` in a pin. No two arms of the tree are.
   - that the row's claim reaches THIS place: the gate reads text. A wildcard arm (`| _ => ..`) asks for one row, whatever it stands for.
   - that a theorem's hypotheses can hold together: `scripts/vacuity_census.py` asks that.
   - that the state is general, or that nothing was written before the stop: D655's `StopAt` rows say that, and an older pin may be at one state.
