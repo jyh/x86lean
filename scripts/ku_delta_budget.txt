@@ -370,6 +370,8 @@ Tests.AnchorsStops @ku 279806
 Tests.FlagsKept @ku 18204
 # D666 (row 409): the NEW module's ku, from run 51220230371 at 68102c4a
 Tests.TheoremsUsed @ku 35201
+# D659 section 6: the NEW module's ku, from run 51251816658 at 4c3ee536
+Tests.TheoremsUsedX87 @ku 11605
 X86.Sys @ku 46
 # D641 to D643 (the x87 state and its 36 mnemonics): the seven NEW modules' ku, read on the merged tree (D659 section 4), hosted run 51179666723
 Tests.AnchorsX87Guards @ku 110983
