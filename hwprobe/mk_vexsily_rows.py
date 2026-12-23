@@ -169,12 +169,41 @@ def w_aligned_read(sx, k, e, shape, y2, y3, mem, off):           # (g) the memor
     return rule(sx, k, e, shape, y2, y3, mem, off & ~15)
 
 
+def w_min_positive(sx, k, e, shape, y2, y3, mem, off):           # (h) D689: the most negative element read as positive
+    if not sx:
+        return rule(sx, k, e, shape, y2, y3, mem, off)
+    f, t = widths(k)
+    src = source(k, e, shape, y2, mem, off)
+    out = 0
+    for i in range(nelems(k, e)):
+        v = (src >> (f * i)) & ((1 << f) - 1)
+        out |= extend(v != 1 << (f - 1), f, t, v) << (t * i)
+    return out | (y3 & (M256 ^ M128)) if e == "legacy" else out
+
+
 WRONG = [("(a) VEX.128 keeps DEST[255:128]", w_vex_keeps), ("(b) legacy zeroes DEST[255:128]", w_legacy_zeroes),
          ("(c) VEX.256 per lane", w_per_lane), ("(d) signedness swapped", w_sign_swapped),
          ("(e) the source read at the destination width", w_no_extend),
-         ("(g) the operand read from the aligned address", w_aligned_read)]
+         ("(g) the operand read from the aligned address", w_aligned_read),
+         ("(h) the most negative element extended as a positive one", w_min_positive)]
 
 ROWS = []   # (name, fn, sx, kind, enc, shape, y1, y2, y3, f, rax, mem, off, w3)
+
+
+def near():
+    """D689: one row for each sign-extending register form, whose elements are the most negative one (which no drawn row held), the
+    greatest, and those beside them. After every older row, on streams of their own."""
+    for fn, _mn, sx, k, e, shape, _bs in OPS:
+        if not sx or shape != "r":
+            continue
+        rng = random.Random("near_" + fn)
+        f, _t = widths(k)
+        top = 1 << (f - 1)
+        edge = (top, top - 1, top + 1, 2 * top - 1, 0, 1)
+        y2 = rng.getrandbits(256)
+        for i in range(nelems(k, e)):
+            y2 = y2 & ~(((1 << f) - 1) << (f * i)) | edge[i % 6] << (f * i)
+        yield fn[2:] + "_near", fn, sx, k, e, shape, rng.getrandbits(256), y2, rng.getrandbits(256), rng.getrandbits(64), rng.getrandbits(512)
 
 
 def build():
@@ -195,6 +224,11 @@ def build():
             if got != tb:
                 raise SystemExit("mk_vexsily_rows: ⛔ row %s: the rule gives %064x, the textbook %064x" % (name, got, tb))
             ROWS.append((name, fn, sx, kind, e, shape, y1, y2, y3, f, rax, mem, off, got))
+    for i, (name, fn, sx, kind, e, shape, y1, y2, y3, rax, mem) in enumerate(near()):
+        got = rule(sx, kind, e, shape, y2, y3, mem, 0)
+        if got != textbook(sx, kind, e, shape, y2, y3, mem, 0):
+            raise SystemExit("mk_vexsily_rows: ⛔ row %s: the rule and the textbook disagree" % name)
+        ROWS.append((name, fn, sx, kind, e, shape, y1, y2, y3, ARITH if i % 2 else 0, rax, mem, 0, got))
 
 
 def disagreements(rl):
@@ -289,7 +323,9 @@ def selftest():
     say(len(clang) == 72 and not bad, "the SDM derivation gives clang's bytes for all %d forms%s" % (len(clang), (": " + str(bad)) if bad else ""))
     say(len({o[0] for o in OPS}) == len(OPS) == 2 * 6 * 3 * 2, "%d distinct functions = 2 × 6 × 3 × 2" % len(OPS))
     build()
-    say(len(ROWS) == 2 * len(OPS), "%d rows = 2 × %d" % (len(ROWS), len(OPS)))
+    say(len(ROWS) == len({r[0] for r in ROWS}) == 2 * len(OPS) + 18, "%d rows = 2 × %d and 18 near rows, names distinct" % (len(ROWS), len(OPS)))
+    say(sorted(disagreements(w_min_positive)) == sorted(r[0] for r in ROWS[2 * len(OPS):]),
+        "(h) is refused by each of the near rows and by no other")
     say(all(r[12] == 0 or r[12] % 2 for r in ROWS) and any(r[12] for r in ROWS),
         "every memory row is at offset 0 or an odd offset, and some are odd")
     for label, rl in WRONG:

@@ -48847,6 +48847,7 @@ The two slow files: section 4. The unseen ones were read by hand. **Not asked:**
 
 - **The three with inputs alone have no gap.** `mk_evexkw` and `mk_evexkv` share one select, whose five moves (a lane fewer, a lane more, the mask read from the next bit or the one before, a byte kept above the length) are each seen by 16 rows or more; `mk_evexlo` compares a function with its own renaming and has no limit.
 - **One gap: the ordered integer compares into a mask.** `mk_kcmp_rows.py` draws its elements equal, less, greater or split, at random. Two were one apart in 32 of 2,638 pairs, by chance, all of them bytes; at words, doublewords and quadwords in none of 1,102. So LT with `x < y - 1`, LE with `x <= y + 1` or GT with `x > y + 1` agreed with every row wider than a byte. Of the 36 limits (LT, LE, NLT, NLE, signed and unsigned, and VPCMPGT, at four widths) the rows held 5.
+  ⛔ **CORRECTED (12-23, D689): not one gap but six.** reader-gemini read the list of unseen moves and found limits that I had passed over; D689 has them.
 - **Read and left:** the smallest NaN (fraction 1) is in no row of VSCALEF, VRNDSCALE, VREDUCE, VRANGE or the SAE compares. The model asks one function, `SoftFloat.isNaN`, and x86isa answers for it at that value in the SSE vectors. A scatter or a compressing store never ends exactly at the edge of the probe's page; the model has no pages.
 
 x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only witness.
@@ -48877,3 +48878,28 @@ x86isa refuses every EVEX form, so for `cmpPredHolds` a processor is the only wi
 | `mk_evexrs`, expressions | 32 | 22 | 9 | 1 | 0 |
 
 The 40 unseen ones, each read against its line. 20 move the generator's inputs (11), a check of its own (3) or a wrong rule of the self-test (6). 19 say the same thing: a tie of equal values, a power of two that carries, a cut of no bits, a NaN that does not reach the line, an element past the source's end. One, the smallest NaN, is read and left in section 1. Of the 19 one says the same only in this file: a select over one element too many shows on a merge-masked row below 512 bits, and `mk_evexrs` has none; 46 rows of `mk_evexkm` hold it, and the model has one select for every form (`maskSelect`).
+
+## D689 — Row 440 (O4): five more limits that no silicon row met, found by a second reader; SEALED before the probe (12-23, paris z114)
+D686 read 343 lines of unseen moves and named one gap. reader-gemini read the same list (0 HIGH, 3 MEDIUM, 2 LOW) and named seven. Each was looked at again in the rows and in the model.
+
+| the limit | what the older rows held | now |
+|---|---|---|
+| VPCMPGTQ (set AN): greater by exactly one | 0 of 96 quadword pairs one apart | 1 row |
+| VPMAXSB (AN): SRC1 one below SRC2 | 0 of 768 byte pairs | 1 row |
+| MPSADBW and VMPSADBW.128 (AN): imm8 bit 0 | never set | 2 functions, 4 rows each |
+| PMOVSX (Y): the most negative element | 0 of 352 elements | 18 rows, one for each register form |
+| VPSRAVD (AK1): the most negative and the greatest doubleword | 0 of 72 lanes | 2 rows |
+| CMPPS and CMPPD (AH): two floats of one sign, one unit in the last place apart | 0 of 6,159 pairs | 8 rows: LT, LE, GE, GT at both widths |
+| the integer compares into a mask in sets CJ and CQ, one apart | 0 of 908 and 1 of 757 lanes | no row: see below |
+
+x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a processor is the only witness there.
+
+- **CJ and CQ get no rows.** Every integer compare into a mask asks one function of the model, `cmpPredHolds`, and D686's 36 rows hold each of its limits. What CJ and CQ have of their own is the broadcast and the mask, and an element one apart says nothing about these.
+- **The near rows stand after every older row,** from random streams of their own: the 3,884 older rows of the four files are the same, compared as built. 38 rows more, 2 functions more.
+- **Each limit, moved by one, is a wrong rule of the self-test now,** and an arm asks that the near rows refuse it and no older row does. So the arm says too that the gap was one.
+- **Left open:** set AF (VADDPS and its kin) has one row that overflows and none that ends exactly at the overflow exponent. Whether the differential holds that edge has not been looked at.
+
+**Sealed:**
+- **P1:** every processor that the probe draws reads the 38 rows as wanted, and the older ones as before. WRONG IF one differs: then the model is wrong, not the row.
+- **P2:** the four pin modules elaborate by `decide`; no model file changes.
+- **P3, the K:** `Tests.AnchorsVexSilY` in ku by 9 to 15 %, `Tests.AnchorsTail` and `Tests.AnchorsResid` by 1 to 4 %, `Tests.AnchorsCmp` by less than 1 %.

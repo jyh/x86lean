@@ -271,6 +271,14 @@ def _magnitude(w, a, b):
     return order_bits(w, a, b)
 
 
+def _one_apart_equal(w, a, b):                          # D689: a magnitude is smaller only by more than one
+    sb = 1 << (w - 1)
+    r, ma, mb = order_bits(w, a, b), a & (sb - 1), b & (sb - 1)
+    if r in ("lt", "gt") and not (a ^ b) & sb:
+        return "lt" if (ma < mb - 1) != bool(a & sb) else "gt"
+    return r
+
+
 def _de_beside_qnan(w, sig, a, b):
     fl = flags_of(w, sig, a, b)
     return fl | (DE if fl == 0 and (isden(w, a) or isden(w, b)) else 0)
@@ -312,7 +320,8 @@ WRONG = [("(a) imm8 bit 4 ignored (16-31 signal as 0-15)", _arm(sig=lambda p: si
          ("(i) VEX.128 keeping YMM 255:128", _vex128_keeps),
          ("(j) the legacy scalar zeroing 127:w", _legs_zeroes),
          ("(k) only lane 0's flags reach MXCSR", _arm(flagsof={0})),
-         ("(l) pd read as ps", _pd_as_ps)]
+         ("(l) pd read as ps", _pd_as_ps),
+         ("(m) a magnitude one below read as above", _arm(order=_one_apart_equal))]
 
 
 # ── THE ROWS ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -337,6 +346,18 @@ def designed(w):
 
 
 ROWS = []   # (name, fn, p, w, e, shape, y1, y2, y3, f, mx, mem, off, w3, wmx, wf)
+
+
+def near():
+    """D689: VEX.256 register rows of LT, LE, GE and GT whose floats stand ONE UNIT IN THE LAST PLACE apart, which no drawn or designed
+    pair does: both orders, both signs, across the two edges of an exponent, and beside zero. (op, the lanes' pairs)."""
+    for i, (p, w) in enumerate((p, w) for w in (32, 64) for p in (1, 2, 13, 14)):
+        op = next(o for o in OPS if o[2] == p and o[3] == w and o[4] == "vex256" and o[5] == "r")
+        sb, (_ew, mw), x = 1 << (w - 1), fmt(w), fbits(w, 1.5) + 0x1234
+        one, norm = fbits(w, 1.0), 1 << mw                                 # norm: the smallest normal, one above the greatest denormal
+        D = [(x, x + 1), (x + 1, x), (sb | x, sb | x + 1), (sb | x + 1, sb | x), (norm, norm - 1), (one - 1, one), (0, 1), (sb, sb | 1)]
+        k = 4 * (i % 2)
+        yield op, (D[k:] + D[:k])[:nlanes("vex256", w)]
 
 
 def build():
@@ -374,6 +395,13 @@ def build():
                 raise SystemExit("mk_cmp_rows: ⛔ row %s: the rule gives %s, the table %s" % (
                     name, tuple("%x" % v for v in r), tuple("%x" % v for v in t)))
             ROWS.append((name, fn, p, w, e, shape, y1, y2, y3, f, mx, mem, off) + r)
+    for (fn, _mn, p, w, e, shape, _bs), cases in near():
+        rng = random.Random("near_" + fn)
+        a = (pack([c[0] for c in cases], w), pack([c[1] for c in cases], w), rng.getrandbits(256), 0, MX, rng.getrandbits(512), 0)
+        r = rule(p, w, e, shape, *a)
+        if r != table_rule(p, w, e, shape, *a):
+            raise SystemExit("mk_cmp_rows: ⛔ row %s_near: the rule and the table disagree" % fn)
+        ROWS.append((fn[2:] + "_near", fn, p, w, e, shape) + a + r)
 
 
 def disagreements(rl):
@@ -902,7 +930,8 @@ def selftest():
         "predicates 0-7 equal x86isa's source (cmp-spec.lisp: unordered true at UNORD NEQ NLT NLE; QNaN signals at LT LE "
         "NLT NLE)")
     build()
-    say(len(ROWS) == sum(8 if scalar(o[4]) else 5 for o in OPS), "%d rows over %d functions" % (len(ROWS), len(OPS)))
+    say(len(ROWS) == len({r[0] for r in ROWS}) == sum(8 if scalar(o[4]) else 5 for o in OPS) + 8, "%d rows over %d functions, 8 of them near rows, names distinct" % (len(ROWS), len(OPS)))
+    say(sorted(disagreements(_arm(order=_one_apart_equal))) == sorted(r[0] for r in ROWS[-8:]), "(m) is refused by each of the 8 near rows and by no other")
     rp = reach_by_predicate()
     miss = {p: sorted(set(OUTCOMES + ("qnan-only",)) - s) for p, s in rp.items() if set(OUTCOMES + ("qnan-only",)) - s}
     say(not miss, "every predicate's rows reach gt, lt, eq, unordered and a QNaN-only lane%s" % (
