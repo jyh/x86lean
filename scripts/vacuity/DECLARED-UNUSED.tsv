@@ -2,8 +2,9 @@
 # The way to green is a use, `Tests/TheoremsUsed.lean` for one. A row here is for a theorem that is honestly open: without this list it
 # would get a witness that says nothing, or be deleted.
 #   theorem   the census's `name`: the full Lean name, a private one with its `_private.<module>.0.` prefix (the gate's finding prints it)
+#   tyHash    the hash of the statement that the reason was read for (the finding prints it): a restated theorem is open again
 #   reason    why it has no use, and what would give it one
 #   reader    a seat that did not write the theorem and has read the reason (the gate asks that the cell is filled; review asks who)
 #   date      when it was read
 # A row whose theorem gains a use, or is gone, is a finding: delete it. EMPTY since it was made.
-theorem	reason	reader	date
+theorem	tyHash	reason	reader	date
