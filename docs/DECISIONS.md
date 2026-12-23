@@ -48811,9 +48811,13 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
    - **The cure is a deletion.** The list has been empty since every script refuses (286 of 286), so the list, its reader and `--write-baseline` are gone, and a script without a refusal is red.
    - The self-test had never asked for the gate's verdict. It does now, on rows made for it.
 2. **`check_positioning_table.py` excuses a row of its table by the row's label.** A label that met no row was silent, and two rows under one label were both excused. Each label meets exactly one row now, or it is a finding.
-3. **Asked and found closed:** `KNOWN_DUPLICATE_D` (compared exactly) · `preflight_flags.py`'s `SKIPS` and `RUNS` (an unused one is STALE and red) · `encoding_sweep_baseline.tsv` (a stale or a doubled line is red; it is empty) · `stop_callers.tsv`, which comes with the pull request before this one (exact both ways) · `delta_accept.txt` (a line is tied to one base).
+3. **`claimed_forms.py` had the third hole, and 14 rows in it.** `CLAIMS_NO_ROW` excuses a vector that no row of the roster answers. The gate held it in two directions: a vector that needs an excuse and has none, and an excuse for a vector that has a row. An excuse for a vector that is not in the table was filtered out before anyone saw it.
+   - The 14 are the MMX twins of D405, which stand in a list of their own (`mmxTwinVectors`) that this gate never reads. They are deleted. A vector of the main table that took one of those names would have been excused with nobody deciding it.
+   - An excuse that names no vector is a finding now, with an arm. The first count said that none was dead: it had looked for the names in the Lean text, where all of them stand, and not in the table that the gate reads.
+4. **Asked and found closed:** `KNOWN_DUPLICATE_D` (compared exactly) · `preflight_flags.py`'s `SKIPS` and `RUNS` (an unused one is STALE and red) · `encoding_sweep_baseline.tsv` (a stale or a doubled line is red; it is empty) · `stop_callers.tsv`, which comes with the pull request before this one (exact both ways) · `delta_accept.txt` (a line is tied to one base).
+   - `kernel_drift.py`'s rules are each an argument about a path; each of the 18 excuses a tracked file.
    - `encoding_sweep_baseline.tsv` may grow by a line with a reason, and says so: it is a declaration and not a debt.
-4. **Not asked here:** the gates that this repository shares with others (private paths, infrastructure names, pull request texts, prose about Lean, verification claims), whose lists are their owners'; `kernel_drift.py`'s rules, each an argument about a path and not a row for one thing; `CLAIMS_NO_ROW` in `claimed_forms.py`, whose text says that it is held in both directions, which was read and not driven.
+5. **Not asked here:** the gates that this repository shares with others (private paths, infrastructure names, pull request texts, prose about Lean, verification claims), whose lists are their owners'.
 
 **Arms.** Five faults planted in the two scripts are each red, and both controls green.
 

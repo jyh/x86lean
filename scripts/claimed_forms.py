@@ -675,21 +675,6 @@ CLAIMS_NO_ROW = {
     "mmx_psraw_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "mmx_psrad_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "mmx_psrad_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    # ⭐ D405: the MMX twins of processor-refereed rows.
-    "mmx_pmullw_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_pmullw_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_pmulhw_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_pmulhw_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_paddsw_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_paddsw_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_psubsw_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_psubsw_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_psubusb_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_psubusb_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_psubusw_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_psubusw_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_pmaddwd_rr": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
-    "mmx_pmaddwd_rm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "push_m_rsp":     "base %rsp forces a SIB byte; claims no row",
     "pop_m_rsp":      "base %rsp forces a SIB byte; claims no row",
     # D413: the spill slot, -8(%rsp), with an extended data register; the same reason.
@@ -1908,6 +1893,16 @@ def selftest():
     arms.append(("an exemption for a vector that RESOLVES is reported stale",
                  r7.returncode != 0
                  and "exemption is stale" in (r7.stdout + r7.stderr), r7))
+    r7b = subprocess.run(
+        f"python3 {os.path.abspath(__file__)} --quiet --check",
+        shell=True, capture_output=True, text=True,
+        env=dict(os.environ, X86LEAN_ASM=a, X86LEAN_LEN=l,
+                 X86LEAN_SIB_EXEMPT_OVERRIDE=",".join(
+                     sorted(SIB_BASE_EXEMPT) + ["no_such_vector"])))
+    arms.append(("an exemption that names no vector is a finding (D672)",
+                 r7b.returncode != 0
+                 and "name NO VECTOR of this table, so they excuse nothing: no_such_vector"
+                 in (r7b.stdout + r7b.stderr), r7b))
 
     # ⭐⭐ ARMS 8-12 -- THE README'S READER DESCRIPTION.  P1 batch 21 landed the
     # description the Captain asked for at the top of README.md, and it states
@@ -2350,9 +2345,11 @@ def main():
                                     ",".join(sorted(SIB_BASE_EXEMPT))).split(","))
     exempt_ids = {e for e in exempt_ids if e}
     unres_real = [v for v in unresolved if v["id"] not in exempt_ids]
-    stale_exempt = sorted(exempt_ids - {v["id"] for v in unresolved}
-                          - {v["id"] for v in vecs if False})
-    stale_exempt = [e for e in stale_exempt if any(v["id"] == e for v in vecs)]
+    here = {v["id"] for v in vecs}
+    stale_exempt = sorted((exempt_ids & here) - {v["id"] for v in unresolved})
+    # D672 (row 420): an exemption for a vector that is not here excuses nothing today, and
+    # would excuse the next vector of that name with nobody deciding it.
+    dead_exempt = sorted(exempt_ids - here)
     # ⭐⭐ P2 ITEM 2: THE UNBLOCKED ROWS MUST ACTUALLY BE CLAIMED.  Taking a row
     # out of DECLINED shrinks the residue; without this, the shrink would be a
     # deletion nobody checked, and "the LOCK vocabulary unblocked `xchg` at
@@ -2395,6 +2392,10 @@ def main():
         findings.append(
             f"{len(stale_exempt)} claims-no-row vector(s) now RESOLVE, so the "
             f"exemption is stale: " + ", ".join(stale_exempt))
+    if dead_exempt:
+        findings.append(
+            f"{len(dead_exempt)} claims-no-row exemption(s) name NO VECTOR of this "
+            f"table, so they excuse nothing: " + ", ".join(dead_exempt))
     if spurious:
         findings.append(
             f"{len(spurious)} row(s) are claimed ONLY through an encoding that "
