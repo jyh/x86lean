@@ -368,6 +368,6 @@ Tests.AnchorsBitstr @ku 4146028
 # D665 (row 404): its four theorems; run 51211620962 read 166,561 at 19824122, 248,366 at b02e63ad; 249,906 at af9ac5a1 with the three witnesses (run 51217572092); run 51221158908 read this at ddb89503, with the four theorems of D665 §7
 Tests.AnchorsStops @ku 277923
 Tests.FlagsKept @ku 18204
-# D666 (row 409): the NEW module's ku, from run 51220230371 at 68102c4a
-Tests.TheoremsUsed @ku 35201
+# D666 (row 409): the NEW module's ku, 35,201 at 68102c4a (run 51220230371), and this with D668's two theorems, from run 51228612431 at 1e9b95ab
+Tests.TheoremsUsed @ku 35700
 X86.Sys @ku 46
