@@ -6934,7 +6934,71 @@ def isByteCountVec (v : Vec) : Bool :=
   | .shift _ .b _ .cl | .rot _ .b _ .cl => true
   | _ => false
 
-/-- D678, D681: the states that come after the uncoupled ones, for the forms that have any. -/
+/-- ⭐⭐ D683 (row 433) — OPERANDS AT THE LIMITS OF THE FLOATING-POINT RULES, (first, second), in the same order at both widths. A product just below twice the
+largest power of two, which the round alone takes out of range. The largest value and half of its last bit, a tie, for ADD and for SUB. 1.5 times the largest power of two, by 1.
+Four quotients that are not exact in the format: a tie among the subnormals that goes down, one that goes up, one that is no tie, and one in the lowest normal binade. A product just
+below the least normal value, which the round alone takes up to it, so that it is not tiny. The largest value by 1. -/
+def fpLimits64 : List (BitVec 64 × BitVec 64) :=
+  [ (0x5FE5555555555557, 0x5FF7FFFFFFFFFFFE), (0x7FEFFFFFFFFFFFFF, 0x7C90000000000000), (0x7FEFFFFFFFFFFFFF, 0xFC90000000000000)
+  , (0x7FE8000000000000, 0x3FF0000000000000), (0x0010000000000001, 0x4000000000000000), (0x0010000000000003, 0x4000000000000000)
+  , (0x0010000000000001, 0x3FF8000000000000), (0x0020000000000003, 0x3FF8000000000000), (0x2005555555555557, 0x1FF7FFFFFFFFFFFE)
+  , (0x7FEFFFFFFFFFFFFF, 0x3FF0000000000000) ]
+
+/-- D683: `fpLimits64` at binary32. -/
+def fpLimits32 : List (BitVec 32 × BitVec 32) :=
+  [ (0x5F2AAAAF, 0x5FBFFFFB), (0x7F7FFFFF, 0x73000000), (0x7F7FFFFF, 0xF3000000), (0x7F400000, 0x3F800000)
+  , (0x00800001, 0x40000000), (0x00800003, 0x40000000), (0x00800001, 0x3FC00000), (0x01000003, 0x3FC00000)
+  , (0x202AAAAF, 0x1FBFFFFB), (0x7F7FFFFF, 0x3F800000) ]
+
+/-- D683: the sources of a conversion to an integer, each with its MXCSR (round to nearest, or down): the last value below 2^31 and below 2^63, the power itself, its negative,
+and the next value below that. At binary64 four more, half an integer from the ends of the 32-bit range, where the round decides whether the value fits. -/
+def fpToInt64 : List (BitVec 32 × BitVec 64) :=
+  [ (0x1F80, 0x41DFFFFFFFC00000), (0x1F80, 0x41E0000000000000), (0x1F80, 0xC1E0000000000000), (0x1F80, 0xC1E0000000200000)
+  , (0x1F80, 0x43DFFFFFFFFFFFFF), (0x1F80, 0x43E0000000000000), (0x1F80, 0xC3E0000000000000), (0x1F80, 0xC3E0000000000001)
+  , (0x1F80, 0x41DFFFFFFFE00000), (0x3F80, 0x41DFFFFFFFE00000), (0x1F80, 0xC1E0000000100000), (0x3F80, 0xC1E0000000100000) ]
+
+/-- D683: `fpToInt64` at binary32, which has no fraction at 2^31. -/
+def fpToInt32 : List (BitVec 32 × BitVec 32) :=
+  [ (0x1F80, 0x4EFFFFFF), (0x1F80, 0x4F000000), (0x1F80, 0xCF000000), (0x1F80, 0xCF000001)
+  , (0x1F80, 0x5EFFFFFF), (0x1F80, 0x5F000000), (0x1F80, 0xDF000000), (0x1F80, 0xDF000001) ]
+
+/-- D683: the sources of the conversions from binary64 to binary32, lanes (0, 1): two ties; the largest binary32 value and half of its last bit; the largest binade; a value just
+below the least normal one, which the round takes up to it; the lowest normal binade; a tiny value that is exact, and one that is not. No source is 0 (x86isa aborts there, D258). -/
+def fpNarrow : List (BitVec 64 × BitVec 64) :=
+  [ (0x3FF0000010000000, 0x3FF0000030000000), (0x47EFFFFFF0000000, 0x3FF0000000000000), (0x47E8000000000000, 0x3FF0000000000000)
+  , (0x380FFFFFF0000000, 0x3FF0000000000000), (0x3810000010000000, 0x3FF0000000000000), (0x3800000000000000, 0x3FF0000000000000)
+  , (0x3800000008000000, 0x3FF0000000000000) ]
+
+/-- D683: one state for each (MXCSR, X, Y): X in XMM0, XMM3 and XMM9, Y in the other thirteen, and Y's low quadword at RBX. No sticky flag is preset, so each flag that comes out is
+the instruction's own. -/
+def fpLimitStates (base : Nat) (cs : List (BitVec 32 × BitVec 128 × BitVec 128)) : List Cpu :=
+  cs.zipIdx.map fun ((mx, x, y), j) =>
+    let s := mkPre (x.setWidth 64) (y.setWidth 64) j
+    let ys : List XmmReg := [.x1, .x2, .x4, .x5, .x6, .x7, .x8, .x10, .x11, .x12, .x13, .x14, .x15]
+    let xs := ys.foldl (fun m r => m.set r y) (((s.xmm.set .x0 x).set .x3 x).set .x9 x)
+    { s with mxcsr := mx, xmm := zmmHiPattern (ymmHiPattern xs (base + j)) (base + j) }
+
+/-- D683: the states of an arithmetic form. The lanes above the first hold small integers whose sum, difference, product and quotient are exact, so a flag is lane 0's. -/
+def fpPairStates (dbl : Bool) (base : Nat) : List Cpu :=
+  let q (hi lo : BitVec 64) : BitVec 128 := (hi.setWidth 128 <<< 64) ||| lo.setWidth 128
+  let d (hi lo : BitVec 32) : BitVec 64 := (hi.setWidth 64 <<< 32) ||| lo.setWidth 64
+  fpLimitStates base (if dbl then fpLimits64.map fun (x, y) => (0x1F80, q 0x4000000000000000 x, q 0x3FF0000000000000 y)
+    else fpLimits32.map fun (x, y) => (0x1F80, q 0x4040000040000000 (d 0x3F800000 x), q 0x3F8000003F800000 (d 0x40000000 y)))
+
+/-- D683: the states of a conversion to an integer: every register holds the source. -/
+def fpToIntStates (dbl : Bool) (base : Nat) : List Cpu :=
+  fpLimitStates base (if dbl then fpToInt64.map fun (mx, v) => (mx, v.setWidth 128, v.setWidth 128) else fpToInt32.map fun (mx, v) => (mx, v.setWidth 128, v.setWidth 128))
+
+/-- D683: the states of a conversion from binary64 to binary32: every register holds both lanes. -/
+def fpNarrowStates (base : Nat) : List Cpu :=
+  fpLimitStates base (fpNarrow.map fun (a, b) => let v : BitVec 128 := (b.setWidth 128 <<< 64) ||| a.setWidth 128; (0x1F80, v, v))
+
+/-- D683: +0 against -0 and -0 against +0, for the ordered and unordered compares. No earlier state holds two zeros of opposite sign for them. -/
+def fpZeroStates (dbl : Bool) (base : Nat) : List Cpu :=
+  let nz : BitVec 128 := if dbl then 0x8000000000000000 else 0x80000000
+  fpLimitStates base [(0x1F80, 0, nz), (0x1F80, nz, 0)]
+
+/-- D678, D681, D683: the states that come after the uncoupled ones, for the forms that have any. -/
 def edgeStates (v : Vec) (base : Nat) : List Cpu :=
   if isBranchEdgeVec v then branchEdgeStates base
   else if isBitEdgeVec v then bitEdgeStates base
@@ -6944,6 +7008,14 @@ def edgeStates (v : Vec) (base : Nat) : List Cpu :=
     | .muldiv .div .. => divideStates false false base
     | .muldiv .idiv _ (.reg .rdx _) => divideStates true true base
     | .muldiv .idiv .. => divideStates true false base
+    | .varith _ sz _ _ => fpPairStates (sz == .q) base
+    | .vparith _ dbl _ _ => fpPairStates dbl base
+    | .vcvtt2si dbl _ _ _ => fpToIntStates dbl base
+    | .vcvt2si dbl _ _ _ => fpToIntStates dbl base
+    | .vcvtsd2ss _ _ => fpNarrowStates base
+    | .vcvtpd2ps _ _ => fpNarrowStates base
+    | .vcomis _ sz _ _ => fpZeroStates (sz == .q) base
+    | .vcomism _ sz _ _ => fpZeroStates (sz == .q) base
     | _ => []
 
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
@@ -6954,7 +7026,7 @@ base moved (`fsBareBase`), and not the shared ones. ⭐ D651: the forms that rea
 91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones, and D637's draws `envStates`. ⭐ D653: every vector but those nine runs the two `decoupleStates` last;
 multiply and divide run `mulDivEdgeStates` before them, and the counts from CL `shiftClEdgeStates`. ⭐ D678: after the uncoupled two, the indirect branches and RET run
 `branchEdgeStates`, one bit string `bitEdgeStates`, DIV and IDIV `divideStates`, and (D681) the packed shifts by a register or memory
-`packedCountStates` and the byte shifts by CL `byteCountStates`. No earlier case moves: each list is the old one with states after it. -/
+`packedCountStates` and the byte shifts by CL `byteCountStates`, and (D683) the floating-point arithmetic, conversions and compares the states of `fpLimitStates`. No earlier case moves: each list is the old one with states after it. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   -- D653: the two uncoupled states, after whatever the vector runs. A form whose memory operand is relative to RIP keeps the shared RIP in them: at

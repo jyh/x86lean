@@ -2004,6 +2004,40 @@ def wrongByteLastCount (i : Instr) (s : Cpu) : Cpu :=
       if s.regs.rcx.toNat % 32 == 7 then { t with flags := { t.flags with cf := false } } else t
   | _ => step i s
 
+/-- D683: a scalar product or quotient in the largest binade comes out infinite, as if the largest exponent were one less. (Where the overflow is real and the round gives the
+largest value, OE is set and nothing changes.) -/
+def wrongTopBinade (i : Instr) (s : Cpu) : Cpu :=
+  let f (sz : Size) (dst : XmmReg) : Cpu :=
+    let t := step i s
+    let low : BitVec 128 := if sz == .q then 0x7FFFFFFFFFFFFFFF else 0x7FFFFFFF
+    let inf : BitVec 128 := if sz == .q then 0x7FF0000000000000 else 0x7F800000
+    let top : BitVec 128 := if sz == .q then 0x7FE0000000000000 else 0x7F000000
+    let x := t.getXmm dst
+    if (x &&& inf) == top && !t.mxcsr.getLsbD 3 then t.setXmm dst ((x &&& ~~~low) ||| inf) else t
+  match i.op with
+  | .varith .mul sz dst _ => f sz dst
+  | .varith .div sz dst _ => f sz dst
+  | _ => step i s
+
+/-- D683: an overflow that the round alone makes sets no OE. The exact value is then below the next power of two, so the same operation rounded toward zero has no overflow. -/
+def wrongRoundOverflowSilent (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .varith .. =>
+      let t := step i s
+      if (step i { s with mxcsr := s.mxcsr ||| 0x6000 }).mxcsr.getLsbD 3 then t else { t with mxcsr := t.mxcsr &&& 0xFFFFFFF7 }
+  | _ => step i s
+
+/-- D683: a truncating conversion takes 2^31 or 2^63 for an integer in range: the same bits come out, without IE. -/
+def wrongTruncFirstOut (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .vcvtt2si dbl wide _ src =>
+      let v := s.getXmm src
+      let hit := if dbl then v.setWidth 64 == (if wide then 0x43E0000000000000#64 else 0x41E0000000000000#64)
+        else v.setWidth 32 == (if wide then 0x5F000000#32 else 0x4F000000#32)
+      let t := step i s
+      if hit then { t with mxcsr := s.mxcsr } else t
+  | _ => step i s
+
 /-- `v` with bits `a` and `b` exchanged. -/
 def swapBits (a b : Nat) (v : BitVec 64) : BitVec 64 :=
   (v &&& ~~~(1#64 <<< a ||| 1#64 <<< b)) ||| bitAt (v.getLsbD a) b ||| bitAt (v.getLsbD b) a
@@ -3824,38 +3858,21 @@ def wrongComisSigned (i : Instr) (s : Cpu) : Cpu :=
       (s.setFlags (Flags.fcmpFlags r s.flags)).setRip (s.rip + BitVec.ofNat 64 i.len)
   | _ => step i s
 
-/-! ⛔⛔ THE ARM THAT WAS HERE, AND WHY IT IS NOT — P2 BATCH 32.
-
-`wrongComisSignedZero` deleted the rule's `±0` case and kept everything else
-right.  It is a real wrong model, and it scored **ZERO**, and the harness
-refused it outright:
-
-    ⛔ comis makes +0 and -0 compare unequal: comparator reported ZERO
-       unexplained disagreements against a KNOWN-WRONG model.
-
-⇒ 🔑 THE HARNESS IS RIGHT AND I WAS NOT.  I wrote the arm knowing it was
-unreachable and left a comment calling itself "the standing record of that gap" —
-which is a FALSE ENTRY in the gate's own inventory (D91's rule, made about
-`prefetch`'s locality hint one batch earlier).  An inventory of arms is read as a
-list of things that are checked; an arm that cannot fire makes that list a
-partial lie, and its zero is indistinguishable from a broken comparator — which
-is exactly what the harness says.
-
-⛔ AND THE UNREACHABILITY IS A PROOF, NOT AN OBSERVATION.  `xmmPattern` gives
-register `i` the low quadword `c ^^^ (i * 0x1111111111111111)`, so for any two
-registers `i`, `j` the XOR of their low quadwords is `(i^^^j)` repeated in every
-nibble — exactly 16 achievable values, all uniform-nibble patterns.
-`0x8000000000000000` is not one of them, so **no vector over this pre-state table
-can present two operands differing only in the sign bit**, at any register pair.
-A memory operand does not help: the window at RBX holds `c`, which is xmm0's own
-low quadword, so the pair compares EQUAL rather than as ±0.
-
-The `±0` branch is therefore carried by `fcmp_ieee_binary64`/`fcmp_ieee_binary32`
-in `Tests/Anchors.lean` (D254), and NOT by this table.  Two different instruments,
-named separately, never pooled.  ⛔ This paragraph cited D140 §2's "818-case kernel
-differential" until 2026-09-15; that run was made on 2026-09-05 and never kept, so
-for ten days the branch was carried by a citation.  And a memory operand DOES help
-at `0x10(%rbx)` (D253 §3); `comis` simply has no memory form. -/
+/-- ⭐ D683 — +0 AND -0 COMPARE UNEQUAL: the rule's `±0` case deleted and the rest right. P2 batch 32 wrote this arm and took it out again, because no state held two zeros of
+opposite sign and an arm that can not fire is a false entry in the list of arms. That was true of the shared states, whose registers differ by one nibble repeated; until D683 the
+case was held by `fcmp_ieee_binary64` and `fcmp_ieee_binary32` (Tests/Anchors.lean) alone. `fpZeroStates` holds the two zeros in both orders. -/
+def wrongComisSignedZero (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .vcomis _ sz dst src =>
+      let m : BitVec 64 := if sz == .q then 0x7FFFFFFFFFFFFFFF else 0x7FFFFFFF
+      let g : BitVec 64 := m + 1
+      let a : BitVec 64 := (s.getXmm dst).setWidth 64
+      let b : BitVec 64 := (s.getXmm src).setWidth 64
+      if (a &&& m) == 0 && (b &&& m) == 0 && ((a ^^^ b) &&& g) != 0 then
+        let r := if (a &&& g) == 0 then SoftFloat.FCmp.gt else SoftFloat.FCmp.lt
+        (s.setFlags (Flags.fcmpFlags r s.flags)).setRip (s.rip + BitVec.ofNat 64 i.len)
+      else step i s
+  | _ => step i s
 
 /-- ⛔ IT ALSO WRITES THE DESTINATION REGISTER, as an ALU op would.  The compare
 writes EFLAGS and nothing else; this arm exists because "writes only flags" is a
@@ -6195,6 +6212,10 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("a 16-bit shld of more than 16 clears the rest of the register (D679)", wrongDshiftClearsUpper, "rax")
   , ("a packed shift takes its last count for too large (D681)", wrongPackedLastCount, "xmm0")
   , ("a byte shift clears CF at a count of 7 (D681)", wrongByteLastCount, "cf")
+  , ("a product or quotient in the largest binade is infinite (D683)", wrongTopBinade, "xmm0")
+  , ("an overflow that the round alone makes sets no OE (D683)", wrongRoundOverflowSilent, "mxcsr.oe")
+  , ("a truncating conversion takes 2^31 or 2^63 for in range (D683)", wrongTruncFirstOut, "mxcsr.ie")
+  , ("comis makes +0 and -0 compare unequal (D683)", wrongComisSignedZero, "zf")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
   -- P1 BATCH 13.  ⚠️ `wrongMovbeNoReversal`'s field is the DATA WINDOW and not
@@ -6750,7 +6771,7 @@ def main (args : List String) : IO UInt32 := do
       writeLines out (emitAll step n)
       IO.println s!"emitted {allVectors.length} vectors × {(preStates 1 n).length} pre-states \
 + {caseCount n - allVectors.length * (preStates 1 n).length} designed cases (`statesFor`: the MXCSR loads, the compares, \
-CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the counts from CL, the two uncoupled, and the edges of D678 and D681) = {caseCount n} cases → {out}"
+CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the counts from CL, the two uncoupled, and the edges of D678, D681 and D683) = {caseCount n} cases → {out}"
       return 0
   | ["emit-acl2", out] =>
       let n := 8
