@@ -50036,10 +50036,10 @@ x86isa refuses the forms of sets AN, Y and AK1, and the VEX compares, so a proce
 
 **The cure: three closed lists, and no more shapes to refuse.**
 1. What can hide or excuse every step at once is compared whole with a piece of ci.yml that stands in the check (`WHOLE`), each key and value: the root of the file but its other jobs, the job but its other steps, the two steps before the build and the build, and the one excused upload.
-2. Each of the nine steps that are scripts carries the hash of the whole step beside its reason. The hash says that a person read the step as it stands. All nine were read for this note: none excuses a red, beyond what `bash -e` hides.
+2. Each of the nine steps that are scripts carries the hash of the whole step beside its reason. The hash says that a person read the step as it stands. All nine were read for this note: none excuses a red, beyond what `bash -e` hides, but for the vacuity census, which reports only, on purpose (D518: `continue-on-error`, and BLIND says its red). (The exception was added on 12-23, reader-gemini, line 208.)
 3. A plain step has a name, a condition and commands, and nothing else: no `env:`, no `uses:`. A command begins with a script of this repository or with the built executable, so `true` or `echo` before a gate is refused. That edit was on neither list.
 
-**A gate that is taken out.** Two rules. `FLOOR` is the number of commands of the plain steps, the kernel pins aside: 81. Fewer is red; more is not, so the floor goes slack as steps are added, and the clean line prints both numbers. Check 17 is derived and has no number: each `scripts/check_*` and `hwprobe/mk_*anchors*.py` on the disk is run by a workflow. Of 120, two are not, because they need the oracle; `run_differential.sh` runs them, and the check reads that it names them. So a new gate that nobody wired is red too.
+**A gate that is taken out.** Two rules (the first is replaced by a list of the commands, D697). `FLOOR` is the number of commands of the plain steps, the kernel pins aside: 81. Fewer is red; more is not, so the floor goes slack as steps are added, and the clean line prints both numbers. Check 17 is derived and has no number: each `scripts/check_*` and `hwprobe/mk_*anchors*.py` on the disk is run by a workflow. Of 120, two are not, because they need the oracle; `run_differential.sh` runs them, and the check reads that it names them. So a new gate that nobody wired is red too.
 
 **Red first.** The nine edits, the twenty and the ones made here were asked of the old check and then of the new: every one is red now, and the real file is green. The self-test has 196 arms: 106 of check 16, 20 of check 17. Twenty-four mutants of the two checks, one rule each: the self-test names each. One of them lived at first (Python's `==`, for which `1` is `true`), because its plant changed two values and the other one gave it away.
 
@@ -50156,3 +50156,21 @@ WRONG IF a line says `third` and the vector's name is in no output of the two sc
 - **P2:** the old gate fails the same self-test, at one of the two orders and not before: the import keeps the first or the last of two, so one order shows it the axiom.
 - **P3:** over this tree both gates print the same two counts, so no module of the model or of the tests has a twin. WRONG IF the new counts are larger: then each one more is a proof that nobody's gate had read.
 - **P4:** the whole gate takes no more than 10 s longer.
+
+## D697 — Row 445 again (O4): a count of commands can not say which command went, so the commands themselves are committed (12-23, paris z116)
+**What two readers found in D690** (reader-gemini, line 208: 2 MEDIUM, 2 LOW, 2 NOTE; gemini, 3 MEDIUM and 2 LOW beside them). No such edit stands in ci.yml. Each is an edit of ci.yml alone that left all 17 checks green:
+- 228 of the 315 kernel pins deleted: the floor left that step out, and check 17 asks for a script's name and not for each of its calls.
+- 34 or 35 of the 81 other gates, `axiom_gate.sh` among them, each replaced by a copy of one self-test: the count stays 81.
+- `check_listings.py --write` one line above `check_listings.py`: the gate compares a file with what was written a moment before.
+- Two pins that a lost newline joins into one line, which runs the first script alone.
+- `${{ }}` in a comment: GitHub puts its value there before the shell reads the line, and a value can hold a line of its own.
+- `echo python3 scripts/check_x.py` in any job counted as a run of the gate, for check 17.
+
+**The cure is one closed list and no more shapes.** `scripts/ci_commands.txt` has every command of the plain steps after the build, 396 on this tree, in order. Check 16 compares both ways: a command of the list that no step runs, a command that is not in the list, and a command that is run twice are each red. `FLOOR` is gone. So the first four are red for one reason. `check_ci_shards.py --write-commands` writes the list and prints each line that it takes out, so a gate that goes is a line deleted in the commit's diff.
+- `${{` in the `run:` of a plain step is refused.
+- Check 17 passes over what stands between quotes or behind `echo`, `printf`, `true` and `:`, and a job or a step with `if: false`.
+- Three notes of gemini's are closed too: another job named `build`, another job in the concurrency group of `build` (each job's group must begin with its own name), and a root key `yes:` that PyYAML reads as `on:`.
+
+**Red first.** gemini's two drives, 9 and 14 edits, were run again on the cured file: every edit is red and the two controls are green. The self-test has 227 arms (196 before). Of 16 mutants of the new code 15 are red; the sixteenth is the same rule in other words (no list and an empty list are refused alike).
+
+**What it does not do.** The list says that a command is run, not that its script still asks what it asked. A person who changes ci.yml and the list in one commit is read by the reader of that commit. A step that leaves a tracked file changed is not looked for: a last step that wants a clean tree would do it, and has not been tried on a hosted machine. Nothing here was run at GitHub before this commit.

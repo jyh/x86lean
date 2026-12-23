@@ -61,7 +61,6 @@ mk_mmxmov_rows.py	D686
 mk_mmxsil_rows.py	-	no function builds its rows, so there is none to move
 mk_movmsk_rows.py	D686	
 mk_mxcsr_rows.py	D686	
-mk_packss_mm_rows.py	-	no function builds its rows, so there is none to move
 mk_pcmp_rows.py	D686	
 mk_resfp_rows.py	D686	
 mk_resid_rows.py	D686	

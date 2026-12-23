@@ -425,7 +425,10 @@ ONE_PLAIN = re.compile(r"(?:%s|\./scripts/[A-Za-z0-9_-]+\.sh(?: %s)*|lake env \.
                        % (every_command.COMMAND.pattern, every_command.WORD, every_command.WORD))
 STEP_KEYS = {"name", "run", "if"}                       # every other key of a step is refused: `env:` (BASH_ENV, PATH) and `uses:` too
 CENSUS_KEYS = {"id", "timeout-minutes", "continue-on-error", "env"}
-FLOOR = 84          # the commands of the plain steps after the build, the pins aside; fewer is red. Lower it only with the reason in the commit.
+# Every command of the plain steps after the build, one a line (D697). A count can not say WHICH command went, and a copy of another fills its place.
+COMMANDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_commands.txt")
+COMMANDS_HEAD = ("# scripts/ci_commands.txt -- every command that the plain steps of ci.yml's `build` run after the tree is built (check 16, D697).\n"
+                 "# Written by `check_ci_shards.py --write-commands`. A line that goes is a gate that no longer runs: say why in the commit.\n")
 
 
 def _canon(v):
@@ -461,7 +464,31 @@ def _run_reports(nm, run, shell):
     return out + [f"has a line that every_command.py refuses, so none of its commands would run: {ln[:90]!r}" for ln in every_command.refused(run)]
 
 
-def check_every_step_reports(text):
+def commands(path=COMMANDS):
+    """The list of ci_commands.txt, or None if there is none."""
+    return [ln for ln in open(path, encoding="utf-8").read().split("\n") if ln and ln[0] != "#"] if os.path.isfile(path) else None
+
+
+def _against_the_list(ran, want):
+    """What the job runs beside what the list says (D697), both ways."""
+    if not want:
+        return ["check 16: scripts/ci_commands.txt is not there or is empty: a REFUSAL, not a pass. Nothing says which commands the job should run"]
+    few = lambda xs: "; ".join(repr(x[:90]) for x in xs[:4]) + (" ..." if len(xs) > 4 else "")
+    gone, new, twice = sorted(set(want) - set(ran)), sorted(set(ran) - set(want)), sorted({c for c in ran if ran.count(c) > 1})
+    out = []
+    if gone:
+        out.append(f"check 16: no plain step after the build runs {len(gone)} command(s) of scripts/ci_commands.txt: {few(gone)}. Put them back; if a gate should go, "
+                   f"take its line out of the list and say why in the commit")
+    if new:
+        out.append(f"check 16: {len(new)} command(s) are not in scripts/ci_commands.txt: {few(new)}. Write it again: check_ci_shards.py --write-commands")
+    if twice:
+        out.append(f"check 16: {len(twice)} command(s) are run more than once: {few(twice)}. A copy says nothing more, and it can stand where another gate stood")
+    if want != sorted(set(want)):
+        out.append("check 16: scripts/ci_commands.txt is not in order, or has a line twice: check_ci_shards.py --write-commands writes it")
+    return out
+
+
+def check_every_step_reports(text, listed=None):
     """16. ONE RUN NAMES EVERY RED STEP OF `build` (D685, row 435, 2026-12-23).
 
     A step with no `if:` runs only while every step before it is green, so the job stopped at its first red and hid the
@@ -482,9 +509,10 @@ def check_every_step_reports(text):
     grammar; a step of one line is one plain command too. What is a script is named in SCRIPTS with its reason. So `|| true` behind
     a command, and two commands on one line, are refused here (they were gemini's two of 16 edits that passed D685).
     ⛔ NOT READ: what a step of SCRIPTS hides behind its first red line, or excuses, beyond that a person read it as it stands; that the commands
-    of one step do not need each other; what a gate does with its words (`--selftest` alone for the check). A command taken out is red when fewer
-    than FLOOR are left, or when it was the one that ran a gate script (check 17). A person who changes this file and ci.yml in one commit is
-    read by the reader of that commit and by nothing here. And the other jobs: in kernel-delta and ku-delta the steps before the verdict test the
+    of one step do not need each other; what a gate does with its words. ⛔ A COMMAND TAKEN OUT, OR A COPY IN ITS PLACE, IS RED (D697): the
+    commands are compared with scripts/ci_commands.txt, both ways. Until then their number was, and a reader took out 228 of the pins, which the
+    number left aside, and 35 gates with copies in their places (reader-gemini, line 208). A person who changes the list or this file and ci.yml in
+    one commit is read by the reader of that commit and by nothing here. And the other jobs: in kernel-delta and ku-delta the steps before the verdict test the
     instrument that gives it, so a red there SHOULD stop the verdict."""
     try:
         import yaml
@@ -499,6 +527,16 @@ def check_every_step_reports(text):
            for w in _differs({k: v for k, v in doc.items() if k != "jobs"}, ROOT)]
     out += [f"check 16: on the job `build` {w} (WHOLE): it can end, excuse or never start every step at once"
             for w in _differs({k: v for k, v in job.items() if k != "steps"}, JOB)]
+    if not re.search(r"(?m)^on:", text):
+        out.append("check 16: ci.yml has no line `on:` at its left edge. PyYAML reads `yes:` and `true:` as the same key, and GitHub does not")
+    for k, j in doc["jobs"].items():
+        if k == "build" or not isinstance(j, dict):
+            continue
+        if j.get("name") == "build":
+            out.append(f"check 16: the job `{k}` has the name `build`: its green stands beside the red of the real one")
+        own, c = "ci-${{ github.workflow }}-%s-" % k, j.get("concurrency")
+        if c and not str(c.get("group") if isinstance(c, dict) else c).startswith(own):
+            out.append(f"check 16: the job `{k}` stands in the group {str(c)[:90]!r}, which does not begin with {own!r}: in the group of `build` it can cancel it")
     steps = [st if isinstance(st, dict) else {} for st in job.get("steps") or []]
     name = lambda st: str(st.get("name") or st.get("uses") or str(st.get("run", "")).split("\n")[0])
     n = len(FIRST)
@@ -507,7 +545,7 @@ def check_every_step_reports(text):
                 f"skips every step after it; a gate goes AFTER the build" for w in _differs(steps[i] if i < len(steps) else {}, want)]
     later = steps[n:]
     names = [name(st) for st in later]
-    plain = 0
+    ran = []
     for i, st in enumerate(later, n + 1):
         nm = name(st); want = OWN_IF.get(nm, EVERY_STEP_IF); got = st.get("if"); at = f"`build` step {i} ({nm[:60]!r}) "
         if got != want:
@@ -523,8 +561,10 @@ def check_every_step_reports(text):
         may = STEP_KEYS | (CENSUS_KEYS if nm == CENSUS else set())
         if "run" in st:
             out += [at + w for w in _run_reports(nm, str(st["run"]), st.get("shell"))]
+            if nm not in SCRIPTS and "${{" in str(st["run"]):
+                out.append(at + "has a `${{` in its `run:`, if only in a comment: GitHub puts its value there before the shell reads the line, and a value can hold a line of its own")
             may |= {"shell"}                    # read by _run_reports, to the letter
-            plain += len(every_command.lines(str(st["run"]))) if nm not in SCRIPTS and nm != PINS else 0
+            ran += every_command.lines(str(st["run"])) if nm not in SCRIPTS else []
         else:
             out.append(at + "has no `run:`: what an action does with a red is not to be read here")
         for k in sorted(set(map(str, st)) - may):
@@ -537,16 +577,13 @@ def check_every_step_reports(text):
         out += [f"check 16: {table} names a step that `build` does not have after its build: {nm!r}" for nm in rows if nm not in names]
     if BLIND in names and [x for x, st in zip(names, later) if st.get("id") == "vacuity"] != [CENSUS] or CENSUS in names and BLIND in names and names.index(BLIND) != names.index(CENSUS) + 1:
         out.append("check 16: BLIND reads `steps.vacuity.outcome`, so the census step must have the id `vacuity` and stand just before it: else BLIND never runs")
-    if plain < FLOOR:
-        out.append(f"check 16: the plain steps after the build have {plain} command(s), the pins aside, and FLOOR is {FLOOR}: one was taken out. Put it "
-                   f"back, or lower FLOOR and say why in the commit")
-    return out
+    return out + _against_the_list(ran, commands() if listed is None else listed)
 
 
 def _plain_commands(text):
     import yaml
-    return sum(len(every_command.lines(str(st["run"]))) for st in yaml.safe_load(text)["jobs"]["build"]["steps"][len(_whole()[2]):]
-               if "run" in st and st.get("name") not in SCRIPTS and st.get("name") != PINS)
+    return [c for st in yaml.safe_load(text)["jobs"]["build"]["steps"][len(_whole()[2]):] if "run" in st and st.get("name") not in SCRIPTS
+            for c in every_command.lines(str(st["run"]))]
 
 
 GATE_SCRIPT = re.compile(r"scripts/check_[\w-]+\.(?:py|sh)|hwprobe/mk_\w*anchors\w*\.py")
@@ -561,19 +598,22 @@ def check_gates_are_run(flows, gates, read):
     """17. EVERY GATE SCRIPT OF THIS TREE IS RUN BY A WORKFLOW (D690, row 445). `scripts/check_*` and `hwprobe/mk_*anchors*.py` are taken from
     the disk, not from a list, so a gate that is written and never wired is red, and so is the step of one taken out of its workflow or turned
     into `true`. `flows` is {file: text} of .github/workflows, `gates` the scripts, `read(path)` a script's text or None.
-    ⛔ NOT READ: with which words the gate is run, on which event, or whether its red reaches anything (check 16 reads that of `build` alone);
-    a gate whose name is not of these two shapes (FLOOR counts those of `build`)."""
+    What stands between quotes or behind `echo` is no run of it, nor is a job or a step with `if: false` (D697).
+    ⛔ NOT READ: with which words the gate is run, on which event, under which other condition, or whether its red reaches anything (check 16 reads
+    that of `build` alone); a gate whose name is not of these two shapes (scripts/ci_commands.txt has those of `build`)."""
     try:
         import yaml
     except ImportError:
         return ["check 17 COULD NOT RUN: PyYAML is not installed — a REFUSAL, not a pass"]
     if len(gates) < 2 or not flows:
         return [f"check 17: it found {len(gates)} gate script(s) and {len(flows)} workflow(s), so it read nothing"]
-    ran = set()
+    ran, never = set(), lambda x: re.fullmatch(r"(?i)false|\$\{\{\s*false\s*\}\}", str((x or {}).get("if", "")).strip())
     for text in flows.values():
         for job in ((yaml.safe_load(text) or {}).get("jobs") or {}).values():
-            for st in (job or {}).get("steps") or []:
-                for ln in every_command.lines(str((st or {}).get("run", ""))):
+            for st in [] if never(job) else (job or {}).get("steps") or []:
+                for ln in [] if never(st) else every_command.lines(str((st or {}).get("run", ""))):
+                    ln = re.sub(r"""'[^']*'|"[^"]*\"""", "''", ln)
+                    ln = ";".join(x for x in re.split(r"&&|\|\||[;|&(]", ln) if not re.match(r"\s*(?:echo|printf|true|:)(?:\s|$)", x))
                     ran |= set(re.findall(r"(?:(?:^|[\s;&|(])(?:python3|bash)\s+|(?:^|[\s;&|(])\./)(%s)(?![\w.-])" % GATE_SCRIPT.pattern, ln))
     out = [f"check 17: `{g}` is a gate and no workflow runs it: a gate that nobody runs says nothing. Give it a step, or a row in RUN_ELSEWHERE"
            for g in sorted(gates) if g not in ran and g not in RUN_ELSEWHERE]
@@ -1002,7 +1042,7 @@ def _skip_seam_selftest():
         edit("a build that is only a comment is caught", "the key `run`: ", lambda d: bs(d)[tr].update({"run": "true  # lake build X86"}))
         edit("BLIND with another condition is caught", "does not know", lambda d: nth(d, BLIND).update({"if": "${{ always() && false }}"}))
         edit("two steps with the build's id are caught", "has the key `id`", lambda d: bs(d)[late[-1]].update({"id": TREE_ID}))
-        edit("a job whose steps after the build are gone is caught", "FLOOR is", lambda d: d["jobs"]["build"].update({"steps": [st for st in bs(d)[:tr + 1]] + [nth(d, BLIND), nth(d, TABLES)]}))
+        edit("a job whose steps after the build are gone is caught", "command(s) of scripts/ci_commands.txt: ", lambda d: d["jobs"]["build"].update({"steps": [st for st in bs(d)[:tr + 1]] + [nth(d, BLIND), nth(d, TABLES)]}))
     # D688: each red COMMAND of a step
     runs = [i for i in late if "run" in bs(base)[i]]
     many = [i for i in runs if bs(base)[i].get("shell") == every_command.SHELL]; single = [i for i in runs if len(every_command.lines(bs(base)[i]["run"])) == 1 and bs(base)[i].get("name") not in SCRIPTS]
@@ -1054,9 +1094,37 @@ def _skip_seam_selftest():
         edit("a gate that has become an action is caught", "has no `run:`", lambda d: put(bs(d)[single[-1]], uses="./.github/actions/two"))
         for s in ("true ", "echo ", "timeout 1 ", "nice "):
             edit(f"`{s.strip()}` before the command of a step of one is caught", "is not one plain command", lambda d, s=s: bs(d)[single[-1]].update({"run": s + gate}))
-        edit("a step of one taken out is caught", "FLOOR is", lambda d: bs(d).pop(single[-1]))
-        edit("a command taken out of a step of many is caught", "FLOOR is", lambda d: bs(d)[many[-1]].update({"run": "\n".join(every_command.lines(bs(d)[many[-1]]["run"])[:-1])}))
-        edit("every gate taken out but the scripts is caught", "FLOOR is", lambda d: d["jobs"]["build"].update({"steps": bs(d)[:tr + 1] + [st for st in bs(d)[tr + 1:] if st.get("name") in {*SCRIPTS, TABLES}]}))
+        edit("a step of one taken out is caught", "command(s) of scripts/ci_commands.txt: ", lambda d: bs(d).pop(single[-1]))
+        edit("a command taken out of a step of many is caught", "command(s) of scripts/ci_commands.txt: ", lambda d: bs(d)[many[-1]].update({"run": "\n".join(every_command.lines(bs(d)[many[-1]]["run"])[:-1])}))
+        edit("every gate taken out but the scripts is caught", "command(s) of scripts/ci_commands.txt: ", lambda d: d["jobs"]["build"].update({"steps": bs(d)[:tr + 1] + [st for st in bs(d)[tr + 1:] if st.get("name") in {*SCRIPTS, TABLES}]}))
+        # D697, line 208: a count let these through
+        def only(keep):
+            return lambda d: nth(d, PINS).update({"run": "\n".join(c for c in every_command.lines(nth(d, PINS)["run"]) if keep(c))})
+        edit("the pins without their row files are caught", "command(s) of scripts/ci_commands.txt: ", only(lambda c: "_rows.py" not in c))
+        edit("one pin taken out is caught", "no plain step after the build runs 1 command(s)", only(lambda c, last=every_command.lines(nth(base, PINS)["run"])[-1]: c != last))
+        def copies(k):
+            def f(d):
+                left = k; same = every_command.lines(bs(d)[single[0]]["run"])[0]
+                for i in single[1:]:
+                    if left:
+                        bs(d)[i]["run"] = same; left -= 1
+            return f
+        edit("a gate with a copy of another in its place is caught", "run more than once", copies(1))
+        edit("... and the gate that went is named", "no plain step after the build runs 1 command(s)", copies(1))
+        edit("ten gates with copies in their places are caught", "no plain step after the build runs 10 command(s)", copies(10))
+        edit("a new command that is not in the list is caught", "1 command(s) are not in scripts/ci_commands.txt", lambda d: bs(d)[single[-1]].update({"run": bs(d)[single[-1]]["run"].rstrip("\n") + "\npython3 scripts/label_fit.py --new", "shell": every_command.SHELL}))
+        edit("a value of GitHub's in a comment of a plain step is caught", "GitHub puts its value there", lambda d: bs(d)[single[-1]].update({"run": "# ${{ github.event.head_commit.message }}\n" + bs(d)[single[-1]]["run"]}))
+        edit("a generator one line above the gate that compares is caught", "1 command(s) are not in scripts/ci_commands.txt", lambda d: bs(d)[many[0]].update({"run": "python3 scripts/check_listings.py --write\n" + bs(d)[many[0]]["run"]}))
+        edit("two pins that a lost newline has joined are caught", "no plain step after the build runs 2 command(s)", lambda d: nth(d, PINS).update({"run": (lambda ls: "\n".join([ls[0] + " " + ls[1]] + ls[2:]))(every_command.lines(nth(d, PINS)["run"]))}))
+        edit("another job in the group of `build` is caught", "can cancel it", lambda d: d["jobs"]["selftest"].update({"concurrency": {**d["jobs"]["build"].get("concurrency", {"group": "g"}), "cancel-in-progress": True}}))
+        edit("a group that is one word is caught", "can cancel it", lambda d: d["jobs"]["selftest"].update({"concurrency": "ci"}))
+        edit("another job with the name `build` is caught", "has the name `build`", lambda d: d["jobs"]["selftest"].update({"name": "build"}))
+        arm("PLANT 16: the root key `on:` written `yes:` is caught", re.sub(r"(?m)^on:", "yes:", base_text, count=1), True, "no line `on:`", check=check_every_step_reports)
+        L = commands() or []
+        for what, w, needle in (("CONTROL 16: the real list and the real job", L, None), ("⛔ PLANT 16: a list with a line taken out is caught", L[:-1], "1 command(s) are not in"), ("⛔ PLANT 16: a list that is empty is a refusal", [], "a REFUSAL"),
+                                ("PLANT 16: a list out of order is caught", L[1:] + L[:1], "is not in order"), ("PLANT 16: a list with a line twice is caught", L[:1] + L, "is not in order")):
+            arm(what, base_text, needle is not None, needle, check=lambda x, w=w: check_every_step_reports(x, w))
+        arm("PLANT 16: a list that is not there is None, not empty by chance", base_text, True, "a REFUSAL", check=lambda x: _against_the_list(_plain_commands(x), commands(COMMANDS + ".none")))
         # a script moved with its hash is still asked for its condition and its shell: the hash is not the only thing that a person can move
         def moved(what, needle, f):
             d = copy.deepcopy(base); st = nth(d, "Coverage table is GENERATED, not written"); f(st); was = SCRIPTS[st["name"]]
@@ -1088,7 +1156,12 @@ def _skip_seam_selftest():
     for g in ("scripts/check_encodings.py", "scripts/check_tier_isolation.sh", next(g for g in gates if g.startswith("hwprobe/"))):
         run17(f"⛔ PLANT 17: `true` in place of {g} is caught", f"`{g}` is a gate and no workflow", lambda F, G, g=g: ({**F, "ci.yml": without(g)}, G))
         run17(f"PLANT 17: {g} in a comment, or behind `echo`, is no run of it", f"`{g}` is a gate and no workflow",
-              lambda F, G, g=g: ({**F, "ci.yml": without(g), "x.yml": yaml.safe_dump({"jobs": {"x": {"steps": [{"run": f"# python3 {g}\necho {g}"}]}}})}, G))
+              lambda F, G, g=g: ({**F, "ci.yml": without(g), "x.yml": yaml.safe_dump({"jobs": {"x": {"steps": [{"run": f"# python3 {g}\necho {g}\necho \" python3 {g}\"\necho ' bash {g}'\ntrue && echo python3 {g}\nprintf %s bash {g} | cat\ngrep -c ' python3 {g}' log"}]}}})}, G))
+        for where in ("job", "step"):
+            for no in (False, "${{ false }}"):
+                st = {"run": f"{'./' if g.endswith('.sh') else 'python3 '}{g}", **({"if": no} if where == "step" else {})}
+                run17(f"PLANT 17: {g} in a {where} with `if: {no}` is no run of it", f"`{g}` is a gate and no workflow",
+                      lambda F, G, g=g, st=st, J={"steps": [st], **({"if": no} if where == "job" else {})}: ({**F, "ci.yml": without(g), "x.yml": yaml.safe_dump({"jobs": {"x": J}})}, G))
         run17(f"CONTROL 17: {g} run in another workflow is a run of it", None,
               lambda F, G, g=g: ({**F, "ci.yml": without(g), "x.yml": yaml.safe_dump({"jobs": {"x": {"steps": [{"run": f"cd . && {'./' if g.endswith('.sh') else 'python3 '}{g} --check"}]}}})}, G))
     run17("PLANT 17: a longer name is not the gate", "`scripts/check_encoding.py` is a gate and no workflow",
@@ -1144,6 +1217,14 @@ if "--selftest" in sys.argv:
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(root)
 CI = ".github/workflows/ci.yml"
+
+if "--write-commands" in sys.argv:
+    _new, _old = sorted(set(_plain_commands(open(CI, encoding="utf-8").read()))), commands() or []
+    for _c in sorted(set(_old) - set(_new)):
+        print("TAKES OUT:", _c)
+    print(f"wrote scripts/ci_commands.txt: {len(_new)} commands, {len(set(_new) - set(_old))} new, {len(set(_old) - set(_new))} taken out")
+    open(COMMANDS, "w", encoding="utf-8").write(COMMANDS_HEAD + "\n".join(_new) + "\n")
+    sys.exit(0)
 text = open(CI, encoding="utf-8").read()
 
 bad = []
@@ -1234,7 +1315,7 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"runs whatever its neighbours said, and nothing on the job, on the build or before it can skip or excuse them (check 16; not read by it: "
       f"the other jobs), and names each red command and not its first alone (every_command.py), but for the {len(SCRIPTS)} steps that are "
       f"scripts, whose later lines a red one hides (SCRIPTS, each with the hash of the step that was read; check 16 does not read whether the "
-      f"commands of one step need each other); its plain steps have {_plain_commands(text)} commands, the pins aside, and the floor is {FLOOR}; and each of the "
+      f"commands of one step need each other); its plain steps run the {len(_plain_commands(text))} commands of scripts/ci_commands.txt, each once; and each of the "
       f"{len(GATES)} gate scripts is run by one of the {len(FLOWS)} workflows, but {len(RUN_ELSEWHERE)} that need the oracle (check 17; not read by it: with which "
       f"words, and whether a red reaches anything). "
       f"NOT BOUNDED, declared: "

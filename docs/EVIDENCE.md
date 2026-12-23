@@ -14,9 +14,11 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 | `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |
 | `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |
 
+| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ | that the manual was read by another person |
+| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows, over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689) |
+
 A set is said for a form if one of its functions runs it.
-**Not in this table yet:** the third computation of the differential's cases, the limits of the rules that were moved to see a row fail, and a comparison with a second
-model of the instruction set.
+**Not in this table yet:** a comparison with a second model of the instruction set (D692).
 
 ## The counts
 
@@ -745,6 +747,29 @@ The model covers each. No vector runs it, and no set that a processor has read a
 
 19 lines more are held by a set whose rows are written in C.
 A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
+
+## Forms that x86isa was asked, and that were not computed a third time
+
+- `cli` (no operand), VEX or legacy, 0 in the corpus
+- `cmovneq` `m,r64`, VEX or legacy, 345 in the corpus
+- `cpuid` (no operand), VEX or legacy, 146 in the corpus
+- `ldmxcsr` `m`, VEX or legacy, 143 in the corpus
+- `movb` `r8,m`, VEX or legacy, 67,753 in the corpus
+- `movl` `m,r32`, VEX or legacy, 324,640 in the corpus
+- `popfq` (no operand), VEX or legacy, 0 in the corpus
+- `rdrandl` `r32`, VEX or legacy, 2 in the corpus
+- `rdrandq` `r64`, VEX or legacy, 0 in the corpus
+- `rdrandw` `r16`, VEX or legacy, 0 in the corpus
+- `rdtsc` (no operand), VEX or legacy, 31 in the corpus
+- `sti` (no operand), VEX or legacy, 0 in the corpus
+- `stmxcsr` `m`, VEX or legacy, 169 in the corpus
+- `ud1l` `m,r32`, VEX or legacy, 0 in the corpus
+- `ud1l` `r32,r32`, VEX or legacy, 0 in the corpus
+
+## Forms whose limits nobody moved
+
+746 lines: 9 that stand on both, 4 that stand on x86isa alone, 118 that stand on processors alone, 615 that stand on nothing.
+Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them.
 
 ## Forms with no tier in COVERAGE.md
 
