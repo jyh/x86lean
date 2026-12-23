@@ -7,17 +7,19 @@ differential (D673 section 1). This script computes both values from the pre-sta
 a rule written here from x86isa's source, and asks the two record files for exactly those, at EVERY state of each declared vector:
 
   - where the two rules differ, the model must read the SDM's value, x86isa its own, and the entry must list the state;
-  - where they agree, or where the rule computes no value ("same"), the two records must agree and no entry may list the state.
+  - where they agree, both must read that value and no entry may list the state.
 
     x86lean-diff declared run/declared.txt
     check_declared_values.py run/lean.txt run/oracle.txt run/declared.txt
     check_declared_values.py --selftest          (no record is needed: made records, each arm red by one change)
 
 rc 0 every value as computed; 1 a finding; 2 a file or a rule is missing, so nothing was read.
-NOT ASKED: a field that no entry names (`compare` holds it to agreement); a case where both sides refuse. `same` holds the model
-to x86isa's value and not to the SDM's: the quotients, roots and conversions outside the declared defect are not computed here.
+NOT ASKED: a field that no entry names (`compare` holds it to agreement); a case where both sides refuse. ONE VALUE IS NOT COMPUTED
+("same", the two records must agree): CF after a BT whose byte is outside the memory that the records show.
+Quotients, roots and conversions are computed in exact integers and rounded once, by MXCSR.RC; every exception is masked in these states
+and none sets DAZ or FTZ, or the script refuses.
 """
-import argparse, re, sys
+import argparse, math, re, sys
 
 FFFF = (1 << 128) - 1
 
@@ -58,20 +60,78 @@ def hexw(v, w):
 
 
 class Fp:
-    """The classes of one binary32 or binary64 value; no arithmetic."""
+    """One binary32 or binary64 value: its class, and num/2**-exp exactly when it is finite."""
     def __init__(self, v, w):
         m = 23 if w == 32 else 52
-        self.sign, e, self.frac = v >> (w - 1), (v >> m) & ((1 << (w - 1 - m)) - 1), v & ((1 << m) - 1)
-        top = e == (1 << (w - 1 - m)) - 1
+        bias = (1 << (w - 2 - m)) - 1
+        self.v, self.sign, e, self.frac = v, v >> (w - 1), (v >> m) & (2 * bias + 1), v & ((1 << m) - 1)
+        top = e == 2 * bias + 1
         self.nan, self.inf, self.zero = top and self.frac != 0, top and self.frac == 0, e == 0 and self.frac == 0
         self.snan = self.nan and not self.frac >> (m - 1)
+        self.num, self.exp = (self.frac | (1 << m if e else 0)), max(e, 1) - bias - m
+        self.quiet = v | 1 << (m - 1)
+
+
+def rounded(sign, num, exp, sticky, w, rc):
+    """The binary`w` nearest to (-1)^sign * (num + a part under 1 if `sticky`) * 2^exp, in the direction rc (0 nearest even, 1 down, 2 up, 3
+    zero). `num` must carry more than the format's bits when `sticky` is set."""
+    m = 23 if w == 32 else 52
+    bias = (1 << (w - 2 - m)) - 1
+    if num == 0 and not sticky:
+        return sign << (w - 1)
+    q = max(num.bit_length() + exp - (m + 1), 1 - bias - m)  # the exponent of the last kept bit
+    drop = q - exp
+    if drop <= 0:
+        assert not sticky
+        keep, half, rest = num << -drop, 0, False
+    else:
+        keep, half, rest = num >> drop, num >> (drop - 1) & 1, bool(num & ((1 << (drop - 1)) - 1)) or sticky
+    up = {0: half and (rest or keep & 1), 1: sign and (half or rest), 2: not sign and (half or rest), 3: 0}[rc]
+    keep += bool(up)
+    if keep >> (m + 1):
+        keep, q = keep >> 1, q + 1
+    e = q + bias + m if keep >> m else 0
+    if e > 2 * bias:  # overflow: infinity, or the largest finite value when RC points the other way
+        away = rc == 0 or rc == 1 and sign or rc == 2 and not sign
+        e, keep = (2 * bias + 1, 0) if away else (2 * bias, (1 << (m + 1)) - 1)
+    return sign << (w - 1) | e << m | keep & ((1 << m) - 1)
+
+
+def divide(a, b, w, rc):
+    """None when invalid."""
+    s, m = a.sign ^ b.sign, 23 if w == 32 else 52
+    if a.nan or b.nan:
+        return a.quiet if a.nan else b.quiet
+    if a.zero and b.zero or a.inf and b.inf:
+        return None
+    if a.inf or b.zero:
+        return s << (w - 1) | ((1 << (w - 1)) - 1) >> m << m
+    if a.zero or b.inf:
+        return s << (w - 1)
+    up = 2 * m + 8  # an inexact quotient shows within these bits, so its remainder never decides
+    q, r = divmod(a.num << up, b.num)
+    return rounded(s, q, a.exp - b.exp - up, r != 0, w, rc)
+
+
+def root(a, w, rc):
+    """None when invalid."""
+    if a.nan:
+        return a.quiet
+    if a.zero or a.inf and not a.sign:
+        return a.v
+    if a.sign:
+        return None
+    up = 2 * 60 + a.exp % 2
+    n = a.num << up
+    q = math.isqrt(n)
+    return rounded(0, q, (a.exp - up) // 2, q * q != n, w, rc)
 
 
 INDEF = {32: (0xffc00000, 0x7fc00000), 64: (0xfff8000000000000, 0x7ff8000000000000)}
 SAME = 'same'
 
 
-# Each rule returns {field: (the SDM's value, x86isa's value)}, or SAME for a field at a state where it computes no value.
+# Each rule returns {field: (the SDM's value, x86isa's value)}, or SAME where it computes no value.
 def pack(dst, src, w, mem=None):
     """PACKSSWB/PACKSSDW mm: signed saturation (SDM); x86isa instructions/pack.lisp packss-spec-one saturates unsigned (D409)."""
     def rule(p, _):
@@ -126,41 +186,34 @@ def comis(a, w, b=None):
     return rule
 
 
+def rounding(p):
+    c = p.r('mxcsr.ctl')
+    if c & 0x8040 or c & 0x1f80 != 0x1f80:
+        raise ValueError(f'MXCSR control {c:04x}: DAZ, FTZ or an unmasked exception, which this does not compute')
+    return c >> 13 & 3
+
+
 def cvt(dst, w, n, src=None):
-    """CVTSI2SS/SD of integer 0: +0 in every rounding mode (IEEE 754, SDM); x86isa gives -0 when RC rounds down (D266, D276)."""
+    """CVTSI2SS/SD: the integer rounded once, and 0 is +0 in every mode (IEEE 754, SDM); x86isa gives -0 when RC rounds down (D266, D276)."""
     def rule(p, _):
-        s = p.r(src) if src else p.load(p.r('rbx'), n // 8)
-        if s & ((1 << n) - 1):
-            return {dst: SAME}
-        hi, down = p.r(dst) >> w << w, p.r('mxcsr.ctl') >> 13 & 3 == 1
-        return {dst: (hexw(hi, 128), hexw(hi | (down << (w - 1)), 128))}
+        s, rc = sgn(p.r(src) if src else p.load(p.r('rbx'), n // 8), n), rounding(p)
+        v = rounded(int(s < 0), abs(s), 0, False, w, rc)
+        hi = p.r(dst) >> w << w
+        return {dst: (hexw(hi | v, 128), hexw(hi | (1 << (w - 1) if s == 0 and rc == 1 else v), 128))}
     return rule
 
 
-def indef(dst, w, bad, scalar):
-    """An invalid lane reads the QNaN indefinite, sign set (SDM Vol. 1, table 4-3); x86isa's `rtl::indef` has no sign (D271, D292, D441,
-    D600). `bad` says which lanes are invalid. A scalar form is computed whole; in a packed one the other lanes are asked to agree."""
+def arith(dst, w, scalar, operands, op):
+    """DIVPx, SQRTPx and their scalar forms. An invalid lane reads the QNaN indefinite, sign set (SDM Vol. 1, table 4-3); x86isa's
+    `rtl::indef` has no sign (D271, D292, D441, D600)."""
     def rule(p, _):
-        hit, d = bad(p), p.r(dst)
-        if scalar:
-            return {dst: tuple(hexw(d >> w << w | q, 128) for q in INDEF[w]) if hit[0] else SAME}
-        return {dst: ('lanes', w, hit) if any(hit) else SAME}
+        rc, d, out = rounding(p), lanes(p.r(dst), w, 128), []
+        for i, xs in enumerate(zip(*operands(p))):
+            v = op(*(Fp(x, w) for x in xs), w, rc) if i == 0 or not scalar else d[i]
+            out.append(INDEF[w] if v is None else (v, v))
+        out += [(x, x) for x in d[len(out):]]
+        return {dst: tuple(hexw(join([o[side] for o in out], w), 128) for side in (0, 1))}
     return rule
-
-
-def sqrt_bad(src, w, scalar):
-    def bad(p):
-        fs = [Fp(x, w) for x in lanes(p.r(src), w, 128)]
-        return [bool(f.sign and not f.zero and not f.nan) for f in (fs[:1] if scalar else fs)]
-    return bad
-
-
-def div_bad(w, off=None):
-    def bad(p):
-        a = lanes(p.r('xmm0'), w, 128)
-        b = lanes(p.r('xmm1'), w, 128) if off is None else [p.load(p.r('rbx') + off, w // 8)]
-        return [bool(x.zero and y.zero or x.inf and y.inf) for x, y in ((Fp(m, w), Fp(n, w)) for m, n in zip(a, b))]
-    return bad
 
 
 def bits(op, w, off, disp=0, base=None):
@@ -172,7 +225,7 @@ def bits(op, w, off, disp=0, base=None):
         byte, out = p.load(ea, 1), {}
         win = next((k for k in p.f if k.startswith('mem@') and 0 <= ea - int(k[4:], 16) < len(p.f[k]) // 2), None)
         if byte is None:
-            return {'cf': SAME, 'mem@0000000000001fe0': SAME}
+            return {'cf': SAME, 'mem@0000000000001fe0': (p.f['mem@0000000000001fe0'],) * 2}
         nb = [n % 8, abs(n) % 8]
         out['cf'] = tuple(str(byte >> i & 1) for i in nb)
         new = [byte if op == 'bt' else byte | 1 << i if op == 'bts' else byte & ~(1 << i) if op == 'btr' else byte ^ 1 << i for i in nb]
@@ -221,8 +274,9 @@ def rules():
          'cvtsi2sdl_edx_x0': cvt('xmm0', 64, 32, 'rdx'), 'cvtsi2sdl_m': cvt('xmm0', 64, 32),
          'cvtsi2sdq_rcx_x0': cvt('xmm0', 64, 64, 'rcx'), 'cvtsi2ssl_ecx_x0': cvt('xmm0', 32, 32, 'rcx'),
          'cvtsi2ssl_m': cvt('xmm0', 32, 32), 'cvtsi2ssq_rcx_x0': cvt('xmm0', 32, 64, 'rcx'),
-         'divsd_m10': indef('xmm0', 64, div_bad(64, 0x10), True), 'divss_m12': indef('xmm0', 32, div_bad(32, 0x12), True),
-         'fm_divps_rr': indef('xmm0', 32, div_bad(32), False),
+         'divsd_m10': arith('xmm0', 64, True, lambda p: (lanes(p.r('xmm0'), 64, 128), [p.load(p.r('rbx') + 0x10, 8)]), divide),
+         'divss_m12': arith('xmm0', 32, True, lambda p: (lanes(p.r('xmm0'), 32, 128), [p.load(p.r('rbx') + 0x12, 4)]), divide),
+         'fm_divps_rr': arith('xmm0', 32, False, lambda p: (lanes(p.r('xmm0'), 32, 128), lanes(p.r('xmm1'), 32, 128)), divide),
          'vandps_yyy': vandps('xmm0', '2', '1'), 'vandps_yym': vandps('xmm0', '2'), 'vandps_y9y13m_u': vandps('xmm9', '13', None, -0x11),
          'ldmxcsr_m': ldmxcsr(0), 'ldmxcsr_m4': ldmxcsr(4),
          'btr_gs_q': bits('btr', 64, 'rcx', 0, 0x2000), 'lock_btr_mr_q': bits('btr', 64, 'rcx'), 'lock_btsl_neg': bits('bts', 32, 'rdx', 0x10)}
@@ -234,10 +288,10 @@ def rules():
                 R[f'p{k}{c}_x'] = shift(k, w)
     for v, s, d in (('x0_x1', 'xmm0', 'xmm1'), ('x15_x2', 'xmm15', 'xmm2')):
         for t, w in (('sd', 64), ('ss', 32)):
-            R[f'sqrt{t}_{v}'] = indef(d, w, sqrt_bad(s, w, True), True)
+            R[f'sqrt{t}_{v}'] = arith(d, w, True, lambda p, s=s, w=w: (lanes(p.r(s), w, 128),), root)
     for v, s, d, w in (('sqrtps_x0_x1', 'xmm0', 'xmm1', 32), ('sqrtps_x0_x0', 'xmm0', 'xmm0', 32),
                        ('sqrtpd_x0_x1', 'xmm0', 'xmm1', 64), ('sqrtpd_x10_x13', 'xmm10', 'xmm13', 64)):
-        R[v] = indef(d, w, sqrt_bad(s, w, False), False)
+        R[v] = arith(d, w, False, lambda p, s=s, w=w: (lanes(p.r(s), w, 128),), root)
     for op in ('bt', 'bts', 'btr', 'btc'):
         for c, w in (('w', 16), ('l', 32), ('q', 64)):
             R[f'{op}_mr_neg_{c}'] = bits(op, w, 'rdx', 0x10)
@@ -250,12 +304,6 @@ def differ(want, x, y):
     """(is this what was computed, do the two rules differ here), for one field's two recorded values."""
     if want == SAME:
         return x == y, False
-    if want[0] == 'lanes':
-        _, w, hit = want
-        n = w // 4
-        a, b = ([v[i:i + n] for i in range(len(v) - n, -1, -n)] for v in (x, y))
-        q = tuple(hexw(v, w) for v in INDEF[w])
-        return len(a) == len(b) == len(hit) and all((m, k) == q if h else m == k for m, k, h in zip(a, b, hit)), True
     return (x, y) == want, want[0] != want[1]
 
 
@@ -325,7 +373,7 @@ def judge(lean, oracle, decl, R):
             if d:
                 hits.setdefault((v, f), set()).add(int(s))
             if not ok:
-                w = f'({w[0]}, {w[1]})' if w != SAME and w[0] != 'lanes' else 'the same value' if w == SAME else f'the indefinite in lanes {w[2]}'
+                w = 'the same value' if w == SAME else f'({w[0]}, {w[1]})'
                 bad.append(f'{i} {f}: model {x}, x86isa {y}; computed {w}')
     for k in sorted(set(decl) | set(hits)):
         if k[0] not in R or k[0] not in names or k in norule:
@@ -348,8 +396,8 @@ def made(R, states=40):
         for s in range(states):
             q = lambda: rnd.choice(hot) if rnd.random() < .6 else rnd.getrandbits(64)
             f = {x: hexw(q(), 64) for x in ('rcx', 'rdx')}
-            if v.startswith(('bt', 'lock')):  # a bit offset that stays in the window, on both sides of the base
-                f.update({x: hexw(rnd.randrange(-120, 120), 64) for x in ('rcx', 'rdx')})
+            if v.startswith(('bt', 'lock')):  # a bit offset on both sides of the base, inside the window and outside it
+                f.update({x: hexw(rnd.randrange(-400, 400), 64) for x in ('rcx', 'rdx')})
             f.update({k + str(i): hexw(q() << 64 | q() if s > 1 else 0, 128) for i in range(16) for k in ('xmm', 'ymmhi')})
             f.update({f'mm{i}': hexw(q(), 64) for i in range(8)})
             f.update({'mxcsr.' + n: rnd.choice('01') for n in MX})
@@ -360,17 +408,40 @@ def made(R, states=40):
                 f.update({'rcx': '0' * 16, 'rdx': '0' * 16, 'mxcsr.ctl': '3f80'})
             x, y = dict(f), dict(f)
             for k, w in rule(Pre(f), 4).items():
-                if w != SAME and w[0] == 'lanes':
-                    n, a, b = w[1] // 4, '', ''
-                    for h in reversed(w[2]):
-                        a, b = a + (hexw(INDEF[w[1]][0], w[1]) if h else '1' * n), b + (hexw(INDEF[w[1]][1], w[1]) if h else '1' * n)
-                    w = (a, b)
                 if w != SAME:
                     x[k], y[k] = w
                     if w[0] != w[1]:
                         decl.setdefault((v, k), []).append(s)
             lean[f'{v}/{s}'], oracle[f'{v}/{s}'] = [4, f, x], [4, None, y]
     return lean, oracle, decl
+
+
+def against_host(n=4000):
+    """`divide`, `root` and `rounded` against this machine's own arithmetic (nearest even), and the directed modes against the nearest one:
+    (cases, the first that differs). binary32 goes through binary64, which is exact enough for one quotient, root or conversion."""
+    import random, struct
+    rnd, enc = random.Random(1985), lambda x, w: int.from_bytes(struct.pack('<d' if w == 64 else '<f', x), 'little')
+    dec = lambda v, w: struct.unpack('<d' if w == 64 else '<f', v.to_bytes(w // 8, 'little'))[0]
+    hot = {64: [1, (1 << 52) - 1, 1 << 52, 0x7fefffffffffffff, 0x3ff0000000000000, 0x3ff0000000000001], 32: [1, (1 << 23) - 1, 1 << 23, 0x7f7fffff, 0x3f800000, 0x3f800001]}
+    seen = 0
+    for i in range(n):
+        w = (64, 32)[i & 1]
+        a, b = (rnd.choice(hot[w]) if rnd.random() < .3 else rnd.getrandbits(w - 1) for _ in 'ab')
+        fa, fb, k = Fp(a | rnd.getrandbits(1) << (w - 1), w), Fp(b, w), rnd.getrandbits(64) >> rnd.randrange(64)
+        for name, f, host in (('divide', lambda rc: divide(fa, fb, w, rc), lambda: dec(fa.v, w) / dec(fb.v, w)), ('root', lambda rc: root(fb, w, rc), lambda: math.sqrt(dec(b, w))),
+                              ('convert', lambda rc: rounded(0, k, 0, False, w, rc), lambda: float(k) if w == 64 or k < 1 << 53 else None)):
+            if fa.nan or fa.inf or fb.nan or fb.inf or fb.zero:
+                continue
+            h = host()
+            if h is None or w == 32 and abs(h) > 3.4e38 or w == 32 and h != 0 and abs(h) < 1.2e-38 or w == 64 and math.isinf(h):
+                continue
+            near, down, up, zero = (f(rc) for rc in range(4))
+            neg = near >> (w - 1)
+            lo, hi = (up, down) if neg else (down, up)  # by magnitude
+            seen += 1
+            if near != enc(h, w) or near not in (lo, hi) or hi - lo not in (0, 1) or zero != lo:
+                return seen, f'{name} binary{w} {fa.v:x} {b:x} {k:x}: {near:x} {down:x} {up:x} {zero:x}, this machine {enc(h, w):x}'
+    return seen, None
 
 
 def selftest():
@@ -396,11 +467,31 @@ def selftest():
     ok[0] += live
     ok[1] += 1
     print(f"  {'ok ' if live else 'RED'} every rule differs at some made state")
+    seen, off = against_host()
+    ok[0] += off is None and seen > 6000
+    ok[1] += 1
+    print(f"  {'ok ' if off is None and seen > 6000 else 'RED'} {seen} quotients, roots and conversions against this machine's own: {off or 'the same'}")
+    tie = (1 << 60) + (1 << 7)  # 61 bits, the 8 below binary64's: exactly half
+    rest = [rounded(0, tie, 0, s, 64, 0) - rounded(0, 1 << 60, 0, False, 64, 0) for s in (False, True)] + [
+        rounded(0, 1 << 60, 0, True, 64, rc) - rounded(0, 1 << 60, 0, False, 64, rc) for rc in range(4)]
+    ok[0] += rest == [0, 1, 0, 0, 1, 0]
+    ok[1] += 1
+    print(f"  {'ok ' if rest == [0, 1, 0, 0, 1, 0] else 'RED'} a remainder below the kept bits: breaks a tie upward, and alone moves only the upward mode: {rest}")
+    # a root that only its remainder tells from a binary64 number: r = 1 + a/2^52 with a*a = -7 mod 2^52, and x = r*r + 7/2^104
+    a = 1
+    for k in range(3, 60):
+        a += (a * a + 7 >> k & 1) << (k - 1)
+    a = next(c for c in (a % (1 << 51), -a % (1 << 51)) if (c * c + 7) % (1 << 52) == 0 and 5 * c < 2 << 52)
+    x = Fp(1023 << 52 | 2 * a + (a * a + 7 >> 52), 64)
+    hard = [root(x, 64, rc) - (1023 << 52 | a) for rc in range(4)]
+    ok[0] += hard == [0, 0, 1, 0]
+    ok[1] += 1
+    print(f"  {'ok ' if hard == [0, 0, 1, 0] else 'RED'} the root of {x.v:x} is above {1023 << 52 | a:x} by its remainder alone: {hard}")
     k0, k1 = ('psllw_x', 'xmm0'), ('vandps_yyy', 'ymmhi0')
     s0, s1 = base[2][k0][0], base[2][k1][0]
     quiet = next(s for s in range(40) if s not in base[2][k0])
     bit = lambda h: ('0' if h[0] != '0' else '1') + h[1:]
-    same = next(i for i in base[0] if i.startswith('divsd_m10/') and int(i.split('/')[1]) not in base[2]['divsd_m10', 'xmm0'])
+    same = next(i for i, r in base[0].items() if i.startswith('bt_mr_neg_l/') and R['bt_mr_neg_l'](Pre(r[1]), 4)['cf'] == SAME)
     lane = next(i for i in base[0] if i.startswith('sqrtps_x0_x1/') and int(i.split('/')[1]) in base[2]['sqrtps_x0_x1', 'xmm1'])
     put = lambda which, i, f, g: lambda l, o, d, r: (l, o)[which][i][2].update({f: g((l, o)[which][i][2][f])})
     arm('the model wrong at a listed state', put(0, f'vandps_yyy/{s1}', 'ymmhi0', bit), f'vandps_yyy/{s1} ymmhi0')
@@ -411,9 +502,8 @@ def selftest():
     def both(l, o, d, r):
         l[f'psllw_x/{quiet}'][2]['xmm0'] = o[f'psllw_x/{quiet}'][2]['xmm0'] = bit(l[f'psllw_x/{quiet}'][2]['xmm0'])
     arm('both wrong alike at a state that is not listed', both, f'psllw_x/{quiet} xmm0')
-    arm('the two sides disagree where no value is computed', put(0, same, 'xmm0', bit), f'{same} xmm0')
-    arm('a good lane differs beside an indefinite one', put(0, lane, 'xmm1', lambda h: ''.join('2' if c == '1' else c for c in h)
-        if '1' in h else 'ffc00001' + h[8:]), f'{lane} xmm1')
+    arm('the two sides disagree where no value is computed', put(0, same, 'cf', bit), f'{same} cf')
+    arm('the model wrong in one lane of a root with an indefinite lane', put(0, lane, 'xmm1', bit), f'{lane} xmm1')
     arm('a state is listed where the rules agree', lambda l, o, d, r: d[k0].append(quiet), f'listed and not computed to differ [{quiet}]')
     arm('a state is left out', lambda l, o, d, r: d[k0].remove(s0), f'computed and not listed [{s0}]')
     arm('a state is listed twice', lambda l, o, d, r: d[k0].append(s0), 'a state is listed twice')
@@ -433,6 +523,7 @@ def selftest():
                 ('the three files, whole', {}, 0),
                 ('a model value changed in the file', {'l': lambda x: x.replace('fptag=0000', 'fptag=0001', 1)}, 1),
                 ('no record of a declared vector', {'l': lambda x: 'CASE id=other/0 mnemonic=m bytes=90 len=1\n'}, 2),
+                ('a state with DAZ set', {'l': lambda x: x.replace('mxcsr.ctl=1f80', 'mxcsr.ctl=1fc0')}, 2),
                 ('a case twice', {'o': lambda x: x + x[:x.index('CASE', 9)]}, 2),
                 ('the list with no last line', {'d': lambda x: x[:x.index('ENTRIES')]}, 2),
                 ('the list with an entry gone', {'d': lambda x: x[x.index('\n') + 1:]}, 2),
@@ -462,13 +553,13 @@ def check(lean, oracle, decl):
         l, o = records(lean, R), records(oracle, R)
         if not l or not o:
             raise ValueError(f'{lean if not l else oracle}: no record of a declared vector')
+        bad, n = judge(l, o, d, R)
     except (OSError, ValueError, KeyError) as e:
         return 2, [f'REFUSED, nothing was judged: {e}']
-    bad, n = judge(l, o, d, R)
     head = (f"declared values: {n['declared']} declared differences, both sides as computed; {n['computed']} values computed and {n['same']} asked for "
-            f"agreement alone, over {len(l)} cases of {len(R)} vectors ({n['refused']} refused by both); findings {len(bad)}")
+            f"agreement alone (CF from a byte outside the records), over {len(l)} cases of {len(R)} vectors ({n['refused']} refused by both); findings {len(bad)}")
     return (1 if bad else 0), [head] + ['  ' + b for b in bad[:40]] + ([f'  and {len(bad) - 40} more'] if len(bad) > 40 else []) + [
-        'NOT ASKED: a field that no entry names, and whether a value asked for agreement alone is the SDM\'s.']
+        'NOT ASKED: a field that no entry names, and a case that both sides refuse.']
 
 
 if __name__ == '__main__':

@@ -1059,8 +1059,10 @@ def deadStates (divs : List KnownDivergence) (ds : List Disagreement) : List (Kn
 
 /-! ### `deadStates`' arms (D673): the lane fixture's one disagreement at `v/3`, and what is dead beside it. -/
 
-private def deadOf (divs : List KnownDivergence) : List (List Nat) :=
-  (deadStates divs (classify divs (laneFixture "3f800000ffc000004000000040400000") (laneFixture "3f8000007fc000004000000040400000"))).map (·.2)
+private def deadHere (divs : List KnownDivergence) : List (KnownDivergence × List Nat) :=
+  deadStates divs (classify divs (laneFixture "3f800000ffc000004000000040400000") (laneFixture "3f8000007fc000004000000040400000"))
+
+private def deadOf (divs : List KnownDivergence) : List (List Nat) := (deadHere divs).map (·.2)
 
 -- an entry that fires at its one state is not dead
 #guard deadOf [laneEntry true] == []
@@ -1071,6 +1073,7 @@ private def deadOf (divs : List KnownDivergence) : List (List Nat) :=
 #guard deadOf [{ laneEntry true with pair := some ("ffc00001", "7fc00000") }, laneEntry true] == [[3]]
 -- the same entry twice: the second is dead
 #guard deadOf [laneEntry true, laneEntry true] == [[3]]
+#guard (deadHere [laneEntry true, { laneEntry true with note := "again" }]).map (·.1.note) == ["again"]
 -- an entry with no states is dead
 #guard deadOf [laneEntry true, { laneEntry true with states := [] }] == [[]]
 
