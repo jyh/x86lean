@@ -1094,7 +1094,7 @@ def cmd_selftest(_a) -> int:
     def gate_rc(rows: list[str], listed: list[str], report_only: bool = False, base_rows: list[str] | None = None,
                 bundle_rows: str = BROW, registry: str | None = None, missing_head: bool = False,
                 out: list | None = None, unused: str | None = None, uses: str | None = None, base_ref: str | None = None,
-                nested: str | None = None, thdr: str = THDR, grown: str = "", bundles: str = "") -> int:
+                nested: str | None = None, thdr: str = THDR, grown: str = "", bundles: str = "", bundles_now: str | None = None, repin: str | None = None) -> int:
         ngate[0] += 1
         with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
             # a checkout of its own: the uses file and the lists stand on disk, and with a base ref they are committed there
@@ -1129,6 +1129,11 @@ def cmd_selftest(_a) -> int:
             if grown:
                 with open(bl, "a", encoding="utf-8") as f:
                     f.write(grown)
+            if bundles_now == "GONE":
+                os.remove(bb)
+            elif bundles_now is not None:
+                with open(bb, "w", encoding="utf-8") as f:
+                    f.write(bundles_now)
             reg = os.path.join(td, "none.tsv")
             if registry is not None:
                 reg = os.path.join(td, "reg.tsv")
@@ -1143,7 +1148,7 @@ def cmd_selftest(_a) -> int:
                     f.write(nested)
             ns = argparse.Namespace(head=pre, base=base, registry=reg, baseline_theorems=bl, unused=un, root=td, baseline_nested=ne,
                                     baseline_bundles=bb, report_only=report_only,
-                                    base_ref=base_ref, allow_repin=None)
+                                    base_ref=base_ref, allow_repin=repin)
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
                 rc = cmd_gate(ns)
@@ -1290,103 +1295,27 @@ def cmd_selftest(_a) -> int:
     if gate_rc([row("H", "1"), row("H", "2")], ["1", "2"],
                registry="bundle\tkind\tsource\tnondegeneracy\nX\tOPEN\t\t\n", report_only=True) != 2:
         fails.append("gate: a DECLARED-OPEN row with no source was not UNMEASURED (rc 2) under --report-only")
-    # the ratchet reads the file the gate reads: a key added to a copy of the theorem list is RED
-    rel = os.path.relpath(BL_THMS, ROOT)
-    have_head = subprocess.run(["git", "-C", ROOT, "cat-file", "-e", f"HEAD:{rel}"], capture_output=True).returncode == 0
-    nratchet = 0
-    if have_head and os.path.exists(BL_THMS):
-        with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
-            cp = os.path.join(td, "theorems.tsv")
-            with open(BL_THMS, encoding="utf-8") as f:
-                body = f.read()
-            with open(cp, "w", encoding="utf-8") as f:
-                f.write(body + "selftest-key\tselftest_planted\n")
-            got_r = ratchet("HEAD", (cp, BL_BUNS))
-            if not any("selftest-key" in ln for ln in got_r):
-                fails.append(f"ratchet: a key added to the file the gate reads stayed green ({got_r})")
-            with open(cp, "w", encoding="utf-8") as f:
-                f.write(body)
-            if ratchet("HEAD", (cp, BL_BUNS)):
-                fails.append("ratchet: an unchanged copy read red")
-            nratchet = 2
-    brel = os.path.relpath(BL_BUNS, ROOT)
-    have_bhead = subprocess.run(["git", "-C", ROOT, "cat-file", "-e", f"HEAD:{brel}"], capture_output=True).returncode == 0
-    if have_head and have_bhead and os.path.exists(BL_BUNS):
-        with open(BL_BUNS, encoding="utf-8") as f:
-            blines = f.read().splitlines(keepends=True)
-        hdr_i = next(i for i, ln in enumerate(blines) if ln.strip() and not ln.startswith("#"))
-        cols = blines[hdr_i].rstrip("\n").split("\t")
-        hi = cols.index("bodyHash") if "bodyHash" in cols else -1
-        # the committed list's DATA rows: the re-pin and column arms read a pinned row, and a list emptied by
-        # inhabitants (x86lean D519) has none, so those arms SKIP by name rather than index past the header
-        brows = [ln for ln in blines[hdr_i + 1:] if ln.strip() and not ln.startswith("#")]
-        first = brows[0].rstrip("\n").split("\t") if brows else []
-        def bundle_copy(edit) -> list[str]:
-            with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
-                cp = os.path.join(td, "bundles.tsv")
-                with open(cp, "w", encoding="utf-8") as f:
-                    f.write(edit("".join(blines)))
-                with contextlib.redirect_stdout(io.StringIO()):
-                    return ratchet("HEAD", (BL_THMS, cp))
-        if not any("selftest-bundle" in ln for ln in bundle_copy(lambda t: t + "selftest-bundle\tDEF\t1\t0\t1\n")):
-            fails.append("ratchet: a key added to the bundle list stayed green")
-        if hi >= 0 and len(first) > hi and first[hi]:
-            old_row = "\t".join(first)
-            for new_h, what in (("12345", "re-pinned"), ("", "blanked")):
-                new_row = "\t".join(first[:hi] + [new_h] + first[hi + 1:])
-                got_p = bundle_copy(lambda t: t.replace(old_row, new_row, 1))
-                if not any("re-pinned" in ln for ln in got_p):
-                    fails.append(f"ratchet: a {what} body hash on {first[0]} stayed green ({got_p})")
-            with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
-                cp = os.path.join(td, "bundles.tsv")
-                with open(cp, "w", encoding="utf-8") as f:
-                    f.write("".join(blines).replace(old_row, "\t".join(first[:hi] + ["12345"] + first[hi + 1:]), 1))
-                with contextlib.redirect_stdout(io.StringIO()):
-                    if ratchet("HEAD", (BL_THMS, cp), allow_repin="selftest"):
-                        fails.append("ratchet: --allow-repin did not let a re-pin through")
-            # --allow-repin lifts a re-pin, never an ADDED key (round 4, U3)
-            with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
-                cp = os.path.join(td, "bundles.tsv")
-                with open(cp, "w", encoding="utf-8") as f:
-                    f.write("".join(blines).replace(old_row, "\t".join(first[:hi] + ["12345"] + first[hi + 1:]), 1)
-                            + "selftest-bundle\tDEF\t1\t0\t1\n")
-                with contextlib.redirect_stdout(io.StringIO()):
-                    got_k = ratchet("HEAD", (BL_THMS, cp), allow_repin="selftest")
-                if not any("selftest-bundle" in ln for ln in got_k):
-                    fails.append(f"ratchet: --allow-repin let an added key through ({got_k})")
-            nratchet += 5
-        else:
-            print("vacuity selftest: SKIP the re-pin arms (the committed bundle list has no row, or its first row has no "
-                  "body hash)")
-        if hi >= 0 and brows:
-            # the pin's COLUMN (round 4, U1): dropped (header and cells) or renamed, it is RED, and
-            # --allow-repin does not lift it
-            def drop_col(t: str) -> str:
-                out = []
-                for ln in t.splitlines(keepends=True):
-                    if ln.strip() and not ln.startswith("#"):
-                        c = ln.rstrip("\n").split("\t")
-                        ln = "\t".join(c[:hi] + c[hi + 1:]) + "\n"
-                    out.append(ln)
-                return "".join(out)
-            hdr_old = blines[hdr_i]
-            hdr_new = hdr_old.replace("bodyHash", "bodyhash", 1)
-            for edit, what, allow in ((drop_col, "dropped", None), (lambda t: t.replace(hdr_old, hdr_new, 1), "renamed", None),
-                                      (drop_col, "dropped under --allow-repin", "selftest")):
-                with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
-                    cp = os.path.join(td, "bundles.tsv")
-                    with open(cp, "w", encoding="utf-8") as f:
-                        f.write(edit("".join(blines)))
-                    with contextlib.redirect_stdout(io.StringIO()):
-                        got_c = ratchet("HEAD", (BL_THMS, cp), allow_repin=allow)
-                if not any("bodyHash column is gone" in ln for ln in got_c):
-                    fails.append(f"ratchet: the bodyHash column {what} stayed green ({got_c[:2]})")
-            nratchet += 3
-        else:
-            print("vacuity selftest: SKIP the column arms (the committed bundle list has no bodyHash column, or no row: "
-                  "the ratchet reads a dropped column only over a list with a row)")
-    else:
-        print("vacuity selftest: SKIP the ratchet arms (the theorem list is not committed at HEAD here)")
+    # The pins of the bundle list, through the gate, each case in a checkout of its own. (Until 12-23 these arms edited THIS checkout's lists against its HEAD: they were
+    # red over a list that was not committed yet, and since D519 emptied the bundle list the pins had none.) `Old` is listed at body 7 and has no inhabitant.
+    bun = lambda n, body: f"{n}\tDEF\tM\t1\t1\t0\t0\t0\t0\t0\t{body}\tu\t\t\t\n"
+    bhead, brow = "bundle\tkind\tuses\tinhC\tbodyHash\n", lambda n, body: f"{n}\tDEF\t1\t0\t{body}\n"
+    nohash = "bundle\tkind\tuses\tinhC\nOld\tDEF\t1\t0\n"
+    npins = 0
+    for what, body, now, repin, a1, r, said in (
+            ("nothing changed", "7", None, None, 0, 0, "GREEN"), ("the body changed, the row stands", "8", None, None, 1, 0, "its body changed since the baseline (listed 7, now 8)"),
+            ("the body changed and the row with it", "8", bhead + brow("Old", "8"), None, 0, 1, "Old re-pinned since HEAD (bodyHash 7 -> 8)"),
+            ("the same, allowed", "8", bhead + brow("Old", "8"), "selftest", 0, 0, "REPIN  "),
+            ("the body changed, the hash is blank", "8", bhead + brow("Old", ""), None, 0, 1, "Old re-pinned since HEAD (bodyHash 7 -> blank)"),
+            ("the column is gone", "8", nohash, None, 0, 1, "the bodyHash column is gone"), ("the same, allowed", "8", nohash, "selftest", 0, 1, "the bodyHash column is gone"),
+            ("the column has another name", "8", bhead.replace("bodyHash", "bodyhash") + brow("Old", "7"), None, 0, 1, "the bodyHash column is gone"),
+            ("a second bundle, allowed", "7", bhead + brow("Old", "7") + brow("New", "7"), "selftest", 0, 1, "a key added since HEAD"),
+            ("the list is deleted", "7", "GONE", None, 1, 1, "cannot be read"), ("a second row for one bundle", "7", bhead + brow("Old", "7") * 2, None, 0, 1, "a key added since HEAD")):
+        gout = []
+        npins += 1
+        got = gate_rc([two_], ["2"], out=gout, base_ref="HEAD", bundles=brow("Old", "7"), bundles_now=now, repin=repin, bundle_rows=BROW + bun("Old", body) + (bun("New", "7") if "second bundle" in what else ""))
+        last_ = f"vacuity gate: {'RED' if a1 + r else 'GREEN'}: B=0 A1={a1} A2=0 U=0 L=0 R={r} grown=0"
+        if got != (1 if a1 + r else 0) or not "".join(gout).splitlines()[-1].startswith(last_) or said not in "".join(gout):
+            fails.append(f"gate, the bundles' pins: {what}: rc {got}, last line {''.join(gout).splitlines()[-1][:100]!r}, expected {last_!r} and {said!r}")
     # the nested arm (report-only): an only-nested bundle with no inhabitant is NEW; a baseline row, a registry row
     # or an inhabitant silences it; a nested alarm is listed; a baseline row whose bundle became a binder is STALE.
     # Each mutant must flip its own arm.
@@ -1539,7 +1468,7 @@ def cmd_selftest(_a) -> int:
     for f in fails:
         print(f"SELFTEST FAIL {f}")
     print(f"vacuity selftest: {'PASS' if not fails else 'FAIL'} (gated arm: 3 arms + 3 mutants + the absent column; nested arm: 3 arms + 3 mutants + the absent column; 7 arms, 8 mutants, coverage, {ngate[0]} runs of the gate, the list's rows, `prune`, the declared list and its private twins, the SINGLE line and its closed uses, the ONE-POINT line and 4 mutants, "
-          f"{nratchet} ratchet arms; the corpus arm: imports, isOurs, {nmut} mutants + {len(CORPUS)} held out, the strip; "
+          f"{npins} arms on the bundles' pins; the corpus arm: imports, isOurs, {nmut} mutants + {len(CORPUS)} held out, the strip; "
           f"the lakefile arm and its mutant; the scratch arm and its mutant)")
     return 0 if not fails else 1
 
