@@ -6851,20 +6851,85 @@ def isShiftClEdgeVec (v : Vec) : Bool :=
   | .shift _ _ _ .cl | .rot _ _ _ .cl | .dshift _ _ _ _ .cl => true
   | _ => false
 
+/-- ⭐⭐⭐ D678 (row 430) — THE EDGES OF A CANONICAL ADDRESS: the last one below the gap, the first and the last inside it, and the first above it. No branch
+target of the 93 lies near them, so there a rule of any width from 48 to 57 bits gives the verdicts of the right one. -/
+def canonicalEdges : List (BitVec 64) :=
+  [ 0x00007FFFFFFFFFFF, 0x0000800000000000, 0xFFFF7FFFFFFFFFFF, 0xFFFF800000000000 ]
+
+/-- D678: the targets of an indirect jump, call or return: the four edges, and two canonical patterns that hold every bit below 47 both ways. RAX, the
+quadword at RBX and the one at RSP each hold another of the six in every state. -/
+def branchEdgeStates (base : Nat) : List Cpu :=
+  let ts := canonicalEdges ++ [0x00002AAAAAAAAAAA, 0xFFFFD55555555555]
+  withIndex base ((ts.zip ((ts.rotateLeft 1).zip (ts.rotateLeft 2))).zipIdx.map fun ((a, c, r), j) =>
+    mkFrame a c (13 * j) r 0x7ff0 0x00000000DEADBEEF)
+
+#guard (branchEdgeStates 93).all fun s =>
+  let a := s.regs.rax; let c := s.mem.readSize .q s.regs.rbx; let r := s.mem.readSize .q s.regs.rsp
+  a != c && a != r && c != r
+
+/-- D678: the forms that run `branchEdgeStates`. -/
+def isBranchEdgeVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .jmp (.indirect _) | .call (.indirect _) | .ret => true
+  | _ => false
+
+/-- D678: a bit offset in RCX that puts the byte of `btq %rcx, (%rbx)` at each of the four edges, bit 0 and bit 7 in turn, with CF set before. -/
+def bitEdgeStates (base : Nat) : List Cpu :=
+  withIndex base (canonicalEdges.zipIdx.map fun (t, j) =>
+    mkPre 0x5555555555555555 (((t - 0x2000) <<< 3) ||| (if j % 2 == 0 then 0 else 7)) 1)
+
+/-- D678: the one vector that runs `bitEdgeStates`. BT stores nothing; a store out there is outside the watched windows and lasts into later cases. -/
+def isBitEdgeVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .bit .bt .q (.mem e) (.reg .rcx _) => e.seg.isNone && e.disp == 0 && e.index.isNone && e.base == some .rbx
+  | _ => false
+
+/-- ⭐⭐ D678 (row 430) — THIRTY-TWO DIVIDES WHOSE QUOTIENT IS IN RANGE AT EVERY WIDTH, for the vectors that the shared states make stop almost everywhere
+(`idivl %edx` ran once in 113). The divisor stands in RCX, RSI, RBP, R14, R15 and at RBX. IDIV: each byte of the upper half is one sign and
+below 16 in magnitude, each byte of the divisor one sign and 64 or more, so the four pairs of signs come eight times each. DIV: the upper half is a subset of the
+divisor's bits without bit 0, so it is smaller at each width. IDIV by RDX has a quotient only for EDX = -1 and EAX above 80000000H. -/
+def divideStates (signed byRdx : Bool) (base : Nat) : List Cpu :=
+  let low : BitVec 64 := 0x0F0F0F0F0F0F0F0F
+  withIndex base ((List.range 32).map fun k =>
+    let r : BitVec 64 := 0x9E3779B97F4A7C15 * BitVec.ofNat 64 (k + 1)
+    let y : BitVec 64 := 0xA0761D6478BD642F * BitVec.ofNat 64 (k + 1)
+    let (hi, d) : BitVec 64 × BitVec 64 :=
+      if byRdx then (y ||| 0xFFFFFFFF, y)
+      else if signed then
+        ( (r >>> 4 &&& low) ||| (if k % 2 == 1 then ~~~low else 0)
+        , (y &&& 0x3F3F3F3F3F3F3F3F) ||| (if k / 2 % 2 == 1 then 0x8080808080808080 else 0x4040404040404040) )
+      else ((y ||| 1) &&& r &&& ~~~1, y ||| 1)
+    let lo : BitVec 64 := if byRdx then r ||| 0x80000001 else (r &&& ~~~0xFF00) ||| ((hi &&& 0xFF) <<< 8)
+    let s := mkArith lo hi d k
+    { s with regs := { s.regs with rsi := d, rbp := d, r14 := d, r15 := d } })
+
+/-- D678: the states that come after the uncoupled ones, for the forms that have any. -/
+def edgeStates (v : Vec) (base : Nat) : List Cpu :=
+  if isBranchEdgeVec v then branchEdgeStates base
+  else if isBitEdgeVec v then bitEdgeStates base
+  else match v.instr.op with
+    | .muldiv .div .. => divideStates false false base
+    | .muldiv .idiv _ (.reg .rdx _) => divideStates true true base
+    | .muldiv .idiv .. => divideStates true false base
+    | _ => []
+
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
 `mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
 run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
 MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through FS with no displacement run `preStates` with FS's
 base moved (`fsBareBase`), and not the shared ones. ⭐ D651: the forms that read a flag run `flagStates` after them, at
 91-122. ⭐ D636: the four forms of the flags image run `sysStates`, and not the shared ones, and D637's draws `envStates`. ⭐ D653: every vector but those nine runs the two `decoupleStates` last;
-multiply and divide run `mulDivEdgeStates` before them, and the counts from CL `shiftClEdgeStates`. No earlier case moves: each list is the old one with states
-after it. -/
+multiply and divide run `mulDivEdgeStates` before them, and the counts from CL `shiftClEdgeStates`. ⭐ D678: after the uncoupled two, the indirect branches and RET run
+`branchEdgeStates`, one bit string `bitEdgeStates`, and DIV and IDIV `divideStates`. No earlier case moves: each list is the old one with states after it. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   -- D653: the two uncoupled states, after whatever the vector runs. A form whose memory operand is relative to RIP keeps the shared RIP in them: at
   -- 0x7FFF12345678 the operand would leave the watched windows, where a store is not compared and lasts into the next case (D653 §7)
   let atRip (s : Cpu) : Cpu := if ripOperand v then { s with rip := 0x400000 } else s
-  let last (ss : List Cpu) : List Cpu := ss ++ (decoupleStates ss.length).map atRip
+  -- D678: and after those two, the states of `edgeStates`, so that the uncoupled ones keep their numbers
+  let last (ss : List Cpu) : List Cpu :=
+    let ss := ss ++ (decoupleStates ss.length).map atRip
+    ss ++ edgeStates v ss.length
   if isMxcsrVec v then last (ps ++ mxcsrLoadStates ps.length)
   else if isCmpVec v then last (ps ++ cmpStates ps.length)
   else if isCvtps2pdVec v then last (ps ++ cvtps2pdStates ps.length)

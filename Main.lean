@@ -1945,6 +1945,37 @@ def wrongXchgRegisterFirst (i : Instr) (s : Cpu) : Cpu :=
       (t.writeOperand sz nr (.mem ea) (s.getReg sz r h)).setRip nr
   | _ => step i s
 
+/-- D678: the canonical rule at `n` bits of linear address, `n` between 2 and 64: bits 63 down to `n - 1` are all equal. `canonical` is `n = 48`. -/
+def canonicalAt (n : Nat) (v : BitVec 64) : Bool :=
+  (v >>> (n - 1)) == 0 || (~~~v >>> (n - 1)) == 0
+
+/-- D678: an indirect jump, call or return that takes its target for a 57-bit address, the rule of a processor with five-level paging on. No target of
+record 66 tells it from `step`. -/
+def wrongBranch57 (i : Instr) (s : Cpu) : Cpu :=
+  let nr := s.rip + BitVec.ofNat 64 i.len
+  let gap (t : BitVec 64) : Bool := !canonical t && canonicalAt 57 t
+  match i.op with
+  | .jmp (.indirect o) =>
+      let t := s.readOperand .q nr o
+      if gap t then { s with rip := t } else step i s
+  | .call (.indirect o) =>
+      let t := s.readOperand .q nr o
+      if gap t then { s.push .q nr with rip := t } else step i s
+  | .ret =>
+      let sp := s.regs.get .rsp
+      let t := s.readMem .q sp
+      if gap t then { s.setReg .q .rsp (sp + 8) with rip := t } else step i s
+  | _ => step i s
+
+/-- D678: a bit string whose byte is checked as a 49-bit address. At 55 bits and more the vectors with a negative offset showed it already. -/
+def wrongBitString49 (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .bit _ sz (.mem ea) (.reg r h8) =>
+      let nr := s.rip + BitVec.ofNat 64 i.len
+      let ba := bitStringByte s sz ea r h8 nr
+      if !canonical ba && canonicalAt 49 ba then s.setRip nr else step i s
+  | _ => step i s
+
 /-- `v` with bits `a` and `b` exchanged. -/
 def swapBits (a b : Nat) (v : BitVec 64) : BitVec 64 :=
   (v &&& ~~~(1#64 <<< a ||| 1#64 <<< b)) ||| bitAt (v.getLsbD a) b ||| bitAt (v.getLsbD b) a
@@ -6131,6 +6162,8 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   , ("xadd writes its sum before the source (D677)", wrongXaddSumFirst, "rax")
   , ("xadd loads the register before it stores (D677)", wrongXaddLoadsFirst, "mem@0000000000001fe0")
   , ("xchg writes the register before the memory (D677)", wrongXchgRegisterFirst, "mem@0000000000001fe0")
+  , ("an indirect branch checks its target at 57 bits (D678)", wrongBranch57, "refused")
+  , ("a bit string checks its byte at 49 bits (D678)", wrongBitString49, "refused")
   , ("retq jumps without popping (the state nothing could reach)", wrongRetNoPop, "rsp")
   , ("leaveq pops before it moves RSP", wrongLeaveWrongOrder, "rbp")
   -- P1 BATCH 13.  ⚠️ `wrongMovbeNoReversal`'s field is the DATA WINDOW and not
@@ -6686,7 +6719,7 @@ def main (args : List String) : IO UInt32 := do
       writeLines out (emitAll step n)
       IO.println s!"emitted {allVectors.length} vectors × {(preStates 1 n).length} pre-states \
 + {caseCount n - allVectors.length * (preStates 1 n).length} designed cases (`statesFor`: the MXCSR loads, the compares, \
-CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the counts from CL, and the two uncoupled) = {caseCount n} cases → {out}"
+CVTPS2PD, MINPD/MAXPD, the forms that read a flag, multiply and divide, the counts from CL, the two uncoupled, and the edges of D678) = {caseCount n} cases → {out}"
       return 0
   | ["emit-acl2", out] =>
       let n := 8
