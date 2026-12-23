@@ -1,0 +1,22 @@
+name: legs-711
+
+# Step 56 of ci.yml's build job (the kernel pins are hwprobe's rows), every command past each red, with the workflow files put back and without. Never merged.
+on:
+  push:
+    branches: ['paris/legs-711']
+permissions:
+  contents: read
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { files: [back, gone] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - run: git show HEAD~1:.github/workflows/ci.yml > /tmp/ci.yml; python3 -c "import yaml" || python3 -m pip install --quiet pyyaml
+      - if: matrix.files == 'back'
+        run: git checkout -q HEAD~1 -- .github && ls .github/workflows
+      - run: python3 lab/step.py /tmp/ci.yml "B0's kernel pins" 4
