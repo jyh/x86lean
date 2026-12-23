@@ -459,6 +459,17 @@ jobs:
           python3 scripts/form_sweep.py --selftest
           python3 scripts/form_sweep.py --check
 
+      # D691 (row 444): what holds the rule of each form, one line for each: the vectors, the hwprobe sets that run it, and the vendors whose processors
+      # read them as they stand (hwprobe/READINGS.tsv, taken from the forge by `harvest_readings.py --write --runs N`, which no job runs). A set whose rows
+      # change holds nothing until a probe run has read them and the file is written again, so the page moves with it.
+      - name: Evidence of each form, its readings and its page (D691)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        run: |
+          export PATH="$RUNNER_TEMP/llvm-od:$PATH"
+          python3 scripts/harvest_readings.py --selftest
+          python3 scripts/evidence_table.py --selftest
+          python3 scripts/evidence_table.py --check
+
       # Z4-0 (D555): the EVEX element-width table (`X86/EvexElem.lean`), which Z4-B's broadcast reader and Z2's masking
       # layer both read. No catch-all arm (so Lean refuses a new arm with no row), every arm and kind sampled, every
       # credited EVEX mnemonic present, the broadcast column against x86isa's catalogue (the committed extract; no

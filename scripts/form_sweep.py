@@ -53,6 +53,10 @@ MMX_SETS = ["mk_mmxsil_rows.py"] + ["mk_mmxsil_rows.py --set-" + s for s in "bcd
 MMX_LABEL = {"rr": "mm,mm", "rm": "m,mm", "mr": "mm,m", "rg": "mm,r32", "gr": "r32,mm"}
 MMX_IMM = {"pshufw", "palignr", "pinsrw", "pextrw"}
 MMX_MOVES = {"movq2dq": "mm,x", "movdq2q": "x,mm"}
+# The probes whose instruction is inline in C (D691): the row macros' assembly text (`_p` and `nop` are plants), and the two whose operation is a word of one string.
+INLINE = ["mmx87_probe.c", "packss_mm_probe.c", "pmaddwd_mm_probe.c", "t0_probe.c", "t1_probe.c", "t2_probe.c"]
+INLINE_ROW = re.compile(r'(?m)^(?:ROW|IMG|POP|SIG)\((\w+?), (?:\w+, )?"([^"]+)"')
+INLINE_MM = re.compile(r'RUN2\("(\w+)"|%1, %%mm1\\n\\t(p\w+) %%mm1, %%mm0')
 PREFIXES = {"lock", "rep", "repe", "repne", "repz", "repnz", "notrack", "data16", "bnd", "addr32", "rex64"}
 BRANCH = re.compile(r"^(?:j[a-z]+|call[ql]?|loop\w*|xbegin)$")
 NAMED = {**{r: "r64" for r in "rax rbx rcx rdx rsi rdi rbp rsp".split()}, **{r: "r32" for r in "eax ebx ecx edx esi edi ebp esp".split()},
@@ -210,8 +214,8 @@ def vectors(src=None):
     return got
 
 
-def vector_forms(vecs):
-    """({mnemonic: {shape}}, {address kind: n}) from the vectors' bytes: clang lays the bytes out, objdump reads them."""
+def vector_forms(vecs, sources=None):
+    """({mnemonic: {shape}}, {address kind: n}) from the vectors' bytes: clang lays the bytes out, objdump reads them. `sources` as in `probe_forms`, with the vectors' ids."""
     with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-") as td:
         s, o = os.path.join(td, "v.S"), os.path.join(td, "v.o")
         with open(s, "w", encoding="utf-8") as fh:
@@ -219,14 +223,17 @@ def vector_forms(vecs):
         tool(["clang", "-target", "x86_64-unknown-linux-gnu", "-o", o, "-c", s])
         text = tool(D.OBJDUMP_DISASM + [o])
     shapes, addrs, read = collections.defaultdict(set), collections.Counter(), 0
-    for part in re.split(r"(?m)^[0-9a-f]+ <v\d+>:$", text)[1:]:
+    parts = re.split(r"(?m)^[0-9a-f]+ <v(\d+)>:$", text)
+    for n, part in zip(parts[1::2], parts[2::2]):
         got = list(instructions(part.splitlines()))
         if not got:
             continue
-        mn, kind, ops, _evex = got[0]
+        mn, kind, ops, evex = got[0]
         name, rest = unprefixed(mn, ops, kind)
         sh, ad = form(name.split()[-1], rest)
         shapes[name].add(sh)
+        if sources is not None:
+            sources.setdefault((name, sh, bool(evex)), set()).add(vecs[int(n)][0])
         addrs[ad] += ad != "-"
         read += 1
     if read != len(vecs):
@@ -243,43 +250,65 @@ def probe_texts():
     def one(g):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "hwprobe", g.split()[0])] + g.split()[1:], capture_output=True, text=True, stdin=subprocess.DEVNULL)
         return g, r.returncode, r.stdout
-    with open(os.path.join(ROOT, "hwprobe", "mmx87_probe.c"), encoding="utf-8") as fh:
-        c = fh.read()
+    inline = [(f, 0, open(os.path.join(ROOT, "hwprobe", f), encoding="utf-8").read()) for f in INLINE]
     with concurrent.futures.ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as ex:
-        return list(ex.map(one, names)) + [("mmx87_probe.c", 0, c)]
+        return list(ex.map(one, names)) + inline
 
 
-def probe_forms(texts, asm_files):
-    """({mnemonic: {shape}}, {source: operations read}) of every probe: the generators' declared bytes, the `<name>_at` functions of the `.S` files, the inline probes' row labels."""
-    shapes, read, ops = collections.defaultdict(set), collections.Counter(), []
+def evex_name(mn):
+    return "{evex} " + mn
 
-    def add(mn, kind, text):
+
+def probe_forms(texts, asm_files, sources=None):
+    """({mnemonic: {shape}}, {source: operations read}) of every probe: the generators' declared bytes, the `<name>_at` functions of the `.S` files, the inline probes' row labels.
+    An EVEX form stands under `evex_name` of its mnemonic: the model has another rule for it, and a probe of the one encoding says nothing of the other.
+    `sources`, if a dict is given, takes {(mnemonic, shape, is-EVEX): {source}} beside them, for the page that says WHICH probe runs a form (D691)."""
+    shapes, read, ops, whose = collections.defaultdict(set), collections.Counter(), [], []
+
+    def add(src, mn, kind, text, evex=False):
         name, rest = unprefixed(mn, text, kind)
-        shapes[name].add(form(name.split()[-1], rest)[0])
+        put(src, name, form(name.split()[-1], rest)[0], evex)
+
+    def put(src, name, shape, evex=False):
+        shapes[evex_name(name) if evex else name].add(shape)
+        if sources is not None:
+            sources.setdefault((name, shape, bool(evex)), set()).add(src)
     for g, _rc, out in texts:
         got = re.findall(r'(?m)^\s*\{"(\w+)", \w+_at, (\d+), (?:\d+, )?\{((?:0x[0-9a-f]{2}(?:, )?)+)\}\},?$', out)
         for fn, n, bs in got:
             b = [x.strip() for x in bs.split(",")]
             if len(b) != int(n):
                 raise SystemExit("⛔ form_sweep REFUSES: %s declares %s bytes for %s and lists %d" % (g, n, fn, len(b)))
-            ops.append(b)
+            ops.append(".byte " + ",".join(b))
+            whose.append(g)
         read[g] += len(got)
         if g in MMX_SETS:
             for mn, k in set(re.findall(r'(?m)^\s*\{"([a-z0-9]+)_(%s)_' % "|".join(MMX_LABEL), out)):
-                shapes[mn].add(("i," if mn in MMX_IMM else "") + MMX_LABEL[k])
+                put(g, mn, ("i," if mn in MMX_IMM else "") + MMX_LABEL[k])
                 read[g] += 1
         elif g == "mk_mmxmov_rows.py":
             for mn in set(re.findall(r'(?m)^\s*\{"(%s)_' % "|".join(MMX_MOVES), out)):
-                shapes[mn].add(MMX_MOVES[mn])
+                put(g, mn, MMX_MOVES[mn])
                 read[g] += 1
         elif g == "mmx87_probe.c":                  # `ROW(emms_p0, P0, "emms")`: an instruction with no operand is its text
             for mn in set(re.findall(r'(?m)^ROW\(\w+, \w+, "([a-z0-9]+)"\)', out)):
-                shapes[mn].add("")
+                put(g, mn, "")
                 read[g] += 1
+        elif g in INLINE:
+            for mn in sorted({a or b for a, b in INLINE_MM.findall(out)}):
+                put(g, mn, "mm,mm")
+                read[g] += 1
+            for fn, text in INLINE_ROW.findall(out):
+                if not fn.endswith("_p") and text != "nop":
+                    ops.append(text)
+                    whose.append(g)
+                    read[g] += 1
+            if not read[g]:
+                raise SystemExit("⛔ form_sweep REFUSES: no instruction was read from hwprobe/%s" % g)
     with tempfile.TemporaryDirectory(prefix="x86lean-formsweep-") as td:
         s = os.path.join(td, "p.S")
         with open(s, "w", encoding="utf-8") as fh:
-            fh.write(".text\n" + "".join("p%d: .byte %s\n" % (n, ",".join(b)) for n, b in enumerate(ops)))
+            fh.write(".text\n" + "".join("p%d: %s\n" % (n, b) for n, b in enumerate(ops)))
         for f in [s] + sorted(asm_files):
             o = os.path.join(td, os.path.basename(f) + ".o")
             tool(["clang", "-target", "x86_64-unknown-linux-gnu", "-o", o, "-c", f])
@@ -289,7 +318,7 @@ def probe_forms(texts, asm_files):
                 if m and (f == s or m.group(1).endswith("_at")):
                     got = next(instructions(part.splitlines()[1:]), None)
                     if got:
-                        add(*got[:3])
+                        add(whose[int(m.group(1)[1:])] if f == s else os.path.basename(f), *got)
                         read[os.path.basename(f)] += f != s
     return shapes, read
 
@@ -300,7 +329,9 @@ def referee_gaps(rows, shapes, probes):
     for cls, mn, shape, cols in rows:
         d, n = out.setdefault(cls, (collections.defaultdict(collections.Counter), [0]))
         n[0] += sum(cols.values())
-        if shape not in shapes.get(mn, ()) and shape not in probes.get(mn, ()):
+        evex = cls == "silicon-evex" and not mn.startswith("k")             # the class holds the opmask instructions too, and their encoding is VEX
+        held = (() if evex else shapes.get(mn, ()), () if evex else probes.get(mn, ()), probes.get(evex_name(mn), ()) if evex or cls == "bound" else ())
+        if not any(shape in h for h in held):
             d[(mn, shape)].update(cols)
     return {c: (d, n[0]) for c, (d, n) in out.items()}
 
@@ -346,13 +377,12 @@ def document(data, shapes, addrs, nvec, probes=None):
         "- **Addresses:** %s of %s covered instances with an address (%.2f %%), over %d address kinds; the vectors run %d of the corpus's %d." % (
             f(b), f(mem), 100 * b / mem, len(ad), len(run), len(run) + len(ad)), "",
         "An address kind is what the model's `Ea.offset` computes: `segment:base+index*scale+displacement`. `nop`'s operand is no access and is not counted.",
-        "NOT READ: the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);",
-        "operand values.", "",
+        "NOT READ: the kernel's column; operand values. Of two encodings of one shape, VEX and EVEX are told apart (D691); two opcodes of one encoding are not.", "",
         "## Addresses no vector runs", ""] + table(ad, "| instances | address | columns |") + ["",
         "## Operand shapes no vector of that mnemonic runs", ""] + table(sh, "| instances | form | columns |") + ["",
         "## The other classes: operand shapes no probe and no vector of that mnemonic runs (D604)", "",
         "The census credits these by mnemonic too, under their own names: a processor referees them (the hwprobe sets), or a VEX vector, or the bounded tier's probes. A probe's form is read from",
-        "the bytes its generator or its `.S` file declares; the MMX probes' from their rows' labels, for their instruction is inline in C. Their addresses are the second table's.", ""]
+        "the bytes its generator or its `.S` file declares; or the assembly text of a row that is inline in C; the MMX probes' from their rows' labels. Their addresses are the second table's.", ""]
         + ["- **%s:** %s of %s instances, over %d (mnemonic, shape) pairs." % (label[c], f(sum(sum(x.values()) for x in ref[c][0].values())), f(ref[c][1]), len(ref[c][0])) for c in label if c in ref]
         + [x for c in label if c in ref and ref[c][0] for x in ["", "### " + label[c][0].upper() + label[c][1:], ""] + table(ref[c][0], "| instances | form | columns |")]) + "\n"
 
@@ -546,6 +576,24 @@ def selftest():
             say(True, "a generator that declares another length than it lists refuses the run")
     say(pr["vpaddd"] == {"x,x,x", "m,y,y"}, "a probe's form is read from its generator's bytes and from its `.S` function, at the `_at` label (%s)" % sorted(pr["vpaddd"]))
     say("movq" not in pr, "what a probe function does before its `_at` label is no evidence")
+    e_op = '  {"e", e_at, 6, {0x62, 0xf1, 0x75, 0x08, 0xfe, 0x03}},\n'
+    src = {}
+    pe, _r = probe_forms([("mk_e_rows.py", 0, e_op)], [], src)
+    say(dict(pe) == {"{evex} vpaddd": {"m,x,x"}} and src == {("vpaddd", "m,x,x", True): {"mk_e_rows.py"}}, "an EVEX probe stands under its own name (%s)" % dict(pe))
+    ref2 = [["silicon-vex", "vpaddd", "m,x,x", {"x264": 4}], ["silicon-evex", "vpaddd", "m,x,x", {"x264": 6}], ["bound", "vpaddd", "m,x,x", {"x264": 1}]]
+    only = lambda probes: sorted(c for c, (d, _n) in referee_gaps(ref2, {}, probes).items() if d)
+    say(only(pe) == ["silicon-vex"] and only({"vpaddd": {"m,x,x"}}) == ["silicon-evex"] and only({}) == ["bound", "silicon-evex", "silicon-vex"],
+        "a probe of one encoding does not answer for the other; the bounded class takes either")
+    say(not referee_gaps([["silicon-evex", "kmovw", "r32,k", {"a": 1}]], {}, {"kmovw": {"r32,k"}})["silicon-evex"][0], "an opmask instruction of the EVEX class is asked of the VEX probes, for so it is encoded")
+    t2 = 'ROW(t2_x, ".byte 0x0f, 0x01, 0xd0");\nROW(t2_s, ".byte 0x41, 0x0f, 0xc7, 0xf9");       /* rdseedl */\nSIG(t1_cli, t1_cli_at, "cli");\nSIG(t1_nop, t1_nop_at, "nop");\nROW(t2_x_p, "pause");\n'
+    pk = '  if (x) RUN2("packsswb", a, b, r);\n  __asm__ volatile("movq %0, %%mm0\\n\\tmovq %1, %%mm1\\n\\tpmaddwd %%mm1, %%mm0\\n"\n'
+    pi, _r = probe_forms([("t2_probe.c", 0, t2), ("packss_mm_probe.c", 0, pk)], [])
+    say(dict(pi) == {"xgetbv": {""}, "rdseedl": {"r32"}, "cli": {""}, "packsswb": {"mm,mm"}, "pmaddwd": {"mm,mm"}}, "an instruction inline in C is read from its row's text, and a plant's is not (%s)" % dict((k, sorted(v)) for k, v in pi.items()))
+    try:
+        probe_forms([("t0_probe.c", 0, "int main;")], [])
+        say(False, "an inline probe in which nothing is read refuses the run")
+    except SystemExit:
+        say(True, "an inline probe in which nothing is read refuses the run")
     say(pr["pmaxsw"] == {"mm,mm", "m,mm"} and pr["pshufw"] == {"i,mm,mm"} and pr["pinsrw"] == {"i,r32,mm"} and pr["movq2dq"] == {"mm,x"} and pr["emms"] == {""} and "movd" not in pr,
         "an inline MMX probe's form is read from its rows' labels (%s)" % dict((k, sorted(v)) for k, v in pr.items() if k[0] in "pme"))
     refs = [["silicon", "pmaxsw", "mm,mm", {"vpx": 3}], ["silicon", "pmaxsw", "x,x", {"vpx": 2}], ["silicon-vex", "vpaddd", "m,y,y", {"x264": 4}], ["vex", "vpaddd", "i,x", {"x264": 1}]]

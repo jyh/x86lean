@@ -49911,7 +49911,7 @@ The tree: 198 jobs, no error; the axiom gate is clean over 14,769 and 10,884 dec
 | x86isa | the vectors of this form, and their cases in the last whole record | a second reading of the manual: x86isa is one more model |
 | processors | the sets of `hwprobe` that run this form, and the vendors that read them as they stand today | every value: the rows are chosen |
 
-Three columns wait: the third computation (rows 424 and 426), the limits that were moved (D683 to D689), and Rattle's model (row 397), which is a check against slips and no witness.
+Three columns wait: the third computation (rows 424 and 426), the limits that were moved (D683 and the notes after it), and Rattle's model (row 397), which is a check against slips and no witness.
 
 **The readings get a file, `hwprobe/READINGS.tsv`.** One line for each set and processor: the run, the commit, the date, and the hash of the set's rows. `scripts/harvest_readings.py` takes it from the forge and not from a decision note: a set was read on a machine if every step of the job that runs its probe succeeded and none was skipped, and the machine is the brand that the job's log prints. **A reading counts for the rows that it read:** the hash is asked of today's generator, and a set whose rows have changed since is said to be unread.
 
@@ -49923,3 +49923,14 @@ Three columns wait: the third computation (rows 424 and 426), the limits that we
 - **P5:** two forms of the corpus have no mechanism, the two that FORM-COVERAGE.md names (`xgetbv`, `rdseedl` with a 32-bit register). If the encoding splits a form whose EVEX side no probe has, that is a finding, and I expect none, because each EVEX set was made from its own list.
 
 WRONG IF a line says that a vendor read a form, and the log of the run that it names has no such set.
+
+### BUILT: what the predictions read (12-23, paris z115)
+- **P1 HELD, and my reading of what was left over was wrong.** The workflow's text places every generator. Six probes have no generator (`align`, `cet`, `hlt`, `t0`, `t1`, `t2`); I first set them aside as probes that compare no rows. Each compares rows that are written in C, and each has a plant that must be red. They are sets like the others now: 122.
+- **P2 HELD:** each of the 122 sets has a reading of its rows of today by an Intel and by an AMD processor. Five processors, 24 runs asked. By another way: the whole logs of three runs hold the verdict of each of the 307 readings that the file takes from them.
+- **P3 HELD, and then the page was cured.** The join alone left FORM-COVERAGE.md the same to the byte. The page itself was wrong in both directions: `xgetbv` and `rdseedl` with a 32-bit register are read by `t2_probe`, whose instructions are inline in C, where the page did not look; and three VEX forms stood behind the EVEX probe of the same shape. It said that it did not tell the two encodings apart; it does now.
+- **P4 HELD:** 6,153 lines, 2,673 of them in the corpus (the pairs of 2,535 and the encodings). 4,691 stand on processors alone, 1,312 on x86isa alone, 147 on both.
+- **P5 FAILED, and that is what the page is for.** Three forms stand on nothing: `vpshufd` from memory at VEX.128 and VEX.256, and `vpshuflw` from memory at VEX.128, 13 instances in compiled code. The constructors (`vexshufm`, `vexshufm256`) take five kinds, and D428 probed and pinned two of them, `vmovshdup` and `vmovsldup`. The rule is one function of the kind with the bytes at the address in the place of the register, so I expect it to hold; no processor was asked. `vpshufhw` is in the same place and no corpus has it. Row 446 asks.
+
+**Two things that the design said and the page does not have.** The cases of a form in the last record: a record counts them by table and not by vector, so the page has the vectors. And a tier for the EVEX forms: COVERAGE.md gives most of them none, which the page counts.
+
+**What it does not do.** A set is said for a form if one of its functions runs it; how many rows are that form's is not counted. A processor's line is as good as the harness in C, which the hash leaves out. The file of readings moves only when a person runs the harvester after a probe run; until then a set whose rows changed holds nothing, and the page says so and is red until it is written again.

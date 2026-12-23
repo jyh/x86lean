@@ -14,6 +14,8 @@ See [`PROVENANCE.md`](PROVENANCE.md) for every source and its licence,
 [`docs/DECISIONS.md`](docs/DECISIONS.md) for the P0 decisions and their reasons,
 and [`docs/COVERAGE.md`](docs/COVERAGE.md) for the generated coverage table. <!-- claim-check: not-a-claim: points at the document that lists what is proven and what is trusted; claims nothing itself -->
 
+[`docs/EVIDENCE.md`](docs/EVIDENCE.md) has a line for each instruction form: the test vectors that run it, and the vendors whose processors read it.
+
 ## Part of SaltBench
 
 x86lean is built with the Salt method ([github.com/jyh/salt](https://github.com/jyh/salt)), as part of

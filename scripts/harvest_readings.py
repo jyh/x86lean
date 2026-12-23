@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""scripts/harvest_readings.py — D691 (row 444): which processors have read which set of `hwprobe`, taken from the forge.
+
+A reading of a processor stood in a run's log, which the forge keeps for 90 days, and in the sentence of a decision note. This writes
+hwprobe/READINGS.tsv: one line for each (set, its rows, processor) with the run, the commit and the date of the newest reading.
+
+    harvest_readings.py --write --runs N      ask the forge for the N newest green runs of hwprobe.yml, and add what they read
+    harvest_readings.py --check               no network: the file is well formed, and what it says of today's rows
+    harvest_readings.py --selftest
+
+WHAT A SET IS, from hwprobe.yml's own text and no list: a line `python3 mk_X_rows.py [--set-y] > H.h` writes its rows, the probe is H with `rows`
+turned into `probe`, and the `gcc` line that makes the probe names its `.S` file. A set whose rows are written by hand in C is in BY_HAND.
+A SET WAS READ on a leg if at least one step runs its probe bare (no word after it), every such step SUCCEEDED, and the run is green. A leg without
+AVX-512 skips the step, so it has not read the set. The processor is the one that the job's log prints, never the runner's label.
+⛔ ITS ROWS are the generator's output and the `.S` file, hashed together. A reading counts for the rows that it read: when they change, the old line
+stays and no longer speaks for the set.
+⛔ NOT READ: a run by hand with another draw (its values are not the shipped rows); a throwaway workflow or an old one (it lacks a set of BY_HAND, or its
+branch is named legs); the harness in C, which is no part of the hash;
+that a probe compares what its rows say (its planted faults, in the same job, are for that).
+LANE. Personal lane, public sources only."""
+import collections
+import concurrent.futures
+import glob
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import portable as P
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FILE = os.path.join(ROOT, "hwprobe", "READINGS.tsv")
+REPO = "jyh/x86lean"
+WORKFLOW = ".github/workflows/hwprobe.yml"
+HEAD = "set\trows\tprocessor\trun\tcommit\tdate"
+# Sets whose rows are written by hand, with the files that hold them (beside the .S file of the gcc line): no generator writes a header for these.
+BY_HAND = {**{t + "_probe": (t + "_probe.c",) for t in ("mmx87", "align", "cet", "hlt", "t0", "t1", "t2")},
+           **{t + "_mm_probe": (t + "_mm_probe.c", t + "_mm_rows.h") for t in ("packss", "pmaddwd")}}
+_LOOP = re.compile(r"\$\{\w+:\+[^}]*\}")                 # `${v:+_$v}`: the plants of a loop, whose empty value is the set itself
+_HEADER = re.compile(r"python3 (mk_\w*rows\.py)((?: --set-[\w-]+)*) > (\w*rows\w*)\.h")
+_RUN = re.compile(r"(?:^|[\s;&|(!])\./(\w+)((?:[ \t]+[^\s>;|&)]+)*)[ \t]*(?=$|[>;|&)\n])", re.M)
+
+
+def sets_of(text):
+    """{probe: {"gen": "mk_X_rows.py [--set-y]" or None, "asm": [the .S files], "steps": [names of the steps that run it bare]}} from hwprobe.yml's text."""
+    import yaml
+    steps = ((yaml.safe_load(text) or {}).get("jobs") or {}).get("referee", {}).get("steps") or []
+    out, left = {}, set()
+    for st in steps:
+        for ln in _LOOP.sub("", str(st.get("run", ""))).split("\n"):
+            m = _HEADER.fullmatch(" ".join(ln.split()))
+            if m:
+                out[m.group(3).replace("rows", "probe")] = {"gen": m.group(1) + m.group(2), "asm": [], "steps": []}
+    for b in BY_HAND:
+        out[b] = {"gen": None, "asm": [], "steps": []}
+    for st in steps:
+        run = _LOOP.sub("", str(st.get("run", ""))).replace("\\\n", " ")
+        for ln in run.split("\n"):
+            m = re.search(r"\b(?:gcc|cc|clang)\b.* -o (\w+)\b", ln)
+            if m and m.group(1) in out:
+                out[m.group(1)]["asm"] = sorted(set(out[m.group(1)]["asm"]) | set(re.findall(r"\b(\w+\.S)\b", ln)))
+        for b, words in _RUN.findall(run):
+            if words.strip():
+                continue
+            if b in out:
+                nm = str(st.get("name"))
+                if nm not in out[b]["steps"]:
+                    out[b]["steps"].append(nm)
+            elif b.endswith("probe"):
+                left.add(b)
+    lost = sorted(left) + sorted("%s (no step runs it)" % b for b, d in out.items() if not d["steps"])
+    if lost or len(out) < 2:
+        raise SystemExit("⛔ harvest_readings REFUSES: hwprobe.yml has %d sets, and these are not to be placed: %s" % (len(out), ", ".join(lost)))
+    return out
+
+
+def leans_on(gen, asm, top):
+    """A digest of all that a set's rows can depend on in the tree `top`: the generator, the modules that it imports from this repository (and theirs),
+    the .S files, and the model's text and COVERAGE.md where one of them names X86, for some generators ask the model's own lists before they print."""
+    seen, todo = {}, [os.path.join("hwprobe", gen.split()[0])] if gen else []
+    while todo:
+        f = todo.pop()
+        if f in seen or not os.path.isfile(os.path.join(top, f)):
+            continue
+        seen[f] = open(os.path.join(top, f), "rb").read()
+        for m in re.findall(rb"(?m)^\s*(?:from|import) ([\w, ]+?)(?: import | as |$|\s*#|;)", seen[f]):
+            todo += [os.path.join(d, x.strip() + ".py") for x in m.decode().split(",") for d in ("hwprobe", "scripts")]
+    if any(b"X86" in t for t in seen.values()):
+        for f in sorted(glob.glob(os.path.join(top, "X86", "*.lean"))) + glob.glob(os.path.join(top, "docs", "COVERAGE.md")):
+            seen[os.path.relpath(f, top)] = open(f, "rb").read()
+    for f in asm:
+        seen[f] = open(os.path.join(top, "hwprobe", f), "rb").read()
+    return hashlib.sha256(repr((gen, sorted((f, hashlib.sha256(t).hexdigest()) for f, t in seen.items()))).encode()).hexdigest()
+
+
+def rows_of(sets, top, memo=None, printed=None):
+    """{probe: hash of its rows} in the tree `top`: the generator's output and the .S files; a generator that fails refuses. `memo` keeps the hash of what
+    the rows lean on, so a second tree runs only the generators that changed; `printed` is {generator: what it printed} where a caller has run them already."""
+    memo, printed = {} if memo is None else memo, printed or {}
+
+    def one(b):
+        d, h = sets[b], hashlib.sha256()
+        files = list(d["asm"]) + list(BY_HAND.get(b, ()))
+        k = leans_on(d["gen"], files, top)
+        if k in memo:
+            return b, memo[k]
+        if d["gen"] in printed:
+            h.update(printed[d["gen"]])
+        elif d["gen"]:
+            r = subprocess.run([sys.executable] + d["gen"].split(), cwd=os.path.join(top, "hwprobe"), stdin=subprocess.DEVNULL, capture_output=True)
+            if r.returncode or len(r.stdout) < 100:
+                raise SystemExit("⛔ harvest_readings REFUSES: %s gives rc %d and %d bytes: %s" % (d["gen"], r.returncode, len(r.stdout), r.stderr.decode("utf-8", "replace").strip()[-160:]))
+            h.update(r.stdout)
+        for f in files:
+            h.update(open(os.path.join(top, "hwprobe", f), "rb").read())
+        memo[k] = h.hexdigest()[:16]
+        return b, memo[k]
+    with concurrent.futures.ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as ex:
+        return dict(ex.map(one, sorted(sets)))
+
+
+def read_on(sets, steps):
+    """The probes that a leg read. `steps` is [(name, conclusion)] of a job that is green."""
+    said = collections.defaultdict(list)
+    for nm, c in steps:
+        said[nm].append(c)
+    return sorted(b for b, d in sets.items() if d["steps"] and all(said.get(nm) == ["success"] for nm in d["steps"]))
+
+
+def head_of(log):
+    """(processor, draw) from the head of a job's log, None where it does not say."""
+    log = re.sub(r"(?m)^\S+Z ", "", log)
+    m = re.search(r"(?m)^model name\s*:\s*(.+?)\s*$", log) or re.search(r"(?m)^(Intel\(R\).+?|AMD .+?)\s*$", log)
+    d = re.search(r"(?m)^draw (\d+)\s*$", log)
+    return (" ".join(m.group(1).split()) if m else None), (int(d.group(1)) if d else None)
+
+
+def vendor(processor):
+    return "AMD" if processor.startswith("AMD ") else "Intel" if processor.startswith("Intel(R)") else None
+
+
+def load(path=None):
+    path = path or FILE
+    if not os.path.isfile(path):
+        return {}
+    ls = open(path, encoding="utf-8").read().split("\n")
+    rows = [ln.split("\t") for ln in ls if ln and not ln.startswith("#")]
+    if not rows or "\t".join(rows[0]) != HEAD:
+        raise SystemExit("⛔ harvest_readings REFUSES: %s has no head line" % path)
+    out = {}
+    for r in rows[1:]:
+        ok = len(r) == 6 and re.fullmatch(r"\w*probe\w*", r[0]) and re.fullmatch(r"[0-9a-f]{16}", r[1]) and vendor(r[2]) and r[3].isdigit() and re.fullmatch(r"[0-9a-f]{12}", r[4]) and re.fullmatch(r"\d{4}-\d\d-\d\d", r[5])
+        if not ok or tuple(r[:3]) in out:
+            raise SystemExit("⛔ harvest_readings REFUSES the line %r: %s" % ("\t".join(r)[:120], "it stands twice" if ok else "it is not (set, rows, processor, run, commit, date)"))
+        out[tuple(r[:3])] = tuple(r[3:])
+    return out
+
+
+def text_of(got):
+    return ("# Written by scripts/harvest_readings.py from the runs of hwprobe.yml (D691). Do not edit. A line speaks for the rows whose hash it has.\n"
+            + HEAD + "\n" + "".join("\t".join(k + v) + "\n" for k, v in sorted(got.items())))
+
+
+def standing(got, today):
+    """{probe: {processor: (run, commit, date)}} of the readings that speak for today's rows; each of today's sets has an entry."""
+    out = {b: {} for b in today}
+    for (b, h, proc), v in got.items():
+        if today.get(b) == h:
+            out[b][proc] = v
+    return out
+
+
+def report(st):
+    both = [b for b, p in st.items() if {vendor(x) for x in p} >= {"AMD", "Intel"}]
+    one = sorted((b, "/".join(sorted({vendor(x) for x in p}))) for b, p in st.items() if p and b not in both)
+    none = sorted(b for b, p in st.items() if not p)
+    print("harvest_readings: %d sets, as their rows stand today: %d read by both vendors, %d by one%s, %d by none%s; %d processors" % (
+        len(st), len(both), len(one), " (%s)" % ", ".join("%s %s" % x for x in one) if one else "", len(none), " (%s)" % ", ".join(none) if none else "", len({x for p in st.values() for x in p})))
+
+
+# ── the forge
+def gh(*a):
+    r = subprocess.run(["gh", *a], capture_output=True)
+    if r.returncode:
+        raise SystemExit("⛔ harvest_readings: gh %s: %s" % (" ".join(a)[:90], r.stderr.decode("utf-8", "replace")[:200]))
+    return r.stdout.decode("utf-8", "replace")
+
+
+def git(*a, binary=False):
+    r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True)
+    if r.returncode:
+        raise SystemExit("⛔ harvest_readings: git %s: %s" % (" ".join(a)[:90], r.stderr.decode("utf-8", "replace")[:200]))
+    return r.stdout if binary else r.stdout.decode("utf-8", "replace")
+
+
+def harvest(runs, got):
+    """`got` with what the runs read, the newest reading of each (set, rows, processor)."""
+    memo, placed, trees, skipped = {}, {}, {}, collections.Counter()
+
+    def legs(r):
+        js = json.loads(gh("api", "repos/%s/actions/runs/%d/jobs?per_page=100&filter=latest" % (REPO, r["databaseId"])))["jobs"]
+        out = []
+        for j in js:
+            if j["name"].startswith("referee") and j["conclusion"] == "success":
+                log = gh("api", "--allow-escape-sequences", "-H", "Range: bytes=0-90000", "repos/%s/actions/jobs/%d/logs" % (REPO, j["id"]))
+                out.append(([(s["name"], s["conclusion"]) for s in j["steps"]], *head_of(log)))
+        return r, out
+    with concurrent.futures.ThreadPoolExecutor(6) as ex:
+        read = list(ex.map(legs, runs))
+    for r, out in read:
+        sha = r["headSha"]
+        if subprocess.run(["git", "cat-file", "-e", sha + "^{commit}"], cwd=ROOT, capture_output=True).returncode:
+            skipped["a commit that this clone does not have"] += 1
+            continue
+        if sha not in trees:
+            with tempfile.TemporaryDirectory(prefix="x86lean-readings-") as td:
+                subprocess.run(["tar", "x", "-C", td], input=git("archive", sha, binary=True), check=True)
+                text = open(os.path.join(td, WORKFLOW), encoding="utf-8").read()
+                try:
+                    placed[text] = placed.get(text) or sets_of(text)
+                    trees[sha] = placed[text], rows_of(placed[text], td, memo)
+                except SystemExit as e:
+                    trees[sha] = str(e), None
+        sets, rows = trees[sha]
+        if rows is None:
+            skipped["a tree whose sets are not to be placed: " + sets[:260]] += 1
+            continue
+        for steps, proc, draw in out:
+            if draw != 0 or not proc or not vendor(proc):
+                skipped["a leg with draw %s on %s" % (draw, proc)] += 1
+                continue
+            for b in read_on(sets, steps):
+                key, val = (b, rows[b], proc), (str(r["databaseId"]), sha[:12], r["createdAt"][:10])
+                if key not in got or (val[2], int(val[0])) > (got[key][2], int(got[key][0])):
+                    got[key] = val
+    print("harvest_readings: %d runs asked, %d commits, %d different row sets" % (len(runs), len(trees), len(memo)))
+    for w, n in skipped.most_common():
+        print("  not taken, %d: %s" % (n, w))
+    return got
+
+
+def today_rows(printed=None):
+    sets = sets_of(open(os.path.join(ROOT, WORKFLOW), encoding="utf-8").read())
+    return sets, rows_of(sets, ROOT, printed=printed)
+
+
+def main(argv):
+    P.utf8_stdio()
+    P.strict_flags(__file__, argv)
+    if argv == ["--selftest"]:
+        return selftest()
+    if argv == ["--check"]:
+        report(standing(load(), today_rows()[1]))
+        return 0
+    if len(argv) == 3 and argv[0] == "--write" and argv[1] == "--runs" and argv[2].isdigit():
+        runs = json.loads(gh("run", "list", "-R", REPO, "--workflow", "hwprobe.yml", "--status", "success", "--limit", argv[2], "--json", "databaseId,headSha,headBranch,createdAt"))
+        runs = [r for r in runs if "legs" not in r["headBranch"]]
+        got = harvest(runs, load())
+        with open(FILE, "w", encoding="utf-8") as fh:
+            fh.write(text_of(got))
+        report(standing(got, today_rows()[1]))
+        return 0
+    print(__doc__)
+    return 2
+
+
+def selftest():
+    ok = True
+
+    def say(c, what):
+        nonlocal ok
+        print(("  ✔ " if c else "  ⛔ ") + what)
+        ok = ok and bool(c)
+
+    def refuses(f, needle):
+        try:
+            f()
+        except SystemExit as e:
+            return needle in str(e)
+        return False
+    import yaml
+    real = open(os.path.join(ROOT, WORKFLOW), encoding="utf-8").read()
+    sets = sets_of(real)
+    say(len(sets) > 100 and all(d["steps"] and (d["gen"] or b in BY_HAND) for b, d in sets.items()), "the real workflow: %d sets, each with its rows and a step that runs it" % len(sets))
+    say(sets["mmxsil_probe_b"]["gen"] == "mk_mmxsil_rows.py --set-b" and sets["probe"]["gen"] == "mk_rows.py" and sets["evexvnni_probe"]["asm"] == ["evexvnni_ops.S"], "a set's name is its header's, its .S file is the gcc line's")
+    gens = {os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "hwprobe", "mk_*rows.py"))}
+    say(gens - {d["gen"].split()[0] for d in sets.values() if d["gen"]} == {"mk_packss_mm_rows.py"}, "every generator on the disk is a set's, but the one whose header is committed")
+    doc = yaml.safe_load(real)
+    doc["jobs"]["referee"]["steps"].append({"name": "x", "run": "./new_probe > x.out"})
+    say(refuses(lambda: sets_of(yaml.safe_dump(doc)), "new_probe"), "a probe with no rows header is refused by name, not passed over")
+    doc["jobs"]["referee"]["steps"][-1] = {"name": "x", "run": "python3 mk_new_rows.py > new_rows.h"}
+    say(refuses(lambda: sets_of(yaml.safe_dump(doc)), "new_probe (no step runs it)"), "rows that no step runs are refused by name")
+    say(refuses(lambda: sets_of("jobs: {referee: {steps: []}}"), "not to be placed"), "a workflow with no set is refused")
+    two = {"jobs": {"referee": {"steps": [
+        {"name": "rows", "run": "for v in '' plant; do\n  python3 mk_a_rows.py ${v:+--$v} > a_rows${v:+_$v}.h\n  gcc -O1 -o a_probe${v:+_$v} a_probe.c a_ops.S\ndone\npython3 mk_a_rows.py --set-b > a_rows_b.h\npython3 mk_a_rows.py --set-b --plant > a_rows_b_plant.h"},
+        {"name": "guard", "run": "./a_probe --cpuid > c.out; rc=$?"}, {"name": "controls", "run": "./a_probe_plant > p.out; rc=$?"},
+        {"name": "first", "run": "./a_probe > a.out; rc=$?\n./a_probe_b > b.out"}, {"name": "again", "run": "if ./a_probe; then echo; fi"},
+        *({"name": b, "run": "./" + b} for b in BY_HAND)]}}}
+    s2 = sets_of(yaml.safe_dump(two))
+    say({b: s2[b] for b in ("a_probe", "a_probe_b")} == {"a_probe": {"gen": "mk_a_rows.py", "asm": ["a_ops.S"], "steps": ["first", "again"]}, "a_probe_b": {"gen": "mk_a_rows.py --set-b", "asm": [], "steps": ["first"]}} and len(s2) == 2 + len(BY_HAND),
+        "a loop's plants and a guard's --cpuid are no reading; two steps that run a probe both count")
+    good = [("rows", "success"), ("guard", "success"), ("first", "success"), ("again", "success")]
+    say(read_on(s2, good) == ["a_probe", "a_probe_b"], "a leg whose steps succeeded has read both sets")
+    say(read_on(s2, good[:3] + [("again", "skipped")]) == ["a_probe_b"], "one skipped step of a set, and the leg has not read it")
+    say(read_on(s2, good[:3]) == ["a_probe_b"] and read_on(s2, good + [("again", "success")]) == ["a_probe_b"], "a step that is not in the job, or stands there twice, is no reading")
+    lin = "2026-12-23T20:40:02.99Z draw 0\n2026-12-23T20:40:03.05Z \x1b[36;1m  grep -m1 'model name' /proc/cpuinfo\x1b[0m\n2026-12-23T20:40:03.12Z model name\t: AMD EPYC 9V74 80-Core Processor  \n"
+    mac = "2026-12-23T20:38:16.07Z draw 7\n2026-12-23T20:38:16.09Z Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz\n"
+    say(head_of(lin) == ("AMD EPYC 9V74 80-Core Processor", 0) and head_of(mac) == ("Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz", 7) and head_of("nothing") == (None, None), "the processor and the draw are read from the log's head, on both systems")
+    say([vendor(x) for x in ("AMD EPYC", "Intel(R) Xeon(R)", "VirtualApple", "")] == ["AMD", "Intel", None, None], "a processor of neither vendor has no vendor")
+    a, b = ("a_probe", "0" * 16, "AMD EPYC 1"), ("a_probe", "1" * 16, "Intel(R) 2")
+    v = ("51", "ab" * 6, "2026-12-23")
+    with tempfile.TemporaryDirectory() as td:
+        f = os.path.join(td, "r.tsv")
+
+        def put(t):
+            open(f, "w", encoding="utf-8").write(t)
+            return lambda: load(f)
+        say(put(text_of({a: v, b: v}))() == {a: v, b: v}, "the file reads back as it was written")
+        line = "\t".join(a + v) + "\n"
+        say(refuses(put(text_of({a: v}) + line), "it stands twice") and refuses(put(text_of({a: v}).replace("0" * 16, "0" * 15)), "it is not") and refuses(put(text_of({a: v}).replace("AMD EPYC 1", "a machine")), "it is not") and refuses(put("x\n"), "no head line"),
+            "a line that stands twice, a short hash, a processor of no vendor and a file with no head are refused")
+        say(load(os.path.join(td, "none.tsv")) == {}, "no file is no reading")
+        say(refuses(lambda: rows_of({"x_probe": {"gen": "mk_none_rows.py", "asm": [], "steps": ["x"]}}, ROOT), "REFUSES"), "a generator that fails refuses, and gives no hash of nothing")
+    st = standing({a: v, b: v}, {"a_probe": "0" * 16, "c_probe": "2" * 16})
+    say(st == {"a_probe": {"AMD EPYC 1": v}, "c_probe": {}}, "a reading of other rows does not speak for the set, and a set with no reading is said")
+    one = {"probe": sets["probe"]}
+    h = rows_of(one, ROOT)["probe"]
+    with tempfile.TemporaryDirectory() as td:
+        for d in ("hwprobe", "scripts"):
+            shutil.copytree(os.path.join(ROOT, d), os.path.join(td, d), ignore=shutil.ignore_patterns("__pycache__"))    # contents, never a link: the arms write
+        same = rows_of(one, td)["probe"]
+        asm = os.path.join(td, "hwprobe", sets["probe"]["asm"][0])
+        open(asm, "a", encoding="utf-8").write("\n")
+        say(same == h and rows_of(one, td)["probe"] != h, "the hash is the rows' and moves with the .S file")
+        lean = lambda: leans_on("mk_rows.py", sets["probe"]["asm"], td)
+        before, mod = lean(), os.path.join(td, "scripts", "portable.py")
+        open(mod, "a", encoding="utf-8").write("\n# x\n")
+        moved = lean()
+        open(os.path.join(td, "hwprobe", "mk_aes_rows.py"), "a", encoding="utf-8").write("\n# x\n")
+        say(before != moved == lean(), "what a set leans on moves with a module that its generator imports, and not with another generator")
+        memo = {}
+        rows_of(one, td, memo)
+        say(len(memo) == 1 and rows_of(one, td, {k: "kept" for k in memo}) == {"probe": "kept"}, "a tree that leans on the same is not asked twice")
+    print("✅ harvest_readings selftest" if ok else "⛔ harvest_readings selftest FAILED")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

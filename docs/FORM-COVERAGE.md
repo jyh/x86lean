@@ -10,8 +10,7 @@ and the percentages are of this page's own total, never a coverage figure.
 - **Addresses:** 0 of 3,669,645 covered instances with an address (0.00 %), over 0 address kinds; the vectors run 22 of the corpus's 22.
 
 An address kind is what the model's `Ea.offset` computes: `segment:base+index*scale+displacement`. `nop`'s operand is no access and is not counted.
-NOT READ: the kernel's column; which of two encodings of one shape an instruction is (the decoder's question);
-operand values.
+NOT READ: the kernel's column; operand values. Of two encodings of one shape, VEX and EVEX are told apart (D691); two opcodes of one encoding are not.
 
 ## Addresses no vector runs
 
@@ -26,17 +25,18 @@ operand values.
 ## The other classes: operand shapes no probe and no vector of that mnemonic runs (D604)
 
 The census credits these by mnemonic too, under their own names: a processor referees them (the hwprobe sets), or a VEX vector, or the bounded tier's probes. A probe's form is read from
-the bytes its generator or its `.S` file declares; the MMX probes' from their rows' labels, for their instruction is inline in C. Their addresses are the second table's.
+the bytes its generator or its `.S` file declares; or the assembly text of a row that is inline in C; the MMX probes' from their rows' labels. Their addresses are the second table's.
 
-- **silicon, legacy:** 24 of 101,684 instances, over 2 (mnemonic, shape) pairs.
-- **silicon, VEX:** 0 of 108,812 instances, over 0 (mnemonic, shape) pairs.
+- **silicon, legacy:** 0 of 101,684 instances, over 0 (mnemonic, shape) pairs.
+- **silicon, VEX:** 13 of 108,812 instances, over 3 (mnemonic, shape) pairs.
 - **silicon, EVEX:** 0 of 47,365 instances, over 0 (mnemonic, shape) pairs.
 - **VEX, differential:** 0 of 76,569 instances, over 0 (mnemonic, shape) pairs.
 - **bounded:** 0 of 182 instances, over 0 (mnemonic, shape) pairs.
 
-### Silicon, legacy
+### Silicon, VEX
 
 | instances | form | columns |
 |---:|---|---|
-| 16 | `xgetbv` (no operand) | vpx 8, coreutils 2, glibc 2, cc1 1, dav1d 1, ffmpeg 1, x264 1 |
-| 8 | `rdseedl` `r32` | cc1 8 |
+| 7 | `vpshufd` `i,m,y` | dav1d 7 |
+| 5 | `vpshufd` `i,m,x` | dav1d 4, x264 1 |
+| 1 | `vpshuflw` `i,m,x` | x264 1 |
