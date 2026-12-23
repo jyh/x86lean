@@ -128,6 +128,12 @@ def ops():
                         "%d_%d_i%x" % (d, a, i))
         # EVEX.256 reads imm8[1:0] only: 0xfe sets every bit above them (lane 0 of src1, lane 1 of src2)
         add("shuf", mn, 256, "r", 18, 17, 19, 0xfe, "%s $0xfe, %%ymm19, %%ymm17, %%ymm18" % mn, "18_17_19_ife")
+    # D684 (D684): the bit JUST above the selector at EVEX.256. 0xfd leaves imm8[1] clear, so no row above asks whether it is ignored: with a selector of two bits every one of them
+    # reads the same. 0xfe has it set among all the others, 0x02 alone. APPENDED: `build` draws every row's seeds from one stream in OPS order.
+    for t in BLK128:
+        for i in (0xfe, 0x02):
+            add("ins", "vinsert" + t, 256, "r", 18, 17, 19, i, "vinsert%s $0x%x, %%xmm19, %%ymm17, %%ymm18" % (t, i), "18_17_19_i%02x" % i)
+            add("ext", "vextract" + t, 256, "r", 18, None, 17, i, "vextract%s $0x%x, %%ymm17, %%xmm18" % (t, i), "18_17_i%02x" % i)
     return out
 
 
@@ -154,11 +160,11 @@ def step(op, regs, buf, off, defect=None):
 
     if fam == "ins":
         v = bytearray(rd(a)[:nb])
-        lane = imm & (1 if ln == 256 else 3)
+        lane = imm & (1 if ln == 256 and defect != "sel2-256" else 3)
         v[16 * lane:16 * lane + 16] = bytes(regs[s][:16]) if shape == "r" else bytes(buf[addr:addr + 16])
         write(d, ln, v)
     elif fam == "ext":
-        lane = imm & (1 if ln == 256 else 3)
+        lane = imm & (1 if ln == 256 and defect != "sel2-256" else 3)
         x = bytes(regs[s][16 * lane:16 * lane + 16])
         if shape == "r":
             write(d, 128, x)
@@ -243,6 +249,7 @@ WRONG = [
     ("(d) bits 511:256 KEPT on a register extract of a half (no EVEX.256 zeroing)", "ext256-keep-high"),
     ("(e) the 256-bit broadcast of 16 bytes for 32 (vbroadcasti32x4's operand)", "bcast256-16"),
     ("(f) src1 in 16-31 aliased onto 0-15 (EVEX.V' dropped)", "alias-v"),
+    ("(g) imm8[1] read at EVEX.256 too: a selector of two bits, as at EVEX.512 (D684)", "sel2-256"),
 ]
 
 ROWS = []

@@ -1161,3 +1161,39 @@ FN(h_vpclmulqdq_x_m_1_2)
 AT(h_vpclmulqdq_x_m_1_2_at)
         {evex} vpclmulqdq $0x10, (%rbx), %xmm2, %xmm1     /* 62 f3 6d 08 44 0b 10 */
         POST
+
+FN(h_vpalignr_z_r_17_18_19_i1f)
+        PRE
+AT(h_vpalignr_z_r_17_18_19_i1f_at)
+        vpalignr $0x1f, %zmm19, %zmm18, %zmm17            /* 62 a3 6d 40 0f cb 1f */
+        POST
+
+FN(h_vpalignr_x_r_17_18_19_i1f)
+        PRE
+AT(h_vpalignr_x_r_17_18_19_i1f_at)
+        vpalignr $0x1f, %xmm19, %xmm18, %xmm17            /* 62 a3 6d 00 0f cb 1f */
+        POST
+
+FN(h_vpalignr_z_r_17_18_19_i20)
+        PRE
+AT(h_vpalignr_z_r_17_18_19_i20_at)
+        vpalignr $0x20, %zmm19, %zmm18, %zmm17            /* 62 a3 6d 40 0f cb 20 */
+        POST
+
+FN(h_vpalignr_x_r_17_18_19_i20)
+        PRE
+AT(h_vpalignr_x_r_17_18_19_i20_at)
+        vpalignr $0x20, %xmm19, %xmm18, %xmm17            /* 62 a3 6d 00 0f cb 20 */
+        POST
+
+FN(h_vpalignr_z_r_17_18_19_i10)
+        PRE
+AT(h_vpalignr_z_r_17_18_19_i10_at)
+        vpalignr $0x10, %zmm19, %zmm18, %zmm17            /* 62 a3 6d 40 0f cb 10 */
+        POST
+
+FN(h_vpalignr_x_r_17_18_19_i10)
+        PRE
+AT(h_vpalignr_x_r_17_18_19_i10_at)
+        vpalignr $0x10, %xmm19, %xmm18, %xmm17            /* 62 a3 6d 00 0f cb 10 */
+        POST

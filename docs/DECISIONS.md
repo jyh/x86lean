@@ -48803,3 +48803,25 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **kernel-delta, n = 10.** 902 s a shard at draw 1.0: 198 minutes, and 280 at 1.41. ku-delta stays at 2. The three jobs hold 17 slots at once.
 - **It is the plan for this landing**, whose pull request and whose first push to master both weigh #285's tree against the chain's. After it both sides are the chain's tree, 3,495 s in all, and 10 shards are twice too many: the plan is owed once more then.
 - **WRONG IF** a kernel-delta shard passes 300 minutes.
+
+## D684 — Row 436 (O4): the limits of the AVX-512 rules moved by a step; two that no processor was asked; SEALED before the probe (12-23, paris z111)
+D681 and D683 moved every limit in the integer and in the SSE rules by a step and asked the differential's cases. x86isa refuses the EVEX forms, so there the witnesses are the rows that processors have read. The same question was put to them: in 44 of the 46 files `hwprobe/mk_evex*_rows.py` every comparison, every bound of a `min` or `max`, every modulus and every mask that `build` runs was moved by a step, one at a time, and the rows were built again. A move is seen when the wanted value of a row changes or the file's two derivations disagree.
+
+### 1. What it read
+549 moves, 120 of them unseen; those were read one by one. (Not asked: the two slowest files, `mk_evexfp_rows.py` and `mk_evexrs_rows.py`; three whose rows hold the inputs alone, `mk_evexkw`, `mk_evexkv` and `mk_evexlo`, since their wanted values are made when the probe's header is written; and a limit that is a variable, such as a count modulo the width.) Most say the same thing in another way (`v > hi` beside `v >= hi`, where both give `hi`), or stand in the branch of a planted fault. **Two are gaps:**
+- **The ignored bit of a 256-bit insert or extract.** VINSERTF32X4, VINSERTF64X2, VINSERTI64X2 and the three VEXTRACT forms take the lane from imm8[0] at EVEX.256 and from imm8[1:0] at EVEX.512. The rows at 256 bits have the counts 0, 1 and FDH, and FDH was there to set the bits above the selector. Its bit 1 is 0. So a model that reads two bits at both lengths agreed with every row.
+- **VPALIGNR's limit.** The result is 0 from a count of 32. The nearest counts asked were 17H and 21H, so any limit from 24 to 33 agreed.
+
+The model has both rules as the manual gives them (`zlaneIdx`, `valignrApply`). Nothing but the manual held them.
+
+### 2. The design
+1. **FEH and 02H at 256 bits** for the six forms, register to register: 12 functions, 24 rows, in set BE's file.
+2. **1FH, 20H and 10H for VPALIGNR** at 512 and at 128 bits: 6 functions, 12 rows, in set AZ's file.
+3. They stand after every older function, because the seeds of all rows come from one stream; the older rows do not move.
+4. **Two wrong rules for the self-tests:** a selector of two bits at EVEX.256, and a VPALIGNR that is 0 from a count of 31. Before the new rows neither was refused by any row; now by 24 and by 4.
+5. The rows are pinned in `Tests/AnchorsEvexBlk.lean` and `Tests/AnchorsEvexShuf.lean` by the generators, additions only.
+
+### 3. Predictions, sealed
+- **P1:** every processor with AVX-512 that the probe draws reads the 36 new rows as wanted, and the older ones as before. WRONG IF any differs: then the model is wrong, not the row.
+- **P2:** the 18 new theorems elaborate by `decide`; no model file changes.
+- **P3, the K:** `Tests.AnchorsEvexBlk` in ku by 2 to 4 %, `Tests.AnchorsEvexShuf` by 2 to 4 %.
