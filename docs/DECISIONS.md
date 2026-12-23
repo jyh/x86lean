@@ -49648,7 +49648,8 @@ paper planted one error at a time behind the sentences in which this repository 
    - POP to memory through RSP and LEAVE are not this case: they write RSP first because the SDM does, and the model and x86isa agree on them. A reader who wrote none of it read the whole of `X86/Semantics.lean` by eye and found the same two arms and no third.
    - `scripts/check_int_cases.py` had the same order in XADD, in XCHG and in CMPXCHG's unequal branch (where the model writes no memory at all, D53); all three write memory first now, and each has an arm in the self-test.
 3. **Who met it.** 400 binaries of the demand corpus hold about 3,800 XADD and 2,800 XCHG with a memory operand; none names a register of its own address. Compilers do not write the shape.
-4. **Owed:** the vectors. The shapes go into the table with the next batch (row 427), so that the differential asks for them at every run. Until then the model has been held to these two anchors on them, and not to x86isa.
+4. **The vectors are D677's,** and with record 66 the mended arms are held to x86isa at every run, not to the two anchors alone.
+5. **Processors were asked too** (12-23, twelve hosted machines, nine AMD and three Intel): ten shapes, among them five forms of XADD and three of XCHG with the register in its own address. All ten store as the manual orders, on every machine.
 
 **What a green does not say:** the scan reads `step`'s text for a pattern; it does not prove that every address is the old state's.
 
@@ -49676,3 +49677,13 @@ x86isa answered the 50 texts (XCHG's two orders are one text) at 93 states of re
 - **P4, the self-test:** the three arms are caught, in RAX, and in the window at 0x1FE0 twice; each of them in 0 of the old cases.
 - **P5, the pages:** no new row and no new form of the roster; the vector count and CMPXCHG's note.
 - **P6, the K:** `Tests.Vectors` in ku only by what is not a vector (nothing); `Tests.Coverage` +2 to +4 % (51 rows in 1,698); no model file but D676's two arms.
+
+### 4. BUILT AND RUN (record 66): what the predictions read (12-23, paris z109)
+- **P1 HELD:** 203,694 cases, 5,104 of them new; 176,724 in the main table of 1,749 vectors.
+- **P2 HELD:** the 198,590 old cases are record 65's bytes on this side and in the file that x86isa reads. x86isa was asked all of them again.
+- **P3 HELD:** 0 unexplained, and 3,291 declared differences, as before.
+- **P4 HELD:** the three arms are caught 81 times in RAX, and 289 and 267 times in the window. No vector of record 65 has a shape on which one of them differs from `step`.
+- **P5 HELD:** the page and the run list that the binary writes are the committed ones.
+- **P6 OWED:** the K, with that of the branch below it.
+- **One vector says less than it seems to:** `callq *(%rsp)` stops in 91 of its 93 cases, because the shared states hold no canonical address on the stack. The two uncoupled states run it. `call_m`, whose target is the swept quadword, runs in 61 of its 93.
+- **One text was dropped before the seal and one fault was mine:** the first arm that I wrote for `check_int_cases.py`'s CMPXCHG passed with the old order put back, because the wrong store fell outside the window. Its value now points inside (the reader named the same trap on its own).
