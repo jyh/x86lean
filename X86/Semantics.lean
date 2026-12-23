@@ -4998,10 +4998,12 @@ def step (i : Instr) (s : Cpu) : Cpu :=
 
   -- XCHG (SDM Vol. 2A).  ⚠️ BOTH VALUES ARE READ BEFORE EITHER IS WRITTEN.
   -- With two distinct registers the order does not matter; with the SAME
-  -- register twice it is the difference between a swap and a clobber, and with
-  -- a memory operand whose base is the other operand it would be the difference
-  -- between the old address and the new one.  Reading first costs one `let` and
-  -- removes the question.
+  -- register twice it is the difference between a swap and a clobber.
+  --
+  -- ⛔ READING FIRST DOES NOT SETTLE THE ADDRESS (D676).  This said that it did,
+  -- for a memory operand whose base is the other operand.  `writeOperand` forms
+  -- the address again, from the state it is given, so the memory is written
+  -- while the registers are still the old ones, whichever operand it is.
   --
   -- ⭐⭐ P2 ITEM 2 UN-DECLINED THE MEMORY FORMS, AND THE CHANGE IS ONE DELETED
   -- BRANCH.  D25 refused `xchg` at memory because its implicit LOCK is an
@@ -5652,11 +5654,11 @@ def step (i : Instr) (s : Cpu) : Cpu :=
 
   -- XADD (SDM Vol. 2A).  `TEMP := SRC + DEST; SRC := DEST; DEST := TEMP`.
   --
-  -- ⚠️ THE ORDER IS SDM's AND IT MATTERS FOR ONE SHAPE THIS MODEL DOES NOT SHIP:
-  -- `xadd %rax, %rax` names the same register twice, and the two writes then
-  -- disagree about what the answer is.  Writing SRC first and DEST second is
-  -- what the pseudo-code says, so this model says it too rather than choosing
-  -- the order that reads better.
+  -- ⚠️ THE ORDER MATTERS FOR TWO SHAPES (D676, D677).  `xadd %rax, %rax` names the
+  -- same register twice, and the two writes disagree about what the answer is: SRC
+  -- first and DEST second is what the pseudo-code says, and the sum stays.  With a
+  -- memory destination whose address names SRC the pseudo-code's DEST is the place
+  -- that was read, so there the memory is written first.
   --
   -- ⭐ THE FLAGS ARE THE ADDITION'S, complete — `xadd` is the second form in
   -- this model to write both operands and the FIRST to write flags while doing
