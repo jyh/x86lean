@@ -44,6 +44,9 @@ Subcommands:
       Write the baseline files from a census at master. The adoption exempts the existing
       corpus (salt's 2026-12-01 rule, carried with the port); after that the files only SHRINK
       (the gate's --base-ref arm checks it).
+  prune --from PREFIX
+      Delete the theorem list's rows that exempt nothing in a census of the whole tree (the theorem has a use, or the
+      statement is not there any more), so that the list is the debt and nothing else (D671).
   nested-baseline / gated-baseline --from PREFIX --commit SHA
       Write a report-only arm's baseline from a census, born green: the nested arm (bundles used only
       inside a conclusion) and the gated arm (bundles asserted only behind a Prop binder or under ∃/∧).
@@ -355,6 +358,25 @@ def read_bl_theorems(path: str) -> set[str]:
     return {r["tyHash"] for r in read_tsv(path)}
 
 
+def dead_rows(listed: list[dict], head_thms: list[dict]) -> list[tuple[dict, str]]:
+    """The rows of the theorem list that exempt nothing at this head, each with its reason (D671): the theorem has a use, or no theorem without a use has
+    that statement. Such a row only hides the day its theorem loses its use. Of two rows with one statement, the one that names the theorem without a
+    use stands for it."""
+    idle: dict[str, set[str]] = {}
+    for r in head_thms:
+        if r["class"] in HYP_CLASSES and r["uses"] == 0:
+            idle.setdefault(r["tyHash"], set()).add(r["user"])
+    here, named = {r["tyHash"] for r in head_thms}, {}
+    for b in listed:
+        named.setdefault(b["tyHash"], set()).add(b["name"])
+    out = []
+    for b in listed:
+        bare = idle.get(b["tyHash"], set())
+        if not bare or (b["name"] not in bare and bare & named[b["tyHash"]]):
+            out.append((b, "it has a use" if b["tyHash"] in here else "no statement at this head has its hash"))
+    return out
+
+
 def read_bl_bundles(path: str) -> dict[str, dict]:
     """The listed bundles, by name; each row carries its listed `uses` and `bodyHash` (empty: not pinned)."""
     if not os.path.exists(path):
@@ -508,6 +530,7 @@ def judge(a) -> int:
         else:
             reference += " ONLY (no --base: see the last limit)"
         listed = read_bl_theorems(a.baseline_theorems)
+        bl_rows = read_tsv(a.baseline_theorems) if os.path.exists(a.baseline_theorems) else []
         registry = read_registry(a.registry)
         bl_buns = read_bl_bundles(a.baseline_bundles)
         unused, bl_names = read_unused(a.unused), read_bl_names(a.baseline_theorems)
@@ -525,6 +548,11 @@ def judge(a) -> int:
     print(f"vacuity gate: coverage: the head census holds {held} of the {nlisted} listed statement hashes"
           f" ({100.0 * held / nlisted:.1f} %)" if nlisted else
           "vacuity gate: coverage: the theorem list is empty, so coverage is not measured")
+    dead = dead_rows(bl_rows, head_thms)
+    if dead:
+        nused = sum(why == "it has a use" for _b, why in dead)
+        print(f"STALE  {len(dead)} of the list's {len(bl_rows)} rows exempt nothing at this head ({nused} name a theorem with a use, {len(dead) - nused} a statement that is not here): "
+              f"`vacuity_census.py prune --from {a.head}` deletes them")
     if not head_thms or not head_buns or (nlisted and held * 2 < nlisted):
         print("vacuity gate: UNMEASURED: the head census has no rows, or holds under half of the listed "
               "statements: it is not a census of this corpus (a wrong tree, --no-corpus, or a run that read nothing)")
@@ -605,7 +633,7 @@ def judge(a) -> int:
     nr = nred - len(v["red_b"]) - len(v["red_a1"]) - len(v["red_a2"]) - len(v["unread"])
     print(f"vacuity gate: {verdict}: B={len(v['red_b'])} A1={len(v['red_a1'])} A2={len(v['red_a2'])}"
           f" U={len(v['unread'])}{' R=' + str(nr) if a.base_ref else ''}"
-          f" stale={len(v['stale_reg']) + len(v['stale_bl']) + len(v['stale_unused'])} grown={len(v['grown'])}"
+          f" stale={len(dead) + len(v['stale_reg']) + len(v['stale_bl']) + len(v['stale_unused'])} grown={len(v['grown'])}"
           f"{' (REPORT-ONLY: exit 0)' if a.report_only and nred else ''}")
     return 0 if (nred == 0 or a.report_only) else 1
 
@@ -761,6 +789,26 @@ def run_census(out: str, plants: bool, corpus: bool, root: str = ROOT) -> int:
 
 def cmd_census(a) -> int:
     return run_census(a.out, a.plants, not a.no_corpus, os.path.abspath(a.root))
+
+
+def cmd_prune(a) -> int:
+    """Delete the rows of the theorem list that exempt nothing in a census of the whole tree; the comments, the header and the order stay."""
+    try:
+        thms, _ = read_census(a.src)
+        listed = read_tsv(a.baseline_theorems)
+        held, n = coverage(thms, {b["tyHash"] for b in listed})
+        if not thms or held * 2 < n:
+            raise ValueError(f"it holds {held} of the {n} listed statement hashes, so it is no census of this corpus")
+        gone = {(b["tyHash"], b["name"]) for b, _why in dead_rows(listed, thms)}
+        with open(a.baseline_theorems, encoding="utf-8") as f:
+            lines = f.readlines()
+    except (OSError, KeyError, ValueError) as e:
+        print(f"vacuity prune: refused, nothing written: {e}")
+        return 2
+    with open(a.baseline_theorems, "w", encoding="utf-8") as f:
+        f.writelines(ln for ln in lines if tuple(ln.rstrip("\n").split("\t")[:2]) not in gone)
+    print(f"vacuity prune: {len(gone)} of the list's {len(listed)} rows deleted; {len(listed) - len(gone)} stand for a theorem without a use")
+    return 0
 
 
 def cmd_baseline(a) -> int:
@@ -1230,6 +1278,32 @@ def cmd_selftest(_a) -> int:
             fails.append(f"gate, {what}: the nested or the gated arm printed no line")
         if got != want or not "".join(gout).splitlines()[-1].startswith(last):
             fails.append(f"gate, {what}: rc {got} (expected {want}), last line {''.join(gout).splitlines()[-1][:120]!r}")
+    # D671: a row that exempts nothing is said, never gated, and `prune` deletes that row and no other
+    debt = [named("X86.used", 2, "1"), named("X86.bare", 0, "2"), named("X86.twin", 1, "3"), named("X86.twin2", 0, "3"), named("X86.moved", 1, "99"), named("X86.newname", 0, "5")]
+    rows_bl = [("1", "X86.used"), ("2", "X86.bare"), ("3", "X86.twin"), ("3", "X86.twin2"), ("4", "X86.moved"), ("5", "X86.oldname")]
+    want_dead = ["X86.used", "X86.twin", "X86.moved"]
+    parsed = [dict(zip(THDR.rstrip("\n").split("\t"), ln.rstrip("\n").split("\t"))) for ln in debt]
+    got_d = [b["name"] for b, _w in dead_rows([{"tyHash": h, "name": n} for h, n in rows_bl], [dict(r, uses=int(r["uses"])) for r in parsed])]
+    if got_d != want_dead:
+        fails.append(f"dead rows: read {got_d}, expected {want_dead}")
+    gout = []
+    if gate_rc([row("H", "1"), named("X86.b", 0, "2")], ["1", "2", "3"], out=gout) != 0 or "STALE  2 of the list's 3 rows exempt nothing at this head (1 name a theorem with a use, 1 a statement" not in "".join(gout) or " stale=2 " not in "".join(gout):
+        fails.append(f"gate: dead rows of the list are not said, or they gate: {[x for x in ''.join(gout).splitlines() if 'STALE' in x or 'GREEN' in x or 'RED' in x]}")
+    with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
+        pre, bf = os.path.join(td, "t"), os.path.join(td, "bl.tsv")
+        head_bl = "# a comment stays\ntyHash\tname\n"
+        for census, want, left in ((debt, 0, [r for r in rows_bl if r[1] not in want_dead]), ([named("Z.a", 0, "1")], 2, rows_bl), ([], 2, rows_bl)):
+            for part, body in (("theorems", THDR + "".join(census)), ("bundles", BHDR + BROW)):
+                with open(f"{pre}-{part}.tsv", "w", encoding="utf-8") as f:
+                    f.write(body)
+            with open(bf, "w", encoding="utf-8") as f:
+                f.write(head_bl + "".join(f"{h}\t{n}\n" for h, n in rows_bl))
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = cmd_prune(argparse.Namespace(src=pre, baseline_theorems=bf))
+            with open(bf, encoding="utf-8") as f:
+                got_t = f.read()
+            if rc != want or got_t != head_bl + "".join(f"{h}\t{n}\n" for h, n in left):
+                fails.append(f"prune, a census of {len(census)} rows: rc {rc} (expected {want}), the list {got_t!r}")
     # H2: the uses at the base are asked too. `one` had a use at the base; HEAD is that commit in the arm's own repository, and here it is this checkout's
     one = lambda uses: named("X86.one", uses, "1")
     two_ = named("X86.N.two", 1, "2")
@@ -1578,6 +1652,10 @@ def main() -> int:
     g.add_argument("--allow-repin", metavar="REASON",
                    help="a toolchain regeneration: re-pinned bundle hashes print as REPIN, not RED")
     g.set_defaults(fn=cmd_gate)
+    pr = sp.add_parser("prune", help="delete the theorem list's rows that exempt nothing in a census of the whole tree (D671)")
+    pr.add_argument("--from", dest="src", required=True)
+    pr.add_argument("--baseline-theorems", default=BL_THMS)
+    pr.set_defaults(fn=cmd_prune)
     f = sp.add_parser("baseline")
     f.add_argument("--from", dest="src", required=True)
     f.add_argument("--commit", required=True)
