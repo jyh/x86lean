@@ -49934,3 +49934,18 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 **Two things that the design said and the page does not have.** The cases of a form in the last record: a record counts them by table and not by vector, so the page has the vectors. And a tier for the EVEX forms: COVERAGE.md gives most of them none, which the page counts.
 
 **What it does not do.** A set is said for a form if one of its functions runs it; how many rows are that form's is not counted. A processor's line is as good as the harness in C, which the hash leaves out. The file of readings moves only when a person runs the harvester after a probe run; until then a set whose rows changed holds nothing, and the page says so and is red until it is written again.
+
+## D692 — Row 397 (O4): the processor rows on a second model of the instruction set, a check against slips and no witness (12-23, paris z115)
+**What was asked.** Many instructions of this model rest on processors alone, because x86isa refuses them. Anthropic released an x86 model in Lean on 2026-12-17 (github.com/anthropics/rattle, `x86-model`, Apache-2.0). The council allowed it as a second reference for those instructions, on 2026-12-23, under one condition: it is a check against slips and is never called a witness. Every program of `hwprobe` that the probe workflow builds was run on that model at commit `3237c149`, beside the processor of the same hosted machine. Nothing of it ran on a machine of ours, and nothing of it is copied.
+
+**What came out: 112 programs of 112 agree.**
+- 73 print a summary line: 23,048 rows, 0 different, on AMD EPYC 9V45 and 9V74 and Intel Xeon 6975P-C and 8573C (run 51433381598). The planted rows that were asked fail there as they do on the processor.
+- 39 print no such line, and their whole output was compared, line by line (run 51437563220; EPYC 9V45 and 9V74, Xeon 6975P-C): 15,846 rows with a verdict of their own, and 1,469 lines of the three programs that print readings. The lines that differ are the ones that print CPUID and XCR0, one or two for each program: the model hides some feature bits of the machine. `bitstr_probe` is slow there: it ended on one machine, 2,944 rows, and on another it was stopped after 2,341.
+
+**What it says, and what it does not.**
+- It finds slips: a typing error in a rule or in a row would show, unless both sides made it. It found none.
+- **It is not a second reading of the processor.** Both models come from the same manuals, so a passage that both read wrongly stays hidden.
+- **For the approximate instructions it is not a reading of the manual either.** `rcpps`, `rsqrtps` and the `vrcp14` and `vrsqrt14` families have tables there, one for each vendor, and its documentation says that they were fitted to what processors gave. So its agreement on `bound_probe` and `evexbound_probe`, on both vendors, says that the fit is good. The bound that we claim for these (T-bound) stands on the manual and on our own readings, as before.
+- It fixes other choices by tests on processors too (its `measured` profile). Where the manual leaves a choice open, its agreement may be a processor's answer at second hand.
+
+**Not in EVIDENCE.md.** The programs that ran it live in a throwaway branch, so a column could not be written again by a script of this tree. The column waits until they do.
