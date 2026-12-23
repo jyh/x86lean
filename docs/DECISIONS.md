@@ -50112,7 +50112,7 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 - **P3:** after the harvest, EVIDENCE.md has no form that stands on nothing, and three lines more, 6,156: `vpshufhw` at two lengths and `vpshuflw` at 256 bits, which no corpus has.
 - **P4, the K:** `Tests.AnchorsVexSilU` in ku by 15 to 25 % (36 rows beside 150, each with memory).
 
-**Read so far:** **P2 HELD** (12-23, run 51446422131, a hosted machine): the module builds with the 12 theorems, a pin with one imm8 changed is refused by the kernel, and COVERAGE.md is what the model writes. **P1, two Intel processors read the 186 rows as wanted** (12-23, run 51446322389: Core i7-8700B and Xeon Platinum 8370C; and a Xeon 6975P-C on the merged tree, run 51451462016), and each plant is red. An AMD one is owed, and P3 with it. P4 waits for the K of the stack.
+**Read so far:** **P2 HELD** (12-23, run 51446422131, a hosted machine): the module builds with the 12 theorems, a pin with one imm8 changed is refused by the kernel, and COVERAGE.md is what the model writes. **P1, two Intel processors read the 186 rows as wanted** (12-23, run 51446322389: Core i7-8700B and Xeon Platinum 8370C; and a Xeon 6975P-C on the merged tree, run 51451462016), and each plant is red. An AMD one was owed. **P1 HELD** (12-23, run 51456738071): an AMD EPYC 7763 reads the 186 rows as wanted, each plant is red, and all 122 sets are read by both vendors as their rows stand (D700 says why that run is red and is taken all the same). P4 waits for the K of the stack.
 
 ## D694 — Row 447 (O4): how many rows each form was asked, and a set that no form was read from (12-23, paris z115)
 **Not sealed.** I counted before I wrote a prediction, so this note has none; the check is a second count, below.
@@ -50215,3 +50215,14 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 **The page after it:** 167 lines and 79,422 instructions of the corpus stand on x86isa and processors; before, 183 lines and 293,128. 1,292 lines and 11,292,462 instructions stand on x86isa alone. No form stands on nothing (D693 P3 HELD; the page has 6,157 lines and not 6,156, one of them from D694). 122 sets stand as their rows are today, 118 read by both vendors. `limits` says `rows` for 4,580 of the 4,698 lines that stand on processors alone (D695 P3 HELD).
 
 ⛔ **What D695 said on the same credits** was wrong in the same places: its `limits` column had `rows` for those lines. It is derived from the page's own sets, so it is right when they are.
+
+## D700 — Row 444 (O4): a run that is red by its draw was thrown away, and a processor that disagreed would not have been named (12-23, paris z117)
+**What was found.** The harvester took green runs alone (D691). Run 51456738071 drew two processors without AVX-512, an AMD EPYC 7763 and a Core i7-8700B. Both legs are green, and the run is red: its `-ran` jobs ask whether SOME leg had an extension, so they are red by the draw. They say nothing of what a leg read. At the forge today 102 runs of `hwprobe.yml` ended red on branches that stay, and in 75 of them every leg is green.
+
+**The worse half.** The list of runs was asked for green ones, so a run with a red LEG was never in it. A red leg is the one place where a processor can disagree with a row, and the tool said nothing. 27 of the 102 have one.
+
+**The rule now.** A run is taken if every leg ended green and nothing else is red but the `-ran` jobs. A run with a leg that is not green is not taken, and the leg and its step are printed. Another red job, and a run with no leg, are not taken either. `--write --run` refuses such a run by name; `--write --runs N` reads the newest N that have ended, whatever their colour.
+
+**Driven.** Three arms; six mutants of the rule, each red. With the two newest red runs taken, the page has a seventh processor, and no form is left that one vendor alone has read.
+
+⛔ **What it does not do.** The 27 red legs were not read one by one here: their steps were listed, and most are builds and listings of sets then being written. Each such leg that was a finding has its own note, or should have; this tool now names the next one.

@@ -23,7 +23,7 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 6 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 7 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
@@ -42,20 +42,7 @@ None.
 
 ## Forms that one vendor's processors have read
 
-- `vpshufb` `m,y,y`, VEX or legacy: Intel
-- `vpshufb` `y,y,y`, VEX or legacy: Intel
-- `vpshufd` `i,m,x`, VEX or legacy: Intel
-- `vpshufd` `i,m,y`, VEX or legacy: Intel
-- `vpshufd` `i,x,x`, VEX or legacy: Intel
-- `vpshufd` `i,y,y`, VEX or legacy: Intel
-- `vpshufhw` `i,m,x`, VEX or legacy: Intel
-- `vpshufhw` `i,m,y`, VEX or legacy: Intel
-- `vpshufhw` `i,x,x`, VEX or legacy: Intel
-- `vpshufhw` `i,y,y`, VEX or legacy: Intel
-- `vpshuflw` `i,m,x`, VEX or legacy: Intel
-- `vpshuflw` `i,m,y`, VEX or legacy: Intel
-- `vpshuflw` `i,x,x`, VEX or legacy: Intel
-- `vpshuflw` `i,y,y`, VEX or legacy: Intel
+None: each form that a processor has read was read by an Intel and by an AMD one.
 
 ## How often a form that stands on processors alone was asked
 
