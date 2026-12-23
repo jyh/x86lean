@@ -1,0 +1,34 @@
+name: legs-690
+
+# D676 (row 429) on hosted machines: the two anchors on the old text of step (red), and the whole tree on the new. Never merged.
+on:
+  push:
+    branches: ['paris/legs-690']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  red:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          cp lab/Semantics.old X86/Semantics.lean; rc=0; lake build Tests.Anchors > build.log 2>&1 || rc=$?
+          grep -E 'error' build.log | cut -c1-200 | head; n=$(grep -cE '^error: Tests/Anchors.lean:[0-9]+' build.log || true); echo "RED rc $rc, $n errors in Tests/Anchors.lean"
+          for t in xchg_with_its_own_base xadd_with_its_own_address; do echo "$t at line $(grep -n "theorem $t" Tests/Anchors.lean | cut -d: -f1)"; done; [ $rc -ne 0 ] && [ "$n" -eq 2 ]
+  tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          rc=0; lake build X86 X86Native Tests x86lean-diff x86lean-axioms > build.log 2>&1 || rc=$?
+          grep -A8 -E 'error|Build completed' build.log | cut -c1-260 | head -60; echo "TREE rc $rc"; exit $rc
+      - run: ./scripts/axiom_gate.sh | tail -2
+      - run: python3 scripts/check_stop_reasons.py | tail -2
