@@ -49775,3 +49775,14 @@ x86isa answered all 222 cases by hand-made input: 19,732 fields as the third com
 - **P2: 0 unexplained,** no new declared difference, and none of the 222 stops.
 - **P3:** the first wrong model is caught in `xmm0` in 4 cases, the second in `cf` in 3.
 - **P4:** of the 17 moves, the five of the last two kinds are seen on the new run, and so are the eight of the canonical address.
+
+## D682 — Row 431 (O4): one register in two places, asked of the families that D677 left out; no vector is added (12-23, paris z110)
+D677 gave 51 vectors to the forms where an order of reads and writes can matter, and left 190 families without a vector whose operands are one register, on a reading of the text: each writes one destination, last. This asks them once, outside the table, because rows in the table are paid for by the kernel at every build.
+
+1. **Of the 190, 179 were asked.** Nine can not name one register twice (`cvtsi2sd` and its three like, `movlps`, `movlpd`, `movhps`, `movhpd`, `pmovmskb`), `call` is the other spelling of `callq`, and `ud1l` always stops.
+2. **702 shapes, made by a script from the vectors that exist:** the same register put in two places of the assembly text and of the syntax tree, the bytes from clang. Every pair of places, at every mnemonic and register class that has a vector: two operands, a load's destination and its base, a store's source and its base, all three operands of a VEX form.
+3. **68,708 cases at the states that such vectors run.** The model's whole post-state is the third computation's in every one (`check_int_cases.py` for 626 vectors, `check_sse_arith.py`'s values and flags for 76): 0 findings.
+4. **x86isa agrees in 67,705, differs in 965, and was not asked in 38.** The 965 lie in 25 vectors, all of families whose difference is declared already for other operands: the count of a packed shift read from 128 bits (8), VANDPS at 256 bits (4), PMADDWD and PACKSS on MMX registers (3), IE of COMIS at a quiet NaN (2), and the sign of the indefinite value of a division or a square root (8). The 38 are conversions between the two formats of a source of 0, at which it aborts (D258).
+5. **So the reading of the text holds** for these families, and no vector is added. The generator and the hosted run are the record.
+
+**What this does not say:** the run was made once, at this tree. A later form gets no such question by itself. The shapes with a memory operand use RBX as the base, never an index.
