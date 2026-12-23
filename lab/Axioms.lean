@@ -1,0 +1,28 @@
+import Tests.TheoremsUsedX87
+open X86.Tests.UsedX87
+#print axioms step_x87_fldMem_overflow_halts_used
+#print axioms step_x87_fild_overflow_halts_used
+#print axioms step_x87_fldConst_overflow_halts_used
+#print axioms step_x87_fldMem_f32_exc_halts_used
+#print axioms step_x87_fldMem_f64_exc_halts_used
+#print axioms step_x87_fldSt_underflow_halts_used
+#print axioms step_x87_fldSt_overflow_halts_used
+#print axioms step_x87_fstpSt_underflow_halts_used
+#print axioms step_x87_fstpMem80_underflow_halts_used
+#print axioms step_x87_fxch_underflow_halts_used
+#print axioms step_x87_fcmov_underflow_halts_used
+#print axioms step_x87_fabs_underflow_halts_used
+#print axioms step_x87_fchs_underflow_halts_used
+#print axioms step_x87_sticky_mask_preserved_used
+#print axioms d643_fxam_preserves_sticky_used
+#print axioms d643_fldcw_preserves_top_and_fsw_sticky_used
+#print axioms d643_fnstswMem_stores_fswFull_used
+#print axioms d643_fldenv_loads_status_and_top_used
+#print axioms step_fnstswAx_frame_used
+#print axioms step_x87_nonwaiting_runs_used
+#print axioms step_x87_frame_used
+#print axioms step_x87_mem_nonstore_used
+#print axioms step_x87_fstpMem80_mem_used
+#print axioms step_fxch_twice_used
+#print axioms step_fld0_fstp1_used
+#print axioms Lean.reduceBool

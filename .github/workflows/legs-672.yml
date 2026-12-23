@@ -1,0 +1,49 @@
+name: legs-672
+
+# D659 section 6 on hosted machines: the 25 x87 uses, their planted twin, their axioms, and the module's ku and ms. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-672']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  uses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The file as it stands
+        run: |
+          rc=0; lake build Tests.TheoremsUsedX87 > build.log 2>&1 || rc=$?
+          echo "BUILD rc $rc"; grep -c 'error' build.log || true
+          grep -E '^error|Build completed|TheoremsUsedX87.lean:' build.log > short.log || true
+          cut -c1-400 short.log > shorter.log; sed -n 1,60p shorter.log
+          exit $rc
+      - name: Its planted twin, every value changed
+        if: always()
+        run: |
+          rc=0; lake env lean lab/Planted.lean > planted.log 2>&1 || rc=$?
+          echo "PLANT rc $rc"; python3 lab/judge.py
+          test $rc -eq 1
+      - name: The new module's cost
+        if: always()
+        run: |
+          git fetch -q --depth 2 origin ${{ github.sha }}; git worktree add -q --detach "$RUNNER_TEMP/leg" HEAD~1
+          cp -R .lake "$RUNNER_TEMP/leg/.lake"
+          python3 - "$RUNNER_TEMP/leg" > ku.log 2>&1 <<'PY' || true
+          import json, os, sys
+          sys.path.insert(0, "scripts")
+          import ku_delta as k
+          wt = os.path.abspath(sys.argv[1]); mods = ["Tests.TheoremsUsedX87"]
+          print("LEG", json.dumps(k.ku_of(wt, mods, build=k.shard_build(wt, mods))))
+          PY
+          tail -3 ku.log; cd "$RUNNER_TEMP/leg"
+          for p in 1 2 3; do python3 scripts/kernel_cost.py --emit-json --only-files Tests/TheoremsUsedX87.lean > ms.log 2> /dev/null || true; grep -oE '"Tests.TheoremsUsedX87": [0-9.]+' ms.log | sed 's/^/MS /' || true; done
+      - name: Axioms
+        if: always()
+        run: |
+          lake env lean lab/Axioms.lean 2>&1 | grep -oE 'depends on axioms: \[[^]]*\]|does not depend on any axioms|error.*' | sort | uniq -c
