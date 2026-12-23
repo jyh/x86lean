@@ -62,7 +62,9 @@ The verdicts are `MEASURE diff-total rc=0` and `unexplained=0`.
   differential's own memory was not measured. We expect 8 GB to be enough and have not tested it.
 - **Cores:** the times below were measured on 4 cores, with Lean limited to 2 threads.
 - **Disk:** about 1.6 GB for the compressed image, and several times that once it is loaded.
-- **Network:** none after the image is loaded (and, on an ARM Linux host, the handlers installed).
+- **Network:** none after the image is loaded (and, on an ARM Linux host, the handlers installed), but for one line of one step. `scripts/check_claims.py`
+  re-derives 113 figures, and one of them, `k_undef_files`, counts files of the K semantics: it clones that public repository at its pinned commit.
+  Without a network that figure reads `FAIL`, the other 112 match, and the script exits 1.
 
 ## Per-step times
 
@@ -99,6 +101,26 @@ inside the image, does not give one.
   line `MEASURE image-tar-gz sha256=`.
 
 Check the file before loading it: `sha256sum x86lean-artifact.tar.gz` (or `shasum -a 256`) must print the SHA-256 on the record's page.
+
+## Smoke test (about two minutes)
+
+Five commands show that the image loads, that Lean and the reference model start, and that a first part of the model builds:
+
+```
+docker load < x86lean-artifact.tar.gz
+docker run --rm x86lean-artifact lean --version
+docker run --rm x86lean-artifact lake build X86.Semantics
+echo '(include-book "projects/x86isa/top" :dir :system)' | docker run --rm -i x86lean-artifact vendor/acl2/saved_acl2
+docker run --rm x86lean-artifact python3 scripts/check_claims.py
+```
+
+What each must print, and how long it took once on a hosted x86-64 machine with 4 cores:
+
+1. `Loaded image: x86lean-artifact:latest` (36 s)
+2. `Lean (version 4.32.0-rc1, ...)` (14 s, most of it the first start of a container)
+3. warnings of a naming linter, then `Build completed successfully (12 jobs).` (19 s)
+4. `"/x86lean/vendor/acl2/books/projects/x86isa/top.lisp"`, then `Bye.` (8 s)
+5. `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (4 s; one of the figures needs the network, see above)
 
 ## Running it
 
