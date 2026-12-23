@@ -50226,3 +50226,15 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 **Driven.** Three arms; six mutants of the rule, each red. With the two newest red runs taken, the page has a seventh processor, and no form is left that one vendor alone has read.
 
 ⛔ **What it does not do.** The 27 red legs were not read one by one here: their steps were listed, and most are builds and listings of sets then being written. Each such leg that was a finding has its own note, or should have; this tool now names the next one.
+
+## D701 — Row 445, its end (O4): the hash of every job, so that no edit of a workflow alone stays green (12-23, paris z117)
+**What a reader found in D697** (reader-gemini, line 216: 0 HIGH, 3 MEDIUM, 3 LOW, 1 NOTE). Each is an edit of ci.yml alone that left all 17 checks green, and none stands in ci.yml:
+- Another job whose name is `${{ 'build' }}`: D697 compared the word and not the value that GitHub makes of it.
+- The order of the steps of `build`: the census tables sent before the census makes them, and the coverage table written before two gates that read it.
+- The other jobs, which checks 1 to 8 and 11 to 15 guard by shape: `skip: 'true'` in the gate of the 20 shards, one shard in place of 20, `if: false` or `continue-on-error` on any job, a command behind `#`.
+
+**The cure, and why it is the last of its kind.** Three rounds each cured the shapes that were found, and the next reader found others. So check 18 knows no shape. `scripts/ci_jobs.txt` has the hash of each job of each workflow, and of what stands beside the jobs, 24 lines; the order of the steps is in the hash. A job that moves, a new one and one that goes are red by name. `check_ci_shards.py --write-commands` writes both lists and prints each job whose hash it moves. The words are hashed as they are written: PyYAML reads `yes:` as `on:` and GitHub does not.
+
+**Driven.** 19 plants, 13 of them the reader's edits rebuilt here (the reader's own scripts are gone from the disk). Of eleven mutants of the new code ten were red at once. The eleventh took out the gate's own call of the check, and no arm saw it: each arm calls its function itself. That was true of all the checks of this file, so one more arm reads the file and asks that the gate calls each `check_` function, with a plant for each. The self-test has 259 arms (227 before).
+
+⛔ **What it does not do.** It says that an edit was written twice, not that somebody read it. `hwprobe.yml` is not in the list: each new set of rows changes it. A comment of YAML is in no hash, nor is a setting at GitHub. LOW-2 of the reader (`|| true`, `! true` and a here-document count as a run of a gate for check 17) is left as it stands, for in ci.yml and scrub.yml such an edit moves a hash now.
