@@ -409,10 +409,10 @@ own, so there are more cases than vectors times pre-states.
 column and the undefined bits of every row in its tables; the AVX-512 and opmask
 lists at its end give mnemonics only.
 
-The batch, row, vector, pre-state, case and divergence counts above are gated, by
-`scripts/check_readme_snapshot.py` in CI, against the generated coverage table
-and the per-batch differential records; so are 355, 374 and 149, which
-`scripts/claimed_forms.py` derives. Until P1 batch 16 the counts
+The batch, row, vector, pre-state, case and divergence counts of the snapshot
+above are gated, by `scripts/check_readme_snapshot.py` in CI, against the generated
+coverage table and the per-batch differential records; so are 355, 374 and 149,
+which `scripts/claimed_forms.py` derives. Until P1 batch 16 the counts
 here were not gated, and they had
 been wrong for four batches — 388 forms, twelve batches, 527 vectors — while
 every other gate in the repository stayed green.

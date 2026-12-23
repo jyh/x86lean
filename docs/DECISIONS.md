@@ -49585,7 +49585,7 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 **What a green does not say:** that a call which stays is reached, or when (`if c` turned to `if !c` keeps every line), or that it is given what it was given. The first and the last were driven on one VEX.128 arm, with the call made and thrown away and with the flags given as zero, and both are green here. Nor that the callers pinned are the right ones: the file was born from the text, and says that none has changed since.
 
 ## D670 — Row 414 (O8, O88): four headers that said more than their script does (12-22, paris z104)
-paper planted one error at a time behind the sentences in which this repository says what a script checks. Every sentence was true that day; four scripts would not have noticed the day it stopped being true. Each plant below is green (or a refusal for another reason) in the old script and red in the new one, on the real files.
+paper planted one error at a time behind the sentences in which this repository says what a script checks. Every figure was right that day; four scripts would not have noticed the day one stopped being right. Each plant below is green (or a refusal for another reason) in the old script and red in the new one, on the real files.
 
 | script | what it now reads |
 |---|---|

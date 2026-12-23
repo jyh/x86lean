@@ -255,7 +255,7 @@ def selftest():
     finally:
         open("README.md", "w", encoding="utf-8").write(saved_r)
 
-    print("✅ check_readme_snapshot selftest: every claim and one source mutated, "
+    print("✅ check_readme_snapshot selftest: every claim and seven of its sources mutated, "
           "each caught" if ok else "⛔ check_readme_snapshot selftest FAILED")
     sys.exit(0 if ok else 1)
 
