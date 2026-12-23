@@ -1,0 +1,30 @@
+name: legs-720
+
+# Row 397: the sets of run 51433381598 whose output has no summary line, compared with the processor's line by line. Throwaway, never merged.
+on:
+  push:
+    branches: ['paris/legs-720']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2], draw: [a, b] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: model, path: model, run-id: '51433381598', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: programs, path: programs, run-id: '51433381598', github-token: '${{ github.token }}' }
+      - run: |
+          grep -m1 'model name' /proc/cpuinfo; a=$(grep -m1 -ow avx512f /proc/cpuinfo || true); echo "avx512f: ${a:-no}"
+          [ -n "$a" ] || { echo 'no AVX-512 here: this part needs another draw'; exit 0; }
+          chmod +x model/x86-run programs/*; python3 lab/run2.py model/x86-run programs '${{ matrix.part }}' 3 out
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'part-${{ matrix.part }}-${{ matrix.draw }}', path: out, retention-days: 7, if-no-files-found: ignore }
