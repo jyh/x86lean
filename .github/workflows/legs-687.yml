@@ -1,0 +1,29 @@
+name: legs-687
+
+# D668 (row 410) on a hosted machine: planted faults and the step's own endings. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-687']
+permissions:
+  contents: read
+jobs:
+  faults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [endings, faults]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - env: { WHAT: "${{ matrix.what }}" }
+        run: |
+          cp -r lab "$RUNNER_TEMP/lab"; git checkout -q --detach 3fbc77b8133df8ede15894467766d0a95cc5ad9d; git log --oneline -1
+          python3 -c "import yaml" || python3 -m pip install --quiet pyyaml
+          python3 scripts/vacuity_census.py selftest; python3 scripts/preflight_flags.py --selftest | tail -2
+          if [ "$WHAT" = endings ]; then
+            python3 "$RUNNER_TEMP/lab/endings.py" "$PWD" | tee "$RUNNER_TEMP/e.txt"; grep -qE '^SUM ([0-9]+) of \1$' "$RUNNER_TEMP/e.txt"
+          else
+            python3 "$RUNNER_TEMP/lab/mut.py" "$RUNNER_TEMP" 8
+          fi
