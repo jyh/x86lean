@@ -1,0 +1,32 @@
+name: legs-695
+
+# Row 431 on a hosted machine: 702 shapes in which one register stands twice, made from the vectors that exist, against x86isa. A lab list; never merged.
+on:
+  push:
+    branches: ['paris/legs-695']
+permissions:
+  contents: read
+  actions: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The Lean side and the image, side by side
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc & (lake build x86lean-diff > build.log 2>&1; echo "BUILD rc $?" >> build.log) & b=$!
+          mkdir -p ../img && gh api repos/${{ github.repository }}/actions/artifacts/17623403825/zip > ../img/a.zip && unzip -q ../img/a.zip -d ../img && rm ../img/a.zip
+          sha256sum ../img/x86lean-artifact.tar.gz; docker load < ../img/x86lean-artifact.tar.gz && rm ../img/x86lean-artifact.tar.gz
+          wait $b; grep -A12 -E 'error|Build completed' build.log | cut -c1-300 | head -60; tail -1 build.log; df -h / | tail -1; grep -q '^BUILD rc 0$' build.log
+      - run: bash lab/run.sh
+      - run: tar cf - run/lean.txt run/oracle.txt run/all.s run/declared.txt c?.log | zstd -q -10 -T0 > row431.tar.zst; ls -l row431.tar.zst
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: row431, path: row431.tar.zst, retention-days: 7 }
