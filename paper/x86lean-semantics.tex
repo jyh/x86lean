@@ -166,7 +166,7 @@ git grep -n -E 'native\_decide|bv\_decide|ofReduceBool' -- 'Tests/*.lean' finds 
 Three further boundaries are stated rather than modelled. The model assumes SSE is enabled, computing
 vector results where hardware with \texttt{CR4.OSFXSR} clear would fault, and the reference model is
 configured to match, a configuration that is itself checked. The LOCK prefix is recorded, and which
-forms accept it is enforced, but atomicity is not verified: the semantics is single-threaded. And no floating-point form reads the DAZ or the FZ bit of MXCSR: the model gives the answer of a processor on which both are clear, and it refuses an unmasked exception instead of delivering it.
+forms accept it is enforced, but atomicity is not verified: the semantics is single-threaded. And no floating-point form reads the DAZ or the FZ bit of MXCSR: the model gives the answer of a processor on which both are clear, and it refuses an unmasked exception instead of delivering it, except underflow on an exact result: it computes that result, where a processor whose underflow mask is clear raises the exception.
 \src{TRUSTBASE.md, SSE availability and Atomicity; scripts/check\_driver\_cr4.py}
 
 % ---------------------------------------------------------------------------------------------
@@ -1152,11 +1152,13 @@ by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the imag
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
 this paper that word names x86lean's source of undefined bits. This paper describes x86lean at commit
 \texttt{7e634fe}; later commits extend the model, by VEX-encoded instructions among others, and are not
-reported here, and one of them changes a behaviour that Sections~\ref{sec:examples}, \ref{sec:undef:draw} and \ref{sec:undef:derived} describe: BSF and
-BSR at a zero source now leave the destination unmodified, following edition 093US. The Zenodo record above
+reported here. Two of them change a behaviour that this paper describes. BSF and BSR at a zero source
+(Sections~\ref{sec:examples}, \ref{sec:undef:draw} and \ref{sec:undef:derived}) now leave the destination unmodified, following
+edition 093US. And the floating-point forms, which by Section~\ref{sec:model} answer as if DAZ and FZ were clear, now refuse when
+either bit is set, except the approximate reciprocals and VFPCLASS. The Zenodo record above
 is the repository's concept record, which resolves to its latest version, not to that commit.
 \src{scripts/setup\_oracle.sh (brew install sbcl, unversioned); vendor/acl2/saved\_acl2 exec line reads sbcl/2.6.8 (D250);
-LICENSE; lean-toolchain; scripts/oracle\_revision.txt; docs/CLAIMS.tsv[pin\_reference\_model\_short]}
+LICENSE; lean-toolchain; scripts/oracle\_revision.txt; docs/CLAIMS.tsv[pin\_reference\_model\_short]; at master 9ebcfb5c: docs/DECISIONS.md D346, D432; TRUSTBASE.md, ``DAZ and FTZ are clear''}
 
 \bibliographystyle{splncs04}
 \bibliography{x86lean-semantics}
