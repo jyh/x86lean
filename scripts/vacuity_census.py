@@ -178,6 +178,11 @@ def read_bl_nested(path: str) -> dict[str, dict] | None:
     return {r["bundle"]: r for r in read_tsv(path)}
 
 
+def declares(registry, b) -> bool:
+    """Does a row of DECLARED-OPEN.tsv stand for this bundle, at the body that it has here?"""
+    return registry.get(b["bundle"], {}).get("bodyHash") == str(b.get("bodyHash", ""))
+
+
 def nested_report(head_buns, registry, bl_nested):
     """THE NESTED ARM (O114, helm XF 2026-12-03), REPORT-ONLY: a bundle used as a hypothesis ONLY inside a
     theorem's conclusion (an antecedent under a leading `∃` or a top-level `∧`) is asked for nothing by Tier A,
@@ -188,7 +193,7 @@ def nested_report(head_buns, registry, bl_nested):
     bl = bl_nested or {}
     only = [b for b in head_buns if b.get("usesNested", 0) > 0 and b["uses"] == 0]
     new = sorted((b["bundle"], b["usesNested"], b.get("sampleNested", "")) for b in only
-                 if b["inhU"] == 0 and b["bundle"] not in registry and b["bundle"] not in bl)
+                 if b["inhU"] == 0 and not declares(registry, b) and b["bundle"] not in bl)
     listed = sorted(b["bundle"] for b in only if b["bundle"] in bl)
     alarms = sorted((b["bundle"], b["alarmsNested"], b.get("sampleNested", "")) for b in head_buns
                     if b.get("alarmsNested", 0) > 0 and b["bundle"] not in bl)
@@ -215,7 +220,7 @@ def gated_report(head_buns, registry, bl_gated):
     bl = bl_gated or {}
     only = [b for b in head_buns if b.get("usesGated", 0) > 0 and b["uses"] == 0 and b.get("usesNested", 0) == 0]
     new = sorted((b["bundle"], b["usesGated"], b.get("sampleGated", "")) for b in only
-                 if b["inhU"] == 0 and b["bundle"] not in registry and b["bundle"] not in bl)
+                 if b["inhU"] == 0 and not declares(registry, b) and b["bundle"] not in bl)
     listed = sorted(b["bundle"] for b in only if b["bundle"] in bl)
     by = {b["bundle"]: b for b in head_buns}
     stale = []
@@ -239,8 +244,8 @@ NUMBERS = {"theorems", "bundles", "tyHash", "uses", "inhC", "bodyHash"}
 
 
 def plain(column: str, cell: str) -> bool:
-    """Is this cell what a reader sees, and nothing else? A number in its one spelling where a number belongs; elsewhere words of printable ASCII, one space between two."""
-    return bool(re.fullmatch("0|[1-9][0-9]*" if column in NUMBERS else "[!-~]+( [!-~]+)*", cell))
+    """Is this cell what a reader sees, and nothing else? A number in its one spelling where a number belongs; elsewhere words of printable ASCII, one space between two, with a letter or a digit among them."""
+    return bool(re.fullmatch("0|[1-9][0-9]*" if column in NUMBERS else "(?=.*[0-9A-Za-z])[!-~]+( [!-~]+)*", cell))
 
 
 def read_list(text: str, home: str, where: str) -> dict[str, dict[str, str]]:
@@ -254,7 +259,7 @@ def read_list(text: str, home: str, where: str) -> dict[str, dict[str, str]]:
     for cells in rows[1:]:
         r = dict(zip(head, cells))
         if len(cells) != len(head) or not all(map(plain, head, cells)):
-            raise ValueError(f"{where}: a row has not {len(head)} plain cells ({', '.join(head)}: numbers, and words of printable ASCII): {ascii(cells)[:160]}")
+            raise ValueError(f"{where}: a row has not {len(head)} plain cells ({', '.join(head)}: numbers, and words of printable ASCII with a letter or a digit): {ascii(cells)[:160]}")
         if r[SUBJECT[home]] in out:
             raise ValueError(f"{where}: a second row for {r[SUBJECT[home]]}")
         out[r[SUBJECT[home]]] = r
@@ -310,7 +315,7 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
     # stays and nothing is said of it: that theorem is a finding itself, and `prune` would lose a row that the ratchet does not take back (reader-gemini at efe4eeb6)
     here, dark = {r["name"]: r["tyHash"] for r in head_thms}, {r["name"] for r in unread}
     why = lambda n, h: "no theorem with a hypothesis has that name here" if n not in here else "it has another statement here" if here[n] != h else "it has a use"
-    stale_thms = [(n, "it is declared too" if (n, h) in declared else why(n, h)) for n, h in sorted(rows - open_) if n not in dark]
+    stale_thms = [(n, "it is declared too" if (n, h) in declared & idle else why(n, h)) for n, h in sorted(rows - open_) if n not in dark]
     stale_unused = [(n, why(n, h)) for n, h in sorted(declared - idle) if n not in dark]
     red_a1, red_a2, stale_reg, stale_bl, grown = [], [], [], [], []
     used = {}
@@ -318,7 +323,7 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
         used[b["bundle"]] = b
         if b["alarms"] > 0:
             red_a2.append(b)
-        if b["uses"] > 0 and b["inhU"] == 0 and registry.get(b["bundle"], {}).get("bodyHash") != str(b.get("bodyHash", "")):
+        if b["uses"] > 0 and b["inhU"] == 0 and not declares(registry, b):
             was = bl_bundles.get(b["bundle"])
             if was is None:
                 red_a1.append(b)
@@ -333,7 +338,7 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
             stale_reg.append((name, "not used as a hypothesis at the head"))
         elif b["inhU"] > 0:
             stale_reg.append((name, f"now inhabited ({b['sampleInh']})"))
-        elif registry[name]["bodyHash"] != str(b.get("bodyHash", "")):
+        elif not declares(registry, b):
             stale_reg.append((name, f"its body changed since the row was written (declared {registry[name]['bodyHash']}, now {b.get('bodyHash', '')})"))
     for name in sorted(bl_bundles):
         b = used.get(name)
@@ -341,6 +346,8 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None
             stale_bl.append((name, "not used as a hypothesis at the head"))
         elif b["inhU"] > 0:
             stale_bl.append((name, f"now inhabited ({b['sampleInh']})"))
+        elif declares(registry, b):
+            stale_bl.append((name, "it is declared too"))
     # a parametrised bundle used as a hypothesis whose ONLY producer is one unconditional inhabitant: Tier A
     # read that one point for it and nothing else (disclosed with the verdict, never gated; no degeneracy judged)
     single = sorted((b["bundle"], b["module"], b["sampleInh"], b["usesClosed"], b["uses"]) for b in head_buns
@@ -967,7 +974,7 @@ def cmd_selftest(_a) -> int:
                     ("a column gone", line(head[:-1]) + line(good[:-1]), None), ("two rows for one", hdr + line(good) + line([c if i == at else c + "x" for i, c in enumerate(good)]), None),
                     ("a cell too many", hdr + line([*good, "x"]), None), ("a cell too few", hdr + line(good[:-1]), None), ("a line of its own in a cell", hdr + line(['"' + good[0] + "\nx", *good[1:]]), None),
                     *((f"{c} {cell!r}", hdr + line([*good[:i], cell, *good[i + 1:]]), None) for i, c in enumerate(head)
-                      for cell in ("", " ", good[i] + " ", " " + good[i], good[i] + "\u200b", "\u200b", good[i] + "\u2028x", good[i] + "\x0bx", "\u2800", "\u3164", good[i] + "\u2800", "\u3164" + good[i], good[i] + "  x",
+                      for cell in ("", " ", good[i] + " ", " " + good[i], good[i] + "\u200b", "\u200b", good[i] + "\u2028x", good[i] + "\x0bx", "\u2800", "\u3164", good[i] + "\u2800", "\u3164" + good[i], good[i] + "  x", "-", "? .",
                                    *(("x", "-1", "1.0", "\u00b2", "\u0661", "01", "1 1") if c in digits else ()))),
                     ("no file", None, None)):
                 if text is None:
@@ -981,6 +988,10 @@ def cmd_selftest(_a) -> int:
                     got_l = None
                 if got_l != want:
                     fails.append(f"the lists, {os.path.basename(home)}, {what}: read {got_l}, expected {want}")
+    # a bundle that is declared and listed has a row too many, as a theorem has
+    d = evaluate(thms, buns, {"2"}, {**reg, "Old": {"bodyHash": "7"}}, bl)
+    if d["stale_bl"] != [("Old", "it is declared too")] or "Old" in {b["bundle"] for b in d["red_a1"]}:
+        fails.append(f"declared open and listed: stale {d['stale_bl']}, red {[b['bundle'] for b in d['red_a1']]}")
     # a declared bundle with another body is open again, and its row says why it exempts nothing
     d = evaluate(thms, [dict(b, bodyHash="8") if b["bundle"] == "Decl" else b for b in buns], {"2"}, reg, bl)
     if {b["bundle"] for b in d["red_a1"]} != {"Open", "Moved", "Decl"} or ("Decl", "its body changed since the row was written (declared 7, now 8)") not in d["stale_reg"]:
@@ -1020,7 +1031,7 @@ def cmd_selftest(_a) -> int:
             ("renamed", {"a": "1"}, [T("b", "H", 0, "1")], (), ["b"], {"a": gone}), ("the same statement a second time", {"a": "1"}, [T("b", "H", 0, "1"), T("a", "H", 0, "1")], (), ["b"], {}),
             ("the twin of a used one", {"a": "1", "b": "1"}, [T("a", "H", 2, "1"), T("b", "H", 0, "1")], (), [], {"a": use}),
             ("a private theorem", {"_private.A.0.foo": "1"}, [pa(0)], (), [], {}), ("a private theorem has a use, another of its name has none", {"_private.A.0.foo": "1"}, [pb(0), pa(1)], (), ["_private.B.0.foo"], {"_private.A.0.foo": use}),
-            ("a row by the short name", {"foo": "1"}, [pa(0)], (), ["_private.A.0.foo"], {"foo": gone}), ("listed and declared", {"a": "1"}, [T("a", "H", 0, "1")], ("a",), [], {"a": decl}),
+            ("a row by the short name", {"foo": "1"}, [pa(0)], (), ["_private.A.0.foo"], {"foo": gone}), ("listed and declared", {"a": "1"}, [T("a", "H", 0, "1")], ("a",), [], {"a": decl}), ("listed and declared, and it has a use", {"a": "1"}, [T("a", "H", 1, "1")], ("a",), [], {"a": use}),
             ("renamed and declared, and a new one with its statement", {"a": "1"}, [T("new", "H", 0, "1"), T("a2", "H", 0, "1")], ("a2",), ["new"], {"a": gone}),
             ("it can not be read", {"a": "1"}, [T("a", "FAIL", 0, "1")], (), [], {}), ("it can not be read, and has another hash", {"a": "1"}, [T("a", "FAIL", 0, "9")], (), [], {}),
             ("it has a class that this does not know", {"a": "1"}, [T("a", "ODD", 0, "1")], (), [], {}), ("declared, and it can not be read", {}, [T("a", "FAIL", 0, "1")], ("a",), [], {})):
@@ -1284,7 +1295,8 @@ def cmd_selftest(_a) -> int:
     nbuns = [NB("NestOnly", 0, 0, 2, 0), NB("NestInh", 0, 1, 1, 0), NB("NestReg", 0, 0, 1, 0),
              NB("NestBl", 0, 0, 3, 0), NB("NestAlarm", 0, 0, 2, 2), NB("NestNowBinder", 1, 0, 1, 0),
              NB("Plain", 2, 0, 0, 0)]
-    nv = nested_report(nbuns, {"NestReg": {}}, {"NestBl": {}, "NestNowBinder": {}})
+    nreg, greg = {"NestReg": {"bodyHash": "7"}}, {"GateReg": {"bodyHash": "7"}}
+    nv = nested_report(nbuns, nreg, {"NestBl": {}, "NestNowBinder": {}})
     nwant = {"new": {"NestOnly", "NestAlarm"}, "alarms": {"NestAlarm"}, "stale": {"NestNowBinder"}}
     ngot = {"new": {x[0] for x in nv["new"]}, "alarms": {x[0] for x in nv["alarms"]},
             "stale": {x[0] for x in nv["stale"]}}
@@ -1293,13 +1305,16 @@ def cmd_selftest(_a) -> int:
             fails.append(f"nested {k}: expected {sorted(nwant[k])}, read {sorted(ngot[k])}")
     if nv["only"] != 5:
         fails.append(f"nested only: expected 5, read {nv['only']}")
+    for name, report, reg_, one in (("NestReg", nested_report, nreg, dict(B("NestReg", 0, 0, 0), usesNested=1)), ("GateReg", gated_report, greg, dict(B("GateReg", 0, 0, 0), usesGated=1))):
+        if report([one], reg_, {})["new"] or [x[0] for x in report([dict(one, bodyHash="8")], reg_, {})["new"]] != [name]:
+            fails.append(f"{report.__name__}: a declared bundle is excused by its name and not by its body")
     nm1 = nested_report(nbuns, {}, {"NestBl": {}, "NestNowBinder": {}})
     if "NestReg" not in {x[0] for x in nm1["new"]}:
         fails.append("nested mutant 1 (empty registry): NestReg stayed silent")
-    nm2 = nested_report(nbuns, {"NestReg": {}}, {})
+    nm2 = nested_report(nbuns, nreg, {})
     if "NestBl" not in {x[0] for x in nm2["new"]}:
         fails.append("nested mutant 2 (empty baseline): NestBl stayed silent")
-    nm3 = nested_report([dict(b, usesNested=0, alarmsNested=0) for b in nbuns], {"NestReg": {}}, {"NestBl": {}})
+    nm3 = nested_report([dict(b, usesNested=0, alarmsNested=0) for b in nbuns], nreg, {"NestBl": {}})
     if nm3["new"] or nm3["alarms"]:
         fails.append(f"nested mutant 3 (no nested column values): still reported {nm3['new']} {nm3['alarms']}")
     # the gated arm (report-only): a bundle used ONLY gated with no inhabitant is NEW; a registry row, a baseline row
@@ -1310,7 +1325,7 @@ def cmd_selftest(_a) -> int:
     gbuns = [GB("GateOnly", 0, 0, 0, 2), GB("GateInh", 0, 1, 0, 1), GB("GateReg", 0, 0, 0, 1),
              GB("GateBl", 0, 0, 0, 3), GB("GateAlsoDirect", 1, 0, 0, 1), GB("GateAlsoNested", 0, 0, 1, 1),
              GB("GateNowDirect", 1, 0, 0, 2), GB("Plain", 2, 0, 0, 0)]
-    gv = gated_report(gbuns, {"GateReg": {}}, {"GateBl": {}, "GateNowDirect": {}})
+    gv = gated_report(gbuns, greg, {"GateBl": {}, "GateNowDirect": {}})
     gwant = {"new": {"GateOnly"}, "listed": {"GateBl"}, "stale": {"GateNowDirect"}}
     ggot = {"new": {x[0] for x in gv["new"]}, "listed": set(gv["listed"]), "stale": {x[0] for x in gv["stale"]}}
     for k in gwant:
@@ -1321,10 +1336,10 @@ def cmd_selftest(_a) -> int:
     gm1 = gated_report(gbuns, {}, {"GateBl": {}, "GateNowDirect": {}})
     if "GateReg" not in {x[0] for x in gm1["new"]}:
         fails.append("gated mutant 1 (empty registry): GateReg stayed silent")
-    gm2 = gated_report(gbuns, {"GateReg": {}}, {})
+    gm2 = gated_report(gbuns, greg, {})
     if "GateBl" not in {x[0] for x in gm2["new"]}:
         fails.append("gated mutant 2 (empty baseline): GateBl stayed silent")
-    gm3 = gated_report([dict(b, usesGated=0) for b in gbuns], {"GateReg": {}}, {"GateBl": {}})
+    gm3 = gated_report([dict(b, usesGated=0) for b in gbuns], greg, {"GateBl": {}})
     if gm3["new"] or gm3["only"]:
         fails.append(f"gated mutant 3 (no gated column values): still reported {gm3['new']}")
     # the arm's ABSENCE: a census older than the arm (no nested columns) must read UNMEASURED, never a count;
