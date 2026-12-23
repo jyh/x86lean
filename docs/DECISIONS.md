@@ -49786,3 +49786,34 @@ D677 gave 51 vectors to the forms where an order of reads and writes can matter,
 5. **So the reading of the text holds** for these families, and no vector is added. The generator and the hosted run are the record.
 
 **What this does not say:** the run was made once, at this tree. A later form gets no such question by itself. The shapes with a memory operand use RBX as the base, never an index.
+
+## D683 — Row 433 (O4): the limits of the floating-point rules moved by a step, and the 35 that nothing noticed; SEALED before any code (12-23, paris z111)
+D681 moved every limit in the integer rules. This does the same to `scripts/check_sse_arith.py`: the largest binade, the bound of an overflow, the bound of tininess, the ties, the range of a conversion to an integer, the order of two zeros. Each moved rule was run on the cases of record 65 and on the 958 rows of `hwprobe/mk_rows.py`, which processors of two vendors have read.
+
+### 1. What it read
+**155 moves: 68 seen by a case, 33 more by a silicon row alone, 54 by neither.** (The first count, 153 and 52, had pooled the two widths of COMIS and of UCOMIS, and had taken R9D for a register of 64 bits.)
+
+**19 of the 54 can not be seen, by any case:**
+- 6 and 6: the largest integer in range, and the one below the lowest, are no value of the source format (binary32 at 32 and 64 bits, binary64 at 64). 3: near those bounds such a source has no fraction, so the range asked before the round and after it are one question.
+- 4: a quotient of two significands never lies between the last value of the format below a power of two and that power, so DIV has no overflow and no tininess that the round alone decides.
+
+**35 can, and none was asked:** the largest binade of MUL, DIV and CVTPD2PS (5); an overflow that the round alone makes, in ADD, SUB, MUL and CVTPD2PS (5); tininess of DIV and CVTPD2PS on both sides of its bound, and the exact tiny value (7); ties of DIV and CVTPD2PS (6); the ends of the range of CVTT… (8); +0 beside -0 in the four COMIS forms (4).
+
+**x86isa can be asked all of them.** Row 433 said that it finds tininess before the round. It does not: D266 §3 measured the opposite, 25 of 25.
+
+### 2. The design
+1. **Ten operand pairs at each width for the 24 vectors of ADD, SUB, MUL and DIV with a register source,** scalar and packed; the lanes above the first hold small integers whose results are exact.
+2. **Eight sources at binary32 and twelve at binary64 for the 17 conversions to an integer from a register;** seven for the three from binary64 to binary32.
+3. **Two pairs of zeros of opposite sign for the 16 vectors of COMISS, COMISD, UCOMISS and UCOMISD,** the memory forms too.
+4. The vectors are named by the constructor and not by the assembly text. (D681's count was made from the text, and its P1 missed by 14 for it.) The memory forms of 1 and 2 go through the same function of the operand and get no state.
+5. MXCSR rounds to nearest, but twice down, and presets no sticky flag: each flag that comes out is the instruction's own. The states follow the uncoupled two.
+6. **Four wrong models for the self-test:** a scalar product or quotient in the largest binade that comes out infinite; an overflow by the round alone without OE; a truncating conversion that takes 2^31 or 2^63 for in range; COMIS with +0 and -0 unequal. The fourth is an arm that P2 batch 32 wrote and took out, because no state could make it fire. Its paragraph in `Main.lean` goes.
+
+### 3. What was asked before this seal
+x86isa answered all 461 cases by hand-made input: 3,387 values and flags as `check_sse_arith.py` computes them, 0 differ. Every register vector of a class sees each of the class's moves that can be seen. The MODEL has been asked nothing.
+
+### 4. Predictions, sealed
+- **P1, the cases:** 24 × 10 = 240, 9 × 8 = 72 and 8 × 12 = 96, 3 × 7 = 21, 16 × 2 = 32: **461 more, 205,147 in all, 178,177 in the main table.** No vector is added. The 204,686 old cases are record 67's bytes on both sides.
+- **P2: 0 unexplained,** no new declared difference, and none of the 461 stops.
+- **P3:** the four wrong models are caught in `xmm0` in 16 cases, in `mxcsr.oe` in 8, in `mxcsr.ie` in 9 and in `zf` in 14, all of them new.
+- **P4:** the drive run again with the new cases leaves the 19 of §1 and no other.
