@@ -641,9 +641,11 @@ def GuardInv (d0 : BitVec 64) (m0 : Mem) (a : BitVec 64) (s : Cpu) : Prop :=
     [(0x7000, AtCheck d0), (0x7003, AtBranch d0), (0x7005, AtStore d0)] a s
 
 set_option maxHeartbeats 1000000 in
-/-- **The guarded store writes only inside the buffer** — ∀ fuel, ∀ initial memory, ∀ index.
-Note what is NOT hypothesised: nothing about `rcx`. The routine is safe for every index BECAUSE it
-checks, and the proof's only source of the bound is the branch it did not take. -/
+/-- **The guarded store writes only inside the buffer** — ∀ fuel, ∀ initial memory, from an entry whose
+index is 0 (`guardEntry` leaves `rcx` at zero). The invariant at the entry (`AtCheck`) says nothing about
+`rcx`, and the proof's only source of the bound is the branch it did not take, so the same proof would do
+for any index; the theorem does not state it for one. `guarded_stores_in_bounds` and
+`guarded_out_of_bounds_ran` run the routine at two others. -/
 theorem guarded_writes_only_in_buffer (d0 : BitVec 64) (m0 : Mem) (n : Nat) :
     AgreeOutside (Region d0 4) m0 (runP guarded n (guardEntry d0 m0)).mem :=
   (runP_code guarded (GuardInv d0 m0)

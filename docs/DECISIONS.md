@@ -49551,3 +49551,7 @@ The census tables that CI keeps (runs 51151446133 at 9ebcfb5c and 51164086785 fo
 3. **What is left:** 264 theorems on the list have no use, and 2 of them have a record update in their statement. So the next new field brings back about two, not forty.
 
 **What a green does not say:** one state each. That the hypotheses can hold is shown; that they hold wherever the theorem is wanted is not.
+
+## D667 — Two findings of paper: a digit inside a name passed for a claimed value, and a docstring said "every index" (12-22, paris z103)
+1. **`scripts/check_claims.py` took the 6 of `o38-arxiv-v6` for the six routines.** The value of a cited claim must stand in the prose that it annotates. The pattern refused a digit before the value and not a letter, so any name that ends in the number would do. A new paragraph of the arXiv text had cut "six routines" off from its citation, and the check was green for one tag, by the tag's own name. A letter before the value is refused now; an arm plants `o38-arxiv-v6`, red on the old pattern. None of the 116 claims of this tree rested on a name.
+2. **`guarded_writes_only_in_buffer` starts from index 0** (`guardEntry` leaves RCX at zero), and its docstring said "∀ index". The docstring says what is proved. The theorem keeps its statement, which two records of a non-author's read name by its hash.
