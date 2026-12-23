@@ -1095,6 +1095,7 @@ def cmd_selftest(_a) -> int:
                            ("the third library", {"files": ("X86Native.lean",), "mods": [*ok_mods, ("X86Native", 0, 0)]}, 0), ("the third library left out", {"files": ("X86Native.lean",)}, 2),
                            ("a file of no library", {"files": ("X86Other/A.lean", "Other.lean")}, 0),
                            ("a theorem's row lost on the way", {"mods": [("X86", 3, 1), ok_mods[1]]}, 2), ("a row too many", {"mods": [("X86", 1, 1), ok_mods[1]]}, 2), ("a bundle's row lost", {"mods": [("X86", 2, 2), ok_mods[1]]}, 2),
+                           ("a name that begins with a quotation mark", {"rows": [*full, '"q\t"q\tX86\tH\t1\t0\t0\t0\t1\t8\n']}, 0),
                            ("a row of no module", {"rows": [*full, "p\tp\tPLANTS\tH\t1\t0\t0\t0\t1\t8\n"]}, 2), ("nothing listed and no rows", {"rows": [], "listed": []}, 2)):
         got = gate_rc(**{"rows": full, "listed": ["1", "2"], **kw})
         if got != want:
