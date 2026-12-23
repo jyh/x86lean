@@ -27,9 +27,9 @@ mk_evexkf_rows.py	D684 D686
 mk_evexkm_rows.py	D684 D686	
 mk_evexkr_rows.py	D684 D686	
 mk_evexkst_rows.py	D684 D686	
-mk_evexkv_rows.py	D684 D686	
-mk_evexkw_rows.py	D684 D686	
-mk_evexlo_rows.py	D684 D686	
+mk_evexkv_rows.py	mask D686	its rows compare a masked run with the same run unmasked, so the merge was moved and no instruction's own rule
+mk_evexkw_rows.py	mask D686	its rows compare a masked run with the same run unmasked, so the merge was moved and no instruction's own rule
+mk_evexlo_rows.py	none D686	it compares a function with its own renaming, and has no limit
 mk_evexmd_rows.py	D686	
 mk_evexmm_rows.py	D684 D686	
 mk_evexmov_rows.py	D684 D686	
@@ -64,7 +64,7 @@ mk_mxcsr_rows.py	D686
 mk_pcmp_rows.py	D686	
 mk_resfp_rows.py	D686	
 mk_resid_rows.py	D686	
-mk_rows.py	D683	
+mk_rows.py	D683	over these rows the rules of check_sse_arith.py were moved, a second writing of this file's own
 mk_sha_rows.py	D686	
 mk_shuf_rows.py	D686	
 mk_simda_rows.py	D686	

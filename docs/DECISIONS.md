@@ -50212,7 +50212,7 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 
 **Red first.** The arms are made of the bytes and the lines that were found (`vg_dq_z` and `z_aps_z` whole). Of 17 mutants of the new code 16 are red; the last one is the call to the forge, which no self-test makes.
 
-**The page after it:** 167 lines and 79,422 instructions of the corpus stand on x86isa and processors; before, 183 lines and 293,128. 1,292 lines and 11,292,462 instructions stand on x86isa alone. No form stands on nothing (D693 P3 HELD; the page has 6,157 lines and not 6,156, one of them from D694). 122 sets stand as their rows are today, 118 read by both vendors. `limits` says `rows` for 4,580 of the 4,698 lines that stand on processors alone (D695 P3 HELD).
+**The page after it:** 167 lines and 79,422 instructions of the corpus stand on x86isa and processors; before, 183 lines and 293,128. 1,292 lines and 11,292,462 instructions stand on x86isa alone. No form stands on nothing (D693 P3 HELD; the page has 6,157 lines and not 6,156, one of them from D694). 122 sets stand as their rows are today, 118 read by both vendors. `limits` said `rows` for 4,580 of the 4,698 lines that stand on processors alone, and I wrote that D695's P3 held. ⛔ **CORRECTED (D702): MISSED.** 416 of them had only the merge under a mask moved; `rows` is so of 4,164, under the 4,400 of the seal.
 
 ⛔ **What D695 said on the same credits** was wrong in the same places: its `limits` column had `rows` for those lines. It is derived from the page's own sets, so it is right when they are.
 
@@ -50238,3 +50238,26 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 **Driven.** 19 plants, 13 of them the reader's edits rebuilt here (the reader's own scripts are gone from the disk). Of eleven mutants of the new code ten were red at once. The eleventh took out the gate's own call of the check, and no arm saw it: each arm calls its function itself. That was true of all the checks of this file, so one more arm reads the file and asks that the gate calls each `check_` function, with a plant for each. The self-test has 259 arms (227 before).
 
 ⛔ **What it does not do.** It says that an edit was written twice, not that somebody read it. `hwprobe.yml` is not in the list: each new set of rows changes it. A comment of YAML is in no hash, nor is a setting at GitHub. LOW-2 of the reader (`|| true`, `! true` and a here-document count as a run of a gate for check 17) is left as it stands, for in ci.yml and scrub.yml such an edit moves a hash now.
+
+## D702 — Row 447 (O4): cases said to be computed that nobody computed, and two words that said more than was done; the run is SEALED below (12-23, paris z117)
+**What a reader found in D695** (reader-gemini, line 217: 1 HIGH, 2 MEDIUM, 2 LOW, 1 NOTE; each held when asked again here).
+- **HIGH.** `check_sse_arith.py` passed over a case that both records refuse, and still counted it as one that "stops". The page added the two: 606 cases of six vectors had a "third result" that nobody had computed. `sqrtps` from memory stood on nothing else in that column.
+- **MEDIUM: `rows` said too much.** Set `evexkw` and its twin compare a masked run with the same run unmasked. Their rules hold the merge and no instruction's own result, so what was moved there is the merge. `mk_evexlo_rows.py` has no limit at all. And for `mk_rows.py` it was the rules of `check_sse_arith.py` that were moved over its rows, not its own.
+- **MEDIUM: "any" where it should ask "each".** One computed vector gave its form `cases`, though another vector of the form was not computed; one asked set gave `rows`.
+- **LOW:** an empty line cut the page's table in two, and D695's P3 was scored nowhere in its own note.
+
+**The cures.**
+1. **The stop is computed.** An operand of 16 bytes in memory must stand at a multiple of 16 (SDM Vol. 1, 11.4.1). `check_sse_arith.py` takes the address from the vector's text and the case's registers, and says stop or run before it looks at the records. Both must do what it says: a case that both refuse and the rule lets run is a finding now, and so is one where they differ.
+2. **`limits` has a third word and a star.** `mask` is the merge alone. `cases*` and `rows*` are so of some and not of each. A set with no limit takes nothing away.
+3. The page says what D686 said and it did not: a rule that a row file takes from another row file was moved over that file's rows, and nobody asked whether these rows see the move (gemini, scoring the same line). That is asked next.
+4. The page names the forms of whose cases some were computed and some were not (25), beside those with none (15).
+
+**What the page says after it:** of the 4,698 lines that stand on processors alone, 4,164 say `rows` and 416 say `mask` and nothing more. The model makes a masked result with the same function as the unmasked one, so most of the 416 share a rule that another line's rows hold; the page does not show which.
+
+**D695's P3, scored: MISSED.** The seal said at least 4,400 `rows`. At D695's own tree it was 3,979, for sets with new rows were not read yet; at D693's it seemed 4,580; it is 4,164.
+
+**Red first.** On the code before, the arm "both refuse, and nothing says that it stops" gives no finding.
+
+**Predictions for a whole run against x86isa at this tree, sealed before it**
+- **P1:** the three checkers have no finding. `check_sse_arith.py` computes 606 cases to stop, 93, 93, 117, 117, 93 and 93 of the six vectors named `_unal`, and none of any other. WRONG IF a case stops for another reason, or an aligned one is refused.
+- **P2:** the list by vector is `docs/THIRD.tsv` to the byte but for its first line.

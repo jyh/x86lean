@@ -14,9 +14,10 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 | | a set with a `*` read a part of the rule alone: `align*`, whether the instruction stops at an address that is not aligned; `mmx87*`, the x87 tag word and TOP (for EMMS that is all of it) | the result |
 | `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |
 | `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |
-
-| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ | that the manual was read by another person |
-| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows, over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689) |
+| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ. A case that stops is one of them, where the rules say that it stops | that each case was: see the `*` below; that the manual was read by another person |
+| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows (for the first set, those of the third computation), over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689); and a rule that a row file takes from another row file was moved over that file's rows, not over these (D686) |
+| | `mask`: the merge under a mask alone was moved, for the set compares a masked run with the same run unmasked | the limits of the instruction's own rule |
+| | a word with a `*` is so of some and not of each: a case of the form's vectors has no third result, or a set beside was not asked | which: THIRD.tsv and LIMITS.tsv say it |
 
 A set is said for a form if one of its rows runs it, on a processor that read every row of the set. 56 functions more hold bytes that are no instruction, which each processor refused; they are no form and have no line.
 **Not in this table yet:** a comparison with a second model of the instruction set (D692).
@@ -74,10 +75,38 @@ A row asks one state. A form with few rows shares its rule with others in most c
 - `ud1l` `m,r32`, VEX or legacy, 0 in the corpus
 - `ud1l` `r32,r32`, VEX or legacy, 0 in the corpus
 
+25 forms more have vectors of which some cases were computed a third time and some were not:
+
+- `addq` `r64,m`, VEX or legacy, 93 cases computed, 1,914 in the corpus
+- `btcl` `r32,m`, VEX or legacy, 196 cases computed, 0 in the corpus
+- `btcq` `r64,m`, VEX or legacy, 138 cases computed, 0 in the corpus
+- `btcw` `r16,m`, VEX or legacy, 121 cases computed, 0 in the corpus
+- `btl` `r32,m`, VEX or legacy, 103 cases computed, 0 in the corpus
+- `btq` `r64,m`, VEX or legacy, 211 cases computed, 0 in the corpus
+- `btrl` `r32,m`, VEX or legacy, 103 cases computed, 0 in the corpus
+- `btrq` `r64,m`, VEX or legacy, 302 cases computed, 0 in the corpus
+- `lock btrq` `r64,m`, VEX or legacy, 71 cases computed, 0 in the corpus
+- `btrw` `r16,m`, VEX or legacy, 121 cases computed, 0 in the corpus
+- `btsl` `r32,m`, VEX or legacy, 103 cases computed, 0 in the corpus
+- `lock btsl` `r32,m`, VEX or legacy, 49 cases computed, 0 in the corpus
+- `btsq` `r64,m`, VEX or legacy, 138 cases computed, 0 in the corpus
+- `lock btsq` `r64,m`, VEX or legacy, 71 cases computed, 0 in the corpus
+- `btsw` `r16,m`, VEX or legacy, 214 cases computed, 0 in the corpus
+- `btw` `r16,m`, VEX or legacy, 121 cases computed, 0 in the corpus
+- `cmpb` `i,m`, VEX or legacy, 93 cases computed, 67,271 in the corpus
+- `cmpl` `i,m`, VEX or legacy, 93 cases computed, 83,201 in the corpus
+- `cmpl` `m,r32`, VEX or legacy, 93 cases computed, 9,073 in the corpus
+- `leaq` `m,r64`, VEX or legacy, 1,395 cases computed, 338,490 in the corpus
+- `leave` (no operand), VEX or legacy, 5 cases computed, 97 in the corpus
+- `movq` `m,r64`, VEX or legacy, 465 cases computed, 897,019 in the corpus
+- `movq` `r64,m`, VEX or legacy, 279 cases computed, 419,637 in the corpus
+- `subq` `m,r64`, VEX or legacy, 279 cases computed, 22,561 in the corpus
+- `xchgl` `r32,m`, VEX or legacy, 186 cases computed, 578 in the corpus
+
 ## Forms whose limits nobody moved
 
-131 lines: 10 that stand on both, 3 that stand on x86isa alone, 118 that stand on processors alone.
-Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them.
+547 lines: 10 that stand on both, 3 that stand on x86isa alone, 534 that stand on processors alone.
+Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made.
 
 ## Forms with no tier in COVERAGE.md
 

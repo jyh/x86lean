@@ -9,8 +9,9 @@ The model's record must read what is computed. x86isa's must too, but where `che
     check_sse_arith.py run/lean.txt run/oracle.txt run/all.s
     check_sse_arith.py --selftest        (no run is needed: the rows of hwprobe/mk_rows.py, which processors of two vendors have read)
 
-rc 0 every value as computed; 1 a finding; 2 nothing was judged. NOT ASKED: a field that these instructions do not write; a case that both
-sides refuse; the VEX and EVEX forms, which are not in a differential's floating-point part.
+rc 0 every value as computed; 1 a finding; 2 nothing was judged. A case that stops is computed too (D702): a 16-byte operand in memory at an
+address that is no multiple of 16 (SDM Vol. 1, 11.4.1: #GP), and nothing else here. NOT ASKED: a field that these instructions do not write;
+the VEX and EVEX forms, which are not in a differential's floating-point part.
 """
 import argparse, collections, os, re, sys
 
@@ -201,6 +202,7 @@ def read(asm):
     if not (m or c or u) or len(ops) != 2:
         return None
     src, dst = ops
+    at = re.match(r'(-?0x[0-9a-f]+|-?\d+)?\(%(\w+)\)$', src)
 
     def val(p, n):
         """The source operand's low n bits."""
@@ -208,11 +210,17 @@ def read(asm):
             return p.r(src[1:]) & ((1 << n) - 1)
         if src.startswith('%'):
             return p.r(gpr(src)) & ((1 << n) - 1)
-        g = re.match(r'(-?0x[0-9a-f]+|-?\d+)?\(%(\w+)\)$', src)
-        v = g and p.load(p.r(g[2]) + int(g[1] or '0', 0), n // 8)
+        v = at and p.load(ea(p), n // 8)
         if v is None:
             raise ValueError(f'{asm}: its source is not read here')
         return v
+
+    def ea(p):
+        return p.r(at[2]) + int(at[1] or '0', 0)
+
+    def stops(p):
+        """An operand of 16 bytes in memory must stand at a multiple of 16; a shorter one may stand anywhere."""
+        return bool(at and (m and m[3] == 'p' or c and c[2] == 'pd') and ea(p) % 16)
 
     def out(p, lo, bits, fl):
         """xmm destination: `lo` in its low `bits`, the rest kept."""
@@ -256,6 +264,7 @@ def read(asm):
             n = 1 if c[2][0] == 's' else 2
             rs = [fn(Fp(x, a), rounding(p)) for x in lanes(val(p, a * n), a, a * n)]
             return out(p, join([v for v, _ in rs], b), b if n == 1 else 128, any_of(rs))
+    f.stops = stops
     return f
 
 
@@ -283,11 +292,15 @@ def judge(lean, oracle, ops):
         if o is None or not pre or not post or not o[2]:
             bad.append(f'{i}: a record is missing or cut')
             continue
-        if post['refused'] == '1' == o[2]['refused']:
+        p = Pre(pre)
+        halts, real = ops[v].stops(p), (post['refused'] == '1', o[2]['refused'] == '1')
+        if real != (halts, halts):
+            bad.append(f'{i}: the model {"stops" if real[0] else "runs"}, x86isa {"stops" if real[1] else "runs"}; computed: it {"stops" if halts else "runs"}')
+            continue
+        if halts:
             n['refused'] += 1
             n['per'][v, 'stops'] += 1
             continue
-        p = Pre(pre)
         n['cases'] += 1
         n['per'][v, 'cases'] += 1
         wrong = known[v](p, length) if v in known else {}
@@ -343,9 +356,22 @@ def selftest():
         bad, n = judge(l, o, asm)
         ok.append(len(bad) == want and (name == 'no answer' or n['values'] == 7 and dict(n['per']) == {('v', 'cases'): 1}))
         print(f"  {'ok ' if ok[-1] else 'RED'} {name}: {bad[0][:120] if bad else 'no finding'}")
-    l, o = {'v/0': [4, dict(p), {**p, 'refused': '1'}]}, {'v/0': [4, None, {**p, 'refused': '1'}]}
-    ok.append(dict(judge(l, o, asm)[1]['per']) == {('v', 'stops'): 1})
-    print(f"  {'ok ' if ok[-1] else 'RED'} a case that both refuse is counted as one that stops, by vector")
+    # D702: a case that stops. The same bytes at 1000H and at 1008H, under an operand of 16 bytes and under one of 8.
+    def stop(text, base, model, isa):
+        q = {**p, 'rbx': hexw(base, 64), 'mem@0000000000001000': '00' * 64}
+        f = read(text)
+        end = lambda s: {**q, **f(Pre(q)), 'refused': str(int(s))}
+        bad, n = judge({'v/0': [4, dict(q), end(model)]}, {'v/0': [4, None, end(isa)]}, {'v': f})
+        return len(bad), dict(n['per'])
+    ran, stopped = (0, {('v', 'cases'): 1}), (0, {('v', 'stops'): 1})
+    for what, got, want in (
+            ('a 16-byte operand at 8 past a multiple of 16 stops, and is counted as one that stops', [stop(t, b, 1, 1) for t, b in (('addps (%rbx), %xmm0', 0x1008), ('cvtpd2ps (%rbx), %xmm0', 0x1008), ('addps -0x10(%rbx), %xmm0', 0x1018))], [stopped] * 3),
+            ('the same at a multiple of 16 runs, by the address and not by the base', [stop('addps (%rbx), %xmm0', 0x1000, 0, 0), stop('addps 8(%rbx), %xmm0', 0x1008, 0, 0)], [ran] * 2),
+            ('a shorter operand, and a register, run at any address', [stop(t, 0x1008, 0, 0) for t in ('addsd (%rbx), %xmm0', 'cvtps2pd (%rbx), %xmm0', 'addps %xmm1, %xmm0')], [ran] * 3),
+            ('both refuse, and nothing says that it stops: a finding', [stop('addps (%rbx), %xmm0', 0x1000, 1, 1), stop('addsd (%rbx), %xmm0', 0x1008, 1, 1)], [(1, {})] * 2),
+            ('one alone refuses, or both run where it stops: a finding', [stop('addps (%rbx), %xmm0', 0x1008, a, b) for a, b in ((0, 1), (1, 0), (0, 0))], [(1, {})] * 3)):
+        ok.append(got == want)
+        print(f"  {'ok ' if ok[-1] else 'RED'} {what}" + ('' if ok[-1] else f': {got}'))
     ok.append(whole_run(__file__, 'v', 'mulsd %xmm1, %xmm0', 4, p, post))
     print(f"  {'ok ' if ok[-1] else 'RED'} the command itself, over a run of one case: its list, and none with a finding")
     print(f'check_sse_arith selftest: {sum(ok)} of {len(ok)} arms as wanted')
@@ -370,7 +396,7 @@ def main():
         print(f'REFUSED, nothing was judged: {e!r}')
         return 2
     print(f"sse arithmetic: {n['values']} values and flags computed over {n['cases']} cases of {len({i.split('/')[0] for i in l})} vectors "
-          f"({n['refused']} refused by both; {n['declared']} where x86isa is computed to differ); findings {len(bad)}")
+          f"({n['refused']} more computed to stop, and they do; {n['declared']} where x86isa is computed to differ); findings {len(bad)}")
     print('\n'.join('  ' + b for b in bad[:40]))
     if a.by_vector and not bad:
         by_vector(a.by_vector, n['per'])

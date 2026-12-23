@@ -133,7 +133,7 @@ def newest_record():
 
 
 def third(text, names, record):
-    """{vector: cases with a third result} of docs/THIRD.tsv, a case that stops among them. It must have a line for each vector of today and no other, and be the newest record's."""
+    """{vector: (cases with a third result, whether each case has one)} of docs/THIRD.tsv, a case that is computed to stop among them. It must have a line for each vector of today and no other, and be the newest record's."""
     head, _, *ls = text.rstrip("\n").split("\n")
     m = re.fullmatch(r"# record (\d+), (\d+) cases, run (\d+) at ([0-9a-f]{12})", head)
     got = {v: (by, int(c), int(s), int(u)) for v, by, c, s, u in (ln.split("\t") for ln in ls)}
@@ -142,7 +142,7 @@ def third(text, names, record):
     odd += ["%s: %s" % (v, g) for v, g in got.items() if (g[0] == "-") != (g[1:] == (0, 0, 0)) or g[0] not in ("-", *BY.values())][:3] + (["a vector stands twice"] if len(got) != len(ls) else [])
     if odd:
         raise SystemExit("⛔ evidence_table REFUSES docs/THIRD.tsv: %s. A whole differential writes it: --by-vector, then --third" % "; ".join(odd))
-    return {v: c + s for v, (_by, c, s, _u) in got.items()}
+    return {v: (c + s, by != "-" and not u) for v, (by, c, s, u) in got.items()}
 
 
 def write_third(lists, asm, run, commit, record):
@@ -160,8 +160,10 @@ def write_third(lists, asm, run, commit, record):
 
 
 def moved(text, gens):
-    """{generator: notes} of hwprobe/LIMITS.tsv, "" where it was not asked. Each generator that the workflow runs has a line, and no other."""
-    got = {g: "" if notes == "-" else notes for g, notes, _why in (ln.split("\t") for ln in text.rstrip("\n").split("\n")[1:])}
+    """{generator: what was moved} of hwprobe/LIMITS.tsv: "rows", the limits of the rules; "mask", those of the merge under a mask alone; "none", it has no limit;
+    "" where it was not asked. Each generator that the workflow runs has a line, and no other."""
+    kind_of = lambda notes: "" if notes == "-" else notes.split()[0] if notes.split()[0] in ("mask", "none") else "rows"
+    got = {g: kind_of(notes) for g, notes, _why in (ln.split("\t") for ln in text.rstrip("\n").split("\n")[1:])}
     if set(got) != set(gens):
         raise SystemExit("⛔ evidence_table REFUSES hwprobe/LIMITS.tsv: %s. A new row file has its limits moved by a step (D684), or says why not" % "; ".join(
             "%s: %s" % (w, ", ".join(sorted(x)[:5])) for w, x in (("no line for", set(gens) - set(got)), ("a line for what no step runs", set(got) - set(gens))) if x))
@@ -170,8 +172,9 @@ def moved(text, gens):
 
 def lines(corpus, vecs, probes, standing, tab, rows=None, cases=None, limits=None):
     """`rows` is {probe: {function: rows}}; a set whose rows are written in C has none there, and a line that such a set holds says `+` behind the count of the others.
-    `cases` is {vector: cases with a third result}; `limits` the sets whose limits were moved."""
-    out, rows, cases, limits = [], rows or {}, cases or {}, limits or ()
+    `cases` is {vector: (cases with a third result, whether each has one)}; `limits` is {probe: what was moved}, as `moved` says it. A word of the last column has
+    a `*` where it is so of some and not of each: a case with no third result, or a set that was not asked (D702)."""
+    out, rows, cases, limits = [], rows or {}, cases or {}, limits or {}
     for f in sorted(set(corpus) | set(vecs) | set(probes), key=lambda f: (f[0].split()[-1], f[0], f[1], f[2])):
         read = {b: standing.get(b, {}) for b in probes.get(f, ())}
         some = sorted(b for b, ps in read.items() if ps and b in PART and f[0] not in PART[b][1])
@@ -179,9 +182,10 @@ def lines(corpus, vecs, probes, standing, tab, rows=None, cases=None, limits=Non
         nrows = "%d%s" % (sum(rows[b].get(fn, 0) for b in held if b in rows for fn in probes[f][b]), "+" if any(b not in rows for b in held) else "") if held else "0"
         who = sorted({H.vendor(p) for b in held for p in read[b]})
         short = lambda b: b[:-6] if b.endswith("_probe") else b
+        did, was = [cases.get(v, (0, False)) for v in vecs.get(f, ())], {limits.get(b, "") for b in held}
+        word = (["cases" + "*" * (not all(w for _n, w in did))] if any(n for n, _w in did) else []) + (["rows" + "*" * ("" in was)] if "rows" in was else []) + ["mask"] * ("mask" in was)
         out.append((f[0], f[1], EVEX if f[2] else OTHER, corpus.get(f, 0), tier_of(tab, f[0], f[2], f[1]), len(vecs.get(f, ())),
-                    " ".join(sorted(map(short, held)) + [short(b) + "*" for b in some]), nrows, "+".join(who), sum(cases.get(v, 0) for v in vecs.get(f, ())),
-                    "+".join(w for w, is_so in (("cases", any(cases.get(v) for v in vecs.get(f, ()))), ("rows", any(b in limits for b in held))) if is_so)))
+                    " ".join(sorted(map(short, held)) + [short(b) + "*" for b in some]), nrows, "+".join(who), sum(n for n, _w in did), "+".join(word)))
     return out
 
 
@@ -212,7 +216,9 @@ def page(ls, nsets, nproc, refused=0):
     seldom = [x for x in ls if kind(x) == "processors alone" and "+" not in x[7]]
     bare = [x for x in ls if x[4] == ""]
     untold = [x for x in ls if x[5] and not x[9]]
-    still = collections.Counter(kind(x) for x in ls if x[10] == "")
+    part = [x for x in ls if "cases*" in x[10]]
+    still = collections.Counter(kind(x) for x in ls if x[10] in ("", "mask"))
+    merge = sum(x[10] == "mask" for x in ls)
     b = ["# What holds the rule of each instruction form", "",
          "*Written by `scripts/evidence_table.py` (D691). Do not edit. The lines are in [EVIDENCE.tsv](EVIDENCE.tsv).*", "",
          "A person who asks why one rule of this model should be believed finds its line in the table: the instruction, the shape of its operands (AT&T order), and",
@@ -224,9 +230,11 @@ def page(ls, nsets, nproc, refused=0):
          "| `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |",
          "| | a set with a `*` read a part of the rule alone: %s | the result |" % "; ".join("`%s*`, %s%s" % (b[:-6], w, " (for %s that is all of it)" % ", ".join(x.upper() for x in fs) if fs else "") for b, (w, fs) in sorted(PART.items())),
          "| `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |",
-         "| `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |", "",
-         "| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ | that the manual was read by another person |",
-         "| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows, over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689) |", "",
+         "| `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |",
+         "| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ. A case that stops is one of them, where the rules say that it stops | that each case was: see the `*` below; that the manual was read by another person |",
+         "| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows (for the first set, those of the third computation), over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689); and a rule that a row file takes from another row file was moved over that file's rows, not over these (D686) |",
+         "| | `mask`: the merge under a mask alone was moved, for the set compares a masked run with the same run unmasked | the limits of the instruction's own rule |",
+         "| | a word with a `*` is so of some and not of each: a case of the form's vectors has no third result, or a set beside was not asked | which: THIRD.tsv and LIMITS.tsv say it |", "",
          "A set is said for a form if one of its rows runs it, on a processor that read every row of the set."
          + (" %d functions more hold bytes that are no instruction, which each processor refused; they are no form and have no line." % refused if refused else ""),
          "**Not in this table yet:** a comparison with a second model of the instruction set (D692).", "",
@@ -242,8 +250,10 @@ def page(ls, nsets, nproc, refused=0):
           "%d lines more are held by a set whose rows are written in C." % sum(kind(x) == "processors alone" and "+" in x[7] for x in ls),
           "A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.", "",
           "## Forms that x86isa was asked, and that were not computed a third time", "", *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in untold] or ["None."]), "",
+          "%d forms more have vectors of which some cases were computed a third time and some were not:" % len(part), "", *(["- %s, %s, %s cases computed, %s in the corpus" % (name(x), x[2], f"{x[9]:,}", f"{x[3]:,}") for x in part] or ["None."]), "",
           "## Forms whose limits nobody moved", "", "%s lines: %s." % (f"{sum(still.values()):,}", ", ".join("%s that stand on %s" % (f"{still[k]:,}", k) for k in kinds if still[k]) or "none"),
-          "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them.", "",
+          "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them."
+          + (" %s of them say `mask`: how the result is merged was moved, and not how it is made." % f"{merge:,}" if merge else ""), "",
           "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), ""]
     return "\n".join(b)
 
@@ -276,7 +286,7 @@ def derive():
         raise SystemExit("⛔ evidence_table REFUSES: %s" % "; ".join(odd))
     done = third(open(THIRD, encoding="utf-8").read(), [n for n, _ in vecs], newest_record())
     notes = moved(open(LIMITS, encoding="utf-8").read(), {d["gen"].split()[0] for d in sets.values() if d["gen"]})
-    ls = lines(corpus_forms(data, tab), vs, at, st, tab, per, done, {b for b, d in sets.items() if d["gen"] and notes[d["gen"].split()[0]]})
+    ls = lines(corpus_forms(data, tab), vs, at, st, tab, per, done, {b: notes[d["gen"].split()[0]] for b, d in sets.items() if d["gen"]})
     if len(ls) < 1000 or sum(x[5] for x in ls) != len(vecs):
         raise SystemExit("⛔ evidence_table REFUSES: %d lines, %d of %d vectors placed" % (len(ls), sum(x[5] for x in ls), len(vecs)))
     return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}), sum((b, fn) not in have and fn in none for b, d in per.items() for fn, n in d.items() if n))
@@ -354,31 +364,40 @@ def selftest():
     amd, intel, v = "AMD EPYC 1", "Intel(R) 2", ("1", "a" * 12, "2026-12-23")
     full = {"a_probe": {amd: v, intel: v}, "b_probe": {amd: v}}
     per = {"a_probe": {"v": 7, "w": 2}, "b_probe": {"e": 1}}
-    ls = lines(c, vs, at, full, tab, per, {"one": 91, "three": 0}, {"b_probe"})
+    ls = lines(c, vs, at, full, tab, per, {"one": (91, True), "three": (0, False)}, {"b_probe": "rows"})
     by = {(x[0], x[1], x[2]): x for x in ls}
     say(by["vpaddd", "m,x,x", OTHER][6:] == ("a", "7", "AMD+Intel", 0, "") and by["vpaddd", "m,x,x", EVEX][6:] == ("b", "1", "AMD", 0, "rows")
-        and by["addq", "r64,r64", OTHER][9:] == (91, "cases") and by["lock addq", "r64,m", OTHER][9:] == (0, "") and by["addq", "r64,r64", OTHER][5] == 2 and by["lock addq", "r64,m", OTHER][3] == 0, "each column reaches its own line")
+        and by["addq", "r64,r64", OTHER][9:] == (91, "cases*") and by["lock addq", "r64,m", OTHER][9:] == (0, "") and by["addq", "r64,r64", OTHER][5] == 2 and by["lock addq", "r64,m", OTHER][3] == 0, "each column reaches its own line")
     say([kind(by[k]) for k in (("addq", "r64,r64", OTHER), ("vpaddd", "m,x,x", EVEX), ("kmovw", "r32,k", OTHER))] == ["x86isa alone", "processors alone", "nothing"], "what a line stands on")
     gone = {(x[0], x[1], x[2]): x for x in lines(c, vs, at, {"a_probe": {}, "b_probe": {amd: v}}, tab, per)}
     say(gone["vpaddd", "m,x,x", OTHER][6:] == ("", "0", "", 0, "") and kind(gone["vpaddd", "m,x,x", OTHER]) == "nothing", "a set whose rows have changed since they were read holds nothing")
     half = {(x[0], x[1]): x for x in lines({}, {}, {("movaps", "m,x", False): {"align_probe": {"x"}, "b_probe": {"e"}}, ("movdqa", "m,x", False): {"align_probe": {"y"}}, ("emms", "", False): {"mmx87_probe": {"z"}}, ("movd", "mm,m", False): {"mmx87_probe": {"w"}}},
-                                                       {"align_probe": {amd: v, intel: v}, "b_probe": {amd: v}, "mmx87_probe": {intel: v}}, tab, per, {}, {"b_probe"})}
+                                                       {"align_probe": {amd: v, intel: v}, "b_probe": {amd: v}, "mmx87_probe": {intel: v}}, tab, per, {}, {"b_probe": "rows"})}
     say([half[k][6:9] for k in (("movaps", "m,x"), ("movdqa", "m,x"), ("emms", ""), ("movd", "mm,m"))] == [("b align*", "1", "AMD"), ("align*", "0", ""), ("mmx87", "0+", "Intel"), ("mmx87*", "0", "")] and kind(half["movdqa", "m,x"]) == "nothing",
         "a set that reads a part of the rule is starred, brings no vendor and holds no line; for EMMS the x87 part is the whole")
-    stale = lines(c, vs, at, {"a_probe": {amd: v}, "b_probe": {}}, tab, per, {}, {"b_probe"})
+    stale = lines(c, vs, at, {"a_probe": {amd: v}, "b_probe": {}}, tab, per, {}, {"b_probe": "rows"})
+    ends = lambda did, was: [x[9:] for x in lines({}, {("f", "", False): set(did)} if did else {}, {("f", "", False): {b: {"e"} for b in was}}, {b: {amd: v} for b in was}, tab, {b: {"e": 1} for b in was}, did, was)][0]
+    say([ends(d, {}) for d in ({"p": (9, True)}, {"p": (9, True), "q": (4, True)}, {"p": (9, True), "q": (0, False)}, {"p": (9, False)}, {"q": (0, False)})] == [(9, "cases"), (13, "cases"), (9, "cases*"), (9, "cases*"), (0, "")],
+        "a third result is said of a form where each case of each vector has one, starred where some have, and not at all where none has")
+    say([ends({}, dict(zip("abc", w)))[1] for w in (["rows"], ["rows", "rows"], ["rows", ""], ["rows", "none"], ["mask"], ["mask", "rows"], ["mask", ""], ["none"], [""])] == ["rows", "rows", "rows*", "rows", "mask", "rows+mask", "mask", "", ""],
+        "a moved limit is said where each set was asked, starred where one was not; a merge alone is `mask`, and a set with no limit takes nothing away")
     say(all(x[10] == "" for x in stale), "a set whose limits were moved and whose rows nobody has read as they stand says nothing")
     t, m = tsv(ls), page(ls, 2, 2)
     say("\n%d lines: 1 that stand on x86isa alone, 1 that stand on processors alone, " % sum(x[10] == "" for x in ls) in m and sum(x[10] == "" for x in ls) == len(ls) - 3, "the page counts the lines whose limits nobody moved, by what they stand on")
     say(t.count("\n") == len(ls) + 1 and all(ln.count("\t") == 10 for ln in t.split("\n")[:-1]), "a line for each form, eleven cells in each")
+    say("1 forms more have vectors of which some" in m and "- `addq` `r64,r64`, VEX or legacy, 91 cases computed, 6 in the corpus" in m, "the page names a form of whose cases some were computed and some were not")
+    masked = page([(*x[:10], "mask") if x[10] == "rows" else x for x in ls], 2, 2)
+    say("1 of them say `mask`" in masked and "say `mask`" not in m and "\n%d lines: " % (sum(x[10] == "" for x in ls) + 1) in masked, "a line that says `mask` alone is one whose own limits nobody moved")
+    say(not re.search(r"\n\n\|[^\n]*\n(?!\|--)", m), "no table of the page is cut in two by an empty line")
     say("- `lock addq` `r64,m`, VEX or legacy, 0 in the corpus" in m.split("computed a third time\n")[1].split("\n## ")[0], "the page names a form that has vectors and no third result")
     T = write_third({"int": "one\t90\t1\t0\n", "sse": "two\t5\t0\t2\n"}, "one: addq %rax, %rbx\ntwo: addsd %xmm1, %xmm0\nthree: aesenc %xmm1, %xmm0\nfour:\n", "7", "ab" * 20, (9, 98))
-    say(third(T, ["one", "two", "three"], (9, 98)) == {"one": 91, "two": 5, "three": 0} and T.count("\n") == 5, "the list has a line for each vector of the run, a case that stops counts, and one that was not computed does not")
+    say(third(T, ["one", "two", "three"], (9, 98)) == {"one": (91, True), "two": (5, False), "three": (0, False)} and T.count("\n") == 5, "the list has a line for each vector of the run, a case that stops counts, and one that was not computed does not")
     say(refuses(lambda: third(T, ["one", "two", "three", "new"], (9, 98)), "1 vectors have no line (new)") and refuses(lambda: third(T, ["one", "two"], (9, 98)), "no vector's (three)"), "a vector with no line, and a line with no vector, are refused")
     say(refuses(lambda: third(T, ["one", "two", "three"], (10, 98)), "the newest is 10") and refuses(lambda: third(T, ["one", "two", "three"], (9, 99)), "with 99"), "a list of an older record is refused")
     say(refuses(lambda: third(T.replace("check_int_cases.py", "-"), ["one", "two", "three"], (9, 98)), "one: ('-', 90"), "cases that nobody computed are refused")
     say(refuses(lambda: write_third({"int": "one\t1\t0\t0\n", "sse": "one\t1\t0\t0\n"}, "one: nop\n", "7", "ab" * 20, (9, 98)), "one"), "a vector that both scripts read is refused")
     L = "generator\tnotes\twhy not\nmk_a_rows.py\tD1\t\nmk_b_rows.py\t-\tno build\n"
-    say(moved(L, ["mk_a_rows.py", "mk_b_rows.py"]) == {"mk_a_rows.py": "D1", "mk_b_rows.py": ""} and refuses(lambda: moved(L, ["mk_a_rows.py", "mk_b_rows.py", "mk_c_rows.py"]), "no line for: mk_c_rows.py")
+    say(moved(L, ["mk_a_rows.py", "mk_b_rows.py"]) == {"mk_a_rows.py": "rows", "mk_b_rows.py": ""} and moved(L.replace("\tD1", "\tmask D1").replace("\t-", "\tnone D2"), ["mk_a_rows.py", "mk_b_rows.py"]) == {"mk_a_rows.py": "mask", "mk_b_rows.py": "none"} and refuses(lambda: moved(L, ["mk_a_rows.py", "mk_b_rows.py", "mk_c_rows.py"]), "no line for: mk_c_rows.py")
         and refuses(lambda: moved(L, ["mk_a_rows.py"]), "no step runs: mk_b_rows.py"), "a row file that the workflow runs and the list of moved limits does not have is refused, and so is the other way")
     both = {(x[0], x[1], x[2]): x for x in lines(c, vs, {**at, ("q", "", False): {"a_probe": {"w"}, "c_probe": {"w"}}}, {**full, "c_probe": {amd: v}}, tab, per)}
     say(both["q", "", OTHER][7] == "2+", "a set whose rows are in C adds a `+` and no number")
