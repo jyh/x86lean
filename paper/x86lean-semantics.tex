@@ -607,7 +607,7 @@ which both models refuse is matched on the refusal alone, since neither claims a
 
 The summary counts two different things, and they must be read apart: cases, and disagreeing fields.
 The record we cite, taken against the reference model pinned at ACL2 commit c8897a34, covers
-1{,}198 vectors at 88 pre-states, 105{,}424 cases, of which 82{,}367 are
+1{,}198 vectors (a vector is one instruction with its operands) at 88 pre-states, 105{,}424 cases, of which 82{,}367 are
 matched. The remaining cases carry 34{,}155 field disagreements explained by the undefined set and 616
 declared divergences. 0 disagreements are unexplained, and in 0 cases did an undefined bit leak.
 \src{docs/DIFFERENTIAL-P2-BATCH40.md, the RUN block; docs/CLAIMS.tsv[diff\_vectors, diff\_prestates, diff\_cases,
@@ -639,6 +639,21 @@ arrives for the two moves from RCX, where K's rules, read and not run, agree wit
 so for the two loads. Nothing says it for the others: a model whose MOVSS and MOVSD stored nothing
 would agree in all 88 states.
 \src{Tests/Vectors.lean mkPre and xmmPattern: register i's low quadword is c xor i times 0x1111111111111111, RCX is c, and the eight bytes at RBX are c; movss\_store\_m and movsd\_store\_m, the only stores of the two; X86/Theorems.lean vmovg\_to\_xmm\_zeroes\_upper, vmovsld\_zeroes\_upper; docs/DECISIONS.md D93, section 2, for K's two rules}
+
+One shape is nearly missing from the vectors: an instruction that has the same register in two places.
+Of the 199 mnemonics, 152 have a vector that names registers in two places or more, counting the base
+and the index of an address; in 148 of the 152, no vector has one register in two of them. That gap hid
+an error of the model until 2026-12-23. The model's XADD writes the source register first, as the manual's
+pseudocode does, and only then forms the address of the store, so \texttt{xadd \%rbx, (\%rbx)} stores the
+sum at the address that it has just loaded into RBX. x86isa, run on this instruction outside the harness,
+stores at the old address, and we take that as the rule; no processor has been asked. The model's XCHG,
+whose AST can name either operand first, stores at the wrong address in the same way when the AST names the
+register first. The model that this paper describes has the error, and so have all three releases of
+x86lean up to that date; a search of the model found no third instruction with it. No vector of the run is
+an XADD or an XCHG whose register is in its own address, so no figure of the run counts a case of the
+error. A later commit writes the memory operand first, and two kernel-checked tests that fail on the old
+text pass on it. This paper reports no differential run of the corrected model.
+\src{docs/CLAIMS.tsv[coverage\_mnemonics]; python3 paper/one\_register\_count.py, from the asm field of the 1,198 vectors in Tests/Vectors.lean at 7e634fe, a register that an instruction uses without naming it left out (D676 counts families, with such registers: 161 of 167 at this commit); X86/Semantics.lean at 7e634fe, step, the arms .xadd, with the manual's pseudocode in the comment above it, and .xchg; x86isa: D676 item 1, and arith-and-logic.lisp, E-addr; the search of step: D676 item 2 (POP to memory and LEAVE use RSP after they write it, which is the manual's own rule); the releases v2026.10.02, v2026.11.21 and v2026.11.25; docs/DECISIONS.md D676, and Tests/Anchors.lean xadd\_with\_its\_own\_address and xchg\_with\_its\_own\_base, all three later than this text's tag}
 
 A comparator that never reports a disagreement is indistinguishable from one that cannot. The harness
 therefore runs deliberately wrong copies of x86lean against the correct one, with an empty divergence
@@ -1115,7 +1130,7 @@ semantics (PLDI 2022 section 1), so it states no model's fidelity: docs/DECISION
 
 The limitations are the ones stated where they arise. x86lean is small, and its proofs are few. Its
 decoding is trusted. Its validation is agreement with one executable model, arbitrated by the manual and
-by reading a second, for two rules by a model synthesized on processors, and by a probe on processors that tests chosen rows rather than a sweep, both where the reference model refuses and on rules where it departs from the manual; K has not been run. Of the
+by reading a second, for two rules by a model synthesized on processors, and by a probe on processors that tests chosen rows rather than a sweep, both where the reference model refuses and on rules where it departs from the manual; K has not been run. Its vectors almost never have one register in two places, and that gap hid an error in XADD and XCHG that the model described here still has (Section~\ref{sec:validation:harness}). Of the
 remaining instructions it has been asked, the reference model refuses many, and a refused
 form with no processor rows has no second source. A rule the reference model does not implement, such as the alignment fault of many legacy SSE memory
 forms, is carried by theorem alone. For the packed floating-point arithmetic, SQRTPS and CVTPD2PS memory forms the reference model has the check and no vector here asks it; for SHUFPS and SHUFPD it has none. For all of these the rule is in the model's code only. The proof-cost measurements are a sample of six routines. And the
@@ -1146,16 +1161,16 @@ The model, its proofs, the differential harness and every record cited here are 
 \url{https://github.com/jyh/x86lean} under the Apache-2.0 licence, and archived on Zenodo at
 \url{https://doi.org/10.5281/zenodo.23105272}. Every figure this paper quotes from
 the manifest \texttt{docs/CLAIMS.tsv} names the commit it is pinned at and the command that re-derives
-it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v8} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
+it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v9} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
 x86isa at ACL2 commit \texttt{c8897a34}, pinned by \texttt{scripts/oracle\_revision.txt} and fetched
 by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the image at that commit was built
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
 this paper that word names x86lean's source of undefined bits. This paper describes x86lean at commit
 \texttt{7e634fe}; later commits extend the model, by VEX-encoded instructions among others, and are not
-reported here. Two of them change a behaviour that this paper describes. BSF and BSR at a zero source
+reported here, except the correction of XADD and XCHG in Section~\ref{sec:validation:harness}. Two others change a behaviour that this paper describes. BSF and BSR at a zero source
 (Sections~\ref{sec:examples}, \ref{sec:undef:draw} and \ref{sec:undef:derived}) now leave the destination unmodified, following
 edition 093US. And the floating-point forms, which by Section~\ref{sec:model} answer as if DAZ and FZ were clear, now refuse when
-either bit is set, except the approximate reciprocals and VFPCLASS. The Zenodo record above
+either bit is set, except two families added later, the approximate reciprocals and VFPCLASS. The Zenodo record above
 is the repository's concept record, which resolves to its latest version, not to that commit.
 \src{scripts/setup\_oracle.sh (brew install sbcl, unversioned); vendor/acl2/saved\_acl2 exec line reads sbcl/2.6.8 (D250);
 LICENSE; lean-toolchain; scripts/oracle\_revision.txt; docs/CLAIMS.tsv[pin\_reference\_model\_short]; at master 9ebcfb5c: docs/DECISIONS.md D346, D432; TRUSTBASE.md, ``DAZ and FTZ are clear''}
