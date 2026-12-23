@@ -12,9 +12,9 @@ name: hwprobe
 
 on:
   push:
-    paths: ['hwprobe/**', '.github/workflows/hwprobe.yml']
+    paths: ['hwprobe/**', '!hwprobe/READINGS.tsv', '!hwprobe/LIMITS.tsv', '.github/workflows/hwprobe.yml']
   pull_request:
-    paths: ['hwprobe/**', '.github/workflows/hwprobe.yml']
+    paths: ['hwprobe/**', '!hwprobe/READINGS.tsv', '!hwprobe/LIMITS.tsv', '.github/workflows/hwprobe.yml']
   workflow_dispatch:
     inputs:
       draw:
