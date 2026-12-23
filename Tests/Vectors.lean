@@ -6907,7 +6907,7 @@ def divideStates (signed byRdx : Bool) (base : Nat) : List Cpu :=
 dword by 31 or a quadword by 63. The count stands in XMM1, XMM3, MM1 and at 0x2000 and 0x2010, its upper half 0, because x86isa reads all 128 bits of it. The
 operands, in XMM0, XMM2, XMM5, MM0 and MM2, have an end bit set at both ends of a lane. -/
 def packedCountStates (base : Nat) : List Cpu :=
-  withIndex base ([15, 16, 31, 32, 63, 64].zipIdx.map fun (n, j) =>
+  withIndex base (([15, 16, 31, 32, 63, 64] : List (BitVec 64)).zipIdx.map fun (n, j) =>
     let a : BitVec 64 := 0x8001C0035A5B9001
     let b : BitVec 64 := 0x7FFE9001A5A50003
     let s := mkPre a n j
