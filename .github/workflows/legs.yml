@@ -1,0 +1,23 @@
+name: legs-681
+
+# D668 and D671 (rows 410 and 411) on hosted machines: the vacuity step's own text, taken out of ci.yml, on two whole trees as built. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-681']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  faults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: |
+          cp -r lab "$RUNNER_TEMP/lab"; git checkout -q --detach 549bea07eddf443860ad9c78b59799555fcee0b8; git log --oneline -1
+          python3 -c "import yaml" || python3 -m pip install --quiet pyyaml
+          python3 scripts/vacuity_census.py selftest; python3 scripts/preflight_flags.py --selftest | tail -2
+          python3 "$RUNNER_TEMP/lab/endings.py" "$PWD" | tee "$RUNNER_TEMP/e.txt"; grep -qE '^SUM ([0-9]+) of \1$' "$RUNNER_TEMP/e.txt"
+          python3 "$RUNNER_TEMP/lab/mut.py" "$RUNNER_TEMP" 8
