@@ -1,0 +1,20 @@
+name: legs-679
+
+# D668 (row 410): the faults planted in the vacuity gate and in preflight_flags.py, on a hosted machine; no Lean. A branch that is never merged.
+on:
+  push:
+    branches: ['paris/legs-679']
+permissions:
+  contents: read
+jobs:
+  faults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: |
+          cp lab/mut.py "$RUNNER_TEMP/mut.py"; git checkout -q --detach 9ae44bb2a750a215465c7741ffd2d3cb876c381d; git log --oneline -1
+          python3 -c "import yaml" || python3 -m pip install --quiet pyyaml
+          python3 scripts/vacuity_census.py selftest; python3 scripts/preflight_flags.py --selftest | tail -2
+          python3 "$RUNNER_TEMP/mut.py" "$RUNNER_TEMP" 8
