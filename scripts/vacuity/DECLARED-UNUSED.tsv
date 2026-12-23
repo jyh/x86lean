@@ -1,0 +1,9 @@
+# O114 (D668): theorems with a hypothesis that nothing uses ON PURPOSE. A row stands in for a use in the vacuity gate's Tier B.
+# The way to green is a use, `Tests/TheoremsUsed.lean` for one. A row here is for a theorem that is honestly open: without this list it
+# would get a witness that says nothing, or be deleted.
+#   theorem   the full Lean name
+#   reason    why it has no use, and what would give it one
+#   reader    a seat that did not write the theorem and has read the reason (the gate asks that the cell is filled; review asks who)
+#   date      when it was read
+# A row whose theorem gains a use, or is gone, is reported STALE: delete it. EMPTY since it was made.
+theorem	reason	reader	date

@@ -1,8 +1,8 @@
 /-
-# Tests.TheoremsUsed — D666 (row 409): each of the fifty theorems that had a hypothesis and no use, used at one state
+# Tests.TheoremsUsed — D666 (row 409), D668: each of the fifty theorems that had a hypothesis and no use, and two more, used at one state
 
 A theorem whose hypotheses can never hold together is accepted by the kernel like any other. Each theorem here takes one of
-those fifty to a concrete state, discharges every hypothesis there, and reads one value off the result: a register, a flag, a
+them to a concrete state, discharges every hypothesis there, and reads one value off the result: a register, a flag, a
 byte of memory, RIP, or the whole state where the claim is a stop. The value is worked out by the kernel from the
 theorem's right side, not from `step`, so a right side with another value there would be red here.
 
@@ -67,6 +67,15 @@ theorem step_setcc_mem_used : (step ⟨.setcc .ne (.mem at_rsi), 3⟩ w).mem.rea
   (congrArg (·.mem.readSize .b 0x2000) (step_setcc_mem .ne at_rsi rfl rfl)).trans (by decide)
 theorem step_emms_used : (step ⟨.emms, 2⟩ { w with mmx := { w.mmx with fpTop := 3 } }).mmx.fpTop = 0 :=
   congrArg (·.mmx.fpTop) (step_emms rfl)
+
+/-- A segment prefix on `lea` changes nothing: with GS's base at 0x100, `lea %gs:(%rsi)` is still 0x2000. -/
+theorem step_lea_ignores_seg_used :
+    (step ⟨.lea .q .rax { at_rsi with seg := some .gs }, 4⟩ { w with gsBase := 0x100 }).regs.get .rax = 0x2000 :=
+  (congrArg (·.regs.get .rax) (step_lea_ignores_seg .q .rax at_rsi (some .gs) none rfl)).trans (by decide)
+/-- 2^62 times 4 is over 64 bits, so OF is set. -/
+theorem step_imulr_of_used :
+    (step ⟨.imulr .q .rax (.reg .rbx) (some 4), 4⟩ { w with regs := { w.regs with rbx := 0x4000000000000000 } }).flags.of = true :=
+  (step_imulr_of .q .rax (.reg .rbx) (some 4) rfl rfl rfl).trans (by decide)
 
 /-! ### Where control goes -/
 

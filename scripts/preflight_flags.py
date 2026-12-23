@@ -34,12 +34,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNS = ("python3 scripts/primitive_census.py --silicon-join",) + tuple(
     "python3 hwprobe/%s_rows.py %s--reach" % (g, s) for g, sets in (("mk_simda", ("--set-d ", "--set-e ", "--set-f ")),
                                                                     ("mk_mmxsil", ("", "--set-b ", "--set-c ", "--set-d ", "--set-e ", "--set-f "))) for s in sets)
+BUILT = "a gate over a built tree: ci.yml's build job runs it; its selftest runs here"
 REPORT = "a report, never a gate, in ci.yml (continue-on-error), over a built tree; its selftest runs here"
 SETUP = "the runner's own set-up; this box has the module or the gates that need it say so"
 SKIPS = {
-    "python3 scripts/vacuity_census.py plants": REPORT,
-    'python3 scripts/vacuity_census.py census --out "$P/head"': REPORT,
-    'python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE" --report-only': REPORT,
+    "python3 scripts/vacuity_census.py plants": BUILT,
+    'python3 scripts/vacuity_census.py census --out "$P/head"': BUILT,
+    'python3 scripts/vacuity_census.py gate --head "$P/head" --base-ref "origin/$BASE"': BUILT,
     "python3 scripts/kernel_delta_history.py --register-budget /tmp/kdb-check.txt --readings docs/kernel-delta-history-2026-09-04.jsonl":
         "ci.yml diffs the file it writes; preflight.sh runs the pair itself, into a temporary file",
     'python3 -c "import yaml"': SETUP,
@@ -180,6 +181,9 @@ def selftest():
         nonlocal ok
         print(("  ✔ " if good else "  ⛔ ") + what)
         ok = ok and bool(good)
+    # no step of ci.yml is a report since D668 (the vacuity census was the last), so its rule is driven on two planted ones until the real file is read
+    planted = ("python3 scripts/a_report.py plants", "python3 scripts/a_report.py gate --report-only")
+    SKIPS.update((c, REPORT) for c in planted)
     fix, done = fixture(), ["python3 hwprobe/mk_a_rows.py --selftest"]
 
     def bad(yml, already=done):
@@ -226,13 +230,15 @@ def selftest():
     two = "jobs:\n  build:\n    steps:\n      - name: a\n        run: python3 hwprobe/mk_mmxsil_rows.py --reach\n          --strict\n"
     arm(any(k == "UNREAD" and "--strict" in c for k, c, _w in plan(two, [])) and not any("--strict" in c for _k, c, _w in plan(two.replace("          --strict", "        env: x"), [])),
         "a one-line `run:` that YAML folds with the next line is refused")
-    arm([k for k, _c in bad(fix.replace("        continue-on-error: true\n", ""))] == ["UNREAD"] * 3, "a report whose step became a gate is UNREAD, all three")
+    arm([k for k, _c in bad(fix.replace("        continue-on-error: true\n", ""))] == ["UNREAD"] * len(planted), "a report whose step became a gate is UNREAD, both")
     arm(bad(fix.replace(" --report-only", ""))[0][0] == "UNREAD", "and so is one whose `--report-only` went")
     for c in (RUNS[3], "python3 -m pip install --quiet pyyaml"):
         arm(bad(fix.replace("          " + c + "\n", "", 1)) == [("STALE", c)], "a rule whose command is gone is STALE: %s" % c)
     sh = open(os.path.join(ROOT, "scripts", "preflight.sh"), encoding="utf-8").read()
     arm(all(re.search(r"^    %s\\ \*\).*rc=1 ;;$" % k, sh, re.M) for k in ("UNREAD", "STALE")), "preflight.sh fails (rc=1) on an UNREAD and on a STALE row")
     arm(re.search(r"^      if TMPDIR=\"\$ftmp\" \$cmd </dev/null >/dev/null 2>&1;", sh, re.M), "and runs a RUN command with no stdin (the plan is the loop's) and its own TMPDIR")
+    for c in planted:
+        del SKIPS[c]
     real = open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
     cmds = commands(real)
     rows = plan(real, [c for c in cmds if re.search(r"--check\S*$|--self-?test\S*$|\bselftest$", c) or re.fullmatch(r"python3 \S+", c)])

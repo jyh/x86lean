@@ -74,6 +74,7 @@ TEMPLATE = os.path.join(VDIR, "Census.lean.in")
 PLANTS = os.path.join(VDIR, "Plants.lean.in")
 REGISTRY = os.path.join(VDIR, "DECLARED-OPEN.tsv")
 BL_THMS = os.path.join(VDIR, "baseline-theorems.tsv")
+UNUSED = os.path.join(VDIR, "DECLARED-UNUSED.tsv")
 BL_BUNS = os.path.join(VDIR, "baseline-bundles.tsv")
 BL_NESTED = os.path.join(VDIR, "baseline-nested.tsv")
 BL_GATED = os.path.join(VDIR, "baseline-gated.tsv")
@@ -231,6 +232,22 @@ def read_registry(path: str) -> dict[str, dict]:
     return out
 
 
+def read_unused(path: str) -> dict[str, dict]:
+    """D668: the theorems declared to have no use, by full name; a row with no reason or no reader is refused."""
+    out = {}
+    for r in read_tsv(path) if os.path.exists(path) else []:
+        name = (r.get("theorem") or "").strip()
+        if name and not ((r.get("reason") or "").strip() and (r.get("reader") or "").strip()):
+            raise ValueError(f"DECLARED-UNUSED row for {name} lacks a reason or a reader")
+        if name:
+            out[name] = r
+    return out
+
+
+def read_bl_names(path: str) -> set[str]:
+    return {(r.get("name") or "").strip() for r in read_tsv(path)} - {""} if os.path.exists(path) else set()
+
+
 def read_bl_theorems(path: str) -> set[str]:
     if not os.path.exists(path):
         return set()
@@ -255,14 +272,16 @@ def coverage(head_thms, listed: set[str]) -> tuple[int, int]:
 
 # ---------------------------------------------------------------- the gate
 
-def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles):
+def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles, unused=None):
     """Pure verdict logic. Returns a dict of lists; every list is printed by the caller."""
-    red_b, unread = [], []
+    red_b, unread, unused = [], [], unused or {}
     for r in head_thms:
         if r["class"] == "FAIL":
             unread.append(r)
-        elif r["class"] in HYP_CLASSES and r["uses"] == 0 and r["tyHash"] not in ref_hashes:
+        elif r["class"] in HYP_CLASSES and r["uses"] == 0 and r["tyHash"] not in ref_hashes and r["user"] not in unused:
             red_b.append(r)
+    idle = {r["user"] for r in head_thms if r["class"] in HYP_CLASSES and r["uses"] == 0}
+    stale_unused = sorted(set(unused) - idle)
     red_a1, red_a2, stale_reg, stale_bl, grown = [], [], [], [], []
     used = {}
     for b in head_buns:
@@ -301,7 +320,7 @@ def evaluate(head_thms, head_buns, ref_hashes, registry, bl_bundles):
                        if b["arity"] > 0 and b["uses"] > 0 and b["inhU"] == 1 and b["inhC"] > 0)
     return {"red_b": red_b, "unread": unread, "red_a1": red_a1, "red_a2": red_a2,
             "stale_reg": stale_reg, "stale_bl": stale_bl, "grown": grown, "single": single,
-            "one_point": one_point}
+            "one_point": one_point, "stale_unused": stale_unused}
 
 
 def ratchet(base_ref: str, paths: tuple[str, str] = (BL_THMS, BL_BUNS), allow_repin: str | None = None) -> list[str]:
@@ -333,7 +352,7 @@ def ratchet(base_ref: str, paths: tuple[str, str] = (BL_THMS, BL_BUNS), allow_re
         shown = rel if os.path.abspath(path) == default else f"{os.path.relpath(path, ROOT)} (read in place of {rel})"
         for ln in new:
             if ln.split("\t")[0] not in old:
-                added.append(f"{shown}: a key added since {base_ref}: {ln[:160]}")
+                added.append(f"{shown}: a key added since {base_ref} (or one that {base_ref} has pruned since this branch left it: read the diff of the list alone first): {ln[:160]}")
         # a kept bundle's body hash is a PIN: a pull request that changes the body may not re-pin it
         if default == BL_BUNS:
             olines = [ln for ln in p.stdout.splitlines() if ln.strip() and not ln.startswith("#")]
@@ -378,6 +397,7 @@ def cmd_gate(a) -> int:
         listed = read_bl_theorems(a.baseline_theorems)
         registry = read_registry(a.registry)
         bl_buns = read_bl_bundles(a.baseline_bundles)
+        unused, bl_names = read_unused(a.unused), read_bl_names(a.baseline_theorems)
     except (OSError, KeyError, ValueError) as e:
         print(f"vacuity gate: UNMEASURED: cannot read an input: {e}")
         return 2
@@ -393,10 +413,18 @@ def cmd_gate(a) -> int:
         print("vacuity gate: UNMEASURED: the head census has no rows, or holds under half of the listed "
               "statements: it is not a census of this corpus (a wrong tree, --no-corpus, or a run that read nothing)")
         return 2
-    v = evaluate(head_thms, head_buns, ref, registry, bl_buns)
+    v = evaluate(head_thms, head_buns, ref, registry, bl_buns, unused)
     for r in v["red_b"]:
-        print(f"RED B  {r['user']} ({r['module']}): a new {r['class']} theorem with no use. Add a witness, e.g.\n"
-              f"         {witness_template(r)}")
+        # D668: a listed theorem whose statement has another hash now (a new field of the state gives one to every record update) is not a new one
+        kind = (f"a RESTATED {r['class']} theorem (its name is on the adoption list, with another statement hash)" if r["user"] in bl_names
+                else f"a new {r['class']} theorem")
+        print(f"RED B  {r['user']} ({r['module']}): {kind} with no use. USE it at a point where it says something: the gate reads that\n"
+              f"         there is a use, and a reader has to look at the value. E.g.\n         {witness_template(r)}\n"
+              f"         or, for one that has none on purpose, a row in {os.path.relpath(UNUSED, ROOT)} with a reason and a reader")
+    for name in v["stale_unused"]:
+        print(f"STALE  DECLARED-UNUSED {name}: it has a use, or it is no theorem with a hypothesis at this head (delete the row)")
+    if unused:
+        print(f"vacuity gate: {len(unused)} theorem(s) DECLARED to have no use, each with a reason and a reader: {', '.join(sorted(unused))}")
     for b in v["red_a1"]:
         why = b.get("why") or "no DECLARED-OPEN row, no baseline row"
         print(f"RED A1 {b['bundle']} ({b.get('kind', 'DEF')}, {b['module']}): used as a hypothesis {b['uses']}x "
@@ -436,7 +464,7 @@ def cmd_gate(a) -> int:
     nr = nred - len(v["red_b"]) - len(v["red_a1"]) - len(v["red_a2"]) - len(v["unread"])
     print(f"vacuity gate: {verdict}: B={len(v['red_b'])} A1={len(v['red_a1'])} A2={len(v['red_a2'])}"
           f" U={len(v['unread'])}{' R=' + str(nr) if a.base_ref else ''}"
-          f" stale={len(v['stale_reg']) + len(v['stale_bl'])} grown={len(v['grown'])}"
+          f" stale={len(v['stale_reg']) + len(v['stale_bl']) + len(v['stale_unused'])} grown={len(v['grown'])}"
           f"{' (REPORT-ONLY: exit 0)' if a.report_only and nred else ''}")
     print_nested(head_buns, registry, getattr(a, "baseline_nested", BL_NESTED))
     print_gated(head_buns, registry, getattr(a, "baseline_gated", BL_GATED))
@@ -883,6 +911,21 @@ def cmd_selftest(_a) -> int:
             fails.append(f"{k}: expected {sorted(want[k])}, read {sorted(got[k])}")
     if [n for n, _ in v["stale_reg"]] != ["GoneDecl"]:
         fails.append(f"stale registry: expected ['GoneDecl'], read {v['stale_reg']}")
+    # D668: a declared theorem is no finding, a declaration that fits nothing is stale, and a row without its reader is refused
+    d = evaluate(thms, buns, {"2"}, reg, bl, {"new_orphan": {}, "new_used": {}, "gone": {}})
+    if {r["user"] for r in d["red_b"]} != {"sub_orphan", "str_orphan"} or d["stale_unused"] != ["gone", "new_used"]:
+        fails.append(f"declared unused: read {[r['user'] for r in d['red_b']]}, stale {d['stale_unused']}")
+    with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
+        f = os.path.join(td, "u.tsv")
+        for row, good in (("T\ta reason\ta reader\t12-22\n", True), ("T\ta reason\t\t12-22\n", False), ("T\t\ta reader\t12-22\n", False)):
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write("theorem\treason\treader\tdate\n" + row)
+            try:
+                ok = set(read_unused(f)) == {"T"}
+            except ValueError:
+                ok = False
+            if ok != good:
+                fails.append(f"declared unused, the row {row!r}: read {ok}, expected {good}")
     # mutants: drop the reference set (old_orphan must turn RED), the registry (Decl must), the baseline
     # (Old must), the body pin (Moved must turn GREEN, so the arm is what made it red)
     m1 = evaluate(thms, buns, set(), reg, bl)
@@ -922,7 +965,7 @@ def cmd_selftest(_a) -> int:
 
     def gate_rc(rows: list[str], listed: list[str], report_only: bool = False, base_rows: list[str] | None = None,
                 bundle_rows: str = BROW, registry: str | None = None, missing_head: bool = False,
-                out: list | None = None) -> int:
+                out: list | None = None, unused: str | None = None) -> int:
         with tempfile.TemporaryDirectory(prefix="x86lean-vacuity-selftest-") as td:
             pre = os.path.join(td, "t")
             if not missing_head:
@@ -945,7 +988,10 @@ def cmd_selftest(_a) -> int:
                 reg = os.path.join(td, "reg.tsv")
                 with open(reg, "w", encoding="utf-8") as f:
                     f.write(registry)
-            ns = argparse.Namespace(head=pre, base=base, registry=reg, baseline_theorems=bl,
+            un = os.path.join(td, "un.tsv")
+            with open(un, "w", encoding="utf-8") as f:
+                f.write("theorem\treason\treader\tdate\n" + (unused or ""))
+            ns = argparse.Namespace(head=pre, base=base, registry=reg, baseline_theorems=bl, unused=un,
                                     baseline_bundles=os.path.join(td, "none.tsv"), report_only=report_only,
                                     base_ref=None, allow_repin=None)
             buf = io.StringIO()
@@ -961,6 +1007,16 @@ def cmd_selftest(_a) -> int:
         fails.append("gate: a census holding 1 of 3 listed statements was not UNMEASURED (rc 2)")
     if gate_rc([row("H", "1"), row("H", "2")], ["1", "2"]) != 0:
         fails.append("gate: a full census with nothing new did not read GREEN (rc 0)")
+    # D668, through the gate itself: an orphan is red (rc 1), as new or as restated by its NAME on the list; declared, it is green; a row
+    # with no reader makes the gate unmeasured, never green
+    orphan = lambda n, h: f"{n}\t{n}\tM\tH\t1\t0\t0\t0\t0\t{h}\n"
+    for n, un, rc, said, unsaid in (("fresh", None, 1, "fresh (M): a new H theorem with no use", "RESTATED"), ("n2", None, 1, "n2 (M): a RESTATED H theorem", "a new H"),
+                                    ("fresh", "fresh\topen\tmath\t12-22\n", 0, "1 theorem(s) DECLARED to have no use", "RED B"),
+                                    ("fresh", "fresh\topen\t\t12-22\n", 2, "UNMEASURED: cannot read an input: DECLARED-UNUSED row for fresh", "RED B")):
+        gout = []
+        got = gate_rc([row("H", "1"), orphan(n, "9")], ["1", "2"], out=gout, unused=un)
+        if got != rc or said not in "".join(gout) or unsaid in "".join(gout):
+            fails.append(f"gate: orphan {n}, declared {un!r}: rc {got} (expected {rc}), or its words: {''.join(gout)[:300]!r}")
     gout: list = []
     gate_rc([row("H", "1"), row("H", "2")], ["1", "2"], out=gout)
     if "SINGLE Inh (M): its one producer is i; 0 of its 1 uses are at closed arguments\n" not in "".join(gout):
@@ -1245,7 +1301,7 @@ def cmd_selftest(_a) -> int:
                          f" and {want_left} ({(pr.stdout + pr.stderr).strip()[-200:]!r})")
     for f in fails:
         print(f"SELFTEST FAIL {f}")
-    print(f"vacuity selftest: {'PASS' if not fails else 'FAIL'} (gated arm: 3 arms + 3 mutants + the absent column; nested arm: 3 arms + 3 mutants + the absent column; 7 arms, 8 mutants, coverage, 11 gate exits, the SINGLE line and its closed uses, the ONE-POINT line and 4 mutants, "
+    print(f"vacuity selftest: {'PASS' if not fails else 'FAIL'} (gated arm: 3 arms + 3 mutants + the absent column; nested arm: 3 arms + 3 mutants + the absent column; 7 arms, 8 mutants, coverage, 15 gate exits, the declared list, the SINGLE line and its closed uses, the ONE-POINT line and 4 mutants, "
           f"{nratchet} ratchet arms; the corpus arm: imports, isOurs, {nmut} mutants + {len(CORPUS)} held out, the strip; "
           f"the lakefile arm and its mutant; the scratch arm and its mutant)")
     return 0 if not fails else 1
@@ -1266,6 +1322,7 @@ def main() -> int:
     g.add_argument("--base")
     g.add_argument("--registry", default=REGISTRY)
     g.add_argument("--baseline-theorems", default=BL_THMS)
+    g.add_argument("--unused", default=UNUSED, help="the theorems declared to have no use, a reason and a reader each (D668)")
     g.add_argument("--baseline-bundles", default=BL_BUNS)
     g.add_argument("--baseline-nested", default=BL_NESTED)
     g.add_argument("--baseline-gated", default=BL_GATED)
