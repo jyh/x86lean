@@ -789,6 +789,13 @@ def selftest():
         read(t)(s)
         g = s.done()
         say(f'{t} stores where it loaded', (g['rbx'], g['mem@0000000000001fe0'][:4]) == (hexw(1, 64), want), g['mem@0000000000001fe0'][:16])
+    # XADD of one register keeps the sum. CMPXCHG, unequal: RAX is loaded and the old value goes back to the OLD address, not to the one loaded (0x2000, in the window)
+    for t, regs, m, want in (('xaddq %rbx, %rbx', {'rbx': hexw(5, 64)}, '00' * 64, ('rbx', 10)),
+                             ('cmpxchgq %rcx, (%rax)', {'rax': hexw(0x1fe0, 64)}, '0020' + '00' * 62, ('rax', 0x2000))):
+        s = State({**pre, **regs, 'mem@0000000000001fe0': m}, 4)
+        read(t)(s)
+        g = s.done()
+        say(f'{t}: the register is loaded, the memory stands', (int(g[want[0]], 16), g['mem@0000000000001fe0']) == (want[1], m), g[want[0]])
     none = [t for t in ('cpuid', 'rdtsc', 'popfq', 'ud1l %eax, %ecx', 'vpermq $1, %ymm0, %ymm1', 'addsd %xmm1, %xmm0', 'lock paddb %xmm1, %xmm0', 'paddz %xmm1, %xmm0',
                         'addz %rcx, %rax', 'addq %rzx, %rax') if read(t)]
     say('forms that are not computed are not read', not none, none or '10 of 10 give nothing')
