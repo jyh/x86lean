@@ -1,0 +1,24 @@
+name: legs-713
+
+# claimed_forms.py with D677's seven vectors entered: the check, its self-test, and the count of claimed rows beside master's. Never merged.
+on:
+  push:
+    branches: ['paris/legs-713']
+permissions:
+  contents: read
+jobs:
+  claimed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          rc=0; lake build x86lean-diff > build.log 2>&1 || rc=$?; echo "BUILD rc $rc"; grep -A8 -E 'error|Build completed' build.log | cut -c1-260 | head -30; exit $rc
+      - run: ./scripts/setup_k_roster.sh | tail -2
+      - run: |
+          rc=0; python3 scripts/claimed_forms.py --check > check.log 2>&1 || rc=$?; grep -vE '✔' check.log | tail -25 | cut -c1-700; echo "CHECK rc $rc"; exit $rc
+      - if: ${{ !cancelled() }}
+        run: |
+          rc=0; python3 scripts/claimed_forms.py --selftest > st.log 2>&1 || rc=$?; grep -E '⛔|claimed-forms selftest' st.log | cut -c1-300; echo "SELFTEST rc $rc"; exit $rc
