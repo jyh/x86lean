@@ -34,7 +34,9 @@ EXEMPTIONS ARE DECLARED AND PRINTED, NEVER SILENT.  The `role here` row says wha
 each system is TO US ("primary differential oracle"), not what it IS; it makes no
 claim about another project and carries no marker by design.  A tool has no
 concept of "not applicable", so the rule is supplied here and the tool prints
-what it excluded on every run.
+what it excluded on every run.  An exempt label that meets no row, or two, is a
+FINDING (D672, row 418): the first would excuse the next row of that name unseen,
+and the second excuses a row that nobody declared.
 
 ⚖️ WHAT ITS ARMS ESTABLISH (row `LB`, declared not repaired):  **REACHABILITY ONLY.**
    Every arm plants a defect and watches it red: an unmarked cell, a mis-declared count, a
@@ -136,6 +138,9 @@ def main(argv=None):
         print(f"    OWED  {col:8s} {label}")
 
     rc = 0
+    if sorted(exempted) != sorted(EXEMPT_ROWS):
+        rc = 1
+        print(f"\n  FINDING: the declared exemptions {sorted(EXEMPT_ROWS)} met the rows {sorted(exempted)}: each stands for one row, no more and no fewer")
     if unmarked:
         rc = 1
         print(f"\n  FINDING: {len(unmarked)} cell(s) carry no {'/'.join(MARKERS)} marker:")
@@ -234,6 +239,14 @@ def selftest():
     run("PLANT 4: without the declared exemption the real doc REDS "
         "(the exemption is load-bearing, not decorative)", base, 1, "UNMARKED")
     EXEMPT_ROWS.update(saved)
+
+    # ---- ARM 5 (D672): an exemption stands for ONE row.
+    EXEMPT_ROWS["no such row"] = "a plant"
+    run("PLANT 5a: an exemption that meets no row is a FINDING", base, 1, "each stands for one row")
+    del EXEMPT_ROWS["no such row"]
+    m = base.index("| **" + next(iter(EXEMPT_ROWS)))
+    n = base.index("\n", m) + 1
+    run("PLANT 5b: a second row under an exempt label is a FINDING", base[:n] + base[m:n] + base[n:], 1, "each stands for one row")
 
     print(f"\n  arms={len(arms)} red={red}")
     return 1 if red else 0

@@ -51,14 +51,19 @@ A `strict_flags` call sitting after an expensive block would pass here and still
 run the block. Placement is a reader's job; this catches the population that has
 no mechanism at all, which is the one that was 32 scripts wide this morning.
 **Stated so the green is not read wider than it is measured.**
+
+## NO LIST EXCUSES A SCRIPT (D672, row 418, 2026-12-23)
+There was one, `flag_strictness_baseline.txt`, for the scripts accepted without a refusal. It
+said that it may only shrink, and nothing asked: a row written in the same change as a new
+script made it CLEAN, and a row whose script had its refusal again was a remark in a green line,
+there to hide the day the script lost it. The list has been empty since every script refuses,
+so it is gone, and so is the flag that wrote it.
 """
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                        "flag_strictness_baseline.txt")
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -172,14 +177,6 @@ def scan(scripts_dir=None):
     return out
 
 
-def load_baseline():
-    try:
-        with open(BASELINE, encoding="utf-8") as fh:
-            return {l.strip() for l in fh if l.strip() and not l.startswith("#")}
-    except FileNotFoundError:
-        return set()
-
-
 def selftest() -> int:
     bad = []
 
@@ -242,8 +239,15 @@ def selftest() -> int:
     ok(len(pop) == len(population()),
        "every tracked .py is scanned — the row count equals the authority's")
 
-    for b in bad:
-        pass
+    # the gate's own verdict, on rows made here: one script without a refusal is red whatever else stands, and it is named
+    import contextlib
+    import io
+    for rows, want in (([("a.py", "protected"), ("b.py", "data")], 0), ([("a.py", "protected"), ("new.py", "unprotected")], 1)):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            rc = verdict(rows)
+        ok(rc == want and ("new.py" in said.getvalue()) == (want == 1), f"the verdict on {rows}: rc {rc}")
+
     if bad:
         return 1
     print("check_flag_strictness SELF-TEST: OK (strict_flags and argparse both count; "
@@ -256,43 +260,30 @@ def selftest() -> int:
 def main() -> int:
     if "--selftest" in sys.argv or "--self-test" in sys.argv:
         return selftest()
-    rows = scan()
+    return verdict(scan())
+
+
+def verdict(rows) -> int:
     unprotected = [n for n, s in rows if s == "unprotected"]
     data = [n for n, s in rows if s == "data"]
     excluded = (f"{len(data)} data module(s) with no main path EXCLUDED, each named: "
                 f"{', '.join(data)}" if data else "0 data modules excluded")
-    base = load_baseline()
-    if "--write-baseline" in sys.argv:
-        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
-            fh.write("# flag_strictness_baseline.txt — scripts ACCEPTED as having no\n"
-                     "# unknown-flag refusal. This list may only SHRINK.\n")
-            for n in sorted(unprotected):
-                fh.write(n + "\n")
-        print(f"wrote baseline: {len(unprotected)} accepted")
-        return 0
-    new = sorted(set(unprotected) - base)
-    gone = sorted(base - set(unprotected))
-    if new:
+    if unprotected:
         # ⚠️ THE CLAIM IS ABOUT WHAT THIS GATE CAN SEE, NOT ABOUT WHAT THE SCRIPT DOES. It reads
         # the AST for `strict_flags` or argparse; it does not RUN anything. When the population
         # was widened to the whole tracked tree it named four hwprobe scripts, and driving all
         # four showed only TWO actually ran their main path (486 and 514 lines, rc 0) — a third
         # refused through a hand-rolled copy, and a fourth takes no flags at all. Saying "will
         # RUN THEIR MAIN PATH" would have been a behavioural verdict the gate never measured.
-        print(f"⛔ flag-strictness gate: {len(new)} script(s) have no unknown-flag refusal this "
+        print(f"⛔ flag-strictness gate: {len(unprotected)} script(s) have no unknown-flag refusal this "
               f"gate can recognise, so an unknown flag may reach their main path:\n")
-        for n in new:
+        for n in sorted(unprotected):
             print(f"    {n}")
         print("\n  Add `strict_flags(__file__)` (see scripts/portable.py) before any work, "
               "or use argparse with .parse_args().")
         print(f"  (also seen: {excluded})")
         return 1
-    print(f"flag-strictness gate: CLEAN — {len(rows) - len(unprotected) - len(data)} of "
-          f"{len(rows) - len(data)} scripts refuse an unknown flag; {excluded}"
-          + (f"; {len(unprotected)} accepted by the baseline" if unprotected else
-             "; the baseline is EMPTY, which is the strongest form")
-          + (f"; {len(gone)} baseline entr{'y' if len(gone)==1 else 'ies'} now protected "
-             f"— shrink it with --write-baseline" if gone else "") + ".")
+    print(f"flag-strictness gate: CLEAN — each of {len(rows) - len(data)} scripts refuses an unknown flag; {excluded}.")
     return 0
 
 

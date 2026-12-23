@@ -48803,3 +48803,18 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **kernel-delta, n = 10.** 902 s a shard at draw 1.0: 198 minutes, and 280 at 1.41. ku-delta stays at 2. The three jobs hold 17 slots at once.
 - **It is the plan for this landing**, whose pull request and whose first push to master both weigh #285's tree against the chain's. After it both sides are the chain's tree, 3,495 s in all, and 10 shards are twice too many: the plan is owed once more then.
 - **WRONG IF** a kernel-delta shard passes 300 minutes.
+
+## D672 — Row 418 (O8): an exemption stands for one thing, and a list that nothing needs is gone (12-23, paris z107)
+**Why.** The sixth read of the vacuity gate's change (row 410) found a list whose rows could be handed on: it said that it only shrinks, and its gate did not ask that. The same three questions were put to the other lists of this repository that excuse something. Is growth seen? Is a row that excuses nothing a finding? Can a row serve something that nobody declared?
+
+1. **`check_flag_strictness.py` had the same hole, whole.** `flag_strictness_baseline.txt` "may only SHRINK", and nothing compared it with anything. Driven: a script with no refusal is red; with a row written for it in the same change, CLEAN. A row whose script refuses was a remark in the green line, and when that script then lost its refusal, CLEAN.
+   - **The cure is a deletion.** The list has been empty since every script refuses (286 of 286), so the list, its reader and `--write-baseline` are gone, and a script without a refusal is red.
+   - The self-test had never asked for the gate's verdict. It does now, on rows made for it.
+2. **`check_positioning_table.py` excuses a row of its table by the row's label.** A label that met no row was silent, and two rows under one label were both excused. Each label meets exactly one row now, or it is a finding.
+3. **Asked and found closed:** `KNOWN_DUPLICATE_D` (compared exactly) · `preflight_flags.py`'s `SKIPS` and `RUNS` (an unused one is STALE and red) · `encoding_sweep_baseline.tsv` (a stale or a doubled line is red; it is empty) · `stop_callers.tsv`, which comes with the pull request before this one (exact both ways) · `delta_accept.txt` (a line is tied to one base).
+   - `encoding_sweep_baseline.tsv` may grow by a line with a reason, and says so: it is a declaration and not a debt.
+4. **Not asked here:** the gates that this repository shares with others (private paths, infrastructure names, pull request texts, prose about Lean, verification claims), whose lists are their owners'; `kernel_drift.py`'s rules, each an argument about a path and not a row for one thing; `CLAIMS_NO_ROW` in `claimed_forms.py`, whose text says that it is held in both directions, which was read and not driven.
+
+**Arms.** Five faults planted in the two scripts are each red, and both controls green.
+
+**What a green does not say:** that a reason beside an excuse is a good one.
