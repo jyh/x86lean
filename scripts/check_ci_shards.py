@@ -20,7 +20,7 @@ file is the gate for that one seam.
 It checks what is numbered here and below, and each one is a way the seam has to fail. (No count stands here: it was wrong until D477. 11 is D477's; 12 is D502's,
 kernel-delta's matrix against its /N and the shard plan's @shards N, described in its function's docstring;
 13 is D514's, below 11; 14 is D548's, check 12 for ku-delta; 15 is D550's, no shard of either plan empty on either
-tree; 16 is D685's, below 13; 17 is D690's, below 16; 18 is D701's, below 17.)
+tree; 16 is D685's, below 13; 17 is D690's, below 16; 18 is D701's, below 17; 19 is D705's, below 18.)
   1. `matrix.shard` is exactly `1..n` — no gaps, no duplicates, starting at 1;
   2. every `selftest-shard` command passes that same `n` as its divisor;
   3. the `selftest-shards` partition gate in the other job asserts the same `n`;
@@ -58,6 +58,7 @@ written as if they were.
  16. every step of the `build` job after the tree is built runs whatever its neighbours said, so one run names every
      red and not only the first (D685); what could hide them all at once is compared whole (D690).
  17. every gate script of the tree (`scripts/check_*`, `hwprobe/mk_*anchors*.py`) is run by some workflow (D690).
+ 19. a job that waits for a measuring shard asks nothing that could have been asked before it (D705).
 
 LANE.  Personal lane; nothing here touches an employer-lane tree.
 """
@@ -249,7 +250,7 @@ UNBOUNDED_MIN = 10      # "Set up job", the actions' post steps and "Complete jo
 STEP_BUDGET_MIN = GH_CAP_MIN - UNBOUNDED_MIN
 # The jobs whose wall clock has come within reach of the cap (D477 lists each one's measured step times).
 CAPPED_JOBS = ("kernel-delta-shard", "kernel-delta", "kernel-delta-redfirst",
-               "ku-delta-shard", "ku-delta", "ku-delta-redfirst", "kernel-cost-selftest")
+               "ku-delta-shard", "ku-delta", "ku-delta-redfirst", "kernel-cost-selftest", "cost-gate-selftests")
 
 
 def _yaml_jobs(text):
@@ -669,6 +670,41 @@ def check_jobs_are_sealed(flows, want):
     out = [f"check 18: `{k}` is not the one that was read ({got[k]}, and scripts/ci_jobs.txt has {want[k]}). Read its diff. {again}" for k in sorted(set(got) & set(want)) if got[k] != want[k]]
     out += [f"check 18: `{k}` has no line in scripts/ci_jobs.txt. Read it. {again}" for k in sorted(set(got) - set(want))]
     out += [f"check 18: scripts/ci_jobs.txt has `{k}`, and it is gone: whatever it asked is asked no more. If that is meant, write the list again: check_ci_shards.py --write-commands" for k in sorted(set(want) - set(got))]
+    return out
+
+
+SELFTESTS = "cost-gate-selftests"
+SELFTESTS_GREEN = {"name": "The self-tests of the cost gates are green in this run", "if": "${{ !cancelled() }}", "timeout-minutes": 5,
+                   "run": 'test "${{ needs.%s.result }}" = success' % SELFTESTS}
+
+
+def check_nothing_waits_behind_the_shards(text):
+    """19. A JOB THAT WAITS FOR A MEASURING SHARD ASKS NOTHING THAT COULD HAVE BEEN ASKED BEFORE IT (D705, row 451). D474 put `kernel-delta` behind its
+    shards with eleven steps in it that need no reading. A red there had come in six minutes; it came after 3.3 to 6.6 hours then, and the verdict was skipped behind it.
+    So in a job whose `needs` names a `*-shard` job each line that runs a script reads the shards' readings (`--sharded-verdict`), and the job
+    needs SELFTESTS and ends with the step that is red if SELFTESTS was not green: its own green still says that its tools were driven.
+    ⛔ NOT READ: a job that waits for such a job in its turn; whether SELFTESTS asks each tool (scripts/ci_jobs.txt has its hash)."""
+    try:
+        import yaml
+    except ImportError:
+        return ["check 19 COULD NOT RUN: PyYAML is not installed — a REFUSAL, not a pass"]
+    jobs, out, n = (yaml.safe_load(text) or {}).get("jobs") or {}, [], 0
+    for jn, job in jobs.items():
+        needs = (job or {}).get("needs") or []
+        needs = [needs] if isinstance(needs, str) else needs
+        if not any(x.endswith("-shard") for x in needs):
+            continue
+        n, steps = n + 1, job.get("steps") or []
+        for st in steps:
+            for ln in every_command.lines(str(st.get("run", ""))):
+                if re.search(r"\bscripts/[\w-]+\.(?:py|sh)\b", ln) and "--sharded-verdict" not in ln:
+                    out.append(f"check 19: `{jn}` waits for its shards and then runs `{ln.strip()[:90]}`, which reads none of their readings: hours late, and its red hides the verdict. Its place is `{SELFTESTS}`")
+        if SELFTESTS not in needs or not steps or _differs(steps[-1], SELFTESTS_GREEN):
+            out.append(f"check 19: `{jn}` does not need `{SELFTESTS}` or does not end with the step that reads its result: it can be green when its own tools failed their self-tests, or hide its verdict behind them")
+    if not n:
+        out.append("check 19: no job of ci.yml waits for a `*-shard` job, so it read nothing")
+    if not isinstance(jobs.get(SELFTESTS), dict) or jobs[SELFTESTS].get("needs"):
+        out.append(f"check 19: `{SELFTESTS}` is not there, or waits for another job")
     return out
 
 
@@ -1270,6 +1306,26 @@ def _skip_seam_selftest():
     run18("⛔ PLANT 18: an empty list is a refusal", "REFUSAL", want={})
     arm("⛔ PLANT 18: no list is a refusal", "", True, "REFUSAL", check=lambda _: check_jobs_are_sealed(F18, sealed_jobs(JOBS + ".none")))
 
+    # ── 19 (D705): nothing waits behind the shards.
+    def run19(what, needle, f=lambda d: None):
+        d = yaml.safe_load(base_text); f(d)
+        arm(what, yaml.safe_dump(d, sort_keys=False), needle is not None, needle, check=check_nothing_waits_behind_the_shards)
+    run19("CONTROL 19: the real ci.yml", None)
+    for j in ("kernel-delta", "ku-delta"):
+        for what, needle, f in (
+                ("a self-test before the verdict", "reads none of their readings", lambda d, j=j: J(d, j)["steps"].insert(1, {"name": "x", "run": "python3 scripts/kernel_drift.py --selftest"})),
+                ("a gate with no flag, behind the verdict's own lines", "reads none of their readings", lambda d, j=j: (lambda st: st.update({"run": st["run"] + "\npython3 scripts/check_claims.py\n"}))(stp(d, j, "--sharded-verdict"))),
+                ("the last step taken out", "can be green when its own tools failed", lambda d, j=j: J(d, j)["steps"].pop() and None),
+                ("the last step without its `if:`", "can be green when its own tools failed", lambda d, j=j: J(d, j)["steps"][-1].pop("if") and None),
+                ("the last step that also takes `skipped`", "can be green when its own tools failed", lambda d, j=j: J(d, j)["steps"][-1].update({"run": SELFTESTS_GREEN["run"] + " || true"})),
+                ("a job that needs its shards alone", "can be green when its own tools failed", lambda d, j=j: J(d, j).update({"needs": [j + "-shard"]})),
+                ("the same, its `needs:` one word", "can be green when its own tools failed", lambda d, j=j: J(d, j).update({"needs": j + "-shard"})),
+                ("the last step put before the verdict, which its red would hide", "can be green when its own tools failed", lambda d, j=j: J(d, j)["steps"].insert(0, J(d, j)["steps"].pop()))):
+            run19(f"⛔ PLANT 19: in `{j}`, {what} is caught", needle, f)
+    run19("⛔ PLANT 19: the self-tests' job behind the shards itself is caught", "or waits for another job", lambda d: J(d, SELFTESTS).update({"needs": "kernel-delta-shard"}))
+    run19("⛔ PLANT 19: no self-tests' job is caught", f"`{SELFTESTS}` is not there", lambda d: d["jobs"].pop(SELFTESTS) and None)
+    run19("⛔ PLANT 19: no job that waits is a refusal", "it read nothing", lambda d: [d["jobs"].pop(k) for k in ("kernel-delta", "ku-delta")] and None)
+
     # A check that the gate below never calls is green for ever, and no arm above would say so: each of them calls its function itself (D701).
     import ast
     def uncalled(src):
@@ -1306,14 +1362,16 @@ def _skip_seam_selftest():
         ok = ok and len(out17) == 1 and "COULD NOT RUN" in out17[0] and "REFUSAL" in out17[0]
         out18 = check_jobs_are_sealed({"ci.yml": base_text}, {"ci.yml build": "0"})
         ok = ok and len(out18) == 1 and "COULD NOT RUN" in out18[0] and "REFUSAL" in out18[0]
-        out = out + out11 + out12 + out13 + out14 + out16 + out17 + out18
+        out19 = check_nothing_waits_behind_the_shards(base_text)
+        ok = ok and len(out19) == 1 and "COULD NOT RUN" in out19[0] and "REFUSAL" in out19[0]
+        out = out + out11 + out12 + out13 + out14 + out16 + out17 + out18 + out19
     finally:
         if _saved == "__absent__":
             _sys.modules.pop("yaml", None)
         else:
             _sys.modules["yaml"] = _saved
     arms.append("refusal path")
-    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8, 11, 12, 13, 14, 16, 17 and 18 REFUSE (not a silent pass)"
+    print(("  v " if ok else "  x ") + "⛔ PLANT: PyYAML unavailable ⇒ checks 5-8, 11, 12, 13, 14, 16, 17, 18 and 19 REFUSE (not a silent pass)"
           + ("" if ok else f"   -> {out}"))
     if not ok:
         red += 1
@@ -1414,6 +1472,8 @@ FLOWS, GATES, _READ = _flows_and_gates()
 bad += check_gates_are_run(FLOWS, GATES, _READ)
 # ── 18: no job of a workflow changes in one file alone (D701, 2026-12-23).
 bad += check_jobs_are_sealed(FLOWS, sealed_jobs())
+# ── 19: nothing waits behind the shards that needs none of their readings (D705, 2026-12-23).
+bad += check_nothing_waits_behind_the_shards(text)
 
 if bad:
     print(f"⛔ CI shard gate: FAIL ({CI})")
@@ -1438,6 +1498,6 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"commands of one step need each other); its plain steps run the {len(_plain_commands(text))} commands of scripts/ci_commands.txt, each once; and each of the "
       f"{len(GATES)} gate scripts is run by one of the {len(FLOWS)} workflows, but {len(RUN_ELSEWHERE)} that need the oracle (check 17; not read by it: with which "
       f"words, and whether a red reaches anything); and the {len(job_shas(FLOWS))} lines of scripts/ci_jobs.txt are the hashes of the jobs as they stand (check 18; "
-      f"not read by it: what an edit does when its hash is written again). "
+      f"not read by it: what an edit does when its hash is written again); and a job that waits for a shard runs only what reads the shards, and ends red if `{SELFTESTS}` did (check 19). "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")

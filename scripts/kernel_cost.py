@@ -416,8 +416,7 @@ def shell_scratch_producers(scripts_dir=None):
 
 
 def scratch_arm(scripts_dir=None):
-    """(whether each temporary directory of the scripts is named so that a killed job's is found again, the sentence). ⛔ `--scratch` asks it alone, in a second (row 451):
-    it stood only in the self-test, 47 minutes on a hosted machine, and five calls of one day went red there hours after they were written."""
+    """(whether each temporary directory of the scripts is named so that a killed job's is found again, the sentence). """
     rows, files_excluded = scratch_producers(scripts_dir)
     offenders, stale = scratch_convention(rows)
     sh_rows = shell_scratch_producers(scripts_dir)
@@ -2413,6 +2412,15 @@ def conditions_selftest():
     return out
 
 
+def run_conditions():
+    """(how many, the red ones) of the arms that profile nothing, printed. ⛔ `--selftest-static` asks these alone (row 451, D705): 9 seconds, and
+    they stood only behind 46 minutes of Lean, where 52 of 83 red runs of `kernel-cost-selftest` were red in these arms and in no other."""
+    arms = conditions_selftest()
+    for ok, name in arms:
+        print(("  ✔ " if ok else "  ⛔ ") + name)
+    return len(arms), [name for ok, name in arms if not ok]
+
+
 def selftest():
     """⛔ DRIVE THE PER-DECLARATION GATE RED, EACH FAILURE MODE ALONE.
 
@@ -2576,12 +2584,9 @@ def selftest():
             print("     " + line)
         bad.append("control")
     # ⭐ the conditions/CPU/orphan arms (items 4d, 7, 8) — cheap and in-process
-    cond_arms = conditions_selftest()
-    for cok, cname in cond_arms:
-        print(("  ✔ " if cok else "  ⛔ ") + cname)
-        if not cok:
-            bad.append(cname)
-    n = len(arms) + len(load_arms) + len(noload_arms) + 2 + len(cond_arms)   # D505: the no-load arm was never counted
+    n_cond, bad_cond = run_conditions()
+    bad += bad_cond
+    n = len(arms) + len(load_arms) + len(noload_arms) + 2 + n_cond   # D505: the no-load arm was never counted
     if bad:
         print(f"kernel-cost selftest: FAIL ({len(bad)} of {n} arms)")
         return 1
@@ -2593,10 +2598,10 @@ def selftest():
 def main():
     if "--selftest" in sys.argv:
         return selftest()
-    if "--scratch" in sys.argv:
-        ok, said = scratch_arm()
-        print(("scratch directories: CLEAN — " if ok else "⛔ scratch directories: ") + said)
-        return 0 if ok else 1
+    if "--selftest-static" in sys.argv:
+        n, bad = run_conditions()
+        print(f"kernel-cost selftest, the arms that profile nothing: " + (f"FAIL ({len(bad)} of {n} arms)" if bad else f"PASS ({n} arms; NOT RUN: those that profile a module, --selftest)"))
+        return 1 if bad else 0
     if "--post-flight" in sys.argv:
         rc, lines = post_flight()
         print("\n".join(lines))
