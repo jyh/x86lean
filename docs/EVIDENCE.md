@@ -25,57 +25,21 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 121 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 167 | 167 | 0 | 79,422 |
 | x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
-| processors alone | 4,521 | 1,519 | 3,002 | 255,654 |
-| **nothing of these** | 177 | 0 | 177 | 2,389 |
+| processors alone | 4,569 | 1,519 | 3,050 | 255,789 |
+| **nothing of these** | 129 | 0 | 129 | 2,254 |
 
-**One of the two alone** holds 5,813 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,861 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
-- `vblendmpd` `m,z,z{%k}`, EVEX, 2 in the corpus
-- `vblendmpd` `z,z,z`, EVEX, 0 in the corpus
-- `vblendmpd` `z,z,z{%k}`, EVEX, 6 in the corpus
-- `vblendmpd` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
-- `vblendmps` `m,z,z{%k}`, EVEX, 2 in the corpus
-- `vblendmps` `y,y,y{%k}`, EVEX, 0 in the corpus
-- `vblendmps` `z,z,z`, EVEX, 0 in the corpus
-- `vblendmps` `z,z,z{%k}`, EVEX, 6 in the corpus
-- `vblendmps` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
-- `vpblendmb` `m,z,z{%k}`, EVEX, 0 in the corpus
-- `vpblendmb` `x,x,x{%k}`, EVEX, 0 in the corpus
-- `vpblendmb` `y,y,y{%k}`, EVEX, 1 in the corpus
-- `vpblendmb` `z,z,z`, EVEX, 0 in the corpus
-- `vpblendmb` `z,z,z{%k}`, EVEX, 59 in the corpus
-- `vpblendmb` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
-- `vpblendmd` `m,z,z{%k}`, EVEX, 0 in the corpus
-- `vpblendmd` `y,y,y{%k}`, EVEX, 0 in the corpus
-- `vpblendmd` `z,z,z`, EVEX, 0 in the corpus
-- `vpblendmd` `z,z,z{%k}`, EVEX, 6 in the corpus
-- `vpblendmd` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
-- `vpblendmq` `m,z,z{%k}`, EVEX, 0 in the corpus
-- `vpblendmq` `z,z,z`, EVEX, 0 in the corpus
-- `vpblendmq` `z,z,z{%k}`, EVEX, 0 in the corpus
-- `vpblendmq` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
-- `vpblendmw` `m,z,z{%k}`, EVEX, 0 in the corpus
-- `vpblendmw` `x,x,x{%k}`, EVEX, 0 in the corpus
-- `vpblendmw` `y,y,y{%k}`, EVEX, 0 in the corpus
-- `vpblendmw` `z,z,z`, EVEX, 0 in the corpus
-- `vpblendmw` `z,z,z{%k}`, EVEX, 35 in the corpus
-- `vpblendmw` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
-- `vpbroadcastmb2q` `k,x`, EVEX, 0 in the corpus
-- `vpbroadcastmb2q` `k,y`, EVEX, 0 in the corpus
-- `vpbroadcastmb2q` `k,z`, EVEX, 0 in the corpus
-- `vpbroadcastmw2d` `k,x`, EVEX, 0 in the corpus
-- `vpbroadcastmw2d` `k,y`, EVEX, 0 in the corpus
-- `vpbroadcastmw2d` `k,z`, EVEX, 2 in the corpus
 - `vpconflictd` `m,x`, EVEX, 0 in the corpus
 - `vpconflictd` `m,y`, EVEX, 0 in the corpus
 - `vpconflictd` `m,z`, EVEX, 0 in the corpus
@@ -88,18 +52,6 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vplzcntd` `x,x`, EVEX, 0 in the corpus
 - `vplzcntd` `y,y`, EVEX, 0 in the corpus
 - `vplzcntd` `z,z`, EVEX, 2 in the corpus
-- `vpmovm2b` `k,x`, EVEX, 0 in the corpus
-- `vpmovm2b` `k,y`, EVEX, 0 in the corpus
-- `vpmovm2b` `k,z`, EVEX, 0 in the corpus
-- `vpmovm2d` `k,x`, EVEX, 0 in the corpus
-- `vpmovm2d` `k,y`, EVEX, 0 in the corpus
-- `vpmovm2d` `k,z`, EVEX, 16 in the corpus
-- `vpmovm2q` `k,x`, EVEX, 0 in the corpus
-- `vpmovm2q` `k,y`, EVEX, 0 in the corpus
-- `vpmovm2q` `k,z`, EVEX, 0 in the corpus
-- `vpmovm2w` `k,x`, EVEX, 0 in the corpus
-- `vpmovm2w` `k,y`, EVEX, 0 in the corpus
-- `vpmovm2w` `k,z`, EVEX, 0 in the corpus
 - `vpslld` `i,m,x`, EVEX, 0 in the corpus
 - `vpslld` `i,m,y`, EVEX, 0 in the corpus
 - `vpslld` `i,m,z`, EVEX, 0 in the corpus
@@ -220,14 +172,61 @@ The model covers each. No vector runs it, and no set that a processor has read a
 
 ## Forms that one vendor's processors have read
 
-None: each form that a processor has read was read by an Intel and by an AMD one.
+- `vblendmpd` `m,z,z{%k}`, EVEX: Intel
+- `vblendmpd` `z,z,z`, EVEX: Intel
+- `vblendmpd` `z,z,z{%k}`, EVEX: Intel
+- `vblendmpd` `z,z,z{%k}{z}`, EVEX: Intel
+- `vblendmps` `m,z,z{%k}`, EVEX: Intel
+- `vblendmps` `y,y,y{%k}`, EVEX: Intel
+- `vblendmps` `z,z,z`, EVEX: Intel
+- `vblendmps` `z,z,z{%k}`, EVEX: Intel
+- `vblendmps` `z,z,z{%k}{z}`, EVEX: Intel
+- `vpblendmb` `m,z,z{%k}`, EVEX: Intel
+- `vpblendmb` `x,x,x{%k}`, EVEX: Intel
+- `vpblendmb` `y,y,y{%k}`, EVEX: Intel
+- `vpblendmb` `z,z,z`, EVEX: Intel
+- `vpblendmb` `z,z,z{%k}`, EVEX: Intel
+- `vpblendmb` `z,z,z{%k}{z}`, EVEX: Intel
+- `vpblendmd` `m,z,z{%k}`, EVEX: Intel
+- `vpblendmd` `y,y,y{%k}`, EVEX: Intel
+- `vpblendmd` `z,z,z`, EVEX: Intel
+- `vpblendmd` `z,z,z{%k}`, EVEX: Intel
+- `vpblendmd` `z,z,z{%k}{z}`, EVEX: Intel
+- `vpblendmq` `m,z,z{%k}`, EVEX: Intel
+- `vpblendmq` `z,z,z`, EVEX: Intel
+- `vpblendmq` `z,z,z{%k}`, EVEX: Intel
+- `vpblendmq` `z,z,z{%k}{z}`, EVEX: Intel
+- `vpblendmw` `m,z,z{%k}`, EVEX: Intel
+- `vpblendmw` `x,x,x{%k}`, EVEX: Intel
+- `vpblendmw` `y,y,y{%k}`, EVEX: Intel
+- `vpblendmw` `z,z,z`, EVEX: Intel
+- `vpblendmw` `z,z,z{%k}`, EVEX: Intel
+- `vpblendmw` `z,z,z{%k}{z}`, EVEX: Intel
+- `vpbroadcastmb2q` `k,x`, EVEX: Intel
+- `vpbroadcastmb2q` `k,y`, EVEX: Intel
+- `vpbroadcastmb2q` `k,z`, EVEX: Intel
+- `vpbroadcastmw2d` `k,x`, EVEX: Intel
+- `vpbroadcastmw2d` `k,y`, EVEX: Intel
+- `vpbroadcastmw2d` `k,z`, EVEX: Intel
+- `vpmovm2b` `k,x`, EVEX: Intel
+- `vpmovm2b` `k,y`, EVEX: Intel
+- `vpmovm2b` `k,z`, EVEX: Intel
+- `vpmovm2d` `k,x`, EVEX: Intel
+- `vpmovm2d` `k,y`, EVEX: Intel
+- `vpmovm2d` `k,z`, EVEX: Intel
+- `vpmovm2q` `k,x`, EVEX: Intel
+- `vpmovm2q` `k,y`, EVEX: Intel
+- `vpmovm2q` `k,z`, EVEX: Intel
+- `vpmovm2w` `k,x`, EVEX: Intel
+- `vpmovm2w` `k,y`, EVEX: Intel
+- `vpmovm2w` `k,z`, EVEX: Intel
 
 ## How often a form that stands on processors alone was asked
 
 | rows | lines | in the corpus |
 |---:|---:|---:|
-| 1 | 420 | 128 |
-| 2 to 5 | 2,023 | 506 |
+| 1 | 460 | 135 |
+| 2 to 5 | 2,031 | 509 |
 | 6 to 20 | 1,819 | 789 |
 | more | 249 | 150 |
 
@@ -292,7 +291,7 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-721 lines: 10 that stand on both, 534 that stand on processors alone, 177 that stand on nothing.
+673 lines: 10 that stand on both, 534 that stand on processors alone, 129 that stand on nothing.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 389 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; not so for `vpconflictd` `x,x{%k}{z}`, `vpconflictd` `z,z{%k}`, `vplzcntd` `x,x{%k}{z}`, `vplzcntd` `z,z{%k}`, `vpslld` `i,x,x{%k}{z}`, `vpslld` `i,z,z{%k}`, `vpsllq` `i,x,x{%k}{z}`, `vpsllq` `i,z,z{%k}`, `vpsllvd` `x,x,x{%k}{z}`, `vpsllvd` `z,z,z{%k}`, `vpsllw` `i,x,x{%k}{z}`, `vpsllw` `i,z,z{%k}`, `vpsrad` `i,x,x{%k}{z}`, `vpsrad` `i,z,z{%k}`, `vpsravd` `x,x,x{%k}{z}`, `vpsravd` `z,z,z{%k}`, `vpsraw` `i,x,x{%k}{z}`, `vpsraw` `i,y,y{%k}`, `vpsraw` `i,z,z{%k}`, `vpsrld` `i,x,x{%k}{z}`, `vpsrld` `i,z,z{%k}`, `vpsrlq` `i,x,x{%k}{z}`, `vpsrlq` `i,z,z{%k}`, `vpsrlvd` `x,x,x{%k}{z}`, `vpsrlvd` `z,z,z{%k}`, `vpsrlw` `i,x,x{%k}{z}`, `vpsrlw` `i,z,z{%k}`.
 
 ## Forms with no tier in COVERAGE.md

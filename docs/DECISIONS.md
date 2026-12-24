@@ -50745,7 +50745,7 @@ The model is right at all three.
 - **P2:** each of the two moved numbers is seen by near pins, the 8 by three and the 16 by three, and by no older pin.
 - **P3:** an AMD and an Intel with AVX-512 read the six rows as wanted.
 
-**READ so far (12-23).** **P1 and P2 HELD:** in the lab copy, with 561 pins true and nothing moved, each of the two numbers is seen by its three near pins and by no other; before the rows, by none of three. P3 waits for runs 51523126878 and 51523130824.
+**READ so far (12-23).** **P1 and P2 HELD:** in the lab copy, with 561 pins true and nothing moved, each of the two numbers is seen by its three near pins and by no other; before the rows, by none of three. P3, half: an Intel Xeon 6973P-C (run 51523126878) read the six rows as wanted. Run 51523130824 drew an AMD EPYC 7763, which has no AVX-512; an AMD that has it is owed.
 
 ## D722 — Line 258 (O4): two more of D713's reasons were wrong and both were open gaps; 14 near rows in two sets, SEALED before anything elaborates (12-23, paris z124)
 **The reads** (reader-gemini's page on `Tests/Numbers.lean`, D713 and D716 at 9059ce8f; gemini's score of it, with a drive and a reading of its own). The model is right at every place that they name.
