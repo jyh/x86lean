@@ -59,7 +59,7 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
 
 ⚠️ WHAT THIS GATE DOES NOT CLAIM.  Until D715 the mask WIDTH had no second origin here: x86isa's classes do not say whether a
 form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity.  D713 found that
-158 of the 220 widths of the table are read by no pin, so a wrong one was invisible; A10 is their referee, and Z2's silicon
+158 of the 220 widths of the table are read by no pin, so a wrong one was invisible wherever the form takes no broadcast; A10 is their referee, and Z2's silicon
 sets are the second one for the forms that they ask.  A5 sees a broadcast WIDTH only where
 EVEX.W is W0 or W1.  The rows are the SDM's, read by hand (D555), and both other origins are TABLES (x86isa's
 catalogue, LLVM's): none of this is a processor's reading, which Z4-B's silicon set supplies.

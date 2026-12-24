@@ -50569,6 +50569,41 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 - **P5:** when a person has read the ones that nothing sees, 30 to 150 are gaps; the rest are the same function in other words, or held by a theorem.
 - **P6:** nothing that sees a moved model shows the model of today to be wrong.
 
+**READ (12-23, on this box: twelve shards of pins, then the cases in seven parts; `lab/READ-NUM-2026-12-23.tsv` on the lab branch has every moved model with its reason).**
+
+**The count was 29 too high.** The visitor put a switch around the subject of each match and then walked into it, so the switch's own number was counted as one of the model's. Mended, it counts **3,024** numbers and **5,796** moved models by itself. The table leaves the 29 out, and so do the figures here.
+
+| | moved models |
+|---|---|
+| seen by a pin (one of them by a pin that never ends) | 4,227 |
+| seen by a case of the differential alone | 330 |
+| seen by neither: the same function in other words | 714 |
+| held by a gate that computes the value from another source | 352 |
+| held by a theorem over every input | 35 |
+| **a gap** | **138, of 18 kinds** |
+
+- **P1 HELD:** nothing moved, 9,194 pins true, and 205,769 cases as the model has them.
+- **P2 HELD:** 245 of the 256 numbers of the S-box, each both ways, all by pins.
+- **P3 MISSED, high:** 1,239 are seen by nothing, not 400 to 900.
+- **P4 HELD:** all 292 subtractions, and no pin and no case has a < b at any of them.
+- **P5 MISSED, high:** 138 gaps, and at least 132 more that had no referee when this was sealed: the opmask widths of the forms that take no broadcast. D715 found them in this drive and gave them to a gate. (Where a form broadcasts, one number is both widths, and LLVM's assembler already held it.)
+- **P6 HELD:** nothing that sees a moved model shows the model of today to be wrong.
+
+**The gaps,** each with what nobody asks:
+1. VZEROALL (84 of the 138): its pins read registers 1 to 3. It clears 16, in three parts each, and x86isa refuses it.
+2. The AES S-box (22): 11 entries that no row looks up.
+3. MPSADBW (7): imm8 at 7 or with a reserved bit set, at both lengths.
+4. PCMPxSTRx (5): a polarity where format and aggregation are 0; the reserved bit 7; the refusal of bit 6.
+5. An SNaN whose highest payload bit is set (4): VROUND, VRNDSCALE, VGETEXP, VGETMANT.
+6. An address one byte past the boundary (4), at 16, 32 and 64.
+7. One or two each: how many oracle bits RDTSC and its kin take; VRNDSCALEPD at imm8 0x10; ADC where the sum with the carry is exactly 2^n - 1; BEXTR with a control bit above 15; VPBROADCASTM of an even mask; VPCONFLICTD from memory with a conflict at the top; XGETBV with bit 31 of ECX alone; an unmasked IE alone; a shift count with bit 63 alone above the width; tininess where the rounding carries.
+
+They get theorems where the rule can be said over every input, and rows where a processor should say it (row 461).
+
+**What the drive got wrong on its way:**
+- A fixed limit of twenty minutes for the control ended seven processes on a loaded box, with no answer taken. The control now says that it goes on, and the cases are shared out among the processes, so that each is controlled once: six minutes, not twenty.
+- `--vec` with a name that no vector has ran a control over 0 cases, and green. It is refused now.
+
 ## D714 — Row 459 (O4): the rotate gets the theorems that the shift has (12-23, paris z121)
 **The finding** (reader-gemini, line 246, MEDIUM). D712's two theorems on a rotate's use of the undefined-bit oracle are examples: ROL, 64 bits, one register, the counts 2 and 64. Of the seven edges that the read was asked for (0; 8 on a byte; 16 on a word; 9 and 17 through the carry; 32; 64) they reach one. The shift has `step_shift_reg_zero` and `step_shift_reg_nonzero` over every width, count and live state; the rotate had no theorem in `X86/`. The model was right at each edge, by the read's own table.
 
@@ -50581,7 +50616,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 **Left as it is:** a comment above the rotate in `X86/Semantics.lean` still says that the cursor is a function of the instruction stream alone. D213 corrected that sentence elsewhere. A change there rebuilds every module, so it goes with the next change of that file.
 
 ## D715 — Row 460 (O4): the opmask's element widths get a referee, Intel XED's tables (12-23, paris z121)
-**The finding** (D713's drive, the pins). `EvexOp.elem` says for each EVEX form at which element width an opmask selects: 8 bits for VPSUBUSB, 16 for VPACKSSDW. `stepEvexMask` answers every masked form with it. The table holds 220 widths, typed by hand from the manual, and 158 of them are read by no pin: those forms were never asked under a mask. The gate of the table said so itself: "a wrong mask width is invisible to every arm". Its broadcast column had two referees, x86isa's catalogue and LLVM's assembler; the mask column had none but the processor sets, which ask the forms that the corpus uses.
+**The finding** (D713's drive, the pins). `EvexOp.elem` says for each EVEX form at which element width an opmask selects: 8 bits for VPSUBUSB, 16 for VPACKSSDW. `stepEvexMask` answers every masked form with it. The table holds 220 widths, typed by hand from the manual, and 158 of them are read by no pin: those forms were never asked under a mask. Where a form broadcasts, one number is both widths and the broadcast column's referees see it; 66 of the 158 belong to forms that do not. The gate of the table said so itself: "a wrong mask width is invisible to every arm". Its broadcast column had two referees, x86isa's catalogue and LLVM's assembler; the mask column had none but the processor sets, which ask the forms that the corpus uses.
 
 **Now.** Each entry of XED's instruction tables names the type of its destination's elements and says whether the form reads an opmask. `check_evex_elem.py --extract-xed` takes one line a mnemonic out of them (`docs/xed-evex-mask.tsv`, 527 mnemonics, from intelxed/xed at 65b44abb), and arm A10 compares the two as sets, by mnemonic.
 
