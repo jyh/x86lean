@@ -17,8 +17,8 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    so a credit added to the census is in it by construction.  EXCLUDED and printed, by the `Model` set
                    holding them (`A4_EXCLUDED`): `kmov` (D567 §7), `kcmp` (D573 §9) and `ksel` (D574 §8), credited on the
                    census's EVEX line but never an `EvexOp`: the VEX-encoded opmask moves (`KOp`) have no element width to
-                   have a row for, a result into a mask (`KCmp`) carries its width in its own constructor, refereed per
-                   mnemonic by set BX, and so does a select (`KSel`: `BlendM.ew` or its own `ew`), by set BY.  An exclusion
+                   have a row for, a result into a mask (`KCmp`) carries its width in its own constructor, asked by A11 and
+                   refereed per mnemonic by set BX, and so does a select (`KSel`: `BlendM.ew` or its own `ew`), by set BY.  An exclusion
                    that excludes nothing is RED (stale).  Until D575 the population was six tables listed here, so
                    `kselTable` (D574 step 2) was in neither half and A4 read green without seeing its rows.
   A5 X86ISA        the BROADCAST column against ACL2 x86isa's EVEX catalogue (`inst-listing.lisp`, as extracted to
@@ -58,6 +58,14 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    under an opmask (the EVEX compares) selects bits of its result, one an element compared, so it is read at its
                    SOURCES' type, `k8` to `k64` (D739; no such mnemonic was compared before), and as `k` where two sources differ.
                    Four mnemonics write one and take no opmask (`K_NO_OPMASK`): their answer is `-`, and no width of theirs is asked.
+  A11 KCMP         the results into a mask that the model RUNS (`KCmp`, stepped by `stepKCmp`; the table of A10 refuses that arm), against
+                   the same extract (D745).  The width is read off what the step DOES, never off the constructor: from k0, at EVEX.512, over
+                   four pairs of sources (all zeros or all ones each), the number of mask bits that hold is the number of elements; and
+                   with one bit turned in each of the 64 bytes of a source, one at a time, the mask bit that moves says to which element
+                   that byte belongs (every element shows the same of its bytes).  XED's name is read off the model's mnemonic.  RED: a width that is not XED's, two readings of one form
+                   that differ, a mask that is not the low 8, 16, 32 or 64 bits, a form that shows no width, a mnemonic that the census credits
+                   to `KCmp` and no sample has, a constructor that no sample has, a mnemonic that writes a mask register in XED and is neither
+                   asked nor named (`K_NO_FORM`), and a step that halts where its mnemonic is an instruction, or the reverse.
 
 ⚠️ WHAT THIS GATE DOES NOT CLAIM.  Until D715 the mask WIDTH had no second origin here: x86isa's classes do not say whether a
 form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity.  D713 found that
@@ -69,7 +77,7 @@ A10 compares SETS, one a mnemonic (D719): two forms of one mnemonic whose widths
 today, in the table or in XED's.  And it asks the table, not `stepEvexMask`, which reads it.
 
 Usage:
-    check_evex_elem.py              the gate (A1-A10)
+    check_evex_elem.py              the gate (A1-A11)
     check_evex_elem.py --extract-xed DIR SHA    write docs/xed-evex-mask.tsv from XED's `*-isa.xed.txt` files in DIR, taken at commit SHA
     check_evex_elem.py --extract    re-derive docs/x86isa-evex.tsv from the listing
     check_evex_elem.py --selftest   every arm against a plant that must red it, and a control that must not
@@ -215,6 +223,60 @@ open X86 in
 """
 
 
+# D745 (row 502): the results into a mask, stepped.  A line is the mnemonic, the constructor, and for each of the four pairs of sources (`kcmpBases`) three fields: the mask in hex, or
+# `halt`; which mask bits move when bit 0 of byte i of the first source is turned (`i:j`, or `i:j+j`; `-` for none); and the same for the second source, in zmm2 and in memory both.
+KCMP_EMITTER = """
+open X86 in
+def kcmpSamples : List KCmp :=
+  let a : ZReg := .lo .x1
+  let b : ZReg := .lo .x2
+  let e : Ea := {}
+  let L : EvexLen := .l512
+  let bs := [false, true]
+  let ws : List Size := [.b, .w, .d, .q]
+  let ps : List CmpPred := [.eq, .lt, .le, .fls, .neq, .nlt, .nle, .tru, .gt]
+  (ps.flatMap fun p => bs.flatMap fun u => ws.flatMap fun w => [KCmp.pcmp p u w L .k1 a b, .pcmpm p u w L .k1 a e]) ++
+  (bs.flatMap fun n => ws.flatMap fun w => [KCmp.ptestm n w L .k1 a b, .ptestmm n w L .k1 a e]) ++
+  (ws.map fun w => KCmp.pmov2m w L .k1 b) ++
+  (bs.flatMap fun d => (List.range 32).flatMap fun p =>
+    [KCmp.fcmp d (BitVec.ofNat 5 p) false L .k1 a b, .fcmp d (BitVec.ofNat 5 p) true L .k1 a b, .fcmpm d (BitVec.ofNat 5 p) L .k1 a e]) ++
+  [KCmp.pshufbitqmb L .k1 a b, .pshufbitqmbm L .k1 a e] ++
+  (bs.flatMap fun d => [KCmp.fpclass d 2 L .k1 b, .fpclassm d 2 L .k1 e])
+open X86 in
+def kcmpState (a b : BitVec 512) : Cpu :=
+  ((({} : Cpu).setZmmEvex .l512 (.lo .x1) a).setZmmEvex .l512 (.lo .x2) b).writeEvex .l512 0 b
+def kcmpBases : List (BitVec 512 × BitVec 512) :=
+  [(0, 0), (0, BitVec.allOnes 512), (BitVec.allOnes 512, 0), (BitVec.allOnes 512, BitVec.allOnes 512)]
+open X86 in
+def kcmpStates : List (Cpu × List Cpu × List Cpu) :=
+  kcmpBases.map fun (a, b) =>
+    let bit := fun (i : Nat) => (1 : BitVec 512) <<< (8 * i)
+    (kcmpState a b, (List.range 64).map fun i => kcmpState (a ^^^ bit i) b, (List.range 64).map fun i => kcmpState a (b ^^^ bit i))
+open X86 in
+def kcmpMask (c : KCmp) (s : Cpu) : Option (BitVec 64) :=
+  let t := stepKCmp .k0 c s 0
+  if t.stopped then none else some (t.getK .k1)
+open X86 in
+def kcmpMoves (c : KCmp) (m : BitVec 64) (l : List Cpu) : String :=
+  let f := (l.zip (List.range 64)).filterMap fun (s, i) =>
+    match kcmpMask c s with
+    | none => some s!"{i}:halt"
+    | some n => if n = m then none else some s!"{i}:{"+".intercalate (((List.range 64).filter fun j => (n ^^^ m).getLsbD j).map toString)}"
+  if f.isEmpty then "-" else " ".intercalate f
+open X86 in
+#eval show IO Unit from do
+  let sts := kcmpStates
+  IO.println "KCMP-BEGIN"
+  for c in kcmpSamples do
+    let fs := sts.map fun (s, l, r) =>
+      match kcmpMask c s with
+      | none => "halt\\t-\\t-"
+      | some m => s!"{String.ofList (Nat.toDigits 16 m.toNat)}\\t{kcmpMoves c m l}\\t{kcmpMoves c m r}"
+    IO.println s!"{c.mnemonic}\\t{(repr c).pretty 100000}\\t{"\\t".intercalate fs}"
+  IO.println s!"KCMP-END {kcmpSamples.length}"
+"""
+
+
 def parse_emission(out):
     if "EVEXELEM-BEGIN" not in out:
         raise Refused("the emitter printed no EVEXELEM-BEGIN marker")
@@ -233,15 +295,52 @@ def parse_emission(out):
     return rows
 
 
-def emit():
+def emission(text):
+    """What Lean prints over `text`, one run through the fleet's route."""
     import lean_route, scratch
     d = scratch.mkdtemp(prefix="x86lean-evexelem-")
     f = os.path.join(d, "EmitEvexElem.lean")
-    open(f, "w", encoding="utf-8").write(EMITTER)
+    open(f, "w", encoding="utf-8").write(text)
     r = lean_route.run("lean", [f], cwd=ROOT)
     if r.returncode != 0:
         raise Refused(f"the emitter exited {r.returncode}:\n{(r.stdout + r.stderr)[-2000:]}")
-    return parse_emission(r.stdout)
+    return r.stdout
+
+
+def emit():
+    """The table's rows alone, for the row generators that import this."""
+    return parse_emission(emission(EMITTER))
+
+
+def parse_moves(f):
+    """`0:0 1:0 2:1` -> {0: (0,), 1: (0,), 2: (1,)}; `-` -> {}.  A byte that halts the step has None."""
+    if f == "-":
+        return {}
+    out = {}
+    for x in f.split(" "):
+        m = re.fullmatch(r"(\d+):(halt|\d+(?:\+\d+)*)", x)
+        if not m or int(m[1]) > 63 or int(m[1]) in out:
+            raise Refused(f"a mask result's move that is not `byte:bits`, once a byte: {x[:60]!r}")
+        out[int(m[1])] = None if m[2] == "halt" else tuple(map(int, m[2].split("+")))
+    return out
+
+
+def parse_kcmp(out):
+    """[(mnemonic, constructor, [(mask or None, moves of the first source, of the second)] at the four pairs)] of the emitter's second block."""
+    b = re.search(r"^KCMP-BEGIN\n(.*?)^KCMP-END (\d+)$", out, re.M | re.S)
+    if not b:
+        raise Refused("the emitter printed no KCMP block")
+    rows = []
+    for line in b[1].split("\n")[:-1]:
+        f = line.split("\t")
+        if len(f) != 14:
+            raise Refused(f"a line of the KCMP block has {len(f)} fields, not 14: {line[:120]!r}")
+        if not all(re.fullmatch(r"halt|[0-9a-f]{1,16}", m) for m in f[2::3]):
+            raise Refused(f"a mask that is not hex: {line[:120]!r}")
+        rows.append((f[0], f[1], [(None if m == "halt" else int(m, 16), parse_moves(p), parse_moves(q)) for m, p, q in zip(f[2::3], f[3::3], f[4::3])]))
+    if not rows or len(rows) != int(b[2]):
+        raise Refused(f"{len(rows)} lines of the KCMP block read, the emitter counted {b[2]}")
+    return rows
 
 
 # ── A3 ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -270,13 +369,12 @@ def inductives(srcs):
     return out
 
 
-def arms_check(rows, types):
-    """([missing], [excluded]) — every EvexOp constructor and every constructor of every type reached."""
-    reprs = [r[3] for r in rows]
+def arms_check(reprs, types, root="EvexOp"):
+    """([missing], [excluded]) — every constructor of `root` (EvexOp; KCmp for A11) and every constructor of every type reached."""
     blob = "\n".join(reprs)
-    missing, excluded, seen, todo = [], {}, set(), ["EvexOp"]
-    if "EvexOp" not in types:
-        raise Refused("`inductive EvexOp` not found in X86/Syntax.lean")
+    missing, excluded, seen, todo = [], {}, set(), [root]
+    if root not in types:
+        raise Refused(f"`inductive {root}` not found in X86/Syntax.lean")
     while todo:
         t = todo.pop()
         if t in seen:
@@ -303,7 +401,7 @@ def arms_check(rows, types):
 A4_EXCLUDED = {
     "kmov": "D567 §7: VEX-encoded opmask moves (`KOp`, never an `EvexOp`): no element width",
     "kcmp": "D573 §9, D585: results into a mask (`KCmp`, never an `EvexOp`): the element width is its constructor's own `ew` "
-            "(`dbl` for an FP compare or class test; the bit shuffle's is the byte), refereed per mnemonic by sets BX, CE and CG",
+            "(`dbl` for an FP compare or class test; the bit shuffle's is the byte), asked by A11 and refereed per mnemonic by sets BX, CE and CG",
     "ksel": "D574 §8: selects (`KSel`, never an `EvexOp`): the element width is `BlendM.ew` or the constructor's own `ew`, "
             "refereed per mnemonic by set BY",
 }
@@ -726,6 +824,104 @@ def k_writers(ents):
     return {m for m, x in ents.items() if all(a[0] == "k" for a in x)}
 
 
+# ── A11 ────────────────────────────────────────────────────────────────────────────────────────────────
+# The mnemonics that write a mask register under a write mask in XED and that the model has no form of: the scalar compares and class tests.
+K_NO_FORM = ("vcmpsd", "vcmpss", "vfpclasssd", "vfpclassss")
+KC_INT = re.compile(r"vpcmp(eq|lt|le|false|neq|nlt|nle|true|gt)(u?)([bwdq])")
+KC_FP = re.compile(r"vcmp(?:eq|lt|le|unord|neq|nlt|nle|ord|nge|ngt|false|ge|gt|true)(?:_(?:uq|oq|us|os|s))?p([sd])")
+KC_SELF = re.compile(r"vptestn?m[bwdq]|vfpclassp[sd]|vpshufbitqmb|vpmov[bwdq]2m")
+
+
+def kcmp_names(mn):
+    """XED's names for a mnemonic of `KCmp`, which objdump's spelling has with the predicate inside.  VPCMPEQ* is VPCMP* at predicate 0, and the model spells the two alike, so `eq` signed has both names.
+    VPCMPGT* is signed alone: read unsigned it names no instruction, and has none."""
+    m = KC_INT.fullmatch(mn)
+    if m:
+        if m[1] == "gt":
+            return () if m[2] else ("vpcmpgt" + m[3],)
+        return ("vpcmp" + m[2] + m[3],) + (("vpcmpeq" + m[3],) if m[1] == "eq" and not m[2] else ())
+    m = KC_FP.fullmatch(mn)
+    if m:
+        return ("vcmpp" + m[1],)
+    if KC_SELF.fullmatch(mn):
+        return (mn,)
+    raise Refused(f"A11: a mnemonic of KCmp that is read as no instruction of XED's: {mn!r}")
+
+
+def kcmp_counted(bases):
+    """(widths by the number of bits that hold, [what is no such mask]).  Each source is one element over and over, so all of them hold or none does."""
+    ws, bad = set(), []
+    for m, _p, _q in bases:
+        n = (m or 0).bit_length()
+        if m and (n not in (8, 16, 32, 64) or m != 2 ** n - 1):
+            bad.append(f"the mask {m:#x} is not the low 8, 16, 32 or 64 bits")
+        elif m:
+            ws.add(512 // n)
+    return ws, bad
+
+
+def kcmp_moved(bases):
+    """(widths by the mask bit that each byte of a source moves, [what is no such move]).  Not every byte need move it: bit 0 of the top byte of a float of all ones is a bit of its exponent, so that byte
+    alone makes a number of the NaN.  But the elements are alike, so the bytes that do are the same ones in each."""
+    ws, bad = set(), []
+    for _m, *srcs in bases:
+        for i, mv in enumerate(srcs):
+            if not mv:
+                continue
+            fit = {w for w in (8, 16, 32, 64) if all(j == (8 * b // w,) for b, j in mv.items())
+                   and set(mv) == {b for b in range(64) if b % (w // 8) in {c % (w // 8) for c in mv}}}
+            if len(fit) != 1:
+                bad.append(f"the {len(mv)} bytes of source {i + 1} that move the mask are not the same bytes of every element of one width")
+            ws |= fit
+    return ws, bad
+
+
+def a11_check(rows, ents, types, credited):
+    """(reds, {XED's name: the width}, {name: the width by count} for which the extract has none, lines that show no width, lines that halt, constructors and types read)."""
+    reds, asked, bare, silent, halted = [], {}, {}, 0, 0
+    missing, _x, seen = arms_check([r[1] for r in rows], types, "KCmp")
+    reds += [(m, "the syntax has it", "no sample has it") for m in missing]
+    reds += [(m, "the census credits it to KCmp", "no sample has it") for m in sorted(set(credited) - {r[0] for r in rows})]
+    read = collections.defaultdict(set)
+    for mn, rep, bases in rows:
+        names, stop, form = kcmp_names(mn), [b[0] is None for b in bases], rep.split(" (X86.EvexLen")[0]
+        if any(stop) or not names:
+            halted += all(stop)
+            if names or not all(stop):
+                reds.append((mn, form, "the step halts, and it is an instruction" if names else "the step runs, and it names no instruction"))
+            continue
+        if any(None in mv.values() for _m, *srcs in bases for mv in srcs):
+            reds.append((mn, form, "the step halts at some operands"))
+            continue
+        ctor = re.match(r"X86\.KCmp\.(\w+)", rep)
+        if not ctor:
+            raise Refused(f"A11: a line whose second field is no constructor of KCmp: {rep[:80]!r}")
+        cw, bad = kcmp_counted(bases)
+        for name in names:
+            x = ents.get(name)
+            if x is None:
+                reds.append((name, mn, "XED has no such mnemonic"))
+            elif x in ({"k"}, {"-"}):
+                bare.setdefault(name, set()).update(cw)
+            elif not all(re.fullmatch(r"k\d+", a) for a in x):
+                reds.append((name, sorted(x), "XED's form writes no mask register"))
+            else:
+                mw, worse = kcmp_moved(bases)
+                read[name, ctor[1]] |= cw | mw
+                bad = bad + [w for w in worse if w not in bad]
+        reds += [(mn, form, b) for b in dict.fromkeys(bad)]
+        silent += not any(b[0] or b[1] or b[2] for b in bases)
+    for (name, ctor), ws in sorted(read.items()):
+        want = {int(a[1:]) for a in ents[name]}
+        if ws != want:
+            reds.append((f"{name} ({ctor})", sorted(ws) or "no line shows a width", sorted(want)))
+        asked.setdefault(name, set()).update(ws)
+    writes_k = k_writers(ents)
+    reds += [(m, "XED has it, and it writes a mask register", "it is not asked, and K_NO_FORM does not name it") for m in sorted(writes_k - set(asked) - set(bare) - set(K_NO_FORM))]
+    reds += [(m, "K_NO_FORM names it", "the model has a form of it" if m in asked or m in bare else "XED has no such mnemonic") for m in K_NO_FORM if m in asked or m in bare or m not in writes_k]
+    return reds, asked, bare, silent, halted, seen
+
+
 # ── the gate ───────────────────────────────────────────────────────────────────────────────────────────
 def gate():
     red = False
@@ -742,11 +938,12 @@ def gate():
     else:
         print(f"✅ A1 NO-CATCHALL: {n} arm alternatives read in X86/EvexElem.lean, none `_` or a bare variable")
 
-    rows = emit()
-    print(f"✅ A2 EMIT: {len(rows)} rows, equal to the emitter's own count")
+    said = emission(EMITTER + KCMP_EMITTER)
+    rows, krows = parse_emission(said), parse_kcmp(said)
+    print(f"✅ A2 EMIT: {len(rows)} rows of the table and {len(krows)} results into a mask, equal to the emitter's own counts")
 
     types = inductives(open(p, encoding="utf-8").read() for p in SYNTAX)
-    missing, excluded, seen = arms_check(rows, types)
+    missing, excluded, seen = arms_check([r[3] for r in rows], types)
     if missing:
         red = True
         print(f"⛔ A3 ARMS: {len(missing)} constructor(s) occur in no sample: {', '.join(missing)}")
@@ -804,8 +1001,21 @@ def gate():
     print(f"   A10 sets aside the `noForm` of {sum(map(len, NOFORM_BESIDE.values()))} values of the syntax that no instruction spells, beside a form of the same name: {' · '.join(f'{m} ({", ".join(v)})' for m, v in sorted(NOFORM_BESIDE.items()))}")
     writes_k = k_writers(xed)
     print(f"   A10 asks {len(kdst)} of the {len(writes_k)} mnemonics whose EVEX form writes a mask register under a write mask, at their sources' width (the model refuses that arm of the table): {' '.join(kdst)}")
-    print(f"   ⛔ NOT ASKED: {len(writes_k - {r[0] for r in rows})} of them, which the table does not have; nothing here holds their widths to XED: {' '.join(sorted(writes_k - {r[0] for r in rows}))}")
-    print(f"   ⛔ NOT ASKED either: the {len(K_NO_OPMASK)} mnemonics that write a mask register and take no write mask, for which the extract has no width: {' '.join(K_NO_OPMASK)}")
+
+    kreds, asked, bare, silent, halted, kseen = a11_check(krows, xed, types, a4x["kcmp"])
+    if not asked:
+        raise Refused("A11 compared no mnemonic")
+    if kreds:
+        red = True
+        print(f"⛔ A11 KCMP: {len(kreds)} finding(s) over the results into a mask that the model runs (which, the model's, XED's):")
+        for x in kreds:
+            print(f"     {x[0]}: {x[1]} · {x[2]}")
+    else:
+        print(f"✅ A11 KCMP: {len(asked)} of the {len(writes_k)} mnemonics whose EVEX form writes a mask register under a write mask are run by `stepKCmp` at XED's element width, "
+              f"read off the mask bits that hold and move: {' '.join(sorted(asked))}")
+    print(f"   {len(krows)} forms stepped at EVEX.512 from k0, every constructor of {' '.join(kseen)} and all {len(a4x['kcmp'])} mnemonics that the census credits to `KCmp` among them; {silent} show no width at any of the four pairs of sources (a predicate that is always false), {halted} halt (VPCMPGT read unsigned, no instruction)")
+    print(f"   ⛔ NO WIDTH IN THE EXTRACT for {len(bare)} that the model runs, so nothing here holds theirs to XED (the model's, by count): {' · '.join(f'{m} {"/".join(map(str, sorted(w))) or "none"}' for m, w in sorted(bare.items()))}")
+    print(f"   ⛔ NOT ASKED: {len(K_NO_FORM)} that the model has no form of: {' '.join(K_NO_FORM)}")
 
     listing = listing_path()
     if listing:
@@ -919,12 +1129,13 @@ def selftest():
     rows = [("vpaddd", "32", "32", "X86.EvexOp.bin X86.VBinKind.addd X86.EvexLen.l512"),
             ("vpaddq", "64", "64", "X86.EvexOp.bin X86.VBinKind.addq X86.EvexLen.l512"),
             ("vpmullq", "64", "64", "X86.EvexOp.mullq X86.EvexLen.l512")]
-    miss, exc, _ = arms_check(rows, types)
+    reps = lambda rs: [r[3] for r in rs]
+    miss, exc, _ = arms_check(reps(rows), types)
     arm("A3 control: nothing missing, EvexLen and ZReg excluded", not miss and set(exc) == {"EvexLen", "ZReg"})
-    arm("A3 plant: a missing arm", arms_check(rows[:2], types)[0] == ["EvexOp.mullq"])
-    arm("A3 plant: a missing kind", arms_check([rows[0], rows[2]], types)[0] == ["VBinKind.addq"])
+    arm("A3 plant: a missing arm", arms_check(reps(rows[:2]), types)[0] == ["EvexOp.mullq"])
+    arm("A3 plant: a missing kind", arms_check(reps([rows[0], rows[2]]), types)[0] == ["VBinKind.addq"])
     arm("A3 a prefix is not a match (addq vs addqq)",
-        "VBinKind.addq" in arms_check([rows[0], (rows[1][0],) + rows[1][1:3] + (rows[1][3].replace("addq", "addqq"),), rows[2]], types)[0])
+        "VBinKind.addq" in arms_check(reps([rows[0], (rows[1][0],) + rows[1][1:3] + (rows[1][3].replace("addq", "addqq"),), rows[2]]), types)[0])
 
     st = ("vmovdqa32", "32", "-", "X86.EvexOp.store X86.EvexMovKind.dqa32", "1")
     ld = ("vpaddd", "32", "32", "X86.EvexOp.binm X86.VBinKind.addd", "0")
@@ -1046,6 +1257,98 @@ def selftest():
                 arm(f"A10 plant: {what} is REFUSED", False)
             except Refused:
                 arm(f"A10 plant: {what} is REFUSED", True)
+
+    # D745 (row 502): the results into a mask.  A model written by hand, `kc`, prints what the emitter does for each line; a plant moves one thing in it.
+    O64 = 2 ** 64 - 1
+    move = lambda w, top=False: " ".join(f"{b}:{8 * b // w}" for b in range(64) if not top or (b + 1) % (w // 8) == 0)
+    def kc(mn, rep, w, full=(0,), src1=(0,), src2=(), halt=False, count=None, top=()):
+        """One line: `w` bits an element; the pairs of sources (0 to 3) at which every element holds, those at which a byte of the first and of the second source moves the mask, and those at
+        which the top byte of an element of the first does and no other byte of it."""
+        f = []
+        for i in range(4):
+            f += ["halt", "-", "-"] if halt else [f"{(2 ** (512 // (count or w)) - 1) if i in full else 0:x}", move(w, i in top) if i in src1 + top else "-", move(w) if i in src2 else "-"]
+        return "\t".join([mn, rep] + f)
+    SZ = {"b": 8, "w": 16, "d": 32, "q": 64}
+    def model():
+        at, reg, mem = " (X86.EvexLen.l512) (X86.KReg.k1)", " (X86.ZReg.lo (X86.XmmReg.x1))", " { base := none }"
+        ls = []
+        for pr, name in (("eq", "eq"), ("lt", "lt"), ("le", "le"), ("fls", "false"), ("neq", "neq"), ("nlt", "nlt"), ("nle", "nle"), ("tru", "true"), ("gt", "gt")):
+            for u in (False, True):
+                for z, w in SZ.items():
+                    for c, x in (("pcmp", reg), ("pcmpm", mem)):
+                        ls.append(kc(f"vpcmp{name}{'u' if u else ''}{z}", f"X86.KCmp.{c} (X86.CmpPred.{pr}) {str(u).lower()} (X86.Size.{z}){at}{reg}{x}", w,
+                                     *{"fls": ((), ()), "tru": ((0, 1, 2, 3), ())}.get(pr, ((0, 3), (0, 3), (0, 3))), halt=pr == "gt" and u))
+        for n in ("", "n"):
+            for z, w in SZ.items():
+                ls += [kc(f"vptest{n}m{z}", f"X86.KCmp.{c} {'true' if n else 'false'} (X86.Size.{z}){at}", w, (3,) if not n else (0, 1, 2), (1,), (2,)) for c in ("ptestm", "ptestmm")]
+        ls += [kc(f"vpmov{z}2m", f"X86.KCmp.pmov2m (X86.Size.{z}){at}", w, (1, 3), ()) for z, w in SZ.items()]
+        for d, z, w in (("false", "s", 32), ("true", "d", 64)):
+            ls += [kc(f"vcmpltp{z}", f"X86.KCmp.{c} {d} 0x01#5{at}", w, (), (), (0,), top=(2,)) for c in ("fcmp", "fcmpm")]
+            ls += [kc(f"vfpclassp{z}", f"X86.KCmp.{c} {d} 0x02#8{at}", w, (0, 2), (), (0, 2)) for c in ("fpclass", "fpclassm")]
+        return ls + [kc("vpshufbitqmb", f"X86.KCmp.{c}{at}", 8, (2, 3), ()) for c in ("pshufbitqmb", "pshufbitqmbm")]
+    said = lambda ls: "\n".join(["EVEXELEM-END 1", "KCMP-BEGIN"] + ls + [f"KCMP-END {len(ls)}", ""])
+    KT, KE, K0 = inductives(open(q, encoding="utf-8").read() for q in SYNTAX), load_xed(), model()
+    cred = {x.split("\t")[0] for x in K0} - {f"vpcmpgtu{z}" for z in SZ}
+    a11 = lambda ls, ents=KE, credited=cred: a11_check(parse_kcmp(said(ls)), ents, KT, credited)
+    arm("A11 the hand model has the fields of VCMPLTPD that Lean printed (D745): the top byte of each NaN alone", next(x for x in K0 if x.startswith("vcmpltpd")).split("\t")[2:]
+        == ["0", "-", move(64), "0", "-", "-", "0", "7:0 15:1 23:2 31:3 39:4 47:5 55:6 63:7", "-", "0", "-", "-"])
+    r0 = a11(K0)
+    arm(f"A11 control: {len(K0)} lines, no finding, {len(r0[1])} mnemonics at XED's width, {len(r0[2])} with none in the extract, {r0[3]} lines that show none, {r0[4]} that halt",
+        r0[0] == [] and set(r0[1]) | {"vpshufbitqmb"} | set(K_NO_FORM) == k_writers(KE) and all(KE[m] == {f"k{x}" for x in w} for m, w in r0[1].items())
+        and r0[2] == {"vpshufbitqmb": {8}, "vpmovb2m": {8}, "vpmovw2m": {16}, "vpmovd2m": {32}, "vpmovq2m": {64}} and r0[3:5] == (16, 8))
+    def moved(pat, f, ls=K0):
+        """The lines with `f` applied to each whose start is `pat`; at least one must be."""
+        out = [f(x) if re.match(pat, x) else x for x in ls]
+        if out == ls:
+            raise AssertionError(f"a plant that plants nothing: {pat}")
+        return out
+    field = lambda i, v: lambda x: "\t".join(x.split("\t")[:i] + [v(x.split("\t")[i]) if callable(v) else v] + x.split("\t")[i + 1:])
+    AT = " (X86.EvexLen.l512) (X86.KReg.k1)"
+    for what, pat, f, hit in (
+            ("one form at another width, the count and the moves alike", r"vfpclasspd\tX86\.KCmp\.fpclassm ", lambda x: kc("vfpclasspd", x.split("\t")[1], 32, (0, 2), (), (0, 2)), "vfpclasspd (fpclassm)"),
+            ("the count alone at another width", r"vcmpltpd\tX86\.KCmp\.fcmpm ", lambda x: kc("vcmpltpd", x.split("\t")[1], 64, (1,), (), (0,), count=32), "vcmppd (fcmpm)"),
+            ("the right count over other elements", r"vpcmpeqq\tX86\.KCmp\.pcmp ", field(3, " ".join(f"{b}:{7 - b // 8}" for b in range(64))), "vpcmpeqq"),
+            ("the moves alone at another width", r"vpcmpltw\tX86\.KCmp\.pcmp ", field(3, move(8)), "vpcmpw (pcmp)"),
+            ("a byte of a source that moves no bit", r"vpcmpleub\tX86\.KCmp\.pcmp ", field(3, lambda v: v.replace(" 63:63", "")), "vpcmpleub"),
+            ("a top byte that moves no bit where the others do", r"vcmpltpd\tX86\.KCmp\.fcmp ", field(9, lambda v: v.replace(" 39:4", "")), "vcmpltpd"),
+            ("a byte that moves two bits", r"vpcmpleub\tX86\.KCmp\.pcmp ", field(4, lambda v: v.replace(" 9:9", " 9:9+10")), "vpcmpleub"),
+            ("a mask with a hole", r"vpcmptrued\tX86\.KCmp\.pcmp ", field(2, "bfff"), "vpcmptrued"),
+            ("a mask one bit too long", r"vpcmptrued\tX86\.KCmp\.pcmp ", field(2, "1ffff"), "vpcmptrued"),
+            ("a form whose every line shows no width", r"vptestmq\tX86\.KCmp\.ptestmm ", lambda x: kc("vptestmq", x.split("\t")[1], 64, (), ()), "vptestmq (ptestmm)"),
+            ("an instruction that halts", r"vptestnmb\tX86\.KCmp\.ptestm ", lambda x: kc("vptestnmb", x.split("\t")[1], 8, halt=True), "vptestnmb"),
+            ("an instruction that halts at one pair of sources", r"vptestnmb\tX86\.KCmp\.ptestm ", lambda x: "\t".join(x.split("\t")[:11] + ["halt", "-", "-"]), "vptestnmb"),
+            ("an instruction that halts at one byte", r"vpcmpleub\tX86\.KCmp\.pcmp ", field(3, lambda v: v.replace(" 63:63", " 63:halt")), "vpcmpleub"),
+            ("a form with no width in the extract that halts at one byte", r"vpmovw2m\t", field(4, "63:halt"), "vpmovw2m"),
+            ("VPCMPGT read unsigned that runs", r"vpcmpgtuw\tX86\.KCmp\.pcmpm ", lambda x: kc("vpcmpgtuw", x.split("\t")[1], 16), "vpcmpgtuw"),
+            ("the names of two forms exchanged", r"vfpclassp[sd]\t", field(0, lambda v: {"vfpclassps": "vfpclasspd", "vfpclasspd": "vfpclassps"}[v]), "vfpclassps (fpclass)")):
+        arm(f"A11 plant: {what} reds, by its name", any(hit == x[0] for x in a11(moved(pat, f))[0]))
+    drop = lambda pat: [x for x in K0 if not re.search(pat, x)]
+    arm("A11 plant: a constructor that no sample has reds", any(x[0] == "KCmp.fpclassm" for x in a11(drop(r"KCmp\.fpclassm "))[0]))
+    arm("A11 plant: a predicate that no sample has reds", any(x[0] == "CmpPred.nlt" for x in a11(drop(r"CmpPred\.nlt\)"))[0]))
+    arm("A11 plant: a mnemonic that the census credits and no sample has reds", [x[0] for x in a11(K0, credited=cred | {"vcmpgepd"})[0]] == ["vcmpgepd"])
+    arm("A11 plant: a mnemonic of XED's that no sample asks reds without the census too", [x[0] for x in a11(drop(r"^vptestnmw\t"), credited=())[0]] == ["vptestnmw"])
+    arm("A11 plant: a mnemonic that XED lacks reds", any(x[0] == "vptestmd" and "lacks" not in x[2] and "no such" in x[2] for x in a11(K0, {m: w for m, w in KE.items() if m != "vptestmd"})[0]))
+    arm("A11 plant: a mnemonic whose result XED has in a vector reds", any(x[0] == "vptestmd" for x in a11(K0, {**KE, "vptestmd": {"32"}})[0]))
+    arm("A11 plant: a mnemonic at another width in XED reds", sorted(x[0] for x in a11(K0, {**KE, "vptestmd": {"k16"}})[0]) == ["vptestmd (ptestm)", "vptestmd (ptestmm)"])
+    arm("A11 plant: a scalar form that XED has not reds", [x[0] for x in a11(K0, {m: w for m, w in KE.items() if m != "vcmpss"})[0]] == ["vcmpss"])
+    names, globals()["KC_SELF"] = KC_SELF, re.compile(KC_SELF.pattern + "|vcmpss")
+    try:
+        arm("A11 plant: a scalar form that the model has now reds until K_NO_FORM lets it go", any(x[0] == "vcmpss" and "the model has" in x[2] for x in a11(K0 + [kc("vcmpss", "X86.KCmp.fcmp false 0x00#5" + AT, 32)])[0]))
+    finally:
+        globals()["KC_SELF"] = names
+    arm("A11 a mnemonic's names in XED", [kcmp_names(m) for m in ("vpcmpltub", "vpcmpeqw", "vpcmpequw", "vpcmpgtq", "vpcmpgtuq", "vpcmpfalsed", "vpcmpnequd", "vcmpnlt_uqpd", "vcmpeqps", "vcmpord_sps", "vptestnmb", "vpmovq2m")]
+        == [("vpcmpub",), ("vpcmpw", "vpcmpeqw"), ("vpcmpuw",), ("vpcmpgtq",), (), ("vpcmpd",), ("vpcmpud",), ("vcmppd",), ("vcmpps",), ("vcmpps",), ("vptestnmb",), ("vpmovq2m",)])
+    good = said(K0[:2])
+    for what, go in (("a mnemonic of no known form", lambda: a11(K0 + [kc("vpcmpltsb", "X86.KCmp.pcmp" + AT, 8)])), ("a second field that is no constructor of KCmp", lambda: a11(K0 + [kc("vptestmb", "X86.KSel.blendm" + AT, 8)])),
+                     ("an emission with no KCMP block", lambda: parse_kcmp("EVEXELEM-END 1\n")), ("a block without its end", lambda: parse_kcmp(good.replace("KCMP-END 2", ""))), ("an empty block", lambda: parse_kcmp(said([]))),
+                     ("a count that is not the emitter's", lambda: parse_kcmp(good.replace("KCMP-END 2", "KCMP-END 3"))), ("a line one field short", lambda: parse_kcmp(said([K0[0].rsplit("\t", 1)[0]]))),
+                     ("a mask that is not hex", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(2, "0xff"))))), ("a move that is not one", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(3, "0:0,1:0"))))),
+                     ("a byte that stands twice", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(3, "0:0 0:1"))))), ("a byte past the 64th", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(3, "64:0")))))):
+        try:
+            go()
+            arm(f"A11 plant: {what} is REFUSED", False)
+        except Refused:
+            arm(f"A11 plant: {what} is REFUSED", True)
 
     # ⭐ Row 280 (D575): A4's population is what the census credits at AVX-512, derived (`demand_census.evex_credits`), so a
     # credit table added to the census is in A4's population or in its exclusions by construction, never in neither.

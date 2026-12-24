@@ -51199,7 +51199,7 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **READ (12-24, gemini: 1 high, 1 low, four notes), and mended, before the full CI could say it:**
 - ⛔ **HIGH: the gate refused its own file.** The stricter reader of point 3 asked each name for letters and digits, and the committed extract has the line `vpextrw_c5`, XED's name for one form. So the gate ended with REFUSED before it compared anything, and the prediction above was false at that commit. The self-test was green, 117 arms, because each of them reads a file that it writes itself. The underscore is let in, and an arm reads the committed file and asks for as many mnemonics as its own header states, 527: with the old pattern that arm alone is red.
-- **LOW: "the compares are asked" is true of eight.** XED has 33 mnemonics whose EVEX form writes a mask register under a write mask, and the table that this gate asks has eight of them, VPCMPEQ and VPCMPGT at four widths, whose arm there the model refuses. The model's own compares are `KCmp`'s. They are 21 of the other 25, and processors read their rows (sets BX, CE and CG); nothing holds their widths to XED. The last four are scalar, VCMPSD, VCMPSS, VFPCLASSSD and VFPCLASSSS, and the model has no such form. The gate prints the count and names the 25.
+- **LOW: "the compares are asked" is true of eight.** XED has 33 mnemonics whose EVEX form writes a mask register under a write mask, and the table that this gate asks has eight of them, VPCMPEQ and VPCMPGT at four widths, whose arm there the model refuses. The model's own compares are `KCmp`'s. They are 21 of the other 25, and processors read their rows (sets BX, CE and CG); nothing holds their widths to XED *(arm A11 does since D745, 20 of the 21)*. The last four are scalar, VCMPSD, VCMPSS, VFPCLASSSD and VFPCLASSSS, and the model has no such form. The gate prints the count and names the 25.
 - **Notes:** an entry with two `ICLASS` lines had no arm. An `ICLASS` line with no name took the first word of the next line; each field ends with its line now. Both are refused, by an arm each. The twelve tables of XED, by the changed reader, give the committed file byte for byte again.
 
 The self-test has 120 arms. The prediction stands as written, for the full CI at the commit that has this paragraph.
@@ -51345,7 +51345,7 @@ No `.lean` file moved.
 
 `Lean.reduceBool` stands beside them as the control and names `Lean.trustCompiler`. `X86/SoftFloat.lean` has the same code there as here; two docstrings differ. The table is `lab/SAME-ROUND-2026-12-24.tsv`. **P1b HELD:** no other side condition was wanted.
 
-**The lemmas say more than the rows.** Any working width from a bound on gives the same answer, value and flags: for `fdiv` 2 * mw + 2 bits of the quotient (the model has 2 * mw + 4), for `faddsub` a threshold of mw + 2 (mw + 3), for `ffma` mw + 3 and 2 * mw + 4 (mw + 4 and 2 * mw + 5), where mw is the width of the fraction. A stand-in of one unit or of two gives the same.
+**The lemmas say more than the rows.** Any working width from a bound on gives the same answer, value and flags: for `fdiv` a dividend shifted up by 2 * mw + 2 bits (the model has 2 * mw + 4; *"bits of the quotient" until gemini's read, and that is another count: D742 wants mw + 3 of those*), for `faddsub` a threshold of mw + 2 (mw + 3), for `ffma` mw + 3 and 2 * mw + 4 (mw + 4 and 2 * mw + 5), where mw is the width of the fraction. A stand-in of one unit or of two gives the same.
 
 **The rows were asked at the wrong numbers first.** D713's table has the site numbers of the build that made it, and `same_row N` takes those of the build that runs. 2,829 of the 3,024 differ. The first run (51607296467) asked for "2041" and had a number of `roundPack`; it ended with 16 errors and no theorem. The table of D727 has both numbers, so its rows are not touched: all 377 agree with the join. `lab/sitemap.py` prints the number of today for a row of the table, with its definition and text.
 
@@ -51357,4 +51357,44 @@ No `.lean` file moved.
 
 **SEALED, in the place of P3b:** ***P3c:*** each entry of the column holds at every argument of its definition, under the conditions of P3b, and line 4263 under `12 ≤ f.mw`. WRONG IF the kernel refuses one because it is false.
 
+**READ (12-24, gemini: yes to both questions, 1 low, 1 note).** The statements say what D742 and this entry say, and each of the 14 stands at its own row of the table. The proofs were not read: they are the kernel's.
+- **LOW: the colour of these runs says nothing.** Each job ends green whatever Lean answers (run 51607296467 is a success at the forge, and its rows ended with 16 errors), and the forge deletes a log in time. So these are the lines that decide, from the logs of run 51607969353:
+```
+ASKED lemma rc 0 errors 0        (RoundPack.lean and RoundRows.lean)   'Lean.reduceBool' depends on axioms: [Lean.trustCompiler]
+ASKED rows rc 0 errors 0         AXIOMS theorems 14    [Quot.sound, Classical.choice, propext]    EVERY 14 rows, 14 with a theorem
+ASKED SameSub rc 0 errors 0      AXIOMS theorems 417   [Quot.sound, Classical.choice, propext]    EVERY 292 rows, 292 with a theorem
+ASKED SameIf rc 0 errors 0       AXIOMS theorems 216   [Quot.sound, Classical.choice, propext]
+ASKED Same rc 0 errors 0         AXIOMS theorems 41    [Quot.sound, Classical.choice, propext]
+```
+- **NOTE:** "2 * mw + 2 bits of the quotient" was the shift of the dividend. The sentence above says so now.
+
 **What it does not say:** nothing of the 317. No `.lean` file of the stack moved.
+
+## D745 — Row 502 (O4, O114): the results into a mask that the model RUNS are held to XED's element widths, by what the step does (12-24, paris z149)
+**Why.** D739 asked XED for the element width of the compares, and gemini's read said of which: eight mnemonics of the table `EvexOp.elem`, whose arm there the model refuses. The compares that run are `KCmp`'s, stepped by `stepKCmp`, and nothing held their widths to XED.
+
+**Arm A11 of `check_evex_elem.py`.** The width is read off the mask that the step writes, and never off the constructor's name or its `ew`. 362 forms are stepped at EVEX.512 from k0, over four pairs of sources, each all zeros or all ones:
+- **By count:** each source is one element over and over, so all elements hold or none does. The mask must be 0 or its low 8, 16, 32 or 64 bits, and that number is the number of elements.
+- **By place:** bit 0 of each of the 64 bytes of a source is turned, one byte at a time, and the mask bit that moves says to which element the byte belongs. A right count over the wrong elements is seen by this alone.
+- **The name** in XED's tables is read off the model's mnemonic, which has the predicate inside; one that is no instruction's is REFUSED.
+
+**What it says of the model** (run 51611116765, a hosted runner; the job's colour says nothing, the line is `ASKED real rc 0`): **28 of the 33 mnemonics that write a mask register under a write mask are at XED's width.** They are A10's eight, now on the form that runs, and 20 more. All 147 mnemonics that the census credits to `KCmp` are among the 362, and so is every constructor of `KCmp`, `CmpPred` and `Size`. 28 forms show no width: their predicate is always false. Eight halt: VPCMPGT read unsigned, which names no instruction.
+
+**Not 29, as the row said.** VPSHUFBITQMB has sources of two types, and the extract gives it `k` with no width. The model writes one bit a byte. The four of row 503 have `-` there; the model has them at 8, 16, 32 and 64. The gate prints the five beside its verdict as held to nothing. The last four of the 33 are scalar and the model has no form of them: they are named (`K_NO_FORM`), and a mnemonic of XED's that is neither asked nor named is red.
+
+**Red first, on the model:** six wrong ones were built, each in a job of the same run, and each is `rc 1` by the form that was changed.
+
+| the wrong model | findings (that report still named one finding as often as a pair of sources showed it) |
+|---|---|
+| VCMPPD from memory over 16 elements | 25: masks such as 0xff00 |
+| VFPCLASSPD from memory at 32 bits | 1 |
+| VPTESTM and VPTESTNM from memory by bytes | 6: w, d and q of each |
+| the integer compares, the tests and the class tests read their elements from the top down | 312, by place; the count is right |
+| the names of VFPCLASSPS and PD exchanged | 4 |
+| VPCMPGT read unsigned runs, from memory | 4 |
+
+**My first rule was wrong, and 167 green arms did not know it.** It wanted all 64 bytes to move the mask or none. Bit 0 of the top byte of a float of all ones is a bit of its exponent, so that byte alone makes a number of the NaN. The self-test's rows were written by hand from the same mistake; the first hosted run (51610488856) had 196 findings on it. The rule now: the same bytes of every element. The hand model has that row as Lean printed it. After the run three lines of the report changed, none of the comparison: a finding is printed once, the halts are counted by the halt, and one sentence says "four pairs".
+
+**The self-test** has 169 arms, 39 of them A11's. 34 changes to the new code were made one at a time, and each is red.
+
+**What it does not say.** The step runs from k0, so which bit of a WRITE MASK goes with which element is not asked here; the silicon sets ask that. EVEX.128 and EVEX.256 are not asked, nor a broadcast. A predicate that is always false shows nothing. The names are read by one person's pattern. No `.lean` file moved, and `emit()`, which four generators of rows call, runs the same text as before.
