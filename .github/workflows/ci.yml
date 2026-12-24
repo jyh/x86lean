@@ -1618,13 +1618,8 @@ jobs:
         timeout-minutes: 10
         with:
           fetch-depth: 0
-      - uses: leanprover/lean-action@v1
-        timeout-minutes: 10
-        with:
-          auto-config: false
-          build: false
-          test: false
-
+      # No Lean here (D710): each command of this job was run with a `lake` and a `lean` that only say that they were called, and none was. A command that comes to
+      # need Lean stands in a job that has it.
       - name: Kernel-cost gate, its arms that profile nothing
         if: ${{ !cancelled() }}
         timeout-minutes: 10
