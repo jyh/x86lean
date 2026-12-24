@@ -50899,7 +50899,7 @@ Three kinds of answer:
 - **under a condition on the arguments,** when the caller gives the width of a lane or a scale. Then every call of that definition, in every definition that `step` reaches, has its own theorem that it keeps the condition: under the `if`s on its way, with the equation of the `match` arm that it stands in, and under the condition of the definition that makes the call.
 - **an arm that no call enters:** the condition says so, and every call keeps it.
 
-A definition that calls itself is asked for its body, with the calls of itself as they stand; the rest is an induction on its fuel, which is said here and not by the kernel.
+A definition that calls itself is asked for its body, with the calls of itself as they stand; the rest is an induction on its fuel, which is said here and not by the kernel. (In 15 rows such a definition holds under a condition too, and there the induction asks one thing more, that the MOVED body calls itself with arguments that keep it. They do: the number is the width of the lane that is written, or a bit's index in it, and no argument of that call holds it. Gemini's note, 12-24.)
 
 **Not sealed:** the first proofs ran before this note was written.
 
@@ -50914,6 +50914,8 @@ A definition that calls itself is asked for its body, with the calls of itself a
 **READ, the subtractions (row 477, 12-24, paris z129): all 292 rows, by the same program, on the three standard axioms** (`lab/SameSub.lean`, the table `lab/SAME-SUB-2026-12-24.tsv`). `a - b` on naturals stops at 0, and at each of the 146 places b ≤ a. 212 rows hold at every argument. 80 hold under a condition on the arguments (a count of at least 1 and at most the width, a format with at least 12 bits of fraction, an integer of at least one bit, a value that is not 0); with the callers that pass it on, that is 34 definitions and 125 calls of them, and each call keeps it. The table's one sentence for all of them ("a < b does not arise") was right.
 
 The program learned three things for it: a number in a condition moves together with the instance that decides the condition; a fold over 0 .. n-1 asks its step only there; a function that is given to a local one is asked at the arguments that the local one gives it. Row 474's two files were run again over the changed program.
+
+**A non-author read (gemini, 12-24, the note at b4406c10 and the proofs at 1cbdadf4): nothing found.** Each of the 377 moved numbers is the one that the table's row names; in the 1,189 definitions that `step` reaches, no call of a conditioned definition stands where the walk does not look; and `step`'s own condition is the only one that no call is asked for.
 
 **So 377 of D713's 708 rows are theorems, and 331 are left:** those that answered otherwise at a read in the drive and never ended otherwise (rows 476 and 478).
 

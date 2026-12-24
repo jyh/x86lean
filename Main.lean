@@ -2458,6 +2458,57 @@ def cursorPlantCounts (n : Nat) : Nat × Nat × Nat := Id.run do
         fires := fires + 1
   return (cases, draws, fires)
 
+/-! ### ⭐ D729 (row 480): two runs are not every oracle
+
+The leak check runs a step under all-zero and all-one. A step that writes a register when two drawn bits DIFFER is silent there. Here bit `n` of the
+oracle is bit `k` of the number `n`, or its complement: two different numbers under 128 differ in one of seven bits, so any two drawn bits take the values
+0 1 and 1 0 as well. What it does not ask: three drawn bits together. -/
+
+/-- The oracles for the first `c` drawn bits. -/
+def pairOracles (c : Nat) : List Oracle :=
+  ((List.range 7).filter (fun k => 2 ^ k < c)).flatMap fun k => [{ bits := fun n => n.testBit k }, { bits := fun n => !n.testBit k }]
+
+/-- `stepFn` as the leak check asks it, but the run under all-one is made under `o`. A declared part may hold any bits there, so it is given those of the run
+under all-one; everything else is the run's own. So the ONE check in `X86/Serialize.lean` judges it, field for field. -/
+def underOracle (o : Oracle) (stepFn : Instr → Cpu → Cpu) (i : Instr) (s : Cpu) : Cpu :=
+  if s.oracle.bits 0 then
+    let t := stepFn i { s with oracle := o }
+    let u := stepFn i { s with oracle := onesOracle }
+    { t with regs := (declaredUndefParts i s).foldl (fun g (r, n) => g.set r ((g.get r &&& ~~~(lowOnes n)) ||| (u.regs.get r &&& lowOnes n))) t.regs }
+  else stepFn i s
+
+/-- Does a pair of drawn bits reach what the instruction does not declare, or a flag that the two opposite runs leave alone? -/
+def pairLeaks (stepFn : Instr → Cpu → Cpu) (i : Instr) (s : Cpu) (c : Nat) : Bool :=
+  let a := stepFn i { s with oracle := zeroOracle }
+  let u := stepFn i { s with oracle := onesOracle }
+  (pairOracles c).any fun o =>
+    undefinedLeakedBy (underOracle o stepFn) i s windows
+      || (let t := stepFn i { s with oracle := o }
+          flagFields.any fun r => r.get a.flags == r.get u.flags && r.get t.flags != r.get a.flags)
+
+/-- The plants: `step`, and K7 (or a flag) written when the first and the last bit it drew DIFFER. -/
+def wrongReadsAPair (w : Cpu → Cpu) (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  if s.oracle.cursor + 1 < t.oracle.cursor && s.oracle.bits s.oracle.cursor != s.oracle.bits (t.oracle.cursor - 1) then w t else t
+
+/-- Over the cases of `emitAll step n`: how many draw two bits or more, the most that one draws, how many leak through a pair, on how many the check of two
+runs sees the K7 plant (none is wanted), and on how many the pairs see it and the flag plant (all are). The flag is one that the case does not leave undefined. -/
+def pairCounts (n : Nat) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut pairs := 0; let mut most := 0; let mut leaks := 0; let mut old := 0; let mut k7 := 0; let mut fl := 0; let mut flAsked := 0
+  let k7Plant := wrongReadsAPair fun t => { t with kmask := { t.kmask with k7 := t.kmask.k7 ^^^ 1 } }
+  let dfPlant := wrongReadsAPair fun t => { t with flags := { t.flags with df := !t.flags.df } }
+  for v in allVectors do
+    for pre in statesFor v preStateSeed n do
+      let c := (step v.instr { pre with oracle := zeroOracle }).oracle.cursor
+      if c < 2 then continue
+      pairs := pairs + 1; most := max most c
+      if pairLeaks step v.instr pre c then leaks := leaks + 1
+      if undefinedLeakedBy k7Plant v.instr pre windows then old := old + 1
+      if pairLeaks k7Plant v.instr pre c then k7 := k7 + 1
+      flAsked := flAsked + 1
+      if pairLeaks dfPlant v.instr pre c then fl := fl + 1
+  return (pairs, most, leaks, old, k7, fl, flAsked)
+
 /-- Run one wrong model against the correct one and REQUIRE a catch. -/
 def driveWrong (name : String) (wrong : Instr → Cpu → Cpu) (expectField : String) :
     IO Bool := do
@@ -6987,7 +7038,12 @@ exactly the {pd} that draw a bit (a draw count that reads a drawn bit is caught)
       else
         IO.println s!"  ⛔ cursor plant: fires on {pf} of {pc} cases, but {pd} draw a bit \
 (cases emitted: {recs.length}) — the leak check does not see the cursor"
-      return (if ok && leaks == 0 && plantOk then 0 else 1)
+      -- ⭐ D729: and under oracles in which any two drawn bits differ.
+      let (np, most, pl, old, k7, fl, _) := pairCounts 4
+      let pairOk := np > 0 && most ≤ 128 && pl == 0 && old == 0 && k7 == np && fl == np
+      IO.println s!"  {if pairOk then "✔" else "⛔"} pairs of drawn bits: {pl} leaks in the {np} cases that draw two bits or more (at most {most}; 128 is what \
+the seven patterns part); a step that reads whether two of them differ is seen in {k7} (K7) and {fl} (DF) of {np}, and by the two opposite runs in {old}"
+      return (if ok && leaks == 0 && plantOk && pairOk then 0 else 1)
   | ["selftest"] =>
       -- ⛔ THIS BRANCH USED TO BE TWENTY-THREE HAND-WRITTEN `driveWrong` CALLS
       -- WITH TWENTY-THREE HAND-NAMED BINDINGS AND A TWENTY-THREE-TERM
