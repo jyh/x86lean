@@ -1,0 +1,38 @@
+name: lab508
+# Row 508: arm A11 of check_evex_elem.py, with a rule for how much of a byte is read, over the built model and over three wrong ones, on hosted runners. Never merged. Each job ends green either way: READ its output.
+on:
+  push:
+    branches: ['paris/lab-508']
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [real, notop, notop-src2, low7off]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 lab/mut508.py ${{ matrix.what }} && lake build X86.Semantics > build.txt 2>&1 || { grep -A12 '^error' build.txt | head -60; exit 1; }
+      - name: ask
+        run: |
+          rc=0; t=$(date +%s)
+          python3 scripts/check_evex_elem.py > out.txt 2>&1 || rc=$?
+          echo "ASKED ${{ matrix.what }} rc $rc in $(( $(date +%s) - t )) s"; grep -A400 'A11 KCMP' out.txt | cut -c1-900 | head -c 40000; echo; echo ASKED-END
+          if [ ${{ matrix.what }} = real ]; then
+            python3 - <<'PY'
+          import sys, hashlib; sys.path.insert(0, "scripts")
+          import check_evex_elem as E
+          said = E.emission(E.EMITTER + E.KCMP_EMITTER)
+          ls = said[said.index("KCMP-BEGIN"):].split("\n")[1:363]
+          ls = ["\t".join([l.split("\t")[0]] + l.split("\t")[2:17]) for l in ls]
+          print("ROWS", len(ls), hashlib.sha256("\n".join(ls).encode()).hexdigest())
+          for i in range(0, 362, 40): print("PART", i, hashlib.sha256("\n".join(ls[i:i + 40]).encode()).hexdigest()[:16])
+          for l in ls:
+              if l.startswith(("vcmpltpd\t", "vcmpordps\t")): print("ROW " + l.replace("\t", "¦"))
+          PY
+          fi
