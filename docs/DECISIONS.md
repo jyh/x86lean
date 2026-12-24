@@ -50510,6 +50510,8 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 **READ before the run (12-23), from the build and the emission on this box.** **P5 HELD.** **P1's count is MISSED, by 32:** `cmovneq` reads a flag, so it runs the 32 states of D651 beside the 93, and the new cases are **590**, 205,769 in all. The rest of P1 stands as sealed, with that number.
 **P4 HELD** (`runcases --vec`, lab branch): of 1,136 cases that read site 33, the 186 of the two new shifts see it one step out, and none of the 950 older ones. With D709's 17, each of the 18 gaps of D708 is seen.
 
+**READ, the run (12-23, record 70, run 51502397328): P1 and P2 HELD, P3 HELD.** 205,769 cases, 0 unexplained, 0 missing; none of the 590 new cases stops. 3,384 declared differences, 93 of them new, and no listed state failed to diverge. The 205,179 old cases are record 69's bytes, in both files. The three checkers: 0 findings.
+
 ## D712 — Row 457 (O4): two gaps more of D708, which I had filed as "the same function"; four rows and two theorems, SEALED before the build and the probe (12-23, paris z120)
 **The finding** (reader-gemini, line 240, HIGH-1; a non-author read of the 90 reasons of class `same`). `pcmpExplicitLen` ends in `min 16 |v|`. One step out on its first limit it is `min 17 |v|`, and every length above 16 becomes 17. The 17th byte of a register reads 0, so PCMPESTRI then matches a 0 byte of its second operand: IntRes2, ECX, CF and OF change. D708 called the row a tie, "both branches give the same value". That is true of a comparison that chooses between two equal values, and I had put a `min` with a constant among them.
 
