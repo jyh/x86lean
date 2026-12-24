@@ -6,7 +6,7 @@ open X86 X86.Tests Moved
 namespace Fuzz
 
 -- a register goes to two others; a mask register to two others
-def two {α : Type} [Inhabited α] (r : UInt64) (xs : Array α) : Array α := #[pickOf r xs, pickOf (r + 1) xs]
+@[noinline, nospecialize] def two {α : Type} [Inhabited α] (r : UInt64) (xs : Array α) : Array α := #[pickOf r xs, pickOf (r + 1) xs]
 instance : Vary GPR := ⟨fun r _ => two r GPR.all.toArray⟩
 instance : Vary XmmReg := ⟨fun r _ => two r XmmReg.all.toArray⟩
 instance : Vary MmReg := ⟨fun r _ => two r MmReg.all.toArray⟩
@@ -17,6 +17,8 @@ instance : Vary Seg := ⟨fun _ _ => Seg.all.toArray⟩
 instance : Vary Ea := ⟨fun _ _ => #[]⟩
 instance : Vary VEa := ⟨fun _ _ => #[]⟩
 instance : Vary ZVEa := ⟨fun _ _ => #[]⟩
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
 derive_vary X86.Instr
 
 /-- A number of `w` bits from the pool. -/
