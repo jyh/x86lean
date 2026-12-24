@@ -55,8 +55,9 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    mnemonic, as SETS: an entry that reads an opmask selects elements of its destination's type, and that
                    type is written in the entry (`REG0=ZMM_R3():w:zu8`).  RED: a width that XED's entries lack, or the
                    reverse; a mnemonic that XED lacks; a `noForm` mnemonic that XED has.  An entry that writes a mask register
-                   (the EVEX compares) selects bits of its result, one an element compared, so it is read at its SOURCES'
-                   type, `k8` to `k64` (D739; no such mnemonic was compared before), and as `k` where two sources differ.
+                   under an opmask (the EVEX compares) selects bits of its result, one an element compared, so it is read at its
+                   SOURCES' type, `k8` to `k64` (D739; no such mnemonic was compared before), and as `k` where two sources differ.
+                   Four mnemonics write one and take no opmask (`K_NO_OPMASK`): their answer is `-`, and no width of theirs is asked.
 
 ⚠️ WHAT THIS GATE DOES NOT CLAIM.  Until D715 the mask WIDTH had no second origin here: x86isa's classes do not say whether a
 form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity.  D713 found that
@@ -589,6 +590,9 @@ XED_ANSWER = re.compile(r"-|k|k?(?:8|16|32|64)")
 # the SDM has them for a doubleword and a quadword only (`bcastReg`), and the model gives the value the integer form's name.
 # D739: by the VALUE and not by the mnemonic, or a real form that the table refused by mistake would be set aside with them.
 NOFORM_BESIDE = {"vpbroadcastb": ("bcast true b", "bcastm true b"), "vpbroadcastw": ("bcast true w", "bcastm true w")}
+# Row 503 (gemini on D739): these write a mask register and take no opmask, so XED's answer is `-` and the extract does not show what they write. Named here, for a count of the
+# mnemonics that write one missed them. Held to XED at --extract-xed (an entry of this kind with another name, or one of these that is of another kind, is REFUSED) and to the extract by `k_writers`.
+K_NO_OPMASK = ("vpmovb2m", "vpmovd2m", "vpmovq2m", "vpmovw2m")
 BESIDE_REPR = re.compile(r"X86\.EvexOp\.(\w+) (true|false) \(?X86\.Size\.(\w+)\)?(?= |$)")
 
 
@@ -619,7 +623,12 @@ def xed_entries(text):
             for w in ws:                              # each operand of the mask kind is the opmask or a mask register, in a spelling that is known
                 if ("MASK" in w or "mskw" in w) and not XED_MASK.fullmatch(w) and not XED_KREG.fullmatch(w):
                     raise Refused(f"XED entry {name}: an operand of the mask kind in a spelling that is not read: {w[:80]}")
-            if not any(XED_MASK.fullmatch(w) for w in ws):
+            masked = any(XED_MASK.fullmatch(w) for w in ws)
+            bare = not masked and any(XED_KREG.fullmatch(w) and {"w", "rw"} & set(w.split(":")) for w in ws)
+            if bare != (name in K_NO_OPMASK):
+                raise Refused(f"XED entry {name}: " + ("it writes a mask register and takes no opmask, and K_NO_OPMASK does not name it" if bare else
+                                                       "K_NO_OPMASK names it, and the entry takes an opmask or writes no mask register") + f": {o.strip()[:120]}")
+            if not masked:
                 out.append((name, "-"))
                 continue
             t = XED_TYPE.findall(ws[0])
@@ -709,6 +718,14 @@ def a10_check(rows, ents, beside=NOFORM_BESIDE):
     return reds, same, kdst
 
 
+def k_writers(ents):
+    """The mnemonics of the extract that write a mask register under an opmask: those with a `k` answer and no other. REFUSED where a name of K_NO_OPMASK has another answer than `-`."""
+    lost = [m for m in K_NO_OPMASK if ents.get(m) != {"-"}]
+    if lost:
+        raise Refused(f"K_NO_OPMASK names {', '.join(lost)}, whose answer in {os.path.relpath(XED_EXTRACT, ROOT)} is not `-` alone")
+    return {m for m, x in ents.items() if all(a[0] == "k" for a in x)}
+
+
 # ── the gate ───────────────────────────────────────────────────────────────────────────────────────────
 def gate():
     red = False
@@ -785,9 +802,10 @@ def gate():
     else:
         print(f"✅ A10 XED: the opmask's element width of all {len(same)} mnemonics is that of the destination in XED's tables, or of the sources where the result is a mask")
     print(f"   A10 sets aside the `noForm` of {sum(map(len, NOFORM_BESIDE.values()))} values of the syntax that no instruction spells, beside a form of the same name: {' · '.join(f'{m} ({", ".join(v)})' for m, v in sorted(NOFORM_BESIDE.items()))}")
-    writes_k = {m for m, x in xed.items() if all(a[0] == "k" for a in x)}
-    print(f"   A10 asks {len(kdst)} of the {len(writes_k)} mnemonics whose EVEX form writes a mask register, at their sources' width (the model refuses that arm of the table): {' '.join(kdst)}")
+    writes_k = k_writers(xed)
+    print(f"   A10 asks {len(kdst)} of the {len(writes_k)} mnemonics whose EVEX form writes a mask register under a write mask, at their sources' width (the model refuses that arm of the table): {' '.join(kdst)}")
     print(f"   ⛔ NOT ASKED: {len(writes_k - {r[0] for r in rows})} of them, which the table does not have; nothing here holds their widths to XED: {' '.join(sorted(writes_k - {r[0] for r in rows}))}")
+    print(f"   ⛔ NOT ASKED either: the {len(K_NO_OPMASK)} mnemonics that write a mask register and take no write mask, for which the extract has no width: {' '.join(K_NO_OPMASK)}")
 
     listing = listing_path()
     if listing:
@@ -943,6 +961,10 @@ def selftest():
                        ("a destination of a type that is not known", ent("VPADDB", [z.replace("zu8", "zbf16", 1)])),
                        ("a destination that is read alone, of the length `wrd`", ent("VPADDB", [z.replace("REG0=ZMM_R3():w:zu8", "MEM0:r:wrd:u8")])),
                        ("a compare whose source has no type", ent("VPCMPEQB", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_N3():r"])),
+                       ("a mask register written with no opmask, under a name that K_NO_OPMASK lacks (row 503)", ent("VPMOVX2M", ["REG0=MASK_R():w:mskw REG1=ZMM_B3():r:zu8"])),
+                       ("the same, read and written", ent("VPMOVX2M", ["REG0=MASK_R():rw:mskw REG1=ZMM_B3():r:zu8"])),
+                       ("a name of K_NO_OPMASK that takes an opmask", ent("VPMOVB2M", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_B3():r:zu8"])),
+                       ("a name of K_NO_OPMASK that writes a vector", ent("VPMOVB2M", ["REG0=ZMM_R3():w:zu8 REG1=ZMM_B3():r:zu8"])),
                        ("an entry without ICLASS", ent("VPADDB", [z]).replace("ICLASS:      VPADDB\n", "")),
                        ("an entry with two ICLASS lines", ent("VPADDB", [z]).replace("ICLASS:      VPADDB\n", "ICLASS:      VPADDB\nICLASS:      VPADDW\n")),
                        ("an ICLASS line with no name", ent("VPADDB", [z]).replace("ICLASS:      VPADDB\n", "ICLASS:\n")),
@@ -953,6 +975,16 @@ def selftest():
             arm(f"A10 plant: {what} is REFUSED", False)
         except Refused:
             arm(f"A10 plant: {what} is REFUSED", True)
+    arm("A10 control: a mask register written with no opmask is `-` for the four that are named (row 503)",
+        [xed_entries(ent(m.upper(), ["REG0=MASK_R():w:mskw REG1=ZMM_B3():r:zu8"])) for m in K_NO_OPMASK] == [[(m, "-")] for m in K_NO_OPMASK])
+    kx = {**{m: {"-"} for m in K_NO_OPMASK}, "vpcmpeqb": {"k8"}, "vpshufbitqmb": {"k"}, "vpcmpd": {"k32", "32"}, "vpaddb": {"8"}, "vpmovm2b": {"-"}}
+    arm("A10 the writers under an opmask are those with a `k` answer and no other (row 503)", k_writers(kx) == {"vpcmpeqb", "vpshufbitqmb"})
+    for what, x in (("has a width in the extract", {**kx, "vpmovq2m": {"k64"}}), ("has a width beside `-`", {**kx, "vpmovq2m": {"-", "64"}}), ("has left the extract", {m: a for m, a in kx.items() if m != "vpmovb2m"})):
+        try:
+            k_writers(x)
+            arm(f"A10 plant: a name of K_NO_OPMASK that {what} is REFUSED", False)
+        except Refused:
+            arm(f"A10 plant: a name of K_NO_OPMASK that {what} is REFUSED", True)
     X = {"vpaddb": {"8"}, "vpackssdw": {"16"}, "vpcmpeqb": {"k8"}, "vpsadbw": {"-"}, "vpslldq": {"-"}, "vpcmpd": {"k32", "32"}, "vpshufbitqmb": {"k"}}
     T = [("vpaddb", "8", "-"), ("vpackssdw", "16", "32"), ("vpcmpeqb", "8", "-"), ("vpsadbw", "-", "-"), ("vpsignb", "noForm", "noForm")]
     a10 = lambda rs, x, beside={}: a10_check([r if len(r) > 3 else r + ("X86.EvexOp.bin (X86.VBinKind.addb)",) for r in rs], x, beside)
@@ -992,6 +1024,11 @@ def selftest():
         except Refused as e:
             n = str(e)
         arm(f"A10 the committed extract is read, with as many mnemonics as it says ({n})", stated is not None and n == int(stated[1]))
+        try:
+            n = len(k_writers(load_xed()))
+        except Refused as e:
+            n = str(e)
+        arm(f"A10 the committed extract has `-` for each name of K_NO_OPMASK, and mnemonics that write a mask register under a write mask ({n}) (row 503)", isinstance(n, int) and n > 0)
         put("two.tsv", text + "vpaddb\t8\n")
         put("none.tsv", "# columns\n")
         for i, bad in enumerate(("vpaddb 8", "vpaddb\t8\t16", "vpaddb\t", "vpaddb\t8  16", "vpaddb\t24", "vpaddb\tzmm", "VPADDB\t8", "vpaddb\t8 8", "  # a note", "vpaddb\tk24")):
