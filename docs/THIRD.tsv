@@ -1,4 +1,4 @@
-# record 69, 205179 cases, run 51467508055 at ebcb944edb6f
+# record 70, 205769 cases, run 51507026065 at d7fc1f82f9db
 vector	computed by	cases	stops	not computed
 adc_acc_b	check_int_cases.py	125	0	0
 adc_acc_l	check_int_cases.py	125	0	0
@@ -229,6 +229,7 @@ cmovl_rr_l	check_int_cases.py	125	0	0
 cmovle_rm_l	check_int_cases.py	125	0	0
 cmovle_rr_l	check_int_cases.py	125	0	0
 cmovne_rm_l	check_int_cases.py	125	0	0
+cmovne_rm_q	check_int_cases.py	125	0	0
 cmovne_rr_l	check_int_cases.py	125	0	0
 cmovne_rr_q	check_int_cases.py	125	0	0
 cmovne_rr_w	check_int_cases.py	125	0	0
@@ -912,6 +913,7 @@ mov_fs_base_q	check_int_cases.py	0	0	93
 mov_fs_store_b	check_int_cases.py	0	0	93
 mov_fs_store_q	check_int_cases.py	0	0	93
 mov_gs_abs_q	check_int_cases.py	93	0	0
+mov_ld_l	check_int_cases.py	93	0	0
 mov_mi_b	check_int_cases.py	93	0	0
 mov_mi_l	check_int_cases.py	93	0	0
 mov_mi_q	check_int_cases.py	93	0	0
@@ -924,6 +926,7 @@ mov_ri	check_int_cases.py	93	0	0
 mov_ri_b	check_int_cases.py	93	0	0
 mov_ri_d	check_int_cases.py	93	0	0
 mov_rm	check_int_cases.py	93	0	0
+mov_st_b	check_int_cases.py	93	0	0
 mov_w	check_int_cases.py	93	0	0
 movabs_hi32_ones	check_int_cases.py	93	0	0
 movabs_lo32_ones	check_int_cases.py	93	0	0
@@ -1472,6 +1475,7 @@ shl_ri5_w	check_int_cases.py	93	0	0
 shld_cl_rcx_q	check_int_cases.py	98	0	0
 shld_m_cl_l	check_int_cases.py	98	0	0
 shld_m_cl_q	check_int_cases.py	98	0	0
+shld_mi16_w	check_int_cases.py	93	0	0
 shld_mi5_l	check_int_cases.py	93	0	0
 shld_mi5_q	check_int_cases.py	93	0	0
 shld_mi5_w	check_int_cases.py	93	0	0
@@ -1516,6 +1520,7 @@ shr_ri5_w	check_int_cases.py	93	0	0
 shrd_cl_src_q	check_int_cases.py	98	0	0
 shrd_m_cl_l	check_int_cases.py	98	0	0
 shrd_m_cl_q	check_int_cases.py	98	0	0
+shrd_mi16_w	check_int_cases.py	93	0	0
 shrd_mi5_l	check_int_cases.py	93	0	0
 shrd_mi5_q	check_int_cases.py	93	0	0
 shrd_mi5_w	check_int_cases.py	93	0	0
@@ -1537,6 +1542,7 @@ shufps_m	check_int_cases.py	93	0	0
 shufps_xx	check_int_cases.py	93	0	0
 sqrtpd_x0_x1	check_sse_arith.py	93	0	0
 sqrtpd_x10_x13	check_sse_arith.py	93	0	0
+sqrtps_m	check_sse_arith.py	93	0	0
 sqrtps_m_unal	check_sse_arith.py	0	93	0
 sqrtps_x0_x0	check_sse_arith.py	93	0	0
 sqrtps_x0_x1	check_sse_arith.py	93	0	0

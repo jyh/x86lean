@@ -483,6 +483,47 @@ theorem step_shift_reg_nonzero (k : ShiftKind) (sz : Size) (r : GPR) (c : BitVec
          rip := s.rip + BitVec.ofNat 64 len }) := by
   cases k <;> simp [step, h, hc, Cpu.getReg] <;> omega
 
+/-! ## ROL / ROR / RCL / RCR — SDM Vol. 2B.
+
+The rotate has the shift's two exits: a masked count of 0 affects no flag and spends nothing, and any other count spends ONE oracle bit
+(OF's), whether or not OF is undefined at that count. `step_rot_oracle` says so of every rotate, width, operand and form of the count
+(D712's read, line 246: the two examples in Tests/Nonvacuity.lean reach one width and one count each). -/
+
+theorem step_rot_reg_zero (k : RotKind) (sz : Size) (r : GPR) (c : BitVec 8)
+    (h : Live s) (hc : Flags.rotMasked sz c = 0) :
+    step ⟨.rot k sz (.reg r) (.imm8 c), len⟩ s =
+      { s with
+        regs := s.regs.set r (Value.writeView sz (s.regs.get r)
+          (Flags.rotResult k sz (s.getReg sz r) s.flags.cf 0)),
+        rip := s.rip + BitVec.ofNat 64 len } := by
+  cases k <;> simp [step, h, hc, Cpu.getReg, Flags.rotReduced]
+
+theorem step_rot_reg_nonzero (k : RotKind) (sz : Size) (r : GPR) (c : BitVec 8)
+    (h : Live s) (hc : Flags.rotMasked sz c ≠ 0) :
+    step ⟨.rot k sz (.reg r) (.imm8 c), len⟩ s =
+      (let n := Flags.rotMasked sz c
+       let t := Flags.rotReduced k sz n
+       let a := s.getReg sz r
+       let res := Flags.rotResult k sz a s.flags.cf t
+       { s with
+         regs := s.regs.set r (Value.writeView sz (s.regs.get r) res),
+         flags := Flags.rotFlags k sz a res n t (s.oracle.bits s.oracle.cursor) s.flags,
+         oracle := { s.oracle with cursor := s.oracle.cursor + 1 },
+         rip := s.rip + BitVec.ofNat 64 len }) := by
+  cases k <;> simp [step, h, hc, Cpu.getReg]
+
+/-- The count that a rotate reads: the immediate, or CL. -/
+def rotCount (s : Cpu) : ShiftAmt → BitVec 8
+  | .imm8 v => v
+  | .cl => (s.getReg .b .rcx).setWidth 8
+
+theorem step_rot_oracle (k : RotKind) (sz : Size) (dst : Operand) (amt : ShiftAmt)
+    (h : Live s) (hl : dst.locked = false) :
+    (step ⟨.rot k sz dst amt, len⟩ s).oracle =
+      if Flags.rotMasked sz (rotCount s amt) = 0 then s.oracle
+      else { s.oracle with cursor := s.oracle.cursor + 1 } := by
+  by_cases hc : Flags.rotMasked sz (rotCount s amt) = 0 <;> cases dst <;> cases amt <;> simp_all [step, rotCount, Cpu.halt]
+
 /-! ### ⭐⭐ S1 (desk `PE`): THE MEMORY FRAME PACK'S REAL REMAINDER — THREE FORMS, FOUR LEMMAS
 
 v1 §1.6 lists a six-form memory frame pack — movx-load, xor r/m-load, `shr`, `not`, `inc q`,

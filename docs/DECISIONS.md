@@ -50564,3 +50564,14 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 - **P4:** of the 292 moved subtractions, more than half are seen by nothing, and for most of those no pin and no case has a < b at all.
 - **P5:** when a person has read the ones that nothing sees, 30 to 150 are gaps; the rest are the same function in other words, or held by a theorem.
 - **P6:** nothing that sees a moved model shows the model of today to be wrong.
+
+## D714 — Row 459 (O4): the rotate gets the theorems that the shift has (12-23, paris z121)
+**The finding** (reader-gemini, line 246, MEDIUM). D712's two theorems on a rotate's use of the undefined-bit oracle are examples: ROL, 64 bits, one register, the counts 2 and 64. Of the seven edges that the read was asked for (0; 8 on a byte; 16 on a word; 9 and 17 through the carry; 32; 64) they reach one. The shift has `step_shift_reg_zero` and `step_shift_reg_nonzero` over every width, count and live state; the rotate had no theorem in `X86/`. The model was right at each edge, by the read's own table.
+
+**Now**, in `X86/Theorems.lean`:
+- `step_rot_reg_zero` and `step_rot_reg_nonzero`: the whole state after a rotate of a register by an immediate, as an equation, over all four operations, all widths and all counts.
+- `step_rot_oracle`: over every destination that carries no LOCK, and both forms of the count (an immediate or CL), the oracle is untouched when the masked count is 0 and one bit further when it is not.
+
+So a count of 1, where OF is defined, is covered too: the bit is spent there as well. The README's count of constructors with a `step` theorem goes from 89 to 90, and of equations from 47 to 48.
+
+**Left as it is:** a comment above the rotate in `X86/Semantics.lean` still says that the cursor is a function of the instruction stream alone. D213 corrected that sentence elsewhere. A change there rebuilds every module, so it goes with the next change of that file.

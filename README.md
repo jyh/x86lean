@@ -49,9 +49,9 @@ in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards; what an instruction reads from
 outside that state (a clock, a random source) is drawn from an oracle that the
 state carries. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **89 of the 173**
+total function `step`. Theorems in `X86/` apply `step` to **90 of the 173**
 constructors of the instruction syntax `Op`, each for at least one form: they
-state the whole post-state as an equation for 47, so what those forms do not
+state the whole post-state as an equation for 48, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; the case in which
 the step halts, with its reason and nothing else changed, for 15; and for 2 only
 that the step equals another form's, with no post-state stated. One of those 2
