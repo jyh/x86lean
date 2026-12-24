@@ -90,6 +90,18 @@ theorem dite_eq {α : Sort u} {c : Prop} [Decidable c] {a a' : c → α} {b b' :
   · exact h _
   · exact k _
 
+/-- A fold over `0 .. n-1` asks its step only there. -/
+theorem foldl_range {α : Type u} (n : Nat) (f g : α → Nat → α) (a : α) (h : ∀ a i, i < n → f a i = g a i) : (List.range n).foldl f a = (List.range n).foldl g a := by
+  have key : ∀ (l : List Nat) (a : α), (∀ i ∈ l, i < n) → l.foldl f a = l.foldl g a := by
+    intro l
+    induction l with
+    | nil => intro a _; rfl
+    | cons i l ih =>
+      intro a k
+      rw [List.foldl_cons, List.foldl_cons, h a i (k i (List.mem_cons_self ..))]
+      exact ih _ fun j m => k j (List.mem_cons_of_mem _ m)
+  exact key _ a fun i m => List.mem_range.mp m
+
 /-- A proof of `moved' e = plain e`. The goal is given to `ask` at each hole, or, with `at?`, at the innermost node on the way that `at?` names. -/
 partial def lift (ask : Expr → Expr → MetaM Expr) (here : Expr → MetaM Bool) (e : Expr) : MetaM Expr := do
   if isHole e then
@@ -98,6 +110,16 @@ partial def lift (ask : Expr → Expr → MetaM Expr) (here : Expr → MetaM Boo
     return ← ask as[2]! as[1]!
   if ← here e then return ← ask (moved' e) (plain e)
   let go := lift ask here
+  /- The number stands in a proposition AND in the instance that decides it: both move at once, so the number itself is what is abstracted. -/
+  let whole : MetaM Expr := do
+    let some h := e.find? (fun x => isHole x && !x.hasLooseBVars) | throwError "a number under a binder of a condition"
+    let as := h.getAppArgs
+    if hasHole as[1]! then throwError "a hole in a hole"
+    let c ← withLocalDeclD `z (← inferType as[1]!) fun z => do
+      let b := e.replace fun x => if x == h then some z else none
+      if hasHole b then throwError "two holes in a condition"
+      mkLambdaFVars #[z] b
+    mkCongrArg c (← ask as[2]! as[1]!)
   match e with
   | .mdata _ e => go e
   | .lam n t b bi => withLocalDecl n bi t fun x => do mkFunExt (← mkLambdaFVars #[x] (← go (b.instantiate1 x)))
@@ -117,6 +139,18 @@ partial def lift (ask : Expr → Expr → MetaM Expr) (here : Expr → MetaM Boo
   | .app .. =>
     let f := e.getAppFn
     let as := e.getAppArgs
+    -- a function applied where it stands, and a local function that is given one with the number in it: its body, at these arguments
+    if f.consumeMData.isLambda && hasHole f then return ← go (f.consumeMData.beta as)
+    if let .fvar x := f then if let some v := (← x.getDecl).value? (allowNondep := true) then
+      if v.consumeMData.isLambda && as.any (fun a => a.consumeMData.isLambda && hasHole a) then return ← go (v.consumeMData.beta as)
+    if f.isConst then
+      for a in as do if hasHole a && !a.consumeMData.isLambda then
+        if (← isClass? (← inferType (plain a))) == some ``Decidable then return ← whole
+    if f.isConstOf ``List.foldl && as.size == 5 && hasHole as[2]! && as[2]!.isLambda && !(hasHole as[3]!) && as[4]!.isAppOfArity ``List.range 1 && !(hasHole as[4]!) then
+      let n := as[4]!.appArg!
+      let p ← withLocalDeclD `a as[0]! fun a => withLocalDeclD `i (mkConst ``Nat) fun i => do
+        withLocalDeclD `h (← mkAppM ``LT.lt #[i, n]) fun h => do mkLambdaFVars #[a, i, h] (← go (as[2]!.beta #[a, i]))
+      return ← mkAppOptM ``Moved.Static.foldl_range #[as[0]!, n, moved' as[2]!, plain as[2]!, as[3]!, p]
     if f.isConstOf ``ite && as.size ≥ 5 && !(hasHole as[1]!) then
       let c := as[1]!; let a := as[3]!; let b := as[4]!
       if hasHole a || hasHole b then

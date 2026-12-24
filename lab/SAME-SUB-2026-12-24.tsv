@@ -1,0 +1,327 @@
+# Row 477 (D727): the rows of READ-NUM-2026-12-23.tsv on a subtraction, proved to be the same function. site of this build, way, site of the table, definition, what the kernel read, the table's reason
+67	in	67	X86.step	the definition	a < b does not arise: read by definition and by its guards
+67	out	67	X86.step	the definition	a < b does not arise: read by definition and by its guards
+237	in	237	X86.Flags.dshiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+237	out	237	X86.Flags.dshiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+241	in	241	X86.Flags.dshiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+241	out	241	X86.Flags.dshiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+283	in	283	X86.Flags.dshiftRes	the definition, under its condition	a < b does not arise: read by definition and by its guards
+283	out	283	X86.Flags.dshiftRes	the definition, under its condition	a < b does not arise: read by definition and by its guards
+285	in	285	X86.Flags.dshiftRes	the definition, under its condition	a < b does not arise: read by definition and by its guards
+285	out	285	X86.Flags.dshiftRes	the definition, under its condition	a < b does not arise: read by definition and by its guards
+297	in	297	X86.Value.rorx	the definition	a < b does not arise: read by definition and by its guards
+297	out	297	X86.Value.rorx	the definition	a < b does not arise: read by definition and by its guards
+323	in	323	X86.Flags.bzhi	the definition	a < b does not arise: read by definition and by its guards
+323	out	323	X86.Flags.bzhi	the definition	a < b does not arise: read by definition and by its guards
+349	in	349	X86.Value.divPairS	the definition	a < b does not arise: read by definition and by its guards
+349	out	349	X86.Value.divPairS	the definition	a < b does not arise: read by definition and by its guards
+449	in	451	X86.Value.bitScanReverse	the definition	a < b does not arise: read by definition and by its guards
+449	out	451	X86.Value.bitScanReverse	the definition	a < b does not arise: read by definition and by its guards
+451	in	453	X86.Value.bitScanReverse	the definition, under its condition	a < b does not arise: read by definition and by its guards
+451	out	453	X86.Value.bitScanReverse	the definition, under its condition	a < b does not arise: read by definition and by its guards
+539	in	541	X86.Value.byteRev	the definition	a < b does not arise: read by definition and by its guards
+539	out	541	X86.Value.byteRev	the definition	a < b does not arise: read by definition and by its guards
+541	in	543	X86.Value.byteRev	the definition	a < b does not arise: read by definition and by its guards
+541	out	543	X86.Value.byteRev	the definition	a < b does not arise: read by definition and by its guards
+567	in	569	X86.Flags.rotFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+567	out	569	X86.Flags.rotFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+571	in	573	X86.Flags.rotFlags	the definition	a < b does not arise: read by definition and by its guards
+571	out	573	X86.Flags.rotFlags	the definition	a < b does not arise: read by definition and by its guards
+575	in	577	X86.Flags.rotFlags	the definition	a < b does not arise: read by definition and by its guards
+575	out	577	X86.Flags.rotFlags	the definition	a < b does not arise: read by definition and by its guards
+581	in	583	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+581	out	583	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+583	in	585	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+583	out	585	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+587	in	589	X86.Flags.rotResult	the definition	a < b does not arise: read by definition and by its guards
+587	out	589	X86.Flags.rotResult	the definition	a < b does not arise: read by definition and by its guards
+591	in	593	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+591	out	593	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+593	in	595	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+593	out	595	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+597	in	599	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+597	out	599	X86.Flags.rotResult	the definition, under its condition	a < b does not arise: read by definition and by its guards
+609	in	611	X86.Flags.shiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+609	out	611	X86.Flags.shiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+611	in	613	X86.Flags.shiftFlags	the definition	a < b does not arise: read by definition and by its guards
+611	out	613	X86.Flags.shiftFlags	the definition	a < b does not arise: read by definition and by its guards
+615	in	617	X86.Flags.shiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+615	out	617	X86.Flags.shiftFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+885	in	889	X86.pmovmskbLane	the definition	a < b does not arise: read by definition and by its guards
+885	out	889	X86.pmovmskbLane	the definition	a < b does not arise: read by definition and by its guards
+1429	in	1433	X86.vsadLane	the definition	a < b does not arise: read by definition and by its guards
+1429	out	1433	X86.vsadLane	the definition	a < b does not arise: read by definition and by its guards
+1431	in	1435	X86.vsadLane	the definition	a < b does not arise: read by definition and by its guards
+1431	out	1435	X86.vsadLane	the definition	a < b does not arise: read by definition and by its guards
+1613	in	1619	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1613	out	1619	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1617	in	1623	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1617	out	1623	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1623	in	1629	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1623	out	1629	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1629	in	1635	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1629	out	1635	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1633	in	1639	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1633	out	1639	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1641	in	1647	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1641	out	1647	X86.Bound.rsqrtCanon	the definition	a < b does not arise: read by definition and by its guards
+1689	in	1695	X86.Bound.rcpCanon	the definition	a < b does not arise: read by definition and by its guards
+1689	out	1695	X86.Bound.rcpCanon	the definition	a < b does not arise: read by definition and by its guards
+1695	in	1701	X86.Bound.rcpCanon	the definition	a < b does not arise: read by definition and by its guards
+1695	out	1701	X86.Bound.rcpCanon	the definition	a < b does not arise: read by definition and by its guards
+1703	in	1709	X86.Bound.rcpCanon	the definition	a < b does not arise: read by definition and by its guards
+1703	out	1709	X86.Bound.rcpCanon	the definition	a < b does not arise: read by definition and by its guards
+1727	in	1733	X86.vblendvAux	its body, the calls of itself as they stand, under its condition	a < b does not arise: read by definition and by its guards
+1727	out	1733	X86.vblendvAux	its body, the calls of itself as they stand, under its condition	a < b does not arise: read by definition and by its guards
+1759	in	1765	X86.mpsadbwLane	the definition	a < b does not arise: read by definition and by its guards
+1759	out	1765	X86.mpsadbwLane	the definition	a < b does not arise: read by definition and by its guards
+1761	in	1767	X86.mpsadbwLane	the definition	a < b does not arise: read by definition and by its guards
+1761	out	1767	X86.mpsadbwLane	the definition	a < b does not arise: read by definition and by its guards
+1813	in	1819	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1813	out	1819	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1827	in	1833	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1827	out	1833	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1833	in	1839	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1833	out	1839	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1843	in	1849	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1843	out	1849	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1849	in	1855	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1849	out	1855	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1867	in	1875	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1867	out	1875	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1875	in	1883	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1875	out	1883	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1877	in	1885	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1877	out	1885	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1885	in	1893	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1885	out	1893	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1891	in	1899	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+1891	out	1899	X86.roundLane	the definition	a < b does not arise: read by definition and by its guards
+2013	in	2025	X86.SoftFloat.fdiv	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2013	out	2025	X86.SoftFloat.fdiv	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2019	in	2031	X86.SoftFloat.fdiv	the definition	a < b does not arise: read by definition and by its guards
+2019	out	2031	X86.SoftFloat.fdiv	the definition	a < b does not arise: read by definition and by its guards
+2063	in	2075	X86.SoftFloat.roundPack	the definition	a < b does not arise: read by definition and by its guards
+2063	out	2075	X86.SoftFloat.roundPack	the definition	a < b does not arise: read by definition and by its guards
+2087	in	2099	X86.SoftFloat.roundPack	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2087	out	2099	X86.SoftFloat.roundPack	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2109	in	2121	X86.SoftFloat.shiftOut	the definition	a < b does not arise: read by definition and by its guards
+2109	out	2121	X86.SoftFloat.shiftOut	the definition	a < b does not arise: read by definition and by its guards
+2115	in	2127	X86.SoftFloat.bias	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2115	out	2127	X86.SoftFloat.bias	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2119	in	2131	X86.SoftFloat.bias	the definition	a < b does not arise: read by definition and by its guards
+2119	out	2131	X86.SoftFloat.bias	the definition	a < b does not arise: read by definition and by its guards
+2137	in	2149	X86.SoftFloat.Fmt.isSNaN	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2137	out	2149	X86.SoftFloat.Fmt.isSNaN	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2149	in	2161	X86.SoftFloat.fmul	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2149	out	2161	X86.SoftFloat.fmul	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2155	in	2167	X86.SoftFloat.fmul	the definition	a < b does not arise: read by definition and by its guards
+2155	out	2167	X86.SoftFloat.fmul	the definition	a < b does not arise: read by definition and by its guards
+2175	in	2187	X86.SoftFloat.faddsub	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2175	out	2187	X86.SoftFloat.faddsub	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2181	in	2193	X86.SoftFloat.faddsub	the definition	a < b does not arise: read by definition and by its guards
+2181	out	2193	X86.SoftFloat.faddsub	the definition	a < b does not arise: read by definition and by its guards
+2313	in	2327	X86.SoftFloat.toBinary64	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2313	out	2327	X86.SoftFloat.toBinary64	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2317	in	2331	X86.SoftFloat.toBinary64	the definition	a < b does not arise: read by definition and by its guards
+2317	out	2331	X86.SoftFloat.toBinary64	the definition	a < b does not arise: read by definition and by its guards
+2339	in	2353	X86.SoftFloat.truncFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2339	out	2353	X86.SoftFloat.truncFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2343	in	2357	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2343	out	2357	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2349	in	2363	X86.SoftFloat.truncFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2349	out	2363	X86.SoftFloat.truncFlags	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2355	in	2369	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2355	out	2369	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2359	in	2373	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2359	out	2373	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2363	in	2377	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2363	out	2377	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2365	in	2379	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2365	out	2379	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2369	in	2383	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2369	out	2383	X86.SoftFloat.truncFlags	the definition	a < b does not arise: read by definition and by its guards
+2381	in	2395	X86.SoftFloat.truncToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2381	out	2395	X86.SoftFloat.truncToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2385	in	2399	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2385	out	2399	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2391	in	2405	X86.SoftFloat.truncToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2391	out	2405	X86.SoftFloat.truncToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2397	in	2411	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2397	out	2411	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2401	in	2415	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2401	out	2415	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2405	in	2419	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2405	out	2419	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2407	in	2421	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2407	out	2421	X86.SoftFloat.truncToInt	the definition	a < b does not arise: read by definition and by its guards
+2415	in	2429	X86.SoftFloat.cvtToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2415	out	2429	X86.SoftFloat.cvtToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2421	in	2435	X86.SoftFloat.cvtToInt	the definition	a < b does not arise: read by definition and by its guards
+2421	out	2435	X86.SoftFloat.cvtToInt	the definition	a < b does not arise: read by definition and by its guards
+2437	in	2451	X86.SoftFloat.cvtToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2437	out	2451	X86.SoftFloat.cvtToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2443	in	2457	X86.SoftFloat.cvtToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2443	out	2457	X86.SoftFloat.cvtToInt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2547	in	2561	X86.SoftFloat.fsqrt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2547	out	2561	X86.SoftFloat.fsqrt	the definition, under its condition	a < b does not arise: read by definition and by its guards
+2553	in	2567	X86.SoftFloat.fsqrt	the definition	a < b does not arise: read by definition and by its guards
+2553	out	2567	X86.SoftFloat.fsqrt	the definition	a < b does not arise: read by definition and by its guards
+3309	in	3323	X86.elemMask	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3309	out	3323	X86.elemMask	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3389	in	3409	X86.stepKCmp	the definition	a < b does not arise: read by definition and by its guards
+3389	out	3409	X86.stepKCmp	the definition	a < b does not arise: read by definition and by its guards
+3437	in	3457	X86.fpClassHolds	the definition	a < b does not arise: read by definition and by its guards
+3437	out	3457	X86.fpClassHolds	the definition	a < b does not arise: read by definition and by its guards
+3443	in	3463	X86.fpClassHolds	the definition	a < b does not arise: read by definition and by its guards
+3443	out	3463	X86.fpClassHolds	the definition	a < b does not arise: read by definition and by its guards
+3503	in	3523	X86.cmpPredHolds	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3503	out	3523	X86.cmpPredHolds	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3511	in	3533	X86.stepKOp	the definition	a < b does not arise: read by definition and by its guards
+3511	out	3533	X86.stepKOp	the definition	a < b does not arise: read by definition and by its guards
+3517	in	3539	X86.stepKOp	the definition	a < b does not arise: read by definition and by its guards
+3517	out	3539	X86.stepKOp	the definition	a < b does not arise: read by definition and by its guards
+3843	in	3871	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3843	out	3871	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3849	in	3877	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3849	out	3877	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3857	in	3885	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3857	out	3885	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3865	in	3893	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3865	out	3893	X86.Bound14.rsqrt14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3913	in	3941	X86.Bound14.rcp14Canon64	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3913	out	3941	X86.Bound14.rcp14Canon64	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3919	in	3947	X86.Bound14.rcp14Canon64	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3919	out	3947	X86.Bound14.rcp14Canon64	the definition, under its condition	a < b does not arise: read by definition and by its guards
+3927	in	3955	X86.Bound14.rcp14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3927	out	3955	X86.Bound14.rcp14Canon64	the definition	a < b does not arise: read by definition and by its guards
+3973	in	4001	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+3973	out	4001	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+3985	in	4013	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+3985	out	4013	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+3991	in	4019	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+3991	out	4019	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4007	in	4035	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4007	out	4035	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4015	in	4043	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4015	out	4043	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4027	in	4055	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4027	out	4055	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4037	in	4065	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4037	out	4065	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4057	in	4085	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4057	out	4085	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4067	in	4095	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4067	out	4095	X86.getmantLane	the definition	a < b does not arise: read by definition and by its guards
+4137	in	4165	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4137	out	4165	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4143	in	4171	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4143	out	4171	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4157	in	4185	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4157	out	4185	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4167	in	4195	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4167	out	4195	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4169	in	4197	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4169	out	4197	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4177	in	4205	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4177	out	4205	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4181	in	4209	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4181	out	4209	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4187	in	4215	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4187	out	4215	X86.getexpLane	the definition	a < b does not arise: read by definition and by its guards
+4205	in	4233	X86.scalefLane	the definition	a < b does not arise: read by definition and by its guards
+4205	out	4233	X86.scalefLane	the definition	a < b does not arise: read by definition and by its guards
+4211	in	4239	X86.scalefLane	the definition	a < b does not arise: read by definition and by its guards
+4211	out	4239	X86.scalefLane	the definition	a < b does not arise: read by definition and by its guards
+4245	in	4273	X86.floorExp	the definition	a < b does not arise: read by definition and by its guards
+4245	out	4273	X86.floorExp	the definition	a < b does not arise: read by definition and by its guards
+4247	in	4275	X86.floorExp	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4247	out	4275	X86.floorExp	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4259	in	4287	X86.rangeLane	the definition	a < b does not arise: read by definition and by its guards
+4259	out	4287	X86.rangeLane	the definition	a < b does not arise: read by definition and by its guards
+4307	in	4335	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4307	out	4335	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4319	in	4347	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4319	out	4347	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4325	in	4353	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4325	out	4353	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4329	in	4357	X86.rndscaleLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4329	out	4357	X86.rndscaleLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4335	in	4363	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4335	out	4363	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4341	in	4369	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4341	out	4369	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4359	in	4389	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4359	out	4389	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4369	in	4399	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4369	out	4399	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4371	in	4401	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4371	out	4401	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4379	in	4409	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4379	out	4409	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4385	in	4415	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4385	out	4415	X86.rndscaleLane	the definition	a < b does not arise: read by definition and by its guards
+4421	in	4453	X86.alignqVec	the definition	a < b does not arise: read by definition and by its guards
+4421	out	4453	X86.alignqVec	the definition	a < b does not arise: read by definition and by its guards
+4435	in	4467	X86.lzcnt32	the definition	a < b does not arise: read by definition and by its guards
+4435	out	4467	X86.lzcnt32	the definition	a < b does not arise: read by definition and by its guards
+4463	in	4495	X86.gfAffineLane	the definition	a < b does not arise: read by definition and by its guards
+4463	out	4495	X86.gfAffineLane	the definition	a < b does not arise: read by definition and by its guards
+4543	in	4575	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4543	out	4575	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4549	in	4581	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4549	out	4581	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4555	in	4587	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4555	out	4587	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4559	in	4591	X86.dnLane	the definition	a < b does not arise: read by definition and by its guards
+4559	out	4591	X86.dnLane	the definition	a < b does not arise: read by definition and by its guards
+4565	in	4597	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4565	out	4597	X86.dnLane	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4569	in	4601	X86.dnLane	the definition	a < b does not arise: read by definition and by its guards
+4569	out	4601	X86.dnLane	the definition	a < b does not arise: read by definition and by its guards
+4575	in	4607	X86.dnLane	the definition	a < b does not arise: read by definition and by its guards
+4575	out	4607	X86.dnLane	the definition	a < b does not arise: read by definition and by its guards
+4619	in	4651	X86.vperm2Aux	its body, the calls of itself as they stand	a < b does not arise: read by definition and by its guards
+4619	out	4651	X86.vperm2Aux	its body, the calls of itself as they stand	a < b does not arise: read by definition and by its guards
+4767	in	4807	X86.SoftFloat.ffma	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4767	out	4807	X86.SoftFloat.ffma	the definition, under its condition	a < b does not arise: read by definition and by its guards
+4773	in	4813	X86.SoftFloat.ffma	the definition	a < b does not arise: read by definition and by its guards
+4773	out	4813	X86.SoftFloat.ffma	the definition	a < b does not arise: read by definition and by its guards
+5841	in	5895	X86.movmskLane	the definition	a < b does not arise: read by definition and by its guards
+5841	out	5895	X86.movmskLane	the definition	a < b does not arise: read by definition and by its guards
+5981	in	6039	X86.gatherRule	the definition	a < b does not arise: read by definition and by its guards
+5981	out	6039	X86.gatherRule	the definition	a < b does not arise: read by definition and by its guards
+CALLS	X86.Flags.rotFlags	1 proved, 0 open
+CALLS	X86.Flags.rotResult	1 proved, 0 open
+CALLS	X86.Flags.dshiftFlags	1 proved, 0 open
+CALLS	X86.Flags.dshiftRes	1 proved, 0 open
+CALLS	X86.Flags.shiftFlags	1 proved, 0 open
+CALLS	X86.Value.bitScanReverse	1 proved, 0 open
+CALLS	X86.Bound14.rcp14Canon64	1 proved, 0 open
+CALLS	X86.SoftFloat.bias	9 proved, 0 open
+CALLS	X86.SoftFloat.Fmt.isSNaN	18 proved, 0 open
+CALLS	X86.SoftFloat.sig	12 proved, 0 open
+CALLS	X86.SoftFloat.i2f	3 proved, 0 open
+CALLS	X86.SoftFloat.preFlags	11 proved, 0 open
+CALLS	X86.cmpLane	3 proved, 0 open
+CALLS	X86.varithCall	4 proved, 0 open
+CALLS	X86.SoftFloat.fdiv	1 proved, 0 open
+CALLS	X86.SoftFloat.fmul	1 proved, 0 open
+CALLS	X86.SoftFloat.faddsub	3 proved, 0 open
+CALLS	X86.SoftFloat.fsqrt	3 proved, 0 open
+CALLS	X86.SoftFloat.ffma	2 proved, 0 open
+CALLS	X86.SoftFloat.roundPack	9 proved, 0 open
+CALLS	X86.SoftFloat.truncFlags	3 proved, 0 open
+CALLS	X86.SoftFloat.truncToInt	3 proved, 0 open
+CALLS	X86.SoftFloat.cvtToInt	2 proved, 0 open
+CALLS	X86.floorExp	1 proved, 0 open
+CALLS	X86.SoftFloat.toBinary64	2 proved, 0 open
+CALLS	X86.rndscaleLane	5 proved, 0 open
+CALLS	X86.reduceLane	2 proved, 0 open
+CALLS	X86.vblendvAux	2 proved, 0 open
+CALLS	X86.elemMask	5 proved, 0 open
+CALLS	X86.maskSelect	6 proved, 0 open
+CALLS	X86.EvexOp.maskAlign	2 proved, 0 open
+CALLS	X86.cmpPredHolds	2 proved, 0 open
+CALLS	X86.dnLane	1 proved, 0 open
+CALLS	X86.vpmovdnAux	3 proved, 0 open

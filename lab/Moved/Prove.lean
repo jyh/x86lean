@@ -224,6 +224,9 @@ partial def walkCalls (d : Name) (arity : Nat) (g : Name) (tac : TSyntax `Lean.P
   | .const .. | .app .. =>
     if e.getAppFn.consumeMData.isLambda then return ← walk (e.getAppFn.consumeMData.beta e.getAppArgs)
     let c := e.getAppFn; let as := e.getAppArgs
+    -- a lambda given to a local function is asked where the local function applies it
+    if let .fvar x := c then if let some v := (← x.getDecl).value? (allowNondep := true) then
+      if v.consumeMData.isLambda && as.any (fun a => a.consumeMData.isLambda && (a.find? (·.isConstOf d)).isSome) then return ← walk (v.consumeMData.beta as)
     if c.isConstOf d then
       let t ← inferType e
       let rest := arity - as.size
@@ -266,6 +269,35 @@ partial def walkCalls (d : Name) (arity : Nat) (g : Name) (tac : TSyntax `Lean.P
       if !c.isConst then walk c
       for a in as do walk a
   | _ => pure ()
+
+/-- The two rows of a subtraction: `b ≤ a` where it stands. -/
+syntax "same_le " num ("if_called")? " := " term : command
+theorem sub_in (a b : Nat) (h : b ≤ a) : numSub.In a b = a - b := if_neg (by omega)
+theorem sub_out (a b : Nat) (h : b ≤ a) : numSub.Out a b = a - b := if_neg (by omega)
+elab_rules : command
+  | `(same_le $n:num $[if_called%$c]? := $t) => do
+    let i := mkIdent `in'; let o := mkIdent `out
+    match c with
+    | none =>
+      elabCommand (← `(command| same_row $n $i by exact sub_in _ _ $t))
+      elabCommand (← `(command| same_row $n $o by exact sub_out _ _ $t))
+    | some _ =>
+      elabCommand (← `(command| same_row $n $i if_called by exact sub_in _ _ $t))
+      elabCommand (← `(command| same_row $n $o if_called by exact sub_out _ _ $t))
+
+/-- `same_every "FILE"`: each line `N in|out` of FILE has its theorem here. What is missing is named, and is red. -/
+elab "same_every " f:str : command => liftTermElabM do
+  let env ← getEnv
+  let mut n : Nat := 0
+  let mut bad : Array String := #[]
+  for l in (← IO.FS.readFile f.getString).splitOn "\n" do
+    let [a, b] := l.splitOn " " | continue
+    let some k := a.toNat? | continue
+    n := n + 1
+    unless env.contains (.str (.num `Same k) b) do bad := bad.push l
+  if n == 0 then throwError "no row in {f.getString}"
+  IO.println s!"EVERY\t{n} rows, {n - bad.size} with a theorem"
+  unless bad.isEmpty do throwError "{bad.size} row(s) without a theorem: {bad.toList}"
 
 elab "same_calls " f:ident " by " tac:tacticSeq : command => liftTermElabM do
   let d ← named f
