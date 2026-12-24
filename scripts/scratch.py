@@ -79,7 +79,7 @@ def _cleanup():
         shutil.rmtree(d, ignore_errors=True)
 
 
-def tree_copy(prefix):
+def tree_copy():
     """The tracked files of this tree as they stand in the working tree, in a scratch directory with no `.git` (D724).
 
     For a self-test that plants a fault in a shipped file: it plants in the copy. A plant in the tree itself is read by
@@ -88,7 +88,7 @@ def tree_copy(prefix):
     import subprocess
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     names = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\0")
-    d = mkdtemp(prefix)
+    d = mkdtemp(prefix="x86lean-tree-")   # a literal: arm 3e of kernel_cost.py reads each prefix where it is written
     n = 0
     for f in filter(None, names):
         src = os.path.join(root, f)

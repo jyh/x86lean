@@ -73,7 +73,7 @@ os.chdir(root)
 # where a gate or a build beside them could read the plant, and a kill left it. They run in a copy that has no `.git`.
 if __name__ == "__main__" and "--selftest" in sys.argv and os.path.exists(".git"):
     import scratch
-    _copy = scratch.tree_copy("x86lean-citations-")
+    _copy = scratch.tree_copy()
     sys.exit(subprocess.run([sys.executable, os.path.join(_copy, "scripts", "check_citations.py")] + sys.argv[1:]).returncode)
 
 SOURCES = sorted(glob.glob("X86/*.lean") + glob.glob("Tests/*.lean")

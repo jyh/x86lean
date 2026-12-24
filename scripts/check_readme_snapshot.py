@@ -279,7 +279,7 @@ def _batch_numbers():
 # They run in a copy that has no `.git`.
 if __name__ == "__main__" and "--selftest" in sys.argv and os.path.exists(".git"):
     import scratch
-    _copy = scratch.tree_copy("x86lean-snapshot-")
+    _copy = scratch.tree_copy()
     sys.exit(subprocess.run([sys.executable, os.path.join(_copy, "scripts", "check_readme_snapshot.py")] + sys.argv[1:]).returncode)
 
 if "--selftest" in sys.argv:
