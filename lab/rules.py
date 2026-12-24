@@ -47,7 +47,7 @@ g('LANE-MASK', 'C', 'the lane mask of an answer is wider; each caller cuts to th
 g('ONE-BIT', 'L', 'one bit of the constant is read: bit 4, or the sign', '625i 627i 631i 631o 633i 633o 637i 637o 639i 639o')
 g('UNREAD', 'L', 'the operand is not read (5807: by a widening kind)', '3411i 3411o 3429i 3429o 3433i 3433o 5807i 5807o')
 g('ABOVE-COUNT', 'L', 'bit 63 of the opmask, and compress has 16 elements at most', '3285i 3285o')
-g('STICKY', 'L', 'more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same. NEEDS the lemma on roundPack (D742)', '2041i 2043i 2043o 2207i 2207o 2211i 2215i 4823i 4823o 4827i 4831i 4833i 4833o 4835i')
+g('STICKY', 'L', 'more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same, by theorem: lab/SameRound.lean (D744)', '2041i 2043i 2043o 2207i 2207o 2211i 2215i 4823i 4823o 4827i 4831i 4833i 4833o 4835i')
 g('STICKY-C', 'C', 'the value moves (half of a term that is all shifted out; the last bit of a root) and roundPack rounds the same', '2109i 2113i 2609i')
 g('FUEL', 'L', 'more fuel, or the unit that the search does not need', '2591o 2593i 1663i 1663o 1667i')
 g('BSQRT', 'K', 'the root under a start of 1 (n >= 1) or an end of n (n /= 1); the callers give n > 2^40', '1665i 1667o')
@@ -139,6 +139,7 @@ for w in sz:
     for x in E:
         for y in E: (l, h), (l3, h3) = pair(w, x, y, 2), pair(w, x, y, 3); im.append((h != h3, l == l3 and (h - h3) % 2**w == 0))
 t('DRAW', any(m for m, _ in dr) and all(o for _, o in dr)); t('IMUL', any(m for m, _ in im) and all(o for _, o in im))
+t('STICKY has its theorems: the rows of SAME-ROUND', sorted(k for k in G if G[k][0][0] == 'STICKY') == sorted(r[2] + r[1][0] for r in rd('SAME-ROUND-2026-12-24.tsv')))
 for x in T: print('CHECK', *x)
 if "--write" in sys.argv:
     with open(os.path.join(HERE, "RULES-2026-12-24.tsv"), "w", encoding="utf-8") as f:

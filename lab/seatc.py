@@ -65,8 +65,8 @@ def shiftout(m, s, two=2, half0=0): t = min(max(s, 0), max(m.bit_length() - 1, 0
 def root(k, n, r, one=1):
     while k: k -= 1; c = r | one << k; r = c if c * c <= n else r
     return r
-def floorexp(d, b, twelve=12, neg8=8192, pos8=8192):
-    f = B[d]; e, m, s = parts(f, b); bias = 2**(f[0] - 1) - 1
+def floorexp(d, b, twelve=12, neg8=8192, pos8=8192):                      # d: one of the two formats, or a pair of widths
+    f = B.get(d, d); e, m, s = parts(f, b); bias = 2**(f[0] - 1) - 1
     if zero(f, b): return 0
     if e < bias: return -1 if s else 0
     if e >= bias + twelve: return -neg8 if s else pos8
@@ -129,7 +129,7 @@ def rootargs(): n = rnd.choice([num(12), num(60), num(30)**2]); return max(n.bit
 row(2609, "in", "SoftFloat", "let c := r ||| (1 <<< k) isqrtGo k n (if c * c ≤ n then c else r)", 1, rootargs, root, lambda *a: root(*a, one=2), lambda a, o, n: o == n + 1 and n % 2 == 0, "the last bit of the root alone, lost: from 0, with the steps that fsqrt gives")
 for site, i in ((3313, 0), (3315, 1), (3317, 2)):
     N = 128 << i; row(site, "in", "Semantics", "| .l128 => 128 | .l256 => 256 | .l512 => 512", 1, lambda: (rnd.randint(0, 2),), lambda l: 128 << l, lambda l, i=i: (128 << l) + (l == i),
-        lambda a, o, n: n == o + 1 and all(n * k // d == o * k // d for d in (2, 8, 16, 32, 64, 128) for k in (1, 8, 16, 32) if k < d), "one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to, is the same", ("the other two lengths", lambda a, i=i: a[0] != i))
+        lambda a, o, n: n == o + 1 and all(n * k // d == o * k // d for d in (2, 8, 16, 32, 64, 128) for k in (1, 8, 16, 32) if k < d), "one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to and `to` a divisor of 128, is the same", ("the other two lengths", lambda a, i=i: a[0] != i))
 ev = lambda *t: lambda: (rnd.randint(0, 2), byts())
 def rdev(l, m, top=None): return read(16 << l, m, top=(511,) if top == l else ())
 for site, l, t in ((3327, 0, "| .l128 => (s.readMem128 a).setWidth 512"), (3331, 1, "| .l256 => (s.readMem128 (a + 16) ++ s.readMem128 a).setWidth 512")):
@@ -139,7 +139,7 @@ row(3909, "out", "Bound14", "def sgn64 (x : Nat) : Nat := x / 922337203685477580
 lanes(4225, two, scalef, "def scalefLane (dbl : Bool) (rc : Nat) (a b : BitVec 64) : BitVec 64 × BitVec 32 :=", "Semantics")
 FE = "else if e ≥ bias + 12 then (if neg then -8192 else 8192) else let m := (f.mant b).toNat + 2 ^ f.mw let c := 2 ^ (f.mw - (e - bias)) let q : Int := (m / c : Nat) if neg then (if m % c == 0 then -q else -q - 1) else q"
 for site, way, kw in ((4263, "in", dict(twelve=13)), (4265, "in", dict(neg8=8193)), (4265, "out", dict(neg8=8191)), (4267, "in", dict(pos8=8193)), (4267, "out", dict(pos8=8191))):
-    row(site, way, "Semantics", FE, 1, one_, floorexp, lambda *a, kw=kw: floorexp(*a, **kw), past, "both values are 4096 or more from 0, on the same side")
+    row(site, way, "Semantics", FE, 1, one_, floorexp, lambda *a, kw=kw: floorexp(*a, **kw), past, "both values are 4096 or more from 0, on the same side" + (", where the fraction has 12 bits at least" if site == 4263 else ""))
 lanes(4279, two, rangel, "def rangeLane (dbl : Bool) (imm : BitVec 4) (a b : BitVec 64) : BitVec 64 × BitVec 32 :=", "Semantics")
 dwa = lambda: (int.from_bytes(byts(), "little"), rnd.randint(0, 15)); dw = lambda v, i: v >> 32 * i & 2**32 - 1
 row(4489, "out", "Semantics", "def dwordAt (v : BitVec 512) (i : Nat) : BitVec 32 := v.extractLsb' (32 * i) 32", 1, dwa, dw, lambda v, i: turn(32, dw(v, i)), bits(31), "bit 31 alone, at every argument")
@@ -205,6 +205,13 @@ if __name__ == "__main__":
                 for neg in (False, True):
                     for s in (1, -1): r = {S.rp(F, rc, neg, m, e + s * v) for v in (4096, 5000, 8191, 8192, 8193)}; q += 1; len(r) == 1 or red.append(f"roundPack parts at {ew, mw, rc, neg, hex(x), s}")
     print(f"roundPack at e + 4096, 5000, 8191, 8192, 8193 and their negatives: {q} asked, one answer each" if not any("roundPack" in r for r in red) else "roundPack PARTS")
+    # 4263 at other formats (gemini's read, 12-24): the two formats that are drawn above can not show it. It moves at the exponent bias + 12 alone, so every fraction there is asked, both signs
+    small = {}
+    for mw in range(15):
+        f = (5, mw); got = [(floorexp(f, b), floorexp(f, b, twelve=13)) for b in (s << 5 + mw | 27 << mw | m for s in (0, 1) for m in range(2**mw))]
+        small[mw] = {past(None, o, n) for o, n in got if o != n}
+    print("4263 at an exponent of 5 bits: the claim holds at every argument that moves for a fraction of " + ", ".join(str(k) for k, v in small.items() if v == {True}) + " bits, and at none for " + ", ".join(str(k) for k, v in small.items() if v == {False}))
+    if any(v != {k >= 12} for k, v in small.items()): red.append(f"4263: the limit of 12 bits is not where the claim turns: {small}")
     # controls: the same code on moves that D713 has as the same function by construction, or that a theorem of D727 has: none may move
     ctl = [("the top bit of a widening, lost (893, 5899)", lambda: (rnd.choice([8, 32, 64]), v128()), mask, lambda *a: mask(*a, top="lost")), ("a lane mask at binary64", lambda: (True, fl(True), fl(True)), fdiv, lambda *a: fdiv(*a, one=2)), ("the width of binary64", lambda: (True, fl(True), fl(True)), fdiv, lambda *a: fdiv(*a, w=2))]
     for t, args, fn, mv in ctl:
@@ -217,6 +224,6 @@ if __name__ == "__main__":
     print(f"{len(ROWS)} rows, {sum(r[4] != '-' for r in out)} with a witness; {len(red)} red"); [print("RED:", r) for r in red]
     if "--write" in sys.argv and not red:
         with open(os.path.join(HERE, "SEATC-2026-12-24.tsv"), "w", encoding="utf-8") as fh:
-            fh.write("# Row 504 (c), P3 of D741: for each of the 50 rows of seat C an argument at which the moved definition gives another value, and where the two differ; by numbers, made by lab/seatc.py, which says what the arguments are. No Lean ran.\n")
+            fh.write("# Row 504 (c), P3 of D741: for each of the 50 rows of seat C an argument at which the moved definition gives another value, and where the two differ; by numbers, made by lab/seatc.py, which says what the arguments are. No Lean ran. A length stands as 0, 1, 2 for 128, 256, 512 bits, and in 4991 to 4997 as its count of lanes, 1, 2, 4.\n")
             fh.write("site\tway\tdefinition\trule\targument\tthe definition\tmoved\tmoves at\tof\twhere the two differ\tnever moved at\n" + "".join("\t".join(r) + "\n" for r in out))
     sys.exit(bool(red))

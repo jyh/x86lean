@@ -1,4 +1,4 @@
-# Row 504 (c), P3 of D741: for each of the 50 rows of seat C an argument at which the moved definition gives another value, and where the two differ; by numbers, made by lab/seatc.py, which says what the arguments are. No Lean ran.
+# Row 504 (c), P3 of D741: for each of the 50 rows of seat C an argument at which the moved definition gives another value, and where the two differ; by numbers, made by lab/seatc.py, which says what the arguments are. No Lean ran. A length stands as 0, 1, 2 for 128, 256, 512 bits, and in 4991 to 4997 as its count of lanes, 1, 2, 4.
 site	way	definition	rule	argument	the definition	moved	moves at	of	where the two differ	never moved at
 287	in	Oracle.drawVal	DRAW	(())	0	1	5060	6000	bits at or above the count that is drawn	a count of 64
 287	out	Oracle.drawVal	DRAW	(())	0	0xffffffffffffffff	4985	6000	bits at or above the count that is drawn	a count of 64
@@ -18,16 +18,16 @@ site	way	definition	rule	argument	the definition	moved	moves at	of	where the two
 2553	in	SoftFloat.fsqrt	LANE-MASK	(False, 0x100000000)	(0, 0)	(0x100000000, 0)	267	6000	bits at or above the lane alone, and the flags are the same	binary64
 2553	out	SoftFloat.fsqrt	LANE-MASK	(False, 0x100000000)	(0, 0)	(0x100000000, 0)	552	6000	bits at or above the lane alone, and the flags are the same	binary64
 2609	in	SoftFloat.isqrtGo	STICKY-C	(1, 1, 0)	1	0	3024	6000	the last bit of the root alone, lost: from 0, with the steps that fsqrt gives	
-3313	in	EvexLen.bits	QUOT-C	(0)	0x80	0x81	1987	6000	one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to, is the same	the other two lengths
-3315	in	EvexLen.bits	QUOT-C	(1)	0x100	0x101	1942	6000	one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to, is the same	the other two lengths
-3317	in	EvexLen.bits	QUOT-C	(2)	0x200	0x201	1987	6000	one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to, is the same	the other two lengths
+3313	in	EvexLen.bits	QUOT-C	(0)	0x80	0x81	1987	6000	one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to and `to` a divisor of 128, is the same	the other two lengths
+3315	in	EvexLen.bits	QUOT-C	(1)	0x100	0x101	1942	6000	one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to and `to` a divisor of 128, is the same	the other two lengths
+3317	in	EvexLen.bits	QUOT-C	(2)	0x200	0x201	1987	6000	one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to and `to` a divisor of 128, is the same	the other two lengths
 3327	out	Cpu.readEvex	CUT-CALLER	(0, 80008000806fff00715b80ffc6ff0057000080ff80ffff400080932bffffc70b3180ffffb7805200667200808080d3ff0000ff80f7806e000080ff5380003408)	0x5700ffc6ff805b7100ff6f8000800080	0x8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005700ffc6ff805b7100ff6f8000800080	1967	6000	bit 511 alone, at every state of its length	the other two lengths
 3331	out	Cpu.readEvex	CUT-CALLER	(1, 0d80ff313380ff0099ff8068808000812a00004222008080ff30002e8000ff81804b0000ffff80ff7b8080ff00702dffd48000800000ff8700c0ffff80b5ff47)	0x81ff00802e0030ff808000224200002a810080806880ff9900ff803331ff800d	0x800000000000000000000000000000000000000000000000000000000000000081ff00802e0030ff808000224200002a810080806880ff9900ff803331ff800d	2009	6000	bit 511 alone, at every state of its length	the other two lengths
 3623	in	mxcsrSaeView	VIEW	(0)	0x1f80	0x1f81	2463	6000	bit 0, IE, alone: set where it was clear	
 3909	out	Bound14.sgn64	SGN-NAN	(0x7fffffffffffffff)	0	1	1154	6000	under 2^64 at a NaN alone	
 4225	in	scalefLane	LANE-MASK	(False, 0x99a67e, 0x17f800001)	(0x7fc00001, 1)	(0x17fc00001, 1)	425	6000	bits at or above the lane alone, and the flags are the same	binary64
 4225	out	scalefLane	LANE-MASK	(False, 0x46400000, 0x17f800001)	(0x7fc00001, 1)	(0x17fc00001, 1)	757	6000	bits at or above the lane alone, and the flags are the same	binary64
-4263	in	floorExp	SATURATE-C	(False, 0x45800000)	0x2000	0x1000	552	6000	both values are 4096 or more from 0, on the same side	
+4263	in	floorExp	SATURATE-C	(False, 0x45800000)	0x2000	0x1000	552	6000	both values are 4096 or more from 0, on the same side, where the fraction has 12 bits at least	
 4265	in	floorExp	SATURATE-C	(False, 0xe1ffffff)	-8192	-8193	1519	6000	both values are 4096 or more from 0, on the same side	
 4265	out	floorExp	SATURATE-C	(False, 0xc5ffffff)	-8192	-8191	1429	6000	both values are 4096 or more from 0, on the same side	
 4267	in	floorExp	SATURATE-C	(False, 0x7f7fffff)	0x2000	0x2001	1431	6000	both values are 4096 or more from 0, on the same side	

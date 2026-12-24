@@ -1,0 +1,15 @@
+# Row 504 (D744): the 14 rows of rule STICKY proved to be the same function, by lab/SameRound.lean on a hosted runner (run 51607969353). site of this build, way, site of the table, definition, what the kernel read, the table's reason
+2029	in	2041	X86.SoftFloat.fdiv	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+2031	in	2043	X86.SoftFloat.fdiv	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+2031	out	2043	X86.SoftFloat.fdiv	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+2195	in	2207	X86.SoftFloat.faddsub	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+2195	out	2207	X86.SoftFloat.faddsub	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+2199	in	2211	X86.SoftFloat.faddsub	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+2203	in	2215	X86.SoftFloat.faddsub	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+4783	in	4823	X86.SoftFloat.ffma	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+4783	out	4823	X86.SoftFloat.ffma	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+4787	in	4827	X86.SoftFloat.ffma	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+4791	in	4831	X86.SoftFloat.ffma	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+4793	in	4833	X86.SoftFloat.ffma	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+4793	out	4833	X86.SoftFloat.ffma	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move
+4795	in	4835	X86.SoftFloat.ffma	the definition	a working width, a stand-in for a small term, or fuel: the rounding does not move

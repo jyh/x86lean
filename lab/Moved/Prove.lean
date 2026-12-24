@@ -138,9 +138,10 @@ def runTac (tac : TSyntax `Lean.Parser.Tactic.tacticSeq) (p : Expr) : MetaM Expr
     s.restore; Core.setMessageLog log
     runTac1 tac (← written p)
 
-/-- The place where the question is put: none is the number itself. -/
+/-- The place where the question is put: none is the number itself, `whole` the whole body. -/
 def placed (at? : Option Name) (e : Expr) : MetaM Bool := do
   let some c := at? | return false
+  if c == `whole then return true
   let hit (x : Expr) : MetaM Bool := do
     let some n := x.getAppFn.constName? | return false
     if !x.isApp then return false
@@ -180,7 +181,7 @@ elab_rules : command
   | `(same_row $n:num $w:ident $[if_called%$c]? $[at $a:ident]? by $tac:tacticSeq) => liftTermElabM do
     unless w.getId == `in' || w.getId == `out do throwError "in' or out"
     say s!"row {n.getNat} {w.getId}"
-    let r ← sameRow n.getNat (w.getId == `out) (← a.mapM fun a => if a.getId == `matcher then pure `match else named a) c.isSome tac
+    let r ← sameRow n.getNat (w.getId == `out) (← a.mapM fun a => if a.getId == `matcher then pure `match else if a.getId == `whole then pure `whole else named a) c.isSome tac
     say "  proved"
     IO.println s!"SAME\t{n.getNat}\t{if w.getId == `out then "out" else "in"}\t{r}"
 
