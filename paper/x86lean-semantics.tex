@@ -1062,8 +1062,8 @@ and 10.1145/3689723, and isa-afp.org/entries/X86\_Semantics.html, read 2026-09-1
 github.com/anthropics/rattle at 3237c1496bb7, read 2026-12-22: x86-model/README.md, ``a formal model of x86 processors developed in both Lean and AnTT'',
 its lean-toolchain (v4.33.1), x86-model/x86/README.md, ``A small-step semantics for x86 machines with any number of processors'', x86-model/x86/docs/COVERAGE.md
 (Modelled), and x86-model/x86/docs/CLAIM.md, ``Tested, not proved'', ``They are not part of this repository'' and ``Under Choice.free such a flag or result is any value'';
-the error of Section 5.1 was found by D675 and D676, before and without these runs; the runs beside x86lean: branch paris/rattle-price at d2646cf6 (price/, its cases and its driver), the 1,988 vectors of 30c60826 at four states, run 51142736784, which is red at a later step, a kernel check, after the comparison had ended; eight AVX-512 cases of that run had their answers from rules worked out by hand and are not counted here;
-docs/DECISIONS.md D692 on branch paris/r444-evidence-page, 112 of the probe programs and not all of them, runs 51433381598 and 51437563220, beside the processor and not beside x86lean; the results of these runs are not printed here; x86-model/x86/docs/CLAIM.md for the fitted values;
+the error of Section 5.1 was found by D675 and D676 on 2026-12-23, without these runs; the run of 2026-12-22 was on a version that has it and did not see it; the runs beside x86lean: branch paris/rattle-price at d2646cf6 (price/, its cases and its driver), the 1,988 vectors of 30c60826 at four states, run 51142736784, which is red at a later step, a kernel check, after the comparison had ended; eight AVX-512 cases of that run had their answers from rules worked out by hand and are not counted here;
+docs/DECISIONS.md D692 on branch paris/r444-evidence-page, the 121 probe programs, runs 51433381598, 51437563220 and 51577664498, the outputs of all these runs under the tag second-model-outputs-2026-12-24, beside the processor and not beside x86lean; the results of these runs are not printed here; x86-model/x86/docs/CLAIM.md for the fitted values;
 the two papers read at the authors' PDFs 2026-09-14 (ssrg.ece.vt.edu/papers/cpp2019.pdf and pldi22.pdf, titles and authors matched to
 their DOI records): CPP 2019 section 1, ``a machine learned and formally tested x86-64 machine model containing 1625 instructions variants (IVs)'',
 and section 2, ``Strata demonstrates trustworthy semantics for 692 instructions, which through generalization arguments expands to 1625 IVs'';
@@ -1167,20 +1167,19 @@ The model, its proofs, the differential harness and every record cited here are 
 \url{https://github.com/jyh/x86lean} under the Apache-2.0 licence, and archived on Zenodo at
 \url{https://doi.org/10.5281/zenodo.23105272}. Every figure this paper quotes from
 the manifest \texttt{docs/CLAIMS.tsv} names the commit it is pinned at and the command that re-derives
-it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v15} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
+it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v16} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
 x86isa at ACL2 commit \texttt{c8897a34}, pinned by \texttt{scripts/oracle\_revision.txt} and fetched
 by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the image at that commit was built
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
 this paper that word names x86lean's source of undefined bits. This paper describes x86lean at commit
 \texttt{7e634fe}; later commits extend the model, by VEX-encoded instructions among others, and are not
-reported here, except the correction of XADD and XCHG in Section~\ref{sec:validation:harness}. Up to that correction, three others change a behaviour of the model that this paper describes. BSF and BSR at a zero source
-(Sections~\ref{sec:examples}, \ref{sec:undef:draw} and \ref{sec:undef:derived}) now leave the destination unmodified, following
-edition 093US. The floating-point forms, which by Section~\ref{sec:model} answer as if DAZ and FZ were clear, now refuse when
-either bit is set, except two families added later, the approximate reciprocals and VFPCLASS. And underflow on an exact result, which by
-Section~\ref{sec:model} does not stop the model, now does when the underflow mask is clear. The Zenodo record above
-is the repository's concept record, which resolves to its latest version, not to that commit.
+reported here, except the correction of XADD and XCHG in Section~\ref{sec:validation:harness}. The later commits also change behaviours of the model that this paper describes,
+among them BSF and BSR at a zero source (Sections~\ref{sec:examples}, \ref{sec:undef:draw} and \ref{sec:undef:derived}),
+floating-point arithmetic when DAZ or FZ is set (Section~\ref{sec:model}), and underflow on an exact result when the underflow mask
+is clear (Section~\ref{sec:model}). Commit \texttt{02cfd197} of the repository has all of these changes. The Zenodo record above
+is the repository's concept record, which resolves to its latest version, not to commit \texttt{7e634fe}.
 \src{scripts/setup\_oracle.sh (brew install sbcl, unversioned); vendor/acl2/saved\_acl2 exec line reads sbcl/2.6.8 (D250);
-LICENSE; lean-toolchain; scripts/oracle\_revision.txt; docs/CLAIMS.tsv[pin\_reference\_model\_short]; on branch paris/r444-evidence-page at 4800b7d0, which has all four changes: docs/DECISIONS.md D346, D432, D658 and D663, D676; TRUSTBASE.md, ``DAZ and FTZ are clear''; the count: every definition of X86/ that is no theorem, 7e634fe against 02cfd197, comments left out, 43 of 403 changed, each read but the two tables of texts and tiers}
+LICENSE; lean-toolchain; scripts/oracle\_revision.txt; docs/CLAIMS.tsv[pin\_reference\_model\_short]; the changes named, all at 02cfd197, which the tag o38-later-changes keeps: docs/DECISIONS.md D346 (BSF, BSR), D432 (DAZ, FZ; TRUSTBASE.md, ``DAZ and FTZ are clear''), D658 and D663 (underflow), D676 (XADD, XCHG)}
 
 \bibliographystyle{splncs04}
 \bibliography{x86lean-semantics}
