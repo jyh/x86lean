@@ -60,7 +60,7 @@ root = "AxiomGate"
 [[lean_lib]]
 name = "Moved"
 srcDir = "lab"
-globs = ["Moved.+", "Model", "Cases", "CaseCopies", "ColCopies", "UndColCopies", "ColDrive", "Und", "ModelUnd", "PinsUnd.+", "Pins.+"]
+globs = ["Moved.+", "Model", "Cases", "CaseCopies", "Fuzz", "FuzzCopies", "ColCopies", "UndColCopies", "ColDrive", "Und", "ModelUnd", "PinsUnd.+", "Pins.+"]
 
 [[lean_exe]]
 name = "runcases"
@@ -150,4 +150,9 @@ srcDir = "lab"
 [[lean_exe]]
 name = "shardund"
 root = "ShardUnd"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "runsame"
+root = "RunSame"
 srcDir = "lab"

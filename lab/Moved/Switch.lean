@@ -62,4 +62,16 @@ initialize parted : IO.Ref Bool ← IO.mkRef false
 /-- A subtraction that stops at 0: `i` answers the difference the other way round, `i + 1` answers 1. -/
 @[never_extract] def numSub (i a b : Nat) : Nat := pick i (a - b) (if a < b then b - a else a - b) (if a < b then 1 else a - b)
 
+/-! Row 472: the copied `step` writes down what it is called with, while `hearing` is on. So the instructions of every pin are had, whatever shape the pin has. -/
+initialize hearing : IO.Ref Bool ← IO.mkRef false
+initialize heardAll : IO.Ref (Array (NonScalar × NonScalar)) ← IO.mkRef #[]
+
+@[noinline] unsafe def heardImpl {α β γ : Type} (a : α) (b : β) (r : γ) : γ :=
+  match unsafeBaseIO (do
+    if ← hearing.get then heardAll.modify (·.push (unsafeCast a, unsafeCast b))
+    return r) with
+  | r => r
+
+@[implemented_by heardImpl, never_extract, noinline] opaque heard {α β γ : Type} (a : α) (b : β) (r : γ) : γ := r
+
 end Moved

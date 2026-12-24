@@ -73,6 +73,11 @@ partial def copy (pre : Name) (vals : NameMap Expr) (n0 : Name) : G Unit := do
   if env.contains (copyName env pre n) then return
   for c in v.getUsedConstants do
     if unrec c != n then copy pre vals c
+  -- row 472: `step` says what it is called with
+  let v ← if n == `X86.step then lambdaBoundedTelescope v 2 fun xs b => do
+      unless xs.size == 2 do throwError "step is no function of an instruction and a state"
+      mkLambdaFVars xs (← mkAppM ``heard #[xs[0]!, xs[1]!, b])
+    else pure v
   let v ← rename pre v
   let (ty, v) := if unit then (Expr.forallE `u (.const ``Unit []) ty .default, Expr.lam `u (.const ``Unit []) v .default) else (ty, v)
   let lps := ((env.find? n).map (·.levelParams)).getD []
