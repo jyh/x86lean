@@ -10,7 +10,7 @@ unsafe def run (post : Vec → Cpu → String) (und : Vec → Cpu → List Strin
   let ids := siteIds rows
   let size := 2 * ids.length + 2
   cur.set 0
-  let mut cs : Array (Vec × Nat × Cpu) := #[]
+  let mut cs : Array (Vec × Nat × Cpu × UInt64 × List String) := #[]
   let mut readBy : Array (Array Nat) := Array.replicate size #[]
   let mut bad := 0
   let mut beat ← IO.monoMsNow
@@ -21,7 +21,7 @@ unsafe def run (post : Vec → Cpu → String) (und : Vec → Cpu → List Strin
       let ((s, u, l), _, w) ← noteWould size fun _ => (post v pre, und v pre, leak v pre)
       unless s == Cases.post v pre && u == Cases.und v pre && !l && !Cases.leak v pre do bad := bad + 1; if bad < 20 then IO.println s!"CONTROL-DIFFERS\t{v.id}/{i}"
       for h : e in [0:w.size] do if w[e] && (mine.isEmpty || mine.contains e) then readBy := readBy.modify e (·.push cs.size)
-      cs := cs.push (v, i, pre)
+      cs := cs.push (v, i, pre, hash s, u)
   IO.println s!"CONTROL\tcases {cs.size}\tdiffer {bad}\tasked {mine.size}"
   for j in ids do for e in [j, j + 1] do
     if e < o.first || !(mine.isEmpty || mine.contains e) then continue
@@ -34,12 +34,12 @@ unsafe def run (post : Vec → Cpu → String) (und : Vec → Cpu → List Strin
       if (if stopAtRecord then nr + nl else nu + nl) ≥ o.stop then break
       if (← IO.monoMsNow) > last + 5000 then last ← IO.monoMsNow; IO.println s!"AT\t{e}"; (← IO.getStdout).flush
       asked := asked + 1
-      let (v, n, pre) := cs[k]!
-      let s ← IO.lazyPure fun _ => post v pre
+      let (v, n, pre, h, un) := cs[k]!
       let u ← IO.lazyPure fun _ => und v pre
       let l ← IO.lazyPure fun _ => leak v pre
-      if s != Cases.post v pre then nr := nr + 1; if er == "" then er := s!"{v.id}/{n}"
-      if u != Cases.und v pre then nu := nu + 1; if eu == "" then eu := s!"{v.id}/{n} {u} for {Cases.und v pre}"
+      -- set C does not ask for the record: D713's drive did
+      if stopAtRecord then if hash (← IO.lazyPure fun _ => post v pre) != h then nr := nr + 1; if er == "" then er := s!"{v.id}/{n}"
+      if u != un then nu := nu + 1; if eu == "" then eu := s!"{v.id}/{n} {u} for {un}"
       if l then nl := nl + 1; if el == "" then el := s!"{v.id}/{n}"
     cur.set 0
     IO.println s!"COL\t{e}\tstand {readBy[e]!.size}\tasked {asked}\trecord {nr}\tnames {nu}\tleak {nl}\t{er}\t{eu}\t{el}"; (← IO.getStdout).flush
