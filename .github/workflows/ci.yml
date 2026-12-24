@@ -1604,7 +1604,7 @@ jobs:
   # D474 put those jobs behind their shards, and a red self-test that had come in six minutes came after 3.3 to 6.6 hours, nine times in three
   # weeks, with the verdict of those hours skipped behind it. So they wait for nothing here, each runs whatever its neighbours said, and the
   # two judges `need` this job and end red if it did (check_ci_shards.py, check 19). The first step is the half of `kernel-cost-selftest` that
-  # profiles nothing: 42 arms, 9 seconds behind 46 minutes of Lean; of 83 red runs of that job 52 were red in these arms alone.
+  # profiles nothing: 42 arms, half a minute behind 46 minutes of Lean; of 83 red runs of that job 52 were red in these arms alone.
   cost-gate-selftests:
     runs-on: ubuntu-latest
     permissions:

@@ -2413,7 +2413,7 @@ def conditions_selftest():
 
 
 def run_conditions():
-    """(how many, the red ones) of the arms that profile nothing, printed. ⛔ `--selftest-static` asks these alone (row 451, D705): 9 seconds, and
+    """(how many, the red ones) of the arms that profile nothing, printed. ⛔ `--selftest-static` asks these alone (row 451, D705): half a minute, and
     they stood only behind 46 minutes of Lean, where 52 of 83 red runs of `kernel-cost-selftest` were red in these arms and in no other."""
     arms = conditions_selftest()
     for ok, name in arms:

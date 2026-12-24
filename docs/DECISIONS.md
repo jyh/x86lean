@@ -50112,7 +50112,7 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 - **P3:** after the harvest, EVIDENCE.md has no form that stands on nothing, and three lines more, 6,156: `vpshufhw` at two lengths and `vpshuflw` at 256 bits, which no corpus has.
 - **P4, the K:** `Tests.AnchorsVexSilU` in ku by 15 to 25 % (36 rows beside 150, each with memory).
 
-**Read so far:** **P2 HELD** (12-23, run 51446422131, a hosted machine): the module builds with the 12 theorems, a pin with one imm8 changed is refused by the kernel, and COVERAGE.md is what the model writes. **P1, two Intel processors read the 186 rows as wanted** (12-23, run 51446322389: Core i7-8700B and Xeon Platinum 8370C; and a Xeon 6975P-C on the merged tree, run 51451462016), and each plant is red. An AMD one was owed. **P1 HELD** (12-23, run 51456738071): an AMD EPYC 7763 reads the 186 rows as wanted, each plant is red, and all 122 sets are read by both vendors as their rows stand (D700 says why that run is red and is taken all the same). P4 waits for the K of the stack.
+**Read so far:** **P2 HELD** (12-23, run 51446422131, a hosted machine): the module builds with the 12 theorems, a pin with one imm8 changed is refused by the kernel, and COVERAGE.md is what the model writes. **P1, two Intel processors read the 186 rows as wanted** (12-23, run 51446322389: Core i7-8700B and Xeon Platinum 8370C; and a Xeon 6975P-C on the merged tree, run 51451462016), and each plant is red. An AMD one was owed. **P1 HELD** (12-23, run 51456738071): an AMD EPYC 7763 reads the 186 rows as wanted, each plant is red, and all 122 sets are read by both vendors as their rows stand (D700 says why that run is red and is taken all the same). **P4 MISSED** (12-23, the full CI 51463212449): `Tests.AnchorsVexSilU` went from 399,828 to 647,400 ku, 61.9 % and not 15 to 25. No other commit touched the module. The seal took the price of a row from the 150 that stood there, all of registers: about 2,700 ku each. A row from memory costs about 6,900. What in the load costs it was not read. Its landing owes a line in scripts/delta_accept.txt.
 
 ## D694 — Row 447 (O4): how many rows each form was asked, and a set that no form was read from (12-23, paris z115)
 **Not sealed.** I counted before I wrote a prediction, so this note has none; the check is a second count, below.
@@ -50305,7 +50305,7 @@ Every limit in a function of another file that a build runs, moved by one step, 
 
 ## D705 — Row 451 (O4, O8): the cost gates' questions that need no Lean are asked at once, not behind hours of it (12-23, paris z118)
 **What was found.** The steps of the last 1,000 CI runs were read from the forge.
-- `kernel-cost-selftest` was red 89 times in its self-test. 83 of the logs are still there: 52 were red only in arms that profile nothing. There are 42 such arms. They take 9 seconds, and they stood behind 46 minutes of Lean.
+- `kernel-cost-selftest` was red 89 times in its self-test. 83 of the logs are still there: 52 were red only in arms that profile nothing. There are 42 such arms. They take half a minute on a fresh machine, and they stood behind 46 minutes of Lean.
 - `kernel-delta` had eleven steps that need no reading of its shards: six self-tests of the tools, the ledger, the gap, the registry, the band and the budget. They were red 92 times. Until D474 such a red came about six minutes after the start of the run. D474 put the job behind its shards and left the steps in it. From 12-06 to 12-20 nine runs were red there after 3.3 to 6.6 hours, and in each the verdict that the hours were for was skipped, because a red step stops the job.
 
 **The decision.** A job `cost-gate-selftests` that waits for nothing has these steps, the two of `ku-delta` (scripts/delta_accept.py), and `kernel_cost.py --selftest-static`, the 42 arms. Each step runs whatever its neighbours said. The two judges `need` the job and end with a step that is red if it was not green, so a green judge still says that its tools were driven. Their verdict comes first and is not hidden. `kernel-cost-selftest` still runs every arm; `--scratch`, two hours old, is one of the 42 and is gone again.
@@ -50318,3 +50318,19 @@ Every limit in a function of another file that a build runs, moved by one step, 
 - P3: a judge that needs the planted job runs its first step and is red in its last; one that needs the green job is green.
 
 **What it does not do.** The measured halves of the three slow self-tests (`kernel-cost-selftest`'s nine arms, the two `-redfirst` jobs) need Lean and stay where they are. Check 19 does not read a job that waits for a judge in its turn.
+
+## D706 — Row 441 (O4): of two declarations of one name the axiom gate names the one that has the axiom, and follows a name into both; SEALED before the run (12-23, paris z118)
+**What a reader asked of D696** (reader-gemini, line 220, three questions on the text of `AxiomGate.lean`; nothing had been built).
+1. `offenders`, which runs when the one walk is not clean, asked Lean's `collectAxioms` first, and that answers by name. So where the import keeps the twin with the axiom, the clean one was blamed as well; and of two twins with two axioms only the kept one's was named, for both.
+2. The walk follows a name to the constant that the import kept. A scanned module can rest on the other: then the gate is CLEAN over an axiom. This one touches the verdict, and D696's cure did not reach it: it reads each SCANNED file, and here neither twin is scanned.
+3. The self-test asked for the name alone, so both faults passed it.
+
+**The cure.** `offenders` walks each constant as its own file holds it, and its line says which file. `walk` follows a name that several loaded files hold into each of them. A name does not say which file was meant, so a declaration that rests on the clean one is reported as well: the error is to the red side. `collectAxioms` is not used any more, and the verdict is the one walk's alone.
+
+**Is anything of this tree hidden by 2?** Not as far as the scans reach: the two calls of `axiom_gate.sh` scan every module of the model and of the tests, and D696 found 24 names held twice, all equation lemmas, all clean. A twin in Lean's own library was never asked for; it is now.
+
+**Predictions, sealed** (a hosted run, paris/legs-730)
+- **P1:** the new gate is as wanted in every arm of the new self-test.
+- **P2:** with D696's `offenders` and the new line, the self-test fails at one order of the clean twin and the one with the axiom, with 2 declarations where 1 is right.
+- **P3:** with a walk that follows a name to one constant alone, the self-test fails at one order of `UsesAxiom` and `UsesClean`, where the gate says CLEAN, and at no arm before.
+- **P4:** over this tree both calls are CLEAN with D696's counts, 14,769 and 10,976, and the whole gate takes at most 5 s more. WRONG IF a twin in Lean's library brings an axiom.

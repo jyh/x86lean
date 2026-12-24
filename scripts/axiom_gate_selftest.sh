@@ -21,9 +21,9 @@ lake env .lake/build/bin/x86lean-axioms --expect-violation X86Native
 # nothing and must be CLEAN. (A field written `(fun _ => p) ax` is reduced by `inductive` and keeps no axiom, as `#print axioms` says; `PLift` keeps it.)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/x86lean-axreach-XXXXXX")
 trap 'find "$tmp" -delete' EXIT
-fixture() {   # fixture NAME BODY: one compiled module
-  printf 'import X86Native\nopen X86Native\n%s\n' "$2" > "$tmp/$1.lean"
-  python3 scripts/lean_route.py lean -R "$tmp" -o "$tmp/$1.olean" "$tmp/$1.lean" > "$tmp/$1.log" 2>&1 || {
+fixture() {   # fixture NAME BODY [MODULE]: one compiled module, which imports MODULE too
+  printf 'import X86Native\n%s\nopen X86Native\n%s\n' "${3:+import $3}" "$2" > "$tmp/$1.lean"
+  LEAN_PATH="$tmp" python3 scripts/lean_route.py lean -R "$tmp" -o "$tmp/$1.olean" "$tmp/$1.lean" > "$tmp/$1.log" 2>&1 || {
     echo "axiom-gate: ⛔ SELFTEST FAILED — the fixture $1 did not compile:" >&2; cat "$tmp/$1.log" >&2; exit 1; }
 }
 scan() {   # scan EXPECT MODULE...
@@ -51,7 +51,25 @@ scan 0 TwinClean
 scan 0 TwinClean TwinSame
 grep -q '1 of the declarations stand under a name' "$tmp/out"
 scan 1 TwinAxiom
-scan 1 TwinClean TwinAxiom
-grep -q 'twin  ⟵' "$tmp/out"
-scan 1 TwinAxiom TwinClean
-grep -q 'twin  ⟵' "$tmp/out"
+says() { grep -qF -- "$1" "$tmp/out" || { echo "axiom-gate: ⛔ SELFTEST FAILED — it does not say: $1" >&2; cat "$tmp/out" >&2; exit 1; }; }
+for order in 'TwinClean TwinAxiom' 'TwinAxiom TwinClean'; do
+  scan 1 $order
+  says 'axiom-gate: 1 declaration(s) outside'            # D706: the clean one of the two is not blamed
+  says '  twin  (TwinAxiom)  ⟵  [X86Native.addByteZf_native._native'
+done
+# D706: two proofs of one name on two different axioms: each is named with its own, whichever the import keeps
+fixture TwinOther 'axiom other : True
+theorem twin : 1 + 1 = 2 := (fun _ => rfl) other'
+for order in 'TwinOther TwinAxiom' 'TwinAxiom TwinOther'; do
+  scan 1 $order
+  says 'axiom-gate: 3 declaration(s) outside'
+  says '  twin  (TwinAxiom)  ⟵  [X86Native.addByteZf_native._native'
+  says '  twin  (TwinOther)  ⟵  [other]'
+done
+# D706: and the two under a name that a scanned module uses and does not hold: neither twin is scanned, and one import order hides the axiom from a walk by name
+fixture UsesAxiom 'theorem ua : 1 + 1 = 2 := twin' TwinAxiom
+fixture UsesClean 'theorem uc : 1 + 1 = 2 := twin' TwinClean
+for order in 'UsesAxiom UsesClean' 'UsesClean UsesAxiom'; do
+  scan 1 $order
+  says '  ua  (UsesAxiom)  ⟵  [X86Native.addByteZf_native._native'
+done

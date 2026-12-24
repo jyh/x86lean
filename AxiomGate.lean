@@ -37,17 +37,30 @@ namespace AxiomGate
 argued there, not here. -/
 def allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
-/-- Every constant that the files of the modules in `scan` hold (D696). ⛔ Not `env.constants`: where two modules prove one statement under one name, Lean's import
-keeps one of the two and says nothing, so an axiom under the other was never read. `moduleData` is what each file holds, before anything is merged. -/
-def held (env : Environment) (scan : List Name) : Array ConstantInfo := Id.run do
-  let mut out : Array ConstantInfo := #[]
+/-- Every constant that the files of the modules in `scan` hold, each with its file (D696). ⛔ Not `env.constants`: where two modules prove one statement under one
+name, Lean's import keeps one of the two and says nothing, so an axiom under the other was never read. `moduleData` is what each file holds, before anything is merged. -/
+def held (env : Environment) (scan : List Name) : Array (Name × ConstantInfo) := Id.run do
+  let mut out : Array (Name × ConstantInfo) := #[]
   for m in env.header.moduleNames, d in env.header.moduleData do
-    if scan.contains m then out := out ++ d.constants
+    if scan.contains m then out := out ++ d.constants.map (m, ·)
+  return out
+
+/-- Each name that more than one of the loaded files holds, scanned or not, with every constant that stands under it (D706). -/
+def twins (env : Environment) : Std.HashMap Name (Array ConstantInfo) := Id.run do
+  let mut seen : Std.HashSet Name := {}
+  let mut out : Std.HashMap Name (Array ConstantInfo) := {}
+  for d in env.header.moduleData do
+    for c in d.constants do
+      if seen.contains c.name then out := out.insert c.name #[] else seen := seen.insert c.name
+  for d in env.header.moduleData do
+    for c in d.constants do
+      if let some cs := out[c.name]? then out := out.insert c.name (cs.push c)
   return out
 
 /-- The axioms that the constants `cs` depend on, all of them together, in one walk of everything they reach (D625). Each of `cs` is read as it is given and not
-looked up by its name. -/
-def walk (env : Environment) (cs : Array ConstantInfo) : Array Name := Id.run do
+looked up by its name. ⚠️ A constant names what it uses, and a name does not say which of two files was meant: a name in `tw` is followed into each of them (D706), so
+a declaration that rests on the clean one of two is reported with the other's axiom. That errs to the red side. -/
+def walk (env : Environment) (tw : Std.HashMap Name (Array ConstantInfo)) (cs : Array ConstantInfo) : Array Name := Id.run do
   let uses (c : ConstantInfo) : Array Name := c.type.getUsedConstants
     ++ (match c.value? (allowOpaque := true) with | some v => v.getUsedConstants | none => #[])
     ++ (match c with | .inductInfo i => i.ctors.toArray | _ => #[])
@@ -62,14 +75,16 @@ def walk (env : Environment) (cs : Array ConstantInfo) : Array Name := Id.run do
     todo := todo.pop
     if seen.contains n then continue
     seen := seen.insert n
-    let some c := env.constants.find? n | continue
-    if c matches .axiomInfo _ then axs := axs.push n
-    todo := todo ++ uses c
+    for c in (tw[n]?).getD (env.constants.find? n).toArray do
+      if c matches .axiomInfo _ then axs := axs.push n
+      todo := todo ++ uses c
   return axs
 
-/-- Collect the axioms of every constant declared in `scan`, and return the
-offenders as (constant, disallowed axioms), with the number of constants read.
-Lean's own `collectAxioms` answers by name; where it finds nothing, the constant itself is walked, for its name may be a twin's (`held`).
+/-- The constants declared in `scan`, in one walk of everything they reach: how many there are, and every axiom any of them depends on (D625).
+
+The question a CLEAN line answers is about all of them together, and one walk answers it: no constant of `scan` depends on an axiom that is not in this list. Who depends
+on what is asked only when the list holds an axiom that is not allowed (`offenders`: one walk for each constant, minutes over the test modules). The third is the names
+under which more than one of the scanned files holds a constant (D696).
 
 ⚠️ THE COUNT IS PRINTED BESIDE THE VERDICT (2026-09-17, on the helm's homing of
 salt's axiom-audit pair rule).  This gate enumerates the environment and never
@@ -77,29 +92,22 @@ looks a declaration up by name, so a name that was never parsed cannot print
 "no axioms" here.  But a declaration that is simply ABSENT is not scanned, and
 the CLEAN line named only the modules, so an absence read as clean.  The count
 is what a reader compares. -/
-def offenders (env : Environment) (scan : List Name) :
-    CoreM (Array (Name × Array Name) × Nat) := do
-  let cs := held env scan
-  let mut out : Array (Name × Array Name) := #[]
-  for c in cs do
-    let mut bad := (← collectAxioms c.name).filter (fun a => !allowed.contains a)
-    if bad.isEmpty then bad := (walk env #[c]).filter (fun a => !allowed.contains a)
-    unless bad.isEmpty do
-      out := out.push (c.name, bad)
-  return (out, cs.size)
-
-/-- The constants declared in `scan`, in one walk of everything they reach: how many there are, and every axiom any of them depends on (D625).
-
-`offenders` answers for each constant apart and walks the model again for each, 402 s over the test modules. The question a CLEAN line answers is about
-all of them together, and one walk answers it: no constant of `scan` depends on an axiom that is not in this list. Who depends on what is asked only when
-the list holds an axiom that is not allowed. The third is the names under which more than one of the files holds a constant (D696). -/
-def reached (env : Environment) (scan : List Name) : Nat × Array Name × Array Name := Id.run do
+def reached (env : Environment) (tw : Std.HashMap Name (Array ConstantInfo)) (scan : List Name) : Nat × Array Name × Array Name := Id.run do
   let cs := held env scan
   let mut names : Std.HashSet Name := {}
   let mut twice : Array Name := #[]
-  for c in cs do
+  for (_, c) in cs do
     if names.contains c.name then twice := twice.push c.name else names := names.insert c.name
-  return (cs.size, walk env cs, twice)
+  return (cs.size, walk env tw (cs.map (·.2)), twice)
+
+/-- The offenders, as (constant, its file, disallowed axioms). ⛔ Each constant is walked as its own file holds it, never asked of Lean's `collectAxioms`, which answers by
+name (D706): of two that share a name it blamed the clean one too, and named the axiom of one of them for both. -/
+def offenders (env : Environment) (tw : Std.HashMap Name (Array ConstantInfo)) (scan : List Name) : Array (Name × Name × Array Name) := Id.run do
+  let mut out : Array (Name × Name × Array Name) := #[]
+  for (m, c) in held env scan do
+    let bad := (walk env tw #[c]).filter (fun a => !allowed.contains a)
+    unless bad.isEmpty do out := out.push (c.name, m, bad)
+  return out
 
 end AxiomGate
 
@@ -111,25 +119,17 @@ def main (args : List String) : IO UInt32 := do
     return 2
   initSearchPath (← findSysroot)
   let env ← importModules (mods.map (fun m => { module := m })).toArray {}
-  let ctx : Core.Context := { fileName := "<axiom-gate>", fileMap := default }
-  let st : Core.State := { env }
-  let (seeds, axs, twice) := AxiomGate.reached env mods
+  let tw := AxiomGate.twins env
+  let (seen, axs, twice) := AxiomGate.reached env tw mods
   unless twice.isEmpty do
     IO.println s!"axiom-gate: {twice.size} of the declarations stand under a name that another of these files holds too, and each is read: \
 {(twice.toList.take 40).map toString}"
-  let ((bad, seen), _) ←
-    if axs.all AxiomGate.allowed.contains then pure ((#[], seeds), st)
-    else (AxiomGate.offenders env mods).toIO ctx st
-  if bad.isEmpty && !axs.all AxiomGate.allowed.contains then
-    IO.eprintln s!"axiom-gate: REFUSED — one walk reached {axs.toList.map toString} and no single declaration was found to depend on an axiom outside \
-the allowlist. The two readings disagree, so neither is a verdict."
-    return 2
   let scanned := mods.map toString
   if seen == 0 then
     IO.eprintln s!"axiom-gate: REFUSED — no declaration was read from {scanned}; a scan of \
 nothing is not a verdict."
     return 2
-  if bad.isEmpty then
+  if axs.all AxiomGate.allowed.contains then
     IO.println s!"axiom-gate: CLEAN — every one of the {seen} declarations in {scanned} depends \
 only on {AxiomGate.allowed.map toString}"
     if expectViolation then
@@ -138,9 +138,10 @@ The gate cannot be trusted to fail, so it cannot be trusted to pass."
       return 1
     return 0
   else
+    let bad := AxiomGate.offenders env tw mods
     IO.println s!"axiom-gate: {bad.size} declaration(s) outside the allowlist:"
-    for (n, ax) in bad do
-      IO.println s!"  {n}  ⟵  {ax.toList.map toString}"
+    for (n, m, ax) in bad do
+      IO.println s!"  {n}  ({m})  ⟵  {ax.toList.map toString}"
     if expectViolation then
       IO.println "axiom-gate: SELFTEST PASSED — the gate fires on a real violation."
       return 0
