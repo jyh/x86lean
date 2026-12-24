@@ -1,0 +1,36 @@
+name: lab502
+# Row 502: arm A11 of check_evex_elem.py over the built model, and over six wrong ones, on hosted runners. Never merged. Each job ends green either way: READ its output.
+on:
+  push:
+    branches: ['paris/lab-502']
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [real, fcmpm-count, fpclassm-width, ptestmm-bytes, order, names, gt-unsigned]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 lab/mut502.py ${{ matrix.what }} && lake build X86.Semantics > build.txt 2>&1 || { tail -30 build.txt; exit 1; }
+      - name: ask
+        run: |
+          rc=0; t=$(date +%s)
+          python3 scripts/check_evex_elem.py > out.txt 2>&1 || rc=$?
+          echo "ASKED ${{ matrix.what }} rc $rc in $(( $(date +%s) - t )) s"; cut -c1-1500 out.txt | head -c 60000; echo; echo ASKED-END
+          if [ ${{ matrix.what }} = real ]; then
+            python3 - <<'PY'
+          import sys; sys.path.insert(0, "scripts")
+          import check_evex_elem as E
+          said = E.emission(E.EMITTER + E.KCMP_EMITTER)
+          b = said[said.index("KCMP-BEGIN"):]
+          print("RAW", len(b))
+          for l in b.split("\n"):
+              if l.startswith(("vpcmpeqq\t", "vcmpltpd\t", "vpshufbitqmb\t", "vpmovw2m\t", "vpcmpgtub\t", "KCMP-", "vpcmpfalsed\t")): print("ROW " + l.replace("\t", "¦"))
+          PY
+          fi
