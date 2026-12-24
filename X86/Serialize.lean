@@ -317,10 +317,17 @@ def undefinedLeakedBy (stepFn : Instr → Cpu → Cpu) (i : Instr) (s : Cpu)
   -- a drawn bit that changes only the value a FLAG receives — flags are the
   -- one derived channel, so that is filed as undefined (D6's hazard), and this
   -- conjunct cannot see it.  Every other field is still compared as below.
+  --
+  -- ⭐ D723: THE OPMASK REGISTERS AND THE TWO SEGMENT BASES JOIN IT.  Until then the sentence above was false of those
+  -- three fields.  `Tests/LeakParts.lean` says it as a theorem now (`silent_check_fixes_the_state`: a field that joins
+  -- `Cpu` and not this conjunction turns it red), and has a wrong step for each of the twelve parts.
   !(a.xmm == b.xmm
     && a.mxcsr == b.mxcsr
     && a.mmx == b.mmx
     && a.sys == b.sys
+    && a.kmask == b.kmask
+    && a.fsBase == b.fsBase
+    && a.gsBase == b.gsBase
     && movedRegs (declaredUndefParts i s) a b == declaredUndefRegs i s
     && a.rip == b.rip
     && a.oracle.cursor == b.oracle.cursor

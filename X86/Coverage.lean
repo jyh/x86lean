@@ -953,9 +953,9 @@ acc,imm · rh"
   , { mnemonic := "cvtpd2ps",
       shapes := "x,x · x,m", note := "two binary64 lanes narrowed under MXCSR.RC into the low two binary32 lanes, bits 127:64 zeroed, flags ORed; m128 16-byte aligned (#GP); D294, D295",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPD2PS" }
-  -- ⭐ D441 §13: the packed square roots, register form only (no demand reads the m128; `vsqrtpsm` stays unclaimed).
+  -- ⭐ D441 §13: the packed square roots. SQRTPS from memory is claimed since D723: record 70's `sqrtps_m` asks its roots, `sqrtps_m_unal` its fault. SQRTPD has no memory form here.
   , { mnemonic := "sqrtps",
-      shapes := "x,x", note := "every binary32 lane (four) square-rooted under MXCSR.RC, flags ORed across lanes; a negative lane gives the signed indefinite and IE, which x86isa reads sign-less at any lane (declared lane-wise, D441 §13); D294, D295",
+      shapes := "x,x · x,m", note := "every binary32 lane (four) square-rooted under MXCSR.RC, flags ORed across lanes; a negative lane gives the signed indefinite and IE, which x86isa reads sign-less at any lane (declared lane-wise, D441 §13); m128 16-byte aligned (#GP); D294, D295",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SQRTPS" }
   , { mnemonic := "sqrtpd",
       shapes := "x,x", note := "every binary64 lane (two) square-rooted under MXCSR.RC, flags ORed across lanes; a negative lane gives the signed indefinite and IE, which x86isa reads sign-less at any lane (declared lane-wise, D441 §13)",

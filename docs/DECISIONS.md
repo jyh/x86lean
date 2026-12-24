@@ -50643,7 +50643,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - **P2:** with each of the 138 moved, the statement that is meant for it fails, but for the polarity of PCMPxSTRx (1 of them), which waits for processor rows.
 - **P3:** no file of the model changes, and the module stays under 400,000 ku.
 
-**READ (12-23, on this box).** **P1 HELD:** all 27 theorems hold of the model as it stands, on the standard axioms alone (`propext`, `Quot.sound`, and `Classical.choice` in three). So no gap of D713 hid a wrong answer. **P2 HELD, and past its exception:** with each of the 138 moved, a statement fails, the polarity of PCMPxSTRx too (imm8 0x80 beside 0x00; until D722 this said 0x90 beside 0x10, which does not show it). Nine statements are closed or range over one byte, and were run as they are. Of the other 18, which speak of every state, 13 instances hold 15 (`Tests/NumbersInst.lean` on the lab branch); three had none, and none of the three is for a gap. **P3:** no file of the model changed; its ku waits for the full CI.
+**READ (12-23, on this box).** **P1 HELD:** all 27 theorems hold of the model as it stands, on the standard axioms alone (`propext`, `Quot.sound`, and `Classical.choice` in three). So no gap of D713 hid a wrong answer. **P2 HELD, and past its exception:** with each of the 138 moved, a statement fails, the polarity of PCMPxSTRx too (imm8 0x80 beside 0x00; until D722 this said 0x90 beside 0x10, which does not show it). Nine statements are closed or range over one byte, and were run as they are. Of the other 18, which speak of every state, 13 instances hold 15 (`Tests/NumbersInst.lean` on the lab branch); three had none, and none of the three is for a gap. **P3 MISSED on the cost:** no file of the model changed, and the module reads 705,714 ku (the full CI 51516485538, at 9059ce8f), not under 400,000. The number is registered as it was read.
 
 **One instance was wrong before it was right.** I had written that VRNDSCALEPD takes 1.25 to 1.5 at scale 1. It is a tie, and it goes to 1.0, as at scale 0; the control said so. With 1.5, which is exact at scale 1 and goes to 2 at scale 0, the two scales come apart.
 
@@ -50780,3 +50780,27 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 - **P4:** the two modules together grow by 700,000 to 1,400,000 ku (47,514,025 and 10,117,520 are registered).
 
 **READ so far (12-23).** **P1 HELD:** the three modules build, no error. **P2 HELD, as sealed:** in the lab copy, with 315 pins true and nothing moved, 3633 is seen by the eight functions with a near row and by no other of the 48 that read it; 4489 by the six of 18, and 3719 by the three from memory of 6. P3 waits for the probe, P4 for a full CI.
+
+## D723 — Rows 469 and 466 (O4): the leak check compares every field of the state, with a plant for each part; SEALED before anything elaborates (12-23, paris z125)
+**The question.** The leak check runs a step under two opposite oracles and asks that the two runs agree wherever the model does not declare a bit undefined. D720 found that it does not compare three fields of the state (`kmask`, `fsBase`, `gsBase`), and that of its nine parts one has a plant, the cursor.
+
+**What is built:**
+- **the check:** the three fields join it. It has twelve parts.
+- **the population, as a theorem:** if the check is silent, the two runs are the same state but for the general registers, the flags, the memory and the oracle's own bits. It names no field that is compared, so a field that joins `Cpu` and not the check turns it red. (The registers and the memory have a part of the check each, the flags are derived.)
+- **a plant for each part:** a step that is `step` but for one field, which it changes when the next oracle bit is 1. Twelve closed theorems say that the check fires; one says that it is silent for the same step with no change. For the registers there is a second plant, the other way round: RDTSC declares two halves, and a step that leaves them alone is reported.
+- **D720's two gaps:** a register that is drawn whole has its own name (every register; RDRAND and RDSEED of 64 bits, from every state); XGETBV declares registers exactly where it does not stop, over every live state, and that is where RCX leaves 0 by 2^32.
+- **row 466:** `docs/COVERAGE.md` gives `sqrtps` the memory form, which record 70 brought; the comment above the rotate says what D213 found (the number of draws depends on the operands too, never on the bits drawn).
+
+**Sealed:**
+- **P1:** nothing leaks. The differential stays clean over its 205,769 cases, no record changes, and the cursor's plant fires exactly where it did. WRONG IF a form leaks into an opmask register or a segment base: then the model has an error that nothing reported.
+- **P2:** with each of the twelve parts taken out, its own plant's theorem fails and no other plant's does (the registers' two plants count as one). The theorem on the population fails for ten of the twelve: all but the registers and the memory, which its statement leaves out.
+- **P3, D720's set B, by the same work:** in the check as it was, two of the nine parts are seen when they are taken out, the cursor and the MMX registers, as D720 sealed it.
+- **P4:** with the 64 of `partName` moved either way, and with XGETBV's 32 moved to 31, a theorem fails.
+- **P5:** the new module costs under 300,000 ku, and no module of the model moves by more than 1,000.
+
+**READ so far (12-23).** **Red first:** over the check of nine parts, three plants fail, `kmask`, `fsBase` and `gsBase`, and no other. **P2 HELD:** with each of the twelve parts taken out, its own plant fails and no other plant does, and the theorem on the population fails for ten. The first proof of that theorem took the conjunction apart by place, so it failed for the registers and the memory too, whose removal leaves its statement true; the proof names each part by what it says now. **P3 HELD, and with it P3 of D720:** each of the nine parts taken out of the old check, over the four scripts that read the file: the MMX part turns `check_mmx_format.py` red and nothing else turns. The cursor's plant without its part had been driven on 2026-09-13 (`docs/CURSOR-LEAK-CHECK-2026-09-13.md`: it fires on 0 of 85,008 cases, where 27,717 draw). No other plant was ever put to the check. **P4 HELD:** with the 64 of `partName` at 63 and at 65 two theorems fail, with XGETBV's 32 at 31 one. P1 and P5 wait for the build.
+
+## D724 — Row 468 (O4, O8): a self-test that plants does it in a copy, never in the tree (12-23, paris z125)
+**The finding** (z122). `claimed_forms.py --selftest` planted its faults in `README.md` and `docs/COVERAGE.md` of the tree itself and put them back; a gate beside it read the plant and said 252 for 253. Asked of the others, `check_citations.py --selftest` did worse: it planted in `docs/DECISIONS.md` and in **`Main.lean`**, under a docstring that says "a copy". A build beside it would compile the plant, and a kill would leave it there.
+
+**Now** the first names its two pages by X86LEAN_COVERAGE_MD and X86LEAN_README_MD, as it names its vectors, and plants in scratch copies. The second runs whole in `scratch.tree_copy`: the tracked files as they stand, with no `.git`.

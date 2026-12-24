@@ -69,6 +69,13 @@ if __name__ == "__main__":
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(root)
 
+# D724 (row 468): the arms of the self-test PLANT, in Main.lean and in docs/DECISIONS.md. Until then they did it in the tree itself,
+# where a gate or a build beside them could read the plant, and a kill left it. They run in a copy that has no `.git`.
+if __name__ == "__main__" and "--selftest" in sys.argv and os.path.exists(".git"):
+    import scratch
+    _copy = scratch.tree_copy("x86lean-citations-")
+    sys.exit(subprocess.run([sys.executable, os.path.join(_copy, "scripts", "check_citations.py")] + sys.argv[1:]).returncode)
+
 SOURCES = sorted(glob.glob("X86/*.lean") + glob.glob("Tests/*.lean")
                  + glob.glob("X86Native/*.lean") + ["Main.lean"]
                  + glob.glob("scripts/*.py"))

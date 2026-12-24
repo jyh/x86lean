@@ -1724,7 +1724,13 @@ def residue_buckets(rows, claimed, noform):
     return unc, nof, bmi, dec, work, DECLINED
 
 
-def read_published(path="docs/COVERAGE.md"):
+# D724 (row 468): the two pages this gate reads. The self-test plants in COPIES and names them here, as it names its vectors by
+# X86LEAN_ASM; until then it planted in the tree itself, and a gate beside it read the plant.
+COVERAGE_MD = os.environ.get("X86LEAN_COVERAGE_MD", "docs/COVERAGE.md")
+README_MD = os.environ.get("X86LEAN_README_MD", "README.md")
+
+
+def read_published(path=COVERAGE_MD):
     """The six numbers the GENERATED coverage document publishes.
 
     ⚠️ This reads the document, not `Main.lean`, on purpose: the document is
@@ -1838,8 +1844,8 @@ def selftest():
             print("⛔ selftest cannot run: build the vector table first")
             sys.exit(2)
 
-    def run(asm, lens, extra=""):
-        env = dict(os.environ, X86LEAN_ASM=asm, X86LEAN_LEN=lens)
+    def run(asm, lens, extra="", **pages):
+        env = dict(os.environ, X86LEAN_ASM=asm, X86LEAN_LEN=lens, **pages)
         return subprocess.run(
             f"python3 {os.path.abspath(__file__)} --quiet {extra}",
             shell=True, capture_output=True, text=True, env=env)
@@ -1899,12 +1905,7 @@ def selftest():
         open(d, "w", encoding="utf-8").write(doc.replace(
             f"**{pub[0]} of the {pub[1]} rows**",
             f"**{pub[0] + delta} of the {pub[1]} rows**", 1))
-        shutil.copy("docs/COVERAGE.md", os.path.join(tmp, "keep.md"))
-        shutil.copy(d, "docs/COVERAGE.md")
-        try:
-            r = run(a, l, "--check")
-        finally:
-            shutil.copy(os.path.join(tmp, "keep.md"), "docs/COVERAGE.md")
+        r = run(a, l, "--check", X86LEAN_COVERAGE_MD=d)
         arms.append((f"the published number carries {name}",
                      r.returncode != 0, r))
 
@@ -2010,21 +2011,19 @@ def selftest():
         ("the description's residue paragraph, DELETED",
          "- 0 rows of available work", "", "does not state"),
     ]
-    try:
-        for name, a_, b_, want in plants:
-            if a_ not in rd_saved:
-                arms.append((name + " [ANCHOR MISSING]", False,
-                             subprocess.CompletedProcess([], 0, "", "")))
-                continue
-            open("README.md", "w", encoding="utf-8").write(rd_saved.replace(a_, b_, 1))
-            r = run(a, l, "--check")
-            out = r.stdout + r.stderr
-            ok = r.returncode != 0 and (
-                ("README.md's description" in out) if want is None
-                else (want in out))
-            arms.append((name, ok, r))
-    finally:
-        open("README.md", "w", encoding="utf-8").write(rd_saved)
+    rd = os.path.join(tmp, "readme.md")
+    for name, a_, b_, want in plants:
+        if a_ not in rd_saved:
+            arms.append((name + " [ANCHOR MISSING]", False,
+                         subprocess.CompletedProcess([], 0, "", "")))
+            continue
+        open(rd, "w", encoding="utf-8").write(rd_saved.replace(a_, b_, 1))
+        r = run(a, l, "--check", X86LEAN_README_MD=rd)
+        out = r.stdout + r.stderr
+        ok = r.returncode != 0 and (
+            ("README.md's description" in out) if want is None
+            else (want in out))
+        arms.append((name, ok, r))
 
     for name, ok, r in arms:
         print(("  ✔ " if ok else "  ⛔ ") + name)
@@ -2334,7 +2333,7 @@ def main():
         # ⇒ It is read from the GENERATED coverage document, which is emitted
         # from the model and which CI already fails on if it is stale.
         mm = re.search(r"Roster: (\d+) mnemonics in (\d+) differentially tested",
-                       open("docs/COVERAGE.md", encoding="utf-8").read())
+                       open(COVERAGE_MD, encoding="utf-8").read())
         if not mm:
             print("⛔ docs/COVERAGE.md does not carry the 'Roster: N mnemonics in "
                   "M ... forms' line; the description's mnemonic count has no "
@@ -2342,7 +2341,7 @@ def main():
             sys.exit(2)
         n_mnemonics, n_forms_cov = int(mm.group(1)), int(mm.group(2))
         try:
-            rdme = open("README.md", encoding="utf-8").read()
+            rdme = open(README_MD, encoding="utf-8").read()
         except OSError:
             print("⛔ README.md is missing; the description's numbers cannot be "
                   "checked against the derivation")

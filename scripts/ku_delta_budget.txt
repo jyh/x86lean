@@ -371,3 +371,5 @@ Tests.FlagsKept @ku 18204
 # D666 (row 409): the NEW module's ku, from run 51220230371 at 68102c4a
 Tests.TheoremsUsed @ku 35201
 X86.Sys @ku 46
+# D716 (row 461): the NEW module's ku, from run 51516485538 at 9059ce8f, the count its ku-delta verdict printed (sealed under 400,000: missed)
+Tests.Numbers @ku 705714

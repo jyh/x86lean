@@ -79,6 +79,28 @@ def _cleanup():
         shutil.rmtree(d, ignore_errors=True)
 
 
+def tree_copy(prefix):
+    """The tracked files of this tree as they stand in the working tree, in a scratch directory with no `.git` (D724).
+
+    For a self-test that plants a fault in a shipped file: it plants in the copy. A plant in the tree itself is read by
+    whatever runs beside it, a gate or a build, and it stays there if the self-test is killed."""
+    import shutil
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    names = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\0")
+    d = mkdtemp(prefix)
+    n = 0
+    for f in filter(None, names):
+        src = os.path.join(root, f)
+        if os.path.isfile(src):
+            os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+            shutil.copy2(src, os.path.join(d, f))
+            n += 1
+    if n == 0:
+        raise SystemExit("scratch.tree_copy: git names no file here, so there is nothing to plant in. REFUSING.")
+    return d
+
+
 def selftest():
     """⭐ RED-FIRST: the cleanup must actually remove, and the hatch must keep."""
     import subprocess, sys

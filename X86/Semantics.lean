@@ -4828,8 +4828,9 @@ def step (i : Instr) (s : Cpu) : Cpu :=
 
   -- ROL ROR RCL RCR (SDM Vol. 2A).  ONE oracle draw (OF) whenever the masked
   -- count is non-zero, drawn whether or not it is needed — the same discipline
-  -- the shifts follow, and for the same reason: the cursor must be a function
-  -- of the instruction stream alone.  A masked count of zero touches nothing.
+  -- the shifts follow, and for the same reason: how many bits a step draws may
+  -- depend on its operands (here, on the count) but never on the bits it draws
+  -- (D213).  A masked count of zero touches nothing.
   | .rot k sz dst amt =>
       let cnt : BitVec 8 :=
         match amt with
