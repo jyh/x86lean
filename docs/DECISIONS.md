@@ -50575,3 +50575,12 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 So a count of 1, where OF is defined, is covered too: the bit is spent there as well. The README's count of constructors with a `step` theorem goes from 89 to 90, and of equations from 47 to 48.
 
 **Left as it is:** a comment above the rotate in `X86/Semantics.lean` still says that the cursor is a function of the instruction stream alone. D213 corrected that sentence elsewhere. A change there rebuilds every module, so it goes with the next change of that file.
+
+## D715 — Row 460 (O4): the opmask's element widths get a referee, Intel XED's tables (12-23, paris z121)
+**The finding** (D713's drive, the pins). `EvexOp.elem` says for each EVEX form at which element width an opmask selects: 8 bits for VPSUBUSB, 16 for VPACKSSDW. `stepEvexMask` answers every masked form with it. The table holds 220 widths, typed by hand from the manual, and 158 of them are read by no pin: those forms were never asked under a mask. The gate of the table said so itself: "a wrong mask width is invisible to every arm". Its broadcast column had two referees, x86isa's catalogue and LLVM's assembler; the mask column had none but the processor sets, which ask the forms that the corpus uses.
+
+**Now.** Each entry of XED's instruction tables names the type of its destination's elements and says whether the form reads an opmask. `check_evex_elem.py --extract-xed` takes one line a mnemonic out of them (`docs/xed-evex-mask.tsv`, 527 mnemonics, from intelxed/xed at 65b44abb), and arm A10 compares the two as sets, by mnemonic.
+
+**Read:** all 316 mnemonics agree. So no answer of the model was wrong, and a wrong one is red now. Each of the 1,232 emitted widths moved by one, up and down: 1,200 are refused. The other 32 belong to eight compares (VPCMPEQB and its kin). Their EVEX forms write a mask register, and the model refuses those arms before the width is read.
+
+**What it does not say.** XED is a table too, as LLVM's and x86isa's are. A processor has read the masked forms of the sets that ask them, and no others.

@@ -193,8 +193,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   hand and its bytes come from clang, so "these bytes mean this instruction" is trusted, not
   proved. It is tested wherever a referee runs, because x86isa and a processor
   each decode the bytes themselves. A Lean decoder for the covered subset is a
-  later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No
-  output of XED was ever used.)*
+  later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No output of XED was ever used to decode; its tables referee one table of the model, D715.)*
 - **Rows of the roster with no differential evidence, with the reason** — 21 of 525, and
   **nothing on that list is merely undone**:
   - 19 rows the oracle does not implement (the BMI group and `movnti`), so no
