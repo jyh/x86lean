@@ -50473,3 +50473,7 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 
   and site 33 out by none. WRONG IF a site is seen by another pin than its own, or by fewer.
 - **P4, the K:** none of the ten modules grows by more than 6 % in ku, and `Tests.AnchorsKcmp` grows most.
+
+**READ so far (12-23).** **P2 HELD:** the ten modules elaborate by `decide` on this box, and no file of the model changed. **P3 HELD, as sealed:** 1,095 pins true with nothing moved; each of the 17 is seen by its own pins and by no other; site 33 by none.
+
+**Changed after that reading:** the four rows of CVTSD2SI and CVTSS2SI stand in a theorem of their own, `d709_cvt2si_minnorm_pins`, and no longer in the four b6a theorems. Those four are cited in the paper and were read by a non-author; one row more would have made each another statement and voided the read. They are byte for byte as before. The rows are the same.

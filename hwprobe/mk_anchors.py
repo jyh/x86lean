@@ -208,7 +208,9 @@ _B6A_R = [
 PINNED.update({n: _R for n in _B6A_R})
 
 # D709: the least normal number, where the model tells a denormal's exponent field from a normal's. A vector may reach its class (inexact, rounded away); none stands there.
-PINNED.update({"cvt%s2si%s_minnorm/up" % (s, q): "no vector stands at this limit" for s in ("sd", "ss") for q in ("", "q")})
+# They are a theorem of their own: the four b6a theorems have been read by a non-author for the paper, and a row more would make each another statement.
+APART = {"cvt%s2si%s_minnorm/up" % (s, q): "d709_cvt2si_minnorm_pins" for s in ("sd", "ss") for q in ("", "q")}
+PINNED.update({n: "no vector stands at this limit" for n in APART})
 
 # B6b (D293): SQRTS?. x86isa differs on the 6 negative sources (its indefinite has no sign bit, D287 s4); the rest is
 # hwprobe/sqrt_reach.py's output, the rows whose PATH (with a denormal source, RC where inexact, and a preset flag) no
@@ -409,6 +411,13 @@ FAMILIES = [
      ["(fun (mx, a, r, fl) =>",
       "  let t := step ⟨.vcvt2si false true .rax .x0, 5⟩ (b0Pre mx a 0)",
       "  b0Agrees t mx fl t.regs.rax r)"]),
+    ("d709_cvt2si_minnorm_pins", lambda fn: False,                          # its rows are APART's
+     "Bool × Bool × BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32",
+     lambda fn, mx, a, b, want, mask, fl: ("true" if "sd2" in fn else "false", "true" if fn.endswith("q") else "false", hx(mx, 4), hx(a, 16),
+                                           hx(want, 16), hx(fl, 2)),
+     ["(fun (dbl, wide, mx, a, r, fl) =>",
+      "  let t := step ⟨.vcvt2si dbl wide .rax .x0, if wide then 5 else 4⟩ (b0Pre mx a 0)",
+      "  b0Agrees t mx fl t.regs.rax r)"]),
     ("b6b_sqrtsd_pins", lambda fn: fn == "p_sqrtsd",
      "BitVec 32 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 32",
      lambda fn, mx, a, b, want, mask, fl: (hx(mx, 4), hx(a, 16), hx(b, 16), hx(want, 16), hx(fl, 2)),
@@ -454,7 +463,7 @@ def block():
     lines = [BEGIN]
     used = 0
     for thm, pick, ty, fmt, check in FAMILIES:
-        allf = [r for r in rs if pick(r[1])]
+        allf = [r for r in rs if (APART[r[0]] == thm if r[0] in APART else pick(r[1]))]
         used += len(allf)
         fam = [r for r in allf if r[0] in PINNED]
         lines += [""] + (["-- `isqrtGo` recurses once per root bit, past the elaborator's default depth (D293).",
