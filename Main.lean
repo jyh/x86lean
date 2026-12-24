@@ -808,6 +808,8 @@ def knownDivergences : List KnownDivergence :=
      62, 63, 66, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85, 86, 87, 88, 89, 90]
    [("sqrtps_x0_x1", "xmm1", "ffc00000", "7fc00000", s32),
     ("sqrtps_x0_x0", "xmm0", "ffc00000", "7fc00000", s32),
+    -- D711: the 16 bytes at RBX hold a negative lane in every one of the 93 states, read off the emitted cases before the run; 56 of them hold a positive one beside it
+    ("sqrtps_m", "xmm0", "ffc00000", "7fc00000", List.range 93),
     ("sqrtpd_x0_x1", "xmm1", "fff8000000000000", "7ff8000000000000", s64x0),
     ("sqrtpd_x10_x13", "xmm13", "fff8000000000000", "7ff8000000000000", s64x10)].map
     fun (v, f, ours, theirs, st) =>

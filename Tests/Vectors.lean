@@ -5241,6 +5241,20 @@ def vectors : List Vec :=
     , bytes := "31c0", instr := ⟨.bin .xor .d (R .rax) (R .rax), 2⟩ }
   , { id := "sbb_same_l", mnemonic := "sbb", asm := "sbbl %eax, %eax"
     , bytes := "19c0", instr := ⟨.bin .sbb .d (R .rax) (R .rax), 2⟩ }
+  -- ⭐ D711 (row 449): six forms whose one vector could not ask what the form does. Three common ones had only an address through FS (D695), SQRTPS from memory only an
+  -- address that is not aligned, where it stops, and SHLD and SHRD on 16-bit memory no count of 16, the last count that is defined and the last the model answers (D708).
+  , { id := "mov_ld_l", mnemonic := "mov", asm := "movl (%rbx), %eax"
+    , bytes := "8b03", instr := ⟨.mov .d (R .rax) (M .rbx), 2⟩ }
+  , { id := "mov_st_b", mnemonic := "mov", asm := "movb %al, (%rbx)"
+    , bytes := "8803", instr := ⟨.mov .b (M .rbx) (R .rax), 2⟩ }
+  , { id := "cmovne_rm_q", mnemonic := "cmovcc", asm := "cmovneq (%rbx), %rax"
+    , bytes := "480f4503", instr := ⟨.cmov .ne .q .rax (M .rbx), 4⟩ }
+  , { id := "sqrtps_m", mnemonic := "sqrtps", asm := "sqrtps (%rbx), %xmm0"
+    , bytes := "0f5103", instr := ⟨.vsqrtpsm .x0 { base := some .rbx }, 3⟩ }
+  , { id := "shld_mi16_w", mnemonic := "shld", asm := "shldw $16, %ax, (%rbx)"
+    , bytes := "660fa40310", instr := ⟨.dshift .shld .w (M .rbx) .rax (.imm8 16), 5⟩ }
+  , { id := "shrd_mi16_w", mnemonic := "shrd", asm := "shrdw $16, %ax, (%rbx)"
+    , bytes := "660fac0310", instr := ⟨.dshift .shrd .w (M .rbx) .rax (.imm8 16), 5⟩ }
   ]
 
 

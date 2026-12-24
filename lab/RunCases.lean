@@ -26,6 +26,8 @@ unsafe def main (args : List String) : IO UInt32 := do
   for l in (← IO.FS.lines decl) do
     if let [v, f, ss] := l.splitToList (· == '\t') then
       for s in ss.splitToList (· == ',') do dset := dset.insert s!"{v}\t{f}\t{s}"
+  -- `--vec a,b`: these vectors alone (D711)
+  let (only, args) := match args with | "--vec" :: x :: r => (x.splitToList (· == ','), r) | _ => ([], args)
   let o := Opts.parse args {}
   let ids := siteIds Mv.siteRows
   let size := 2 * ids.length + 2
@@ -35,6 +37,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   let mut readBy : Array (Array Nat) := Array.replicate size #[]
   let mut bad := 0
   for v in allVectors do
+    unless only.isEmpty || only.contains v.id do continue
     for (pre, i) in (statesFor v 0x9E3779B97F4A7C15 8).zipIdx do
       let base := Cases.post v pre
       let (s, a) ← note size fun _ => Mv.C.post v pre
