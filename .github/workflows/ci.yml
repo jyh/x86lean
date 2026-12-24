@@ -787,7 +787,7 @@ jobs:
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/check_declared_values.py --selftest
 
-      # D674 (row 424): the third computation of the SSE arithmetic, held to the 958 rows that processors have read.
+      # D674 (row 424): the third computation of the SSE arithmetic, held to the 962 rows of the scalar and packed set.
       - name: The exact SSE arithmetic against the hardware referee's rows
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: python3 scripts/check_sse_arith.py --selftest

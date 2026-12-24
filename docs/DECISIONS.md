@@ -50428,3 +50428,48 @@ They get rows as in D707 (row 454).
 - A copy of a function outside the generator's list was the function itself, and its control was green. Such a copy is refused now.
 
 **Not asked,** beside the seal's list: `min` and `max` were moved outward only.
+
+## D709 — Row 454 (O4): near rows for the gaps of D708; 17 of the 18 get a pin, SEALED before the build and the probe (12-23, paris z120)
+**First, what was there already.** Of D708's 13 places two were measured, and pinned by nothing:
+- **RSQRTPS and RSQRTSS of +infinity** (sites 207 and 209). Set AP holds the source, and every processor has read it. The pin was there too, and it was empty: `d449_lane_pins` wrote 0 for "this lane goes on to the root and is not asked here", and 0 is the right answer for +infinity. The mark is `none` now. The same shape, a value that excuses a row, was looked for in every pin of `Tests/`: there is no other.
+- **VRCP14's four refusals** (sites 527, 533, 543 and 549). Set BQ holds the sources and the processors have read them. A row with one refused lane was left out whole, and the theorem that such a row stops takes the refusal as its premise. The 26 refused sources of the set are pinned one by one.
+
+At the other places no row of any set stood at the limit (counted over the rows: 0 of 2,714 finite FMA lanes at either limit; 0 of 48 PHMINPOSUW rows; no imm8 of 15; no length of 63). VRANGE had magnitudes one apart in one order alone, the one in which the moved comparison gives the same answer.
+
+**New rows, 21 in eight sets,** each after every older row and from a stream of its own; the 5,939 older rows of the eight are the same and in the same order:
+
+| set | rows | what they ask |
+|---|---|---|
+| `mk_fma_rows` | 4 | VFMADD213SS and SD: the product's last place one above the addend's; an exact sum of -1 unit |
+| `mk_evexsd_rows` | 1 | VSCALEFPD by 2048 to 2097, up and down, eight lanes |
+| `mk_evexrs_rows` | 2 | VRANGEPS and PD, magnitudes one apart, both orders, both signs |
+| `mk_kcmp_rows` | 4 | VPMOVB2M, W2M, D2M and Q2M over elements 80..0 and 7F..F alone |
+| `mk_tail_rows` | 2 | PHMINPOSUW and its VEX form, the least word one below the least before it |
+| `mk_int_rows` | 2 | BEXTR, 64 bits, length 63 of all ones |
+| `mk_mmxsil_rows` | 2 | PALIGNR on MMX registers by 15 |
+| `mk_rows` | 4 | CVTSD2SI and CVTSS2SI of the least normal number, rounding up |
+
+Each limit, one step off, is a wrong rule of its set's self-test where the set has such a list (FMA, VSCALEF, VRANGE, VPMOV*2M, PHMINPOSUW, PALIGNR), and it is refused by the new rows and by no other.
+
+**Not cured here:** SHLD and SHRD on 16-bit memory by 16 (site 33). It is a vector for the differential and goes with row 449's record.
+
+**Sealed:**
+- **P1:** every processor that the probe draws reads the 21 rows as wanted. WRONG IF one differs: then the model is wrong, not the row.
+- **P2:** the ten changed modules of `Tests/` elaborate by `decide`; no file of the model changes.
+- **P3, the drive of D708 over those ten modules:** with nothing moved every pin is true, and each of the 17 is seen, by these pins and by no other:
+
+| site | seen by |
+|---|---|
+| 39 in | w1c_bextrq_rr_pins, w1c_bextrq_rm_pins |
+| 111 out | d412_palignr_rr_pins, d412_palignr_rm_pins |
+| 207 out, 209 out | d449_lane_pins |
+| 233 in | d441_phminposuw_pins, d441_vphminposuw_pins |
+| 407 in | b6a_cvtsd2si_pins, b6a_cvtsd2siq_pins, b6a_cvtss2si_pins, b6a_cvtss2siq_pins |
+| 431 in, 431 out | the four d573_n_vpmov*2m_z_*_near_pin |
+| 527, 533, 543 and 549 out | d709_halted_lane_pins |
+| 603 out | d597_sd_vscalefpd_z_2_1_3_pins |
+| 611 in, 613 in | d596_rs_vrangeps_z_05_r_pins, d596_rs_vrangepd_z_05_r_pins |
+| 673 out, 679 in | d435_vfmadd213ss_r_pins, d435_vfmadd213sd_r_pins |
+
+  and site 33 out by none. WRONG IF a site is seen by another pin than its own, or by fewer.
+- **P4, the K:** none of the ten modules grows by more than 6 % in ku, and `Tests.AnchorsKcmp` grows most.

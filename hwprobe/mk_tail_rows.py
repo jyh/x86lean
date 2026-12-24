@@ -15,7 +15,8 @@ arms are wrong rules; each must disagree with the right one on at least one row 
 
 THE NEAR ROWS (D689). The 24 drawn rows of a function never put two quadwords one apart, nor SRC2's signed byte one above
 SRC1's, and no 128-bit MPSADBW had imm8 bit 0 set. One more row each for VPCMPGTQ and VPMAXSB, and two functions of four rows
-(MPSADBW at 3, VMPSADBW at 5), stand after every older row on streams of their own, so no older row moves.
+(MPSADBW at 3, VMPSADBW at 5), stand after every older row on streams of their own, so no older row moves. D709: one more row
+each for PHMINPOSUW and VPHMINPOSUW, whose least word is one below the least word before it.
 
 Usage: mk_tail_rows.py [--plant | --plant-op | --summary | --reach | --asm | --selftest]"""
 import math
@@ -188,6 +189,11 @@ def mpsadbw(sel, a, b, defect=None):
 
 def phminposuw(x, defect=None):
     W = [(x >> (16 * i)) & 0xFFFF for i in range(8)]
+    if defect == "phmin-one-lower":                                       # a scan that takes a word only when it is two below the least so far
+        idx = 0
+        for i in range(1, 8):
+            idx = i if W[i] + 1 < W[idx] else idx
+        return W[idx] | (idx << 16)
     m = min(W)
     idx = max(i for i, w in enumerate(W) if w == m) if defect == "phmin-highest" else W.index(m)
     return m | (idx << 16)
@@ -293,6 +299,7 @@ LIMITS = [       # D689: each limit moved by one. Only the near rows can tell.
     ("MPSADBW, VMPSADBW (VEX.128): imm8 bit 0 ignored", "mps-bit0-ignored"),
     ("VPCMPGTQ: greater by more than one", "pcmpgtq-one-higher"),
     ("VPMAXSB: SRC1 kept when it is one below", "pmaxsb-one-lower"),
+    ("PHMINPOSUW: a word one below the least so far not taken (D709)", "phmin-one-lower"),
 ]
 WRONG += LIMITS
 
@@ -316,7 +323,7 @@ def specials(dbl, rnd):
 
 
 def near():
-    """D689's rows (the module docstring's THE NEAR ROWS): (name, op, y1, y2, y3, rax, mem)."""
+    """D689's and D709's rows (the module docstring's THE NEAR ROWS): (name, op, y1, y2, y3, rax, mem)."""
     by = {op[0]: op for op in OPS}
     out = []
     for fn in ("x_vpcmpgtq256", "x_vpmaxsb256"):
@@ -329,6 +336,13 @@ def near():
             a, b = [(b + 1, b), (b - 1, b), (b, b), (0, full)][j % 4]      # the last: 0 beside -1, one apart in the signed order
             y1, y2 = y1 | a << (w * j), y2 | b << (w * j)
         out.append((fn + "_near", by[fn], y1, y2, rnd.getrandbits(256), rnd.getrandbits(64), rnd.getrandbits(512)))
+    for fn in ("x_phminposuw", "x_vphminposuw"):                          # D709: the least word one below the least before it (D708, site 233)
+        rnd = random.Random("near_" + fn)
+        m, (i, j) = rnd.randrange(0x100, 0x7000), sorted(rnd.sample(range(1, 8), 2))
+        W = [rnd.randrange(m + 2, 0x10000) for _ in range(8)]
+        W[i], W[j] = m + 1, m
+        y2 = rnd.getrandbits(128) << 128 | sum(w << (16 * k) for k, w in enumerate(W))
+        out.append((fn + "_near", by[fn], rnd.getrandbits(256), y2, rnd.getrandbits(256), rnd.getrandbits(64), rnd.getrandbits(512)))
     for op in NEAR_OPS:
         rnd = random.Random("near_" + op[0])
         for s in range(4):

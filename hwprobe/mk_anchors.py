@@ -207,6 +207,9 @@ _B6A_R = [
 ]
 PINNED.update({n: _R for n in _B6A_R})
 
+# D709: the least normal number, where the model tells a denormal's exponent field from a normal's. A vector may reach its class (inexact, rounded away); none stands there.
+PINNED.update({"cvt%s2si%s_minnorm/up" % (s, q): "no vector stands at this limit" for s in ("sd", "ss") for q in ("", "q")})
+
 # B6b (D293): SQRTS?. x86isa differs on the 6 negative sources (its indefinite has no sign bit, D287 s4); the rest is
 # hwprobe/sqrt_reach.py's output, the rows whose PATH (with a denormal source, RC where inexact, and a preset flag) no
 # vector of the same format presents over the 88 pre-states.

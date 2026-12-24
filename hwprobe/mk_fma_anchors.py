@@ -4,7 +4,7 @@ VEX.256, four kinds x 132/213/231 x ss/sd, register and memory), as Lean rows DE
 mk_vexfp_anchors.py machinery unchanged; FMA writes no arithmetic flag, so each row's expected flags are its loaded ones).
 
 The rows the referee runs on a processor (`fma_probe.c` against `fma_rows.h`) are the rows `Tests/AnchorsFma.lean`
-checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL 1,440 rows are
+checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL 1,444 rows are
 pinned: x86isa refuses every one of these forms (D435 §1), so these pins and the processor are their only check.
 
     python3 hwprobe/mk_fma_anchors.py            print the generated block
@@ -121,7 +121,7 @@ def selftest():
         ("a row is dropped", bool(compare(text.replace(row + "\n", ""), want))),
         ("the END marker is lost", bool(compare(text.replace(END, "  --"), want))),
         ("every row is pinned: %d of mk_fma_rows.py's %d" % (len(rows), len(M.ROWS)), len(rows) == len(M.ROWS)),
-        ("scalar rows are pinned (%d), each over its own one-lane function" % len(scal), len(scal) == 576),
+        ("scalar rows are pinned (%d), each over its own one-lane function" % len(scal), len(scal) == 580),
     ]
     ok = True
     for name, good in arms:

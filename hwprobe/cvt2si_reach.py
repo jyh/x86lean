@@ -122,7 +122,7 @@ def selftest():
     t = {n: (c, r) for n, c, r in table(states, vecs)}
     arms = [
         ("12 vectors read from the constructors", len(vecs) == 12),
-        ("264 rows classed", len(t) == 264),
+        ("268 rows classed", len(t) == 268),
         # KNOWN ANSWERS, from D289 §2, which this file did not produce: no binary64 source rounds away at nearest,
         # so every cvtsd2si*_frac/nearest-class row that rounds away is unreached; and the memory source is
         # RC-sensitive in all 88 states, so SOME inexact row at round-up is reached.

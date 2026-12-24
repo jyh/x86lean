@@ -76,7 +76,7 @@ theorem d412_pshufb_rm_pins :
   decide
 
 theorem d412_palignr_rr_pins :
-  ([  -- all 18 of hwprobe's palignr_rr rows · x86isa names no handler for the NP form
+  ([  -- all 19 of hwprobe's palignr_rr rows · x86isa names no handler for the NP form
     (0xfe4081807fff0100, 0xfe4081807fff0100, 0x00, 0xfe4081807fff0100),  -- palignr_rr_edge0
     (0xfe4081807fff0100, 0x00fe4081807fff01, 0x03, 0xff010000fe408180),  -- palignr_rr_edge1
     (0xfe4081807fff0100, 0x0100fe4081807fff, 0x08, 0xfe4081807fff0100),  -- palignr_rr_edge2
@@ -94,13 +94,14 @@ theorem d412_palignr_rr_pins :
     (0x8962b2dd3552166f, 0x8b51324d6f751331, 0x16, 0x0000000000000000),  -- palignr_rr_rnd2
     (0xee91a406935b3112, 0x788d82b33b53d673, 0x06, 0xa406935b3112788d),  -- palignr_rr_rnd3
     (0xa517e0ba0af34b98, 0xcfc7c29a5ae170eb, 0x0b, 0x000000a517e0ba0a),  -- palignr_rr_rnd4
-    (0x610e40aabd9c9f20, 0xf5d23d453db4ef6e, 0x05, 0xaabd9c9f20f5d23d)  -- palignr_rr_rnd5
+    (0x610e40aabd9c9f20, 0xf5d23d453db4ef6e, 0x05, 0xaabd9c9f20f5d23d),  -- palignr_rr_rnd5
+    (0xc9854f42bfb37ee3, 0x16c27a24c6aa6307, 0x0f, 0x00000000000000c9)  -- palignr_rr_near
    ] : List (BitVec 64 × BitVec 64 × BitVec 8 × BitVec 64)).all
     (fun (a, b, i, w) => d412Agrees (step ⟨.mmpalignr .m0 .m1 i, 5⟩ (d412Pre a b)) 5 b w) = true := by
   decide
 
 theorem d412_palignr_rm_pins :
-  ([  -- all 18 of hwprobe's palignr_rm rows · x86isa names no handler for the NP form
+  ([  -- all 19 of hwprobe's palignr_rm rows · x86isa names no handler for the NP form
     (0xfe4081807fff0100, 0xfe4081807fff0100, 0x00, 0xfe4081807fff0100),  -- palignr_rm_edge0
     (0xfe4081807fff0100, 0x00fe4081807fff01, 0x03, 0xff010000fe408180),  -- palignr_rm_edge1
     (0xfe4081807fff0100, 0x0100fe4081807fff, 0x08, 0xfe4081807fff0100),  -- palignr_rm_edge2
@@ -118,7 +119,8 @@ theorem d412_palignr_rm_pins :
     (0x8962b2dd3552166f, 0x8b51324d6f751331, 0x16, 0x0000000000000000),  -- palignr_rm_rnd2
     (0xee91a406935b3112, 0x788d82b33b53d673, 0x06, 0xa406935b3112788d),  -- palignr_rm_rnd3
     (0xa517e0ba0af34b98, 0xcfc7c29a5ae170eb, 0x0b, 0x000000a517e0ba0a),  -- palignr_rm_rnd4
-    (0x610e40aabd9c9f20, 0xf5d23d453db4ef6e, 0x05, 0xaabd9c9f20f5d23d)  -- palignr_rm_rnd5
+    (0x610e40aabd9c9f20, 0xf5d23d453db4ef6e, 0x05, 0xaabd9c9f20f5d23d),  -- palignr_rm_rnd5
+    (0xc9854f42bfb37ee3, 0x16c27a24c6aa6307, 0x0f, 0x00000000000000c9)  -- palignr_rm_near
    ] : List (BitVec 64 × BitVec 64 × BitVec 8 × BitVec 64)).all
     (fun (a, b, i, w) => d412Agrees (step ⟨.mmpalignrm .m0 { base := some .rbx } i, 5⟩ (d412Pre a b)) 5 b w) = true := by
   decide

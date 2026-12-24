@@ -316,6 +316,35 @@ def _de_beside_ie(w, rc, np_, nz, x, y, z):                                     
     return r, g
 
 
+def _units(w, np_, nz, x, y, z):
+    """(the product's and the addend's signed integer significands, their exponents) of three finite nonzero operands, else None."""
+    ew, mw = FMT[w]
+    out = []
+    for v in (x, y, z):
+        e, m = v >> mw & ((1 << ew) - 1), v & ((1 << mw) - 1)
+        if e == (1 << ew) - 1 or not (e or m):
+            return None
+        out.append((-1 if v >> (ew + mw) else 1, m | (1 << mw if e else 0), max(e, 1) - (1 << (ew - 1)) + 1 - mw))
+    (sx, mx, ex), (sy, my, ey), (sz, mz, ez) = out
+    return sx * sy * (-1 if np_ else 1) * mx * my, ex + ey, sz * (-1 if nz else 1) * mz, ez
+
+
+def _one_place(w, rc, np_, nz, x, y, z):                                                # (m)
+    u = _units(w, np_, nz, x, y, z)
+    if u and u[1] == u[3] + 1:                                                         # the addend not shifted under the product: it counts twice
+        z += 1 << FMT[w][1]
+    return lane_rule(w, rc, np_, nz, x, y, z)
+
+
+def _minus_one(w, rc, np_, nz, x, y, z):                                                # (n)
+    r, g = lane_rule(w, rc, np_, nz, x, y, z)
+    u = _units(w, np_, nz, x, y, z)
+    if u and abs(u[1] - u[3]) < 3 * FMT[w][1]:
+        lo = min(u[1], u[3])
+        r ^= (1 << (w - 1)) if (u[0] << (u[1] - lo)) + (u[2] << (u[3] - lo)) == -1 else 0
+    return r, g
+
+
 SWAPPED = dict(KINDS, maddsub=KINDS["msubadd"], msubadd=KINDS["maddsub"])
 
 
@@ -335,6 +364,10 @@ def w_zero(kind, o, w, e, shape, *a):
     return rule(kind, o, w, e, shape, *a, lane=_zero_ignores_rc)
 def w_de(kind, o, w, e, shape, *a):
     return rule(kind, o, w, e, shape, *a, lane=_de_beside_ie)
+def w_place(kind, o, w, e, shape, *a):
+    return rule(kind, o, w, e, shape, *a, lane=_one_place)
+def w_minus(kind, o, w, e, shape, *a):
+    return rule(kind, o, w, e, shape, *a, lane=_minus_one)
 def w_pd_ps(kind, o, w, e, shape, *a):
     return rule(kind, o, w, e, shape, *a, nlw=32 if w == 64 else None)
 
@@ -368,7 +401,9 @@ WRONG = [("(a) two roundings (round(round(x*y) +- z))", w_two),
          ("(i) pd and sd read as ps and ss", w_pd_ps),
          ("(j) VEX.128 and scalar forms keep DEST[255:128]", w_keeps),
          ("(k) only lane 0's flags reach MXCSR", w_lane0),
-         ("(l) a scalar form zeroes DEST[127:w]", w_scalar_zeroes)]
+         ("(l) a scalar form zeroes DEST[127:w]", w_scalar_zeroes),
+         ("(m) a product one binary place above the addend added as if level with it", w_place),
+         ("(n) an exact sum of -1 unit taken as positive", w_minus)]
 
 
 # ── THE ROWS ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -416,6 +451,29 @@ def to_ops(o, x, y, z):
     return {"132": (x, z, y), "213": (y, x, z), "231": (z, x, y)}[o]
 
 
+NEAR = ("x_vfmadd213ss_r", "x_vfmadd213sd_r")
+
+
+def near(w, rng):
+    """D709: two cases (x, y, z) for x*y + z at the limits of the model's one sum that nothing asked (D708, sites 673 and 679): the last place of the product ONE binary place
+    above the addend's, drawn until counting the addend twice changes the result; and a sum of exactly -1 unit of the lower last place, so the model's integer sum is -1."""
+    ew, mw = FMT[w]
+    bias, one = (1 << (ew - 1)) - 1, 1 << mw
+    while True:
+        x, y = ((bias + rng.randint(-3, 3)) << mw | rng.getrandbits(mw) for _ in range(2))
+        z = ((x >> mw) + (y >> mw) - bias - mw - 1) << mw | rng.getrandbits(mw)
+        if lane_rule(w, 0, 0, 0, x, y, z) != _one_place(w, 0, 0, 0, x, y, z):
+            break
+    while True:
+        a = one | rng.getrandbits(mw) | 1
+        b = one | -pow(a, -1, one) % one                                   # a * b = -1 modulo 2^mw
+        q = (a * b + 1) >> mw
+        if q < 2 * one:
+            break
+    ea, eb = (bias + rng.randint(-3, 3) for _ in range(2))
+    return [(x, y, z), (ea << mw | a - one, eb << mw | b - one, 1 << (w - 1) | (ea + eb - bias) << mw | q - one)]
+
+
 def build():
     ROWS.clear()
     for k, (fn, mn, kind, o, w, e, shape, _bs) in enumerate(OPS):
@@ -451,6 +509,15 @@ def build():
                         name, what, r if isinstance(r, tuple) else "%x" % r, t if isinstance(t, tuple) else "%x" % t))
             ROWS.append((name, fn, kind, o, w, e, shape, y1, y2, y3, f, mx, mem, off)
                         + rule(kind, o, w, e, shape, y1, y2, y3, f, mx, mem, off))
+    for fn in NEAR:                                                        # after every older row, from streams of their own
+        kind, o, w, e, shape = next(t[2:7] for t in OPS if t[0] == fn)
+        rng = random.Random("near_" + fn)
+        for i, c in enumerate(near(w, rng)):
+            y3, y1, y2 = (rng.getrandbits(256) >> w << w | v for v in to_ops(o, *c))
+            a = (kind, o, w, e, shape, y1, y2, y3, ARITH if i else 0, MX, rng.getrandbits(512), 0)
+            if any(r != t for _what, r, t in textbook_checks(*a)):
+                raise SystemExit("mk_fma_rows: ⛔ row %s_near%d: the rule and the textbook disagree" % (fn[2:], i))
+            ROWS.append(("%s_near%d" % (fn[2:], i), fn) + a + rule(*a))
 
 
 def disagreements(rl):
@@ -675,7 +742,9 @@ def selftest():
     say(len(CLANG) == len(OPS) == 192 and not bad,
         "the SDM derivation gives clang's bytes for all %d functions%s" % (len(OPS), (": %s" % bad[:5]) if bad else ""))
     build()
-    say(len(ROWS) == sum(12 if o[5] == "scalar" else 6 for o in OPS), "%d rows over %d functions" % (len(ROWS), len(OPS)))
+    say(len(ROWS) == sum(12 if o[5] == "scalar" else 6 for o in OPS) + 4, "%d rows over %d functions, 4 of them near rows" % (len(ROWS), len(OPS)))
+    for what, rl, i in (("(m)", w_place, 0), ("(n)", w_minus, 1)):
+        say(disagreements(rl) == ["%s_near%d" % (fn[2:], i) for fn in NEAR], "%s is refused by its two near rows and by no other (D709)" % what)
     nchk = sum(len(textbook_checks(*r[2:14])) for r in ROWS)
     say(nchk > 3000, "the textbook re-derived %d lane results and form results, every one equal to the rule" % nchk)
     for label, rl in WRONG:

@@ -149,6 +149,8 @@ def tb_scalef(w, how, a, b, defect=None):
     if defect == "nearest":
         n = rounded(y, 0)
     n = max(-4000, min(4000, n))
+    if defect == "clamp-2048" and abs(y) >= 2048:
+        n = -4000 if y < 0 else 4000
     bits, fl = fit(w, value(w, a) * F(2) ** n, how, defect)
     return bits, fl | de
 
@@ -271,6 +273,7 @@ WRONG = [("trunc", "scalef: SRC2 truncated, not floored"), ("nearest", "scalef: 
          ("ue-denormal", "UE only where the result is denormal"), ("no-de-src1", "DE missed for SRC1"), ("no-de-src2", "div: DE missed for SRC2"),
          ("de-src2", "scalef: DE for a denormal SRC2 too (D597's prediction, refuted)"),
          ("overflow-inf", "an overflow always infinite"), ("no-ze", "div: ZE never raised"), ("ze-de", "div: DE beside ZE"), ("zero-ze", "div: 0/0 read as ZE"),
+         ("clamp-2048", "scalef: a shift of 2048 or more taken as past the range (D709)"),
          ("flags-low", "the flags of the low half only"), ("low-256", "the low 256 bits alone computed"), ("er-mxcsr", "{er} rounding by MXCSR.RC"),
          ("er-flags", "{er} writing the flags"), ("er-faults", "{er} taking an unmasked #XM"), ("no-mask", "the write mask ignored"),
          ("high-bits", "the mask's bits at and above len/w read"), ("half-width", "a mask bit for half an element"), ("zero-as-merge", "{z} read as merge"),
@@ -335,6 +338,33 @@ def quiet(rnd, op):
 
 ROWS = []       # set CJ's row, whose want is (registers, k registers, (MXCSR before, after))
 PLAIN = {}      # {row: the flags the form raises without {er}}
+# D709: VSCALEFPD by 2048 to 2097, the shifts past every normal's own range that still leave a finite result: the least denormal up, a number near the greatest down.
+# The model's floor is clamped from 2^12; from 2^11 it would be wrong here, and no older row, no theorem and no case asked it (D708, site 603).
+NEAR = next(o for o in OPS if o.fn == "sd_vscalefpd_z_2_1_3")
+
+
+def add(name, op, rnd, ps, mx, how, off):
+    """One row over the pairs `ps`, its other bytes from `rnd`; refused when the two derivations disagree."""
+    w, n = op.w, op.ln // op.w
+    for x, y in ps:
+        good = rule_scalef(w, how, x, y) if op.mn.startswith("vscalef") else tuple(int(v) for v in AF.lane_op("div", w, how, x, y))
+        if element(op, how, x, y) != good:
+            raise SystemExit("⛔ the two derivations disagree on %s at %x, %x, mode %d: %s %s" % (name, x, y, how, [hex(v) for v in element(op, how, x, y)], [hex(v) for v in good]))
+    seeds = {r: bytearray(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
+    mem = bytearray(rnd.getrandbits(8) for _ in range(64))
+    vx, vy = (sum(p[u] << (w * j) for j, p in enumerate(ps)).to_bytes(op.ln // 8, "little") for u in (0, 1))
+    seeds[op.a][:op.ln // 8] = vx
+    (mem if op.b is None else seeds[op.b])[:op.ln // 8] = vy
+    seeds = {r: bytes(v) for r, v in seeds.items()}
+    kseed = [rnd.getrandbits(64) for _ in range(8)]
+    m, full = kseed[op.k], (1 << n) - 1
+    while m & full in (0, full) or m >> n in (0, (1 << (64 - n)) - 1):
+        m = rnd.getrandbits(64)
+    if op.k:
+        kseed[op.k] = m
+    want = textbook(op, seeds, m, bytes(mem), mx)
+    PLAIN[name] = textbook(op._replace(er=None), seeds, m, bytes(mem), MASKED | how << 13)[1] & STICKY
+    ROWS.append((name, op, off, seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, bytes(mem), (want[0], list(kseed), (mx, want[1]))))
 
 
 def build():
@@ -359,25 +389,13 @@ def build():
                 rc = (rc + 1 + t % 3) % 4
             mx = ({"a": 0, "b": MASKED | STICKY, "c": MASKED, "d": 0}[tag] if op.er is not None else MASKED) | rc << 13
             how = rc if op.er is None else op.er
-            for x, y in ps:
-                good = rule_scalef(w, how, x, y) if op.mn.startswith("vscalef") else tuple(int(v) for v in AF.lane_op("div", w, how, x, y))
-                if element(op, how, x, y) != good:
-                    raise SystemExit("⛔ the two derivations disagree on %s at %x, %x, mode %d: %s %s" % (name, x, y, how, [hex(v) for v in element(op, how, x, y)], [hex(v) for v in good]))
-            seeds = {r: bytearray(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
-            mem = bytearray(rnd.getrandbits(8) for _ in range(64))
-            vx, vy = (sum(p[u] << (w * j) for j, p in enumerate(ps)).to_bytes(op.ln // 8, "little") for u in (0, 1))
-            seeds[op.a][:op.ln // 8] = vx
-            (mem if op.b is None else seeds[op.b])[:op.ln // 8] = vy
-            seeds = {r: bytes(v) for r, v in seeds.items()}
-            kseed = [rnd.getrandbits(64) for _ in range(8)]
-            m, full = kseed[op.k], (1 << n) - 1
-            while m & full in (0, full) or m >> n in (0, (1 << (64 - n)) - 1):
-                m = rnd.getrandbits(64)
-            if op.k:
-                kseed[op.k] = m
-            want = textbook(op, seeds, m, bytes(mem), mx)
-            PLAIN[name] = textbook(op._replace(er=None), seeds, m, bytes(mem), MASKED | how << 13)[1] & STICKY
-            ROWS.append((name, op, OFFS[tag], seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, bytes(mem), (want[0], list(kseed), (mx, want[1]))))
+            add(name, op, rnd, ps, mx, how, OFFS[tag])
+    name = NEAR.fn + "_near"                                        # after every older row, from a stream of its own
+    rnd = random.Random("row_%s" % name)
+    f = lambda: rnd.getrandbits(52)  # noqa: E731
+    s, top = 1 << 63, 2046 << 52
+    add(name, NEAR, rnd, [(1, num(64, 2048)), (s | 1, num(64, 2097)), (f() | 1, num(64, 2050)), (top | f() | 1, num(64, -2048)), (s | top | f(), num(64, -2097)),
+                          (top, num(64, F(-4193, 2))), ((1 << 52) - 1, num(64, F(4097, 2))), (s | top | f(), num(64, F(-4097, 2)))], MASKED, 0, 0)
 
 
 def disagreements(defect):
@@ -446,6 +464,7 @@ def selftest():
         d = set(disagreements(name))
         blind = [m for m in DEMAND if not any(r[0] in d for r in ROWS if r[1].mn == m)]
         say(not blind, "%s is red on a row of each of the four mnemonics%s" % (name, ", blind: %s" % blind if blind else ""))
+    say(disagreements("clamp-2048") == [NEAR.fn + "_near"], "clamp-2048 is refused by the near row and by no other (D709)")
     say(PLANT_ROW in {r[0] for r in ROWS}, "the plant row exists")
     got = OA.encode_forms([op.asm for op in OPS])
     say(len(BYTES) == len(OPS) and all(got[op.asm] == BYTES.get(op.fn) for op in OPS), "the declared bytes equal clang's for all %d functions" % len(OPS))

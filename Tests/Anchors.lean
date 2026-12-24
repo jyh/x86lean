@@ -2920,7 +2920,7 @@ theorem b4_cvtsi2sdq_pins :
       b0Agrees t mx fl ((t.getXmm .x1).setWidth 64) r) = true := by decide
 
 theorem b6a_cvtsd2si_pins :
-  ([  -- 35 of hwprobe's 66 rows
+  ([  -- 36 of hwprobe's 67 rows
     (0x1f80, 0x4004000000000000, 0x0000000000000002, 0x20),  -- cvtsd2si_tie/nearest · no vector reaches
     (0x3f80, 0x4004000000000000, 0x0000000000000002, 0x20),  -- cvtsd2si_tie/down · no vector reaches
     (0x5f80, 0x4004000000000000, 0x0000000000000003, 0x20),  -- cvtsd2si_tie/up · no vector reaches
@@ -2955,14 +2955,15 @@ theorem b6a_cvtsd2si_pins :
     (0x1f88, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2si_exact_sticky1f88 · no vector reaches
     (0x1fbf, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2si_exact_sticky1fbf · no vector reaches
     (0x5f88, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2si_exact_sticky5f88 · no vector reaches
-    (0x7f88, 0x4008000000000000, 0x0000000000000003, 0x00)  -- cvtsd2si_exact_sticky7f88 · no vector reaches
+    (0x7f88, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2si_exact_sticky7f88 · no vector reaches
+    (0x5f80, 0x0010000000000000, 0x0000000000000001, 0x20)  -- cvtsd2si_minnorm/up · no vector stands at this limit
   ] : List (BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32)).all
     (fun (mx, a, r, fl) =>
       let t := step ⟨.vcvt2si true false .rax .x0, 4⟩ (b0Pre mx a 0)
       b0Agrees t mx fl t.regs.rax r) = true := by decide
 
 theorem b6a_cvtsd2siq_pins :
-  ([  -- 41 of hwprobe's 66 rows
+  ([  -- 42 of hwprobe's 67 rows
     (0x1f80, 0x4004000000000000, 0x0000000000000002, 0x20),  -- cvtsd2siq_tie/nearest · no vector reaches
     (0x3f80, 0x4004000000000000, 0x0000000000000002, 0x20),  -- cvtsd2siq_tie/down · no vector reaches
     (0x5f80, 0x4004000000000000, 0x0000000000000003, 0x20),  -- cvtsd2siq_tie/up · no vector reaches
@@ -3003,14 +3004,15 @@ theorem b6a_cvtsd2siq_pins :
     (0x1f88, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2siq_exact_sticky1f88 · no vector reaches
     (0x1fbf, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2siq_exact_sticky1fbf · no vector reaches
     (0x5f88, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2siq_exact_sticky5f88 · no vector reaches
-    (0x7f88, 0x4008000000000000, 0x0000000000000003, 0x00)  -- cvtsd2siq_exact_sticky7f88 · no vector reaches
+    (0x7f88, 0x4008000000000000, 0x0000000000000003, 0x00),  -- cvtsd2siq_exact_sticky7f88 · no vector reaches
+    (0x5f80, 0x0010000000000000, 0x0000000000000001, 0x20)  -- cvtsd2siq_minnorm/up · no vector stands at this limit
   ] : List (BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32)).all
     (fun (mx, a, r, fl) =>
       let t := step ⟨.vcvt2si true true .rax .x0, 5⟩ (b0Pre mx a 0)
       b0Agrees t mx fl t.regs.rax r) = true := by decide
 
 theorem b6a_cvtss2si_pins :
-  ([  -- 29 of hwprobe's 66 rows
+  ([  -- 30 of hwprobe's 67 rows
     (0x1f80, 0x0000000040200000, 0x0000000000000002, 0x20),  -- cvtss2si_tie/nearest · no vector reaches
     (0x3f80, 0x0000000040200000, 0x0000000000000002, 0x20),  -- cvtss2si_tie/down · no vector reaches
     (0x5f80, 0x0000000040200000, 0x0000000000000003, 0x20),  -- cvtss2si_tie/up · no vector reaches
@@ -3039,14 +3041,15 @@ theorem b6a_cvtss2si_pins :
     (0x1f80, 0x00000000c0e00000, 0x00000000fffffff9, 0x00),  -- cvtss2si_negexact · no vector reaches
     (0x1f80, 0x000000007f800000, 0x0000000080000000, 0x01),  -- cvtss2si_inf · no vector reaches
     (0x1f80, 0x00000000ff800000, 0x0000000080000000, 0x01),  -- cvtss2si_neginf · no vector reaches
-    (0x1f80, 0x00000000cf000000, 0x0000000080000000, 0x00)  -- cvtss2si_negtwo31 · no vector reaches
+    (0x1f80, 0x00000000cf000000, 0x0000000080000000, 0x00),  -- cvtss2si_negtwo31 · no vector reaches
+    (0x5f80, 0x0000000000800000, 0x0000000000000001, 0x20)  -- cvtss2si_minnorm/up · no vector stands at this limit
   ] : List (BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32)).all
     (fun (mx, a, r, fl) =>
       let t := step ⟨.vcvt2si false false .rax .x0, 4⟩ (b0Pre mx a 0)
       b0Agrees t mx fl t.regs.rax r) = true := by decide
 
 theorem b6a_cvtss2siq_pins :
-  ([  -- 25 of hwprobe's 66 rows
+  ([  -- 26 of hwprobe's 67 rows
     (0x1f80, 0x0000000040200000, 0x0000000000000002, 0x20),  -- cvtss2siq_tie/nearest · no vector reaches
     (0x3f80, 0x0000000040200000, 0x0000000000000002, 0x20),  -- cvtss2siq_tie/down · no vector reaches
     (0x5f80, 0x0000000040200000, 0x0000000000000003, 0x20),  -- cvtss2siq_tie/up · no vector reaches
@@ -3071,7 +3074,8 @@ theorem b6a_cvtss2siq_pins :
     (0x1f80, 0x000000007f800000, 0x8000000000000000, 0x01),  -- cvtss2siq_inf · no vector reaches
     (0x1f80, 0x00000000ff800000, 0x8000000000000000, 0x01),  -- cvtss2siq_neginf · no vector reaches
     (0x1f80, 0x000000005f000000, 0x8000000000000000, 0x01),  -- cvtss2siq_two63 · no vector reaches
-    (0x1f80, 0x000000007f7fffff, 0x8000000000000000, 0x01)  -- cvtss2siq_max · no vector reaches
+    (0x1f80, 0x000000007f7fffff, 0x8000000000000000, 0x01),  -- cvtss2siq_max · no vector reaches
+    (0x5f80, 0x0000000000800000, 0x0000000000000001, 0x20)  -- cvtss2siq_minnorm/up · no vector stands at this limit
   ] : List (BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32)).all
     (fun (mx, a, r, fl) =>
       let t := step ⟨.vcvt2si false true .rax .x0, 5⟩ (b0Pre mx a 0)

@@ -224,6 +224,7 @@ WRONG_D = [
     ("palignr", "the XMM rule on zero-extended operands", lambda a, b, i: 0 if i >= 32 else (((a << 128) | b) >> (8 * i)) & M64),
     ("palignr", "SRC high and DEST low", lambda a, b, i: 0 if i >= 16 else (((b << 64) | a) >> (8 * i)) & M64),
     ("palignr", "imm8 taken mod 16 (no zeroing)", lambda a, b, i: (((a << 64) | b) >> (8 * (i % 16))) & M64),
+    ("palignr", "zero from imm8 = 15 on (D709)", lambda a, b, i: 0 if i >= 15 else rule("palignr", a, b, i)),
 ]
 # D414 §3 prediction 3's arms that apply at %mm: (a)-(c) for the two min/max forms, (d)-(f) for psignw.
 def _mm8(a, b, f):
@@ -299,6 +300,11 @@ def rows(set_b=False):
                        if mn == "palignr" else 0)
                 for shape in ("rr", "rm"):
                     out.append((mn + "_" + shape + "_" + tag, mn, shape, a, b, imm, rule(mn, a, b, imm)))
+            if mn == "palignr":     # D709: imm8 = 15, the last count that leaves a byte of DEST (that byte not 0). No older row had it (D708, site 111).
+                rnd = random.Random("near_palignr")
+                a, b = rnd.getrandbits(56) | rnd.randrange(1, 256) << 56, rnd.getrandbits(64)
+                for shape in ("rr", "rm"):
+                    out.append((mn + "_" + shape + "_near", mn, shape, a, b, 15, rule(mn, a, b, 15)))
         return out
     if set_b == "c":
         for k, mn in enumerate(MNEMONICS_C + ["paddw"]):

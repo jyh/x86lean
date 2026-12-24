@@ -55,6 +55,20 @@ def pinned_rows():
             if not M.halts(op, seeds)]
 
 
+def halted_lanes():
+    """[(rsqrt?, binary64?, source)]: every source of the set that the model refuses, for each operation and format. A row with one of them says nothing of the others,
+    so the refusal is pinned lane by lane (D709). The first two of each VRCP14 kind stand at the limits of the refusal: the next value below is answered (D708, sites 527 to 549)."""
+    return [(rsq, dbl, x) for rsq in (False, True) for dbl in (False, True) for x in M.values(dbl) if M.lane(rsq, dbl, x)[0] == "halt"]
+
+
+def halted_block():
+    hs = halted_lanes()
+    b = lambda v: "true" if v else "false"  # noqa: E731
+    return (["", "theorem d709_halted_lane_pins :", "  ([  -- (RSQRT?, binary64?, the source): all %d of hwprobe's sources in a region the model refuses" % len(hs)]
+            + ["    (%s, %s, 0x%0*x)%s" % (b(r), b(d), 16 if d else 8, x, "," if i + 1 < len(hs) else "") for i, (r, d, x) in enumerate(hs)]
+            + ["  ] : List (Bool × Bool × Nat)).all", "    (fun (rsq, dbl, x) => (X86.Bound14.lane14 rsq dbl x).isNone) = true := by decide"])
+
+
 def block():
     rs = pinned_rows()
     lines = [BEGIN]
@@ -82,7 +96,7 @@ def block():
                   "      efAgrees (step %s s) s %d %s (%s) off w wmx) = true := by decide" % (ins, n, AA.LEN[ln], AA.ZREG[d])]
     if used != len(rs):
         raise SystemExit("mk_evexbound_anchors: %d of the whole rows are not pinned" % (len(rs) - used))
-    lines += ["", END]
+    lines += halted_block() + ["", END]
     return lines
 
 
@@ -114,6 +128,9 @@ def selftest():
         ("the END marker is lost", bool(compare(text.replace(END, "  --"), want))),
         ("every row the model runs whole is pinned: %d of mk_evexbound_rows.py's %d rows (%d with a halting lane)"
          % (len(rows), len(M.ROWS), len(M.ROWS) - whole), len(rows) == whole),
+        ("the refused sources are pinned one by one (%d), the first above each limit of VRCP14 and the last below it told apart (D709)" % len(halted_lanes()),
+         all((False, d, x) in halted_lanes() and M.lane(False, d, x - 1)[0] != "halt" for d in (False, True)
+             for x in (M.VSMALL[d] + 1, ((2 * M.FMT[d]["bias"] - 1) << (M.FMT[d]["p"] - 1)) + 1))),
         ("every one of the %d functions has a theorem" % len(M.OPS),
          sum(1 for ln in want if ln.startswith("theorem d543_")) == len(M.OPS)),
         ("every row's MXCSR in is 0x1F80 with RC 00, 01 or 11, all three occur, and MXCSR's want is its MXCSR in (%s)"

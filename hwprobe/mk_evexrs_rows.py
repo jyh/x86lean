@@ -264,8 +264,14 @@ def tb_range(w, imm, a, b, defect=None):
         return signed(a if (x > 0) == bool(op & 1) else b), de
     if op & 2:
         x, y = abs(x), abs(y)
-    le = x <= y
+    le = x <= y and not (defect == "lt-one-lower" and not op & 2 and one_apart(w, a, b))
     return signed((b if le else a) if op & 1 else (a if le else b)), de
+
+
+def one_apart(w, a, b):
+    """Is `a` the lesser by one step of the magnitude, the signs the same?"""
+    top = 1 << (w - 1)
+    return a + 1 == b if not (a | b) & top else b + 1 == a if a & b & top else False
 
 
 def rule_range(w, imm, a, b):
@@ -340,6 +346,7 @@ WRONG = [("scale-ignored", "imm8[7:4] ignored"), ("scale-off", "the scale one mo
          ("sign-3", "range: the sign not set"), ("zero-order", "range: two zeros by SRC1 <= SRC2"), ("tie-src1", "range: equal magnitudes by SRC1 <= SRC2"),
          ("nan-src2", "range: SRC2 on a QNaN, as VMIN"), ("snan-signed", "range: the sign control on a quieted SNaN"),
          ("qnan-unsigned", "range: no sign control on two QNaNs"), ("swapped", "range: the operands swapped"), ("no-de", "range: DE not raised"),
+         ("lt-one-lower", "range: a lesser operand one step below taken as no less (D709)"),
          ("flags-low", "the flags of the low half only"), ("sae-flags", "{sae} writing the flags"), ("sae-faults", "{sae} taking an unmasked #XM"),
          ("no-mask", "the write mask ignored"), ("high-bits", "the mask's bits at and above len/w read"), ("half-width", "a mask bit for half an element"),
          ("zero-as-merge", "{z} read as merge"), ("merge-as-zero", "merge read as {z}"), ("alias-src1", "SRC1 in 16-31 read from 0-15"),
@@ -395,6 +402,34 @@ def quiet(rnd, op):
 
 ROWS = []       # set CJ's row, whose want is (registers, k registers, (MXCSR before, after))
 PLAIN = {}      # {row: the flags the form raises without {sae}}
+# D709: VRANGE by the signed order (imm8[1] = 0) over magnitudes one apart, in both orders and at both signs. The pairs above have them in one order alone, the one
+# in which a compare that is one off gives the same answer (D708, sites 611 and 613).
+NEAR = [o for o in OPS if o.fn in ("rs_vrangeps_z_05_r", "rs_vrangepd_z_05_r")]
+
+
+def add(name, op, rnd, ps, mx, rc, off):
+    """One row over the pairs `ps`, its other bytes from `rnd`; refused when the two derivations disagree."""
+    w, n = op.w, op.ln // op.w
+    for x, y in ps:
+        good = rule_range(w, op.imm, x, y) if op.kind == "rng" else rule_scale(op.kind, w, op.imm, rc, y)
+        if element(op, rc, x, y) != good:
+            raise SystemExit("⛔ the two derivations disagree on %s at %x, %x: %s %s" % (name, x, y, element(op, rc, x, y), good))
+    seeds = {r: bytearray(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
+    mem = bytearray(rnd.getrandbits(8) for _ in range(64))
+    vx, vy = (sum(p[u] << (w * j) for j, p in enumerate(ps)).to_bytes(op.ln // 8, "little") for u in (0, 1))
+    if op.a is not None:
+        seeds[op.a][:op.ln // 8] = vx
+    (mem if op.b is None else seeds[op.b])[:op.ln // 8] = vy
+    seeds = {r: bytes(v) for r, v in seeds.items()}
+    kseed = [rnd.getrandbits(64) for _ in range(8)]
+    m, full = kseed[op.k], (1 << n) - 1
+    while m & full in (0, full) or m >> n in (0, (1 << (64 - n)) - 1):
+        m = rnd.getrandbits(64)
+    if op.k:
+        kseed[op.k] = m
+    want = textbook(op, seeds, m, bytes(mem), mx)
+    PLAIN[name] = textbook(op._replace(sae=False), seeds, m, bytes(mem), MASKED | rc << 13)[1] & STICKY
+    ROWS.append((name, op, off, seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, bytes(mem), (want[0], list(kseed), (mx, want[1]))))
 
 
 def build():
@@ -416,26 +451,15 @@ def build():
                 ps = [src[order[(t * n + j) % len(src)]] for j in range(n)]
             rc = (i + t) % 4
             mx = ({"a": 0, "b": MASKED | STICKY, "c": MASKED, "d": 0}[tag] if op.sae else MASKED) | rc << 13
-            for x, y in ps:
-                good = rule_range(w, op.imm, x, y) if op.kind == "rng" else rule_scale(op.kind, w, op.imm, rc, y)
-                if element(op, rc, x, y) != good:
-                    raise SystemExit("⛔ the two derivations disagree on %s at %x, %x: %s %s" % (name, x, y, element(op, rc, x, y), good))
-            seeds = {r: bytearray(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
-            mem = bytearray(rnd.getrandbits(8) for _ in range(64))
-            vx, vy = (sum(p[u] << (w * j) for j, p in enumerate(ps)).to_bytes(op.ln // 8, "little") for u in (0, 1))
-            if op.a is not None:
-                seeds[op.a][:op.ln // 8] = vx
-            (mem if op.b is None else seeds[op.b])[:op.ln // 8] = vy
-            seeds = {r: bytes(v) for r, v in seeds.items()}
-            kseed = [rnd.getrandbits(64) for _ in range(8)]
-            m, full = kseed[op.k], (1 << n) - 1
-            while m & full in (0, full) or m >> n in (0, (1 << (64 - n)) - 1):
-                m = rnd.getrandbits(64)
-            if op.k:
-                kseed[op.k] = m
-            want = textbook(op, seeds, m, bytes(mem), mx)
-            PLAIN[name] = textbook(op._replace(sae=False), seeds, m, bytes(mem), MASKED | rc << 13)[1] & STICKY
-            ROWS.append((name, op, OFFS[tag], seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, bytes(mem), (want[0], list(kseed), (mx, want[1]))))
+            add(name, op, rnd, ps, mx, rc, OFFS[tag])
+    for op in NEAR:                                                 # after every older row, from streams of their own
+        w, n, name = op.w, op.ln // op.w, op.fn + "_near"
+        rnd, (ew, mw, _b), s = random.Random("row_%s" % name), FMT[op.w], 1 << (op.w - 1)
+        ps = []
+        for j in range(n):
+            x = rnd.randint(1, (1 << ew) - 3) << mw | rnd.getrandbits(mw)
+            ps.append(((x, x + 1), (s | x + 1, s | x), (x + 1, x), (s | x, s | x + 1))[j % 4])
+        add(name, op, rnd, ps, MASKED, 0, 0)
 
 
 def disagreements(defect):
@@ -501,6 +525,7 @@ def selftest():
     for name, what in WRONG:
         d = disagreements(name)
         say(d, "%s (%s) disagrees on %d of %d rows, first %s" % (name, what, len(d), len(ROWS), d[0] if d else "-"))
+    say(len(NEAR) == 2 and disagreements("lt-one-lower") == [o.fn + "_near" for o in NEAR], "lt-one-lower is refused by the two near rows and by no other (D709)")
     say(PLANT_ROW in {r[0] for r in ROWS}, "the plant row exists")
     got = OA.encode_forms([op.asm for op in OPS])
     say(len(BYTES) == len(OPS) and all(got[op.asm] == BYTES.get(op.fn) for op in OPS), "the declared bytes equal clang's for all %d functions" % len(OPS))

@@ -539,6 +539,7 @@ def build():
                 v, f = cvtsi2f(fmt, wide, (mx >> 13) & 3, a)
                 add("%s_%s_sticky%04x" % (nm, name, mx), fn, mx, a, CAN, keep | v, (1 << 64) - 1, f)
     build_b6()
+    near_b6()
 
 
 def build_b6():
@@ -609,6 +610,15 @@ def build_b6():
                 for mx in (0x1F88, 0x1FBF, 0x5F88, 0x7F88):
                     v, f = cvt2si(fmt, width, (mx >> 13) & 3, a)
                     add("%s_%s_sticky%04x" % (nm, name, mx), fn, mx, a, 0, v, full, f)
+
+
+def near_b6():
+    """D709: CVTS?2SI of the least normal number, rounding up: 1 with PE. The one source whose exponent field is 1: a model that reads that field as a denormal's
+    loses the significand's top bit there and answers 0 with no PE, and no older row asked it (D708, site 407)."""
+    for fmt, src in ((F64, "sd"), (F32, "ss")):
+        for width, q in ((32, ""), (64, "q")):
+            v, f = cvt2si(fmt, width, 2, 1 << fmt[1])
+            add("cvt%s2si%s_minnorm/up" % (src, q), "p_cvt%s2si%s" % (src, q), 0x5F80, 1 << fmt[1], 0, v, (1 << 64) - 1, f)
 
 
 def build_b7():

@@ -315,12 +315,13 @@ def anchors_block():
                                                   "," if i + 1 < len(pairs) else ""))
     ls += ["  ] : List (Bool × Nat × Nat × Bool)).all", "    (fun (k, x, r, v) => (if k then rcpWithin x r else rsqrtWithin x r) == v) = true := by decide",
            "", "theorem d449_lane_pins :",
-           "  ([  -- (x, the RCP lane, the RSQRT lane or 0 where it reaches the root): the Python special cases and values"]
+           "  ([  -- (x, the RCP lane, the RSQRT lane or `none` where it reaches the root): the Python special cases and values"]
     for i, x in enumerate(lanes):
-        rs = canon("rsqrt", x) if special("rsqrt", x) is not None else 0
-        ls.append("    (0x%08x, 0x%08x, 0x%08x)%s" % (x, canon("rcp", x), rs, "," if i + 1 < len(lanes) else ""))
-    ls += ["  ] : List (Nat × Nat × Nat)).all",
-           "    (fun (x, a, b) => rcpLane x == a && (b == 0 || rsqrtLane x == b)) = true := by decide",
+        # D709: `none`, never 0. The mark for "not asked" was 0, which is the right answer for +∞, so that lane was read on every processor and pinned by nothing.
+        rs = "none" if special("rsqrt", x) is None else "some 0x%08x" % canon("rsqrt", x)
+        ls.append("    (0x%08x, 0x%08x, %s)%s" % (x, canon("rcp", x), rs, "," if i + 1 < len(lanes) else ""))
+    ls += ["  ] : List (Nat × Nat × Option Nat)).all",
+           "    (fun (x, a, b) => rcpLane x == a && b.all (rsqrtLane x == ·)) = true := by decide",
            "", "theorem d449_rsqrt_q_pins :",
            "  ([  -- (x, Python's ⌊√⌊2^72/m2⌋⌋, the RSQRT lane): q's defining inequalities and the lane assembled from q"]
     pos = [x for x in lanes if special("rsqrt", x) is None]
