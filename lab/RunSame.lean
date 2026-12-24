@@ -282,7 +282,9 @@ unsafe def main (args : List String) : IO UInt32 := do
   if args == ["--sites"] then
     for r in Mv.siteRows do IO.println s!"SITE\t{r}"
     return 0
-  let [want, atf, k, n, sa, sb, seed, pop, first, skip] := args | IO.eprintln "WANT AT-FILE K N STATES-A STATES-B SEED A|B FIRST SKIP(e:idx,..)"; return 2
+  let [want, atf, k, n, sa, sb, seed, pop, first, skip] := args | IO.eprintln "WANT AT-FILE K N STATES-A STATES-B SEED A|B|C|AN|BN|CN FIRST SKIP(e:idx,..)"; return 2
+  -- row 491: with an N nothing is moved; it counts for each wanted number the runs that read it, and those in which it would have answered otherwise
+  let (notes, pop) := match pop with | "AN" => (true, "A") | "BN" => (true, "B") | "CN" => (true, "C") | p => (false, p)
   let t0 ← IO.monoMsNow
   let wants := (← IO.FS.lines want).filterMap (·.trimAscii.toString.toNat?)
   let skips := (skip.splitToList (· == ',')).filterMap fun t => match t.splitToList (· == ':') with | [a, b] => some (a.toNat!, b.toNat!) | _ => none
@@ -352,6 +354,9 @@ unsafe def main (args : List String) : IO UInt32 := do
   let size := 2 * Mv.siteRows.length + 2
   let h ← IO.FS.Handle.mk atf .write
   let mut found : Array Nat := Array.replicate size 0
+  let mut reads : Array Nat := Array.replicate size 0
+  let mut others : Array Nat := Array.replicate size 0
+  let mut firstAt : Array Nat := Array.replicate size 0
   let mut cases := 0
   let mut differ := 0
   for hi : idx in [first:P.size] do
@@ -364,9 +369,16 @@ unsafe def main (args : List String) : IO UInt32 := do
       let s := if j < x.states.size then s0 else Fuzz.state s0 (r0 + 100003 * j.toUInt64)
       h.rewind; h.putStrLn s!"0 {idx} {j}            "; h.flush
       let base := Fuzz.run x.instr s
-      let (r, _, w) ← noteWould size fun _ => Mv.F.run x.instr s
+      let (r, rd, w) ← noteWould size fun _ => Mv.F.run x.instr s
       cases := cases + 1
       unless Fuzz.same base r do differ := differ + 1; if differ < 9 then IO.println s!"CONTROL-DIFFERS\t{idx}\t{j}\t{x.key}"
+      if notes then
+        for e in wants do
+          if w[e]?.getD false then others := others.modify e (· + 1)
+          if rd[e - (e + 1) % 2]?.getD false then   -- a site has one mark, at its odd number, for both ways of moving it
+            if reads[e]! == 0 then firstAt := firstAt.set! e idx
+            reads := reads.modify e (· + 1)
+        continue
       for e in wants do
         unless w[e]?.getD false do continue
         let (a, b, c) := stood.getD e (0, 0, 0)
@@ -386,5 +398,6 @@ unsafe def main (args : List String) : IO UInt32 := do
         stood := stood.insert e (a + 1, b + 1, c + hid)
     IO.println s!"I\t{idx}\t{per}\t{" ".intercalate (stood.toList.map fun (e, a, b, c) => s!"{e}:{a}:{b}:{c}")}"
     (← IO.getStdout).flush
+  if notes then for e in wants do IO.println s!"READ\t{e}\t{reads[e]!}\t{others[e]!}\t{if reads[e]! == 0 then "-" else (P[firstAt[e]!]!.key.replace "\n" " ")}"
   IO.println s!"END\tcases {cases}\tdiffer {differ}\tms {(← IO.monoMsNow) - t0}"
   return if differ == 0 then 0 else 1
