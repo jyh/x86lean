@@ -51229,12 +51229,12 @@ No `.lean` file moved.
 ## D741 — Row 478 (O4, O114): the 331 moved models that stood in the drive, each under one rule read from the source; 50 of them are not the same definition, and 49 sentences of D713's table name another reason (12-24, paris z143 and z144)
 **The question.** Of D713's 708 rows filed as "the same function", 377 are theorems (D727) and 331 answered otherwise at a read in the drive and never ended otherwise (D725). Before a theorem is asked of them, what would it say? So each was read at its definition, and at the callers where the definition alone does not hold it. No Lean ran. **Nothing here is a proof, and one person read it.**
 
-**The table** is `lab/RULES-2026-12-24.tsv` on the lab branch `paris/r474-same-theorems`, made by `lab/rules.py`: 54 rules (52 until D742), and each of the 331 rows stands under exactly one, or the script is red.
+**The table** is `lab/RULES-2026-12-24.tsv` on the lab branch `paris/r474-same-theorems`, made by `lab/rules.py`: 55 rules (52 until D742, 54 until D746), and each of the 331 rows stands under exactly one, or the script is red.
 
 | what the rule says | rows |
 |---|---|
-| the definition itself is the same function | 254 (265 until D742) |
-| it is, under a condition on its arguments that every caller keeps | 26 (15 until D742) |
+| the definition itself is the same function | 253 (265 until D742, 254 until D746) |
+| it is, under a condition on its arguments that every caller keeps | 27 (15 until D742, 26 until D746) |
 | **the definition's value moves, and each caller cuts the difference** | **50** |
 | another function (line 3951, one more): 28 significands, inside the instruction's bound, as D713 has it at line 257 | 1 |
 
@@ -51248,7 +51248,7 @@ No `.lean` file moved.
 - **The product of IMUL** (line 379), taken wider: the low half is the same, and the write of its size cuts the high half.
 
 **SEALED for the theorems, before one is asked:**
-- **P1:** all 265 hold at every argument. WRONG IF the kernel refuses one because it is false: then its rule is wrong, and so may others under the same rule be. ***WRONG for 11 rows, found by numbers before a theorem was asked: D742.***
+- **P1:** all 265 hold at every argument. WRONG IF the kernel refuses one because it is false: then its rule is wrong, and so may others under the same rule be. ***WRONG for 11 rows, found by numbers before a theorem was asked: D742. And for one more, line 973, found when its proof stopped at one kind: D746.***
 - **P2:** all 15 hold under a condition, and every call of those definitions keeps it.
 - **P3:** for each of the 50 there is an argument at which the moved definition gives another value. WRONG IF one of them is the same function after all. ***HELD by numbers, 50 of 50: D743.***
 
@@ -51300,7 +51300,7 @@ The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own wor
 **SEALED, in the place of P1 and P2:**
 - **READ by gemini, 12-24:** each of the four holds at every format by a proof on paper, and by 1,425,070 comparisons in a mirror of its own; the 14 rows follow. ***The kernel's word since: D744.***
 - **P1b:** the four theorems hold as they stand, and by them the 14 rows at every format. WRONG IF one wants another side condition. ***HELD: D744.***
-- **P1c:** the 254 hold at every argument.
+- **P1c:** the 254 hold at every argument. ***253 of them do, by theorem (D744, D746). WRONG for line 973, which is so only under a condition: D746.***
 - **P2b:** the 26 hold under a condition, the 11 under the ones above, and every call keeps it.
 
 **On the lab branch** `paris/r474-same-theorems`: `lab/sticky.c`, `lab/sticky_real.py`, `lab/cond.py`, and the corrected `lab/rules.py` with its table (a8d9d983). No `.lean` file moved.
@@ -51352,7 +51352,7 @@ No `.lean` file moved.
 
 **The program has one line more** (`at whole`: the question is put to the whole body). D727's proofs were built again over it in the same run: 292 rows of `SameSub.lean`, 44 of `SameIf.lean` and 41 of `Same.lean`, all 377, no error.
 
-**What is left of D713's 708:** 391 rows are theorems now, and 317 are not: 240 said to hold at every argument (P1c), 26 under a condition (P2b), the 50 of D743, and one that is another function.
+**What is left of D713's 708:** 391 rows are theorems now, and 317 are not: 240 said to hold at every argument (P1c), 26 under a condition (P2b), the 50 of D743, and one that is another function. ***The 240 are theorems since, one of them under a condition: D746.***
 
 **P3b OF D743 IS WRONG AT LINE 4263** (gemini's read of all 50 entries, by hand; 1 medium, 2 low). `floorExp` with 13 for 12 was said to give two values of 4096 or more. At a fraction of fewer than 12 bits the subtraction `f.mw - 12` stops at 0 and the moved value is the significand itself: at 5 bits of exponent and 10 of fraction, 0x6C00 gives 8192 and 1024. The script had drawn binary32 and binary64 alone, so no count of arguments could show it. It is the fault that D742 found in nine rows of D741, in the entry made after it. `lab/seatc.py` asks each fraction of 0 to 14 bits now: false at each argument that moves for 0 to 11, true for 12, 13 and 14. The one caller has the two formats, so the row stays where it is. The two low ones are mended in D743's table: line 2113 is about a rest of 0, and `bits * from / to` wants a `to` that divides the length.
 
@@ -51415,3 +51415,39 @@ ASKED Same rc 0 errors 0         AXIOMS theorems 41    [Quot.sound, Classical.ch
 - **On hosted runners** (run 51637138013; the line is `ASKED real rc 0`): 0 findings on the model, and the fields of the 362 rows that were there before are the same ones (the sha256 of run 51616415594). Three wrong models were built, each rc 1. The second source alone without its top bit: 168 findings over exactly the 120 forms. Both sources without the top bit, and without the top seven: 244 findings each. The print of those two was cut at 40,000 bytes, so it names 116 and 107 forms and not all of them; the count fits 120 forms by two sources and the four VPMOV*2M, which read the top bit alone, and the hand model gives that count.
 - **The self-test** has 202 arms, 13 of them new. 17 changes to the new code were made one at a time; 16 were red. The one that was green was a second test for a step that halts at one bit, which the rule finds already: it is taken out. The hosted runs were made before that, and it can change no verdict on them, for no bit halted.
 - **The gate prints what is still not asked:** of the float compares, the class tests and the bit shuffle one bit of each byte is turned, the lowest. And the processor's rows do not say it for some of the integer forms either: gemini found that with the top bit dropped from both sources 21 of the 60 kinds of integer form have no row that differs. Two elements that differ in the top bit alone are for the next probe (row 507).
+
+## D746 — Row 504 (d) (O4, O114): the 240 rows that D742 left under "the same at every argument" are theorems; one of them, line 973, only under a condition, so P1c is wrong for it (12-24, paris z149 to z156)
+**What is proved.** For each of the 240 the moved definition = the definition: 239 at every argument, one under a condition on its kind that both of its callers keep. With the 14 of D744 these are the 254 rows of P1c. Everything named here rests on propext, Classical.choice and Quot.sound.
+
+| file, on the lab branch `paris/r474-same-theorems` | what | run |
+|---|---|---|
+| `lab/EveryLemmas.lean`, `lab/EveryFuel.lean`, `lab/EveryMore.lean` | the lemmas, one or two for each rule | 51642751894 |
+| `lab/SameEvery.lean` | the 240 rows, the condition and its two calls | 51642751894, the file whole; and in 13 parts beside it |
+
+The lines that decide, from the log; the colour of a run says nothing:
+```
+CLIMB	22 rows, 22 proved
+CALLS	X86.mmxApply	2 proved, 0 open
+EVERY	240 rows, 240 with a theorem
+AXIOMS	theorems 242	[Quot.sound, Classical.choice, propext]
+ASKED every rc 0 errors 0
+```
+`same_every` reads the list `lab/same-every.txt` and names a row that has no theorem. `same_axioms` names a theorem that rests on more than the three.
+
+**P1c OF D742 IS WRONG FOR LINE 973** (`mmxApply`, the operand's top bit turned). Its rule LOW-HALF says that the low 64 bits of a lanewise result read the low 64 of the operands. `haddw` is not lanewise: its low half holds sums from the HIGH half of the first operand. At `haddw` and two operands of 0 the two functions differ (`mmx_haddw`, by `decide`). Both callers halt at every kind that `mmxTaken` does not have, and `haddw` is one of those. So the row is a theorem under `k.mmxTaken = true`, and `same_calls` proves that both calls keep it. In D741's table 253 rows are the same definition now and 27 are so under a condition; `lab/rules.py` has the row under a rule of its own.
+
+**Why the second look of D742 did not find it.** It went through the 80 rows whose definition has a free number, format or integer, and left the 185 others alone. `mmxApply` takes a kind from a finite list, so its rows were among the 185. The proof of the row stopped at that one kind, and that is how it was found; no reader had seen it.
+
+**How the rows were found.** A climb: at the changed number first, then at one application around it after another, and at each place a short list of lemmas. 121 rows close at the first application, 75 at the second, 12 at the third, 7 at the fourth, one each at the fifth and the sixth, one at the whole body (line 969), and 22 at a `let` around it: 240.
+
+**The one file was red before it was green** (run 51639008301: 218 of the 240). Each of the 22 had been proved in an earlier run and none was false. 18 of them (rule SHL-OUT, run 51617099953) were missing from the notes the file was made from, so it looked for them again, with a list of lemmas that ends at its first timeout. Four others were asked by a later version of the list than the one that had proved them. **So "all 240 are theorems", as the fleet was told at 10:08, stood on several runs added up and not on one file.** It stands on one now.
+
+**What nearly counted as a proof and was none.** A row prints as proved also when it stands on a lemma that has an error in it: 14 rows of one run, 4 of another and 1 of two more. Only the question about axioms at the end of the file shows it, so no row was counted before that. And Lean stops at 100 errors: one bad tactic printed 100, the file ended there, and the run said nothing of 34 rows.
+
+**The program that asks changed for this** (`lab/Moved/Prove.lean`: a place by its number, a climb, no recovery after an error), and the earlier rows stand on it. So all five files were asked again at 2a94e41f (run 51643443321): 41, 44, 292, 14 and 240 rows, each file rc 0 with 0 errors and the three axioms.
+
+**What is left of D713's 708:** 631 rows are theorems, and 77 are not: 26 said to hold under a condition (P2b), the 50 of D743, which are not the same definition, and one that is another function.
+
+**SEALED, in the place of P1c:** none. ***P2b*** stands for its 26.
+
+**What it does not say.** Nothing of the 77. The theorems are about the model: that a changed number does not change it there. Whether the model is right is the other gates' question. No `.lean` file of the stack moved.
