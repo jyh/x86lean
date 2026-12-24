@@ -114,7 +114,7 @@ site	way	module	definition	kind	number	pins	cases	class	why
 127	out	Semantics	step	width	BitVec.setWidth 64 (s.getReg sz r)	0	279	seen	case mmx_movd_to_m7/0 mm7
 129	in	Semantics	step	width	BitVec.setWidth 64 (s.getMm m)	0	186	seen	case mmx_movq_from/0 rax
 129	out	Semantics	step	width	BitVec.setWidth 64 (s.getMm m)	0	186	seen	case mmx_movq_from/0 rax
-131	in	Semantics	step	width	BitVec.setWidth 64 (s.readMem sz a)	0	93	same	a widening: the value is narrower than the width written
+131	in	Semantics	step	width	BitVec.setWidth 64 (s.readMem sz a)	0	93	GAP	MOVQ mm, m64 (REX.W 0F 6E): a form with no vector (line 258; row 467)
 131	out	Semantics	step	width	BitVec.setWidth 64 (s.readMem sz a)	0	93	seen	case mmx_movd_ld/0 mm0
 133	in	Semantics	step	width	BitVec.setWidth 64 (s.getXmm x)	1	0	seen	MmxMov.d436_movdq2q_pins
 133	out	Semantics	step	width	BitVec.setWidth 64 (s.getXmm x)	1	0	seen	MmxMov.d436_movdq2q_pins
@@ -2548,8 +2548,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 2699	out	Semantics	vminmaxLow	width	BitVec.setWidth 64 d	1	930	seen	case maxsd_m/1 xmm0
 2701	in	Semantics	vminmaxLow	width	BitVec.setWidth 128 (BitVec.setWidth n r)	1	930	same	a widening: the value is narrower than the width written
 2701	out	Semantics	vminmaxLow	width	BitVec.setWidth 128 (BitVec.setWidth n r)	1	930	seen	case minss_x1_x0/0 xmm0
-2703	in	Semantics	vminmaxFlags	width	BitVec.setWidth 64 d	1	930	same	the bit is shifted out, cut off or masked before it is written
-2703	out	Semantics	vminmaxFlags	width	BitVec.setWidth 64 d	1	930	same	the bit is shifted out, cut off or masked before it is written
+2703	in	Semantics	vminmaxFlags	width	BitVec.setWidth 64 d	1	930	same	the sign, which the flags do not read
+2703	out	Semantics	vminmaxFlags	width	BitVec.setWidth 64 d	1	930	same	the sign, which the flags do not read
 2705	in	Syntax	VMovMskKind.laneBits	lit	8 in match x✝ with | X86.VMovMskKind.b => 8 | X86.VMovMskKind.ps => 32 | X86.VMovMskKind.pd ...	7	0	seen	VexSil.v7_vpmovmskb128_pins
 2705	out	Syntax	VMovMskKind.laneBits	lit	8 in match x✝ with | X86.VMovMskKind.b => 8 | X86.VMovMskKind.ps => 32 | X86.VMovMskKind.pd ...	7	0	seen	VexSil.v7_vpmovmskb128_pins
 2707	in	Syntax	VMovMskKind.laneBits	lit	32 in match x✝ with | X86.VMovMskKind.b => 8 | X86.VMovMskKind.ps => 32 | X86.VMovMskKind.pd ...	11	0	seen	Movmsk.d433_movmskps_pins_1
@@ -3446,7 +3446,7 @@ site	way	module	definition	kind	number	pins	cases	class	why
 3629	out	Semantics	stepEvex	width	[wide] BitVec.setWidth 512 (X86.zlane (s.getZmm src) (X86.zlaneIdx len imm))	13	0	same	the bit is shifted out, cut off or masked before it is written
 3631	in	Semantics	stepEvex	width	BitVec.setWidth 64 (s.getZmm cnt)	48	0	seen	EvexShift.d487_vpslld_z_x_18_17_19_pins
 3631	out	Semantics	stepEvex	width	BitVec.setWidth 64 (s.getZmm cnt)	48	0	seen	EvexShift.d487_vpslld_x_x_18_17_19_pins
-3633	in	Semantics	stepEvex	width	BitVec.setWidth 64 (s.readMem128 (ea.addr s nr))	48	0	same	a widening: the value is narrower than the width written
+3633	in	Semantics	stepEvex	width	BitVec.setWidth 64 (s.readMem128 (ea.addr s nr))	48	0	GAP	VPSLL, VPSRL, VPSRA under EVEX: a count from memory with bit 63 set (line 258; D722's near rows)
 3633	out	Semantics	stepEvex	width	BitVec.setWidth 64 (s.readMem128 (ea.addr s nr))	48	0	seen	EvexShift.d487_vpslld_x_xm_18_17_pins
 3635	in	Semantics	stepEvex	width	BitVec.setWidth 64 (s.getZmm src)	68	0	seen	EvexBcast.d489_vbroadcastsd_y_x_2_17_pins
 3635	out	Semantics	stepEvex	width	BitVec.setWidth 64 (s.getZmm src)	68	0	seen	EvexBcast.d489_vbroadcastsd_y_x_18_17_pins
@@ -4265,8 +4265,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 4485	out	Semantics	conflictDword	lit	0 in List.foldl (fun m j => if (X86.dwordAt v j == X86.dwordAt v i) = true then m ||| 1#32 <...	19	0	seen	EvexCd.d538_vpconflictd_x_m_18_pins
 4487	in	Semantics	dwordAt	lit	32 in 32 * i	19	0	seen	EvexCd.d538_vpconflictd_x_r_18_17_pins
 4487	out	Semantics	dwordAt	lit	32 in 32 * i	19	0	seen	EvexCd.d538_vpconflictd_x_r_18_17_pins
-4489	in	Semantics	dwordAt	width	BitVec.extractLsb' (32 * i) 32 v	19	0	same	the bit is shifted out, cut off or masked before it is written
-4489	out	Semantics	dwordAt	width	BitVec.extractLsb' (32 * i) 32 v	19	0	same	the bit is shifted out, cut off or masked before it is written
+4489	in	Semantics	dwordAt	width	BitVec.extractLsb' (32 * i) 32 v	19	0	GAP	VPCONFLICTD: two doublewords that differ in bit 31 alone (line 258; D722's near rows)
+4489	out	Semantics	dwordAt	width	BitVec.extractLsb' (32 * i) 32 v	19	0	same	compared, not written: the flipped bit is flipped in both doublewords
 4491	in	Semantics	gfAffineLane	lit	8 in 8 * (7 - i)	86	0	seen	EvexGf.d537_vgf2p8affineqb_x_m_18_17_i0_pins
 4491	out	Semantics	gfAffineLane	lit	8 in 8 * (7 - i)	86	0	seen	EvexGf.d537_vgf2p8affineqb_x_m_18_17_i0_pins
 4493	in	Semantics	gfAffineLane	lit	7 in 7 - i	86	0	seen	EvexGf.d537_vgf2p8affineqb_x_m_18_17_i0_pins
@@ -4319,10 +4319,10 @@ site	way	module	definition	kind	number	pins	cases	class	why
 4541	out	Semantics	vshiftvAt	lit	0 in List.foldl (fun acc i => acc ||| BitVec.setWidth 128 (X86.vshiftLane op w (BitVec.setWi...	45	0	seen	EvexShrot.d534_vpsllvw_x_r_18_17_19_pins
 4543	in	Semantics	vshiftvAt	lit	128 in 128 / w	45	0	same	one lane or step more than the register has: it is shifted out
 4543	out	Semantics	vshiftvAt	lit	128 in 128 / w	45	0	seen	EvexShrot.d534_vpsllvw_x_r_18_17_19_pins
-4545	in	Semantics	writeDown	width	BitVec.setWidth 64 v	6	0	same	a widening: the value is narrower than the width written
-4545	out	Semantics	writeDown	width	BitVec.setWidth 64 v	6	0	same	the bit is shifted out, cut off or masked before it is written
-4547	in	Semantics	writeDown	width	BitVec.setWidth 64 v	18	0	same	a widening: the value is narrower than the width written
-4547	out	Semantics	writeDown	width	BitVec.setWidth 64 v	18	0	same	the bit is shifted out, cut off or masked before it is written
+4545	in	Semantics	writeDown	width	BitVec.setWidth 64 v	6	0	same	cut by the write, which takes fewer bits
+4545	out	Semantics	writeDown	width	BitVec.setWidth 64 v	6	0	same	cut by the write, which takes fewer bits
+4547	in	Semantics	writeDown	width	BitVec.setWidth 64 v	18	0	same	cut by the write, which takes fewer bits
+4547	out	Semantics	writeDown	width	BitVec.setWidth 64 v	18	0	same	cut by the write, which takes fewer bits
 4549	in	Semantics	writeDown	width	BitVec.setWidth 64 v	36	0	seen	EvexDown.d532_vpmovdb_y_s_17_pins
 4549	out	Semantics	writeDown	width	BitVec.setWidth 64 v	36	0	seen	EvexDown.d532_vpmovdb_y_s_17_pins
 4551	in	Semantics	writeDown	lit	[0] 0 in BitVec.extractLsb' 0 128 v	30	0	seen	EvexDown.d532_vpmovdb_z_s_17_pins
@@ -5705,11 +5705,11 @@ site	way	module	definition	kind	number	pins	cases	class	why
 6007	out	Semantics	gatherStep	lit	128 in r.fst >>> 128	10	0	seen	Gather.d438_vgatherdpd128_s8_pins
 6009	in	Semantics	gatherStep	width	BitVec.setWidth 128 (r.fst >>> 128)	10	0	seen	Gather.d438_vgatherdpd256_s1d_pins
 6009	out	Semantics	gatherStep	width	BitVec.setWidth 128 (r.fst >>> 128)	10	0	seen	Gather.d438_vgatherdpd128_s8_pins
-6011	in	Semantics	gatherStep	width	BitVec.setWidth 128 r.snd	10	0	same	a widening: the value is narrower than the width written
+6011	in	Semantics	gatherStep	width	BitVec.setWidth 128 r.snd	10	0	same	the mask is 0 there: nothing of it is read
 6011	out	Semantics	gatherStep	width	BitVec.setWidth 128 r.snd	10	0	seen	Gather.d438_vgatherdpd128_s8_pins
 6013	in	Semantics	gatherStep	lit	128 in r.snd >>> 128	10	0	same	the mask after a gather is 0
 6013	out	Semantics	gatherStep	lit	128 in r.snd >>> 128	10	0	same	the mask after a gather is 0
-6015	in	Semantics	gatherStep	width	BitVec.setWidth 128 (r.snd >>> 128)	10	0	same	a widening: the value is narrower than the width written
+6015	in	Semantics	gatherStep	width	BitVec.setWidth 128 (r.snd >>> 128)	10	0	same	the mask is 0 there: nothing of it is read
 6015	out	Semantics	gatherStep	width	BitVec.setWidth 128 (r.snd >>> 128)	10	0	seen	Gather.d438_vgatherdpd128_s8_pins
 6017	in	Semantics	gatherRule	lit	64 in if dataQ = true then 64 else 32	7	0	seen	Gather.d438_vgatherdpd128_s8_pins
 6017	out	Semantics	gatherRule	lit	64 in if dataQ = true then 64 else 32	7	0	seen	Gather.d438_vgatherdpd128_s8_pins
@@ -5770,24 +5770,24 @@ site	way	module	definition	kind	number	pins	cases	class	why
 6077	out	Semantics	vmovhlApply	width	[wide] BitVec.setWidth 128 (BitVec.setWidth 64 s1)	1	0	seen	Resid.d437_vmovlhps128_r_pins
 6079	in	Semantics	vbinFlags	lit	64 in 64 * i	5	0	seen	ResFp.d437_vmaxpd128_r_pins
 6079	out	Semantics	vbinFlags	lit	64 in 64 * i	5	0	seen	ResFp.d437_vmaxpd128_r_pins
-6081	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (64 * i))	5	515	same	the bit is shifted out, cut off or masked before it is written
-6081	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (64 * i))	5	515	same	the bit is shifted out, cut off or masked before it is written
+6081	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (64 * i))	5	515	same	the sign, which the flags do not read
+6081	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (64 * i))	5	515	same	the sign, which the flags do not read
 6083	in	Semantics	vbinFlags	lit	64 in 64 * i	5	0	seen	ResFp.d437_vmaxpd128_r_pins
 6083	out	Semantics	vbinFlags	lit	64 in 64 * i	5	0	seen	ResFp.d437_vmaxpd128_r_pins
-6085	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (64 * i))	5	515	same	the bit is shifted out, cut off or masked before it is written
-6085	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (64 * i))	5	515	same	the bit is shifted out, cut off or masked before it is written
+6085	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (64 * i))	5	515	same	the sign, which the flags do not read
+6085	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (64 * i))	5	515	same	the sign, which the flags do not read
 6087	in	Semantics	vbinFlags	lit	0 in List.foldl (fun acc i => acc ||| X86.SoftFloat.preFlags X86.SoftFloat.binary64 true (Bi...	5	0	seen	ResFp.d437_vmaxpd128_r_pins
 6087	out	Semantics	vbinFlags	lit	0 in List.foldl (fun acc i => acc ||| X86.SoftFloat.preFlags X86.SoftFloat.binary64 true (Bi...	5	0	seen	ResFp.d437_vmaxpd128_r_pins
 6089	in	Semantics	vbinFlags	lit	2 in List.range 2	5	515	same	one lane or step more than the register has: it is shifted out
 6089	out	Semantics	vbinFlags	lit	2 in List.range 2	5	0	seen	ResFp.d437_vmaxpd128_r_pins
 6091	in	Semantics	vbinFlags	lit	32 in 32 * i	7	465	seen	case minps_x1_x0/33 mxcsr.ie
 6091	out	Semantics	vbinFlags	lit	32 in 32 * i	7	0	seen	ResFp.d437_vmaxps128_r_pins
-6093	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (32 * i))	7	465	same	the bit is shifted out, cut off or masked before it is written
-6093	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (32 * i))	7	465	same	the bit is shifted out, cut off or masked before it is written
+6093	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (32 * i))	7	465	same	the sign, which the flags do not read
+6093	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (a >>> (32 * i))	7	465	same	the sign, which the flags do not read
 6095	in	Semantics	vbinFlags	lit	32 in 32 * i	7	0	seen	ResFp.d437_vmaxps128_r_pins
 6095	out	Semantics	vbinFlags	lit	32 in 32 * i	7	0	seen	ResFp.d437_vmaxps128_r_pins
-6097	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (32 * i))	7	465	same	the bit is shifted out, cut off or masked before it is written
-6097	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (32 * i))	7	465	same	the bit is shifted out, cut off or masked before it is written
+6097	in	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (32 * i))	7	465	same	the sign, which the flags do not read
+6097	out	Semantics	vbinFlags	width	BitVec.setWidth 64 (b >>> (32 * i))	7	465	same	the sign, which the flags do not read
 6099	in	Semantics	vbinFlags	lit	0 in List.foldl (fun acc i => acc ||| X86.SoftFloat.preFlags X86.SoftFloat.binary32 true (Bi...	7	0	seen	ResFp.d437_vmaxps128_r_pins
 6099	out	Semantics	vbinFlags	lit	0 in List.foldl (fun acc i => acc ||| X86.SoftFloat.preFlags X86.SoftFloat.binary32 true (Bi...	7	0	seen	ResFp.d437_vmaxps128_r_pins
 6101	in	Semantics	vbinFlags	lit	4 in List.range 4	7	465	same	one lane or step more than the register has: it is shifted out
