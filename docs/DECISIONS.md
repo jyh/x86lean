@@ -50480,6 +50480,8 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 
 **Changed after that reading:** the four rows of CVTSD2SI and CVTSS2SI stand in a theorem of their own, `d709_cvt2si_minnorm_pins`, and no longer in the four b6a theorems. Those four are cited in the paper and were read by a non-author; one row more would have made each another statement and voided the read. They are byte for byte as before. The rows are the same.
 
+**P1 HELD (12-23).** Set by set, every row as wanted on an AMD EPYC 9V45 (run 51503558223), an Intel Xeon 8573C (51504237806, its Linux leg) and an Intel Xeon 6975P-C (51504248488); an AMD EPYC 9V74 read them the hour before. hwprobe/READINGS.tsv has the runs that have ended whole.
+
 ## D710 — Row 455 (O4): five small cures from the read of D707, and the six measured rows that a class of the reach tool had hidden (12-23, paris z120)
 1. **`cvt2si_reach.py` has a class for a source that is out of range by less than two.** Until today such a source and one far out of range were one class, so a row at the limit was called carried by a vector that says nothing of the limit. The read named one row, `cvtsd2si_bottom/down`; the class lists **six**: cvtsd2si_top/nearest, _top/up, _bottom/down and _two31, cvtsd2siq_two63, cvtss2si_two31. Each was measured from the start and pinned by nothing. They stand in `d710_cvt2si_edge_pins`, a theorem of their own (D709's reason). D708 had this limit under "seen by a case alone" (site 411): two designed states of the differential hold it.
 2. **`moved_truncation`** (the self-test of D707) asks the size of what is left when the top bit is lost, as the model does, and it moves CVTTPS2DQ and CVTTPD2DQ too. Both wrong rules are refused by the same two rows as before: no packed row has a fraction of one bit. The model has one function for all of them, so its limit is asked.
@@ -50531,6 +50533,8 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 - **P3:** the drive sees site 297 in by d438_estri00_r_pins and d438_estri00_m_pins, and by no other pin. It sees site 9 out by cursor_rotate_zero_spends_nothing, and by no other.
 
 **READ so far (12-23):** **P2 HELD.** **P3 HELD, as sealed:** with nothing moved 1,195 pins of twelve modules are true; 297 in is seen by the two PCMPESTRI pins alone, 9 out by cursor_rotate_zero_spends_nothing alone. **Each of the 20 gaps is seen now.** P1 waits for the probe.
+
+**P1 HELD (12-23):** the 264 rows of set AM as wanted on both vendors (runs 51503558223 and 51504248488). With it all 123 sets are read by both, as their rows stand at this commit.
 
 **D711 and D712, two debts paid on this box (12-23).** The census is taken again with the six vectors. `check_declared_values.py --selftest` drew every vector's made records from one stream, so a new rule gave each later vector other states, and one of them never differed: 11 of 28 arms. Each vector has a stream of its own now, and is drawn until its two sides have differed once (600 states at the most): 28 of 28, a rule put in front moves none of the 3,040 other records, and a rule that never differs is still found. Owed to record 70: docs/THIRD.tsv, docs/FORM-COVERAGE.md, docs/EVIDENCE.*, README.md.
 
