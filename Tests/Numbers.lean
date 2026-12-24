@@ -133,7 +133,7 @@ theorem vrndscalepd_mem_scale (h : Live s) (n : EvexLen) (dst : ZReg) (ea : Ea) 
   have hi : (imm >>> 4).toNat = imm.toNat / 16 := by simp [Nat.shiftRight_eq_div_pow]
   rw [hi]; by_cases h0 : imm.toNat / 16 = 0 <;> cases n <;> simp [step, stepEvex, Op.lockIllegal, Op.anyLocked, EvexOp.anyLocked, Op.lockable, h, hl, EvexLen.bits, h0, rndscaleVec_is_scale_0]
 
-/-- SDM Vol. 2B, §4.1: imm8[7] is reserved, and the model reads nothing of it. -/
+/-- SDM Vol. 2B, §4.1, of both values of imm8[7]: "This bit currently has no defined effect, should be 0." The model reads nothing of it. -/
 theorem pcmpstr_ignores_bit_7 (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) :
     pcmpstrRule imm a b la lb = pcmpstrRule (imm &&& 0x7F) a b la lb := by
   have h : ∀ i : BitVec 8, (i &&& 0x7F).toNat % 4 = i.toNat % 4 ∧ (i &&& 0x7F).toNat / 4 % 4 = i.toNat / 4 % 4

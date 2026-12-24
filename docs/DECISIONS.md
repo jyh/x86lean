@@ -50684,6 +50684,8 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 
 **READ so far (12-23).** **P2 HELD:** the five modules elaborate (EXIT=0, no error), and no file of the model changed. **P3 HELD, as sealed:** the lab copy of the model with one number moved at a time, over the 489 pins of the five modules: with nothing moved all are true; 17 of the 18 moved numbers are seen, each by a pin of a new function or of a function with a new row, and 1959 one less by none. **P1 HELD:** an AMD EPYC 9V74 (run 51518532432) and an Intel Xeon 8573C (run 51518814956), both at d3a5e70e, read every row of the five sets and of set CV as wanted, the reserved bits too; every leg of both runs is green. The hosted Mac has no AVX-512 and passed over set CV. P4 waits for a full CI at this tree.
 
+**READ, P4 (12-24, both ku shards of run 51540510129 at 488edb3a): MISSED low.** The five modules grow by 927,702 ku from the base of the stack to its top, 72,298 under the range; what other notes changed in them is in that figure too.
+
 ## D719 — Row 465 (O4): what two reads found in A10 and in record 70 (12-23, paris z122)
 **The reads** (reader-gemini, lines 253 and 255; gemini scored them apart: no HIGH, no MEDIUM, six LOW). To the third question of D715 gemini answers yes: XED's destination type names what the opmask selects in each of the 527 mnemonics, 26 of them read one by one in the manual.
 
@@ -50781,6 +50783,8 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 
 **READ so far (12-23).** **P1 HELD:** the three modules build, no error. **P2 HELD, as sealed:** in the lab copy, with 315 pins true and nothing moved, 3633 is seen by the eight functions with a near row and by no other of the 48 that read it; 4489 by the six of 18, and 3719 by the three from memory of 6. **P3 HELD:** an AMD EPYC 9V45 (run 51529341091) and an Intel Xeon 6975P-C (51529344690) read the 14 rows as wanted; every leg of both runs is green. P4 waits for a full CI. The census page had not been written again for the 14 rows (14 probe forms more; its stamp alone moves): the job `build` of run 51540510129 was red on it, and the local list of 388 commands had not asked, because `scripts/ci_commands.txt` holds the plain steps alone and the census stands in a step with a shell body around it.
 
+**READ, P4 (12-24, the same two shards): MISSED low, by a factor of five.** `Tests.AnchorsEvexShift` goes from 6,981,003 to 7,058,850 and `Tests.AnchorsEvexCd` from 2,290,987 to 2,357,383: 144,243 together. The prediction was scaled from the two registered lines, and those are ceilings and not readings: the first is almost seven times what the module costs.
+
 ## D723 — Rows 469 and 466 (O4): the leak check compares every field of the state, with a plant for each part; SEALED before anything elaborates (12-23, paris z125)
 **The question.** The leak check runs a step under two opposite oracles and asks that the two runs agree wherever the model does not declare a bit undefined. D720 found that it does not compare three fields of the state (`kmask`, `fsBase`, `gsBase`), and that of its nine parts one has a plant, the cursor.
 
@@ -50803,6 +50807,8 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 **P1 HELD.** The tree builds, no error. The 205,769 records that the new binary writes are the old one's, byte for byte, and none says that it leaks; so the last comparison with x86isa stands as it is. The cursor's plant fires on 44,307 of 197,589 cases, exactly those that draw a bit. No form leaks into an opmask register or a segment base.
 
 **One red on the way:** the proof on the population passed beside a copy of the check in its own file and failed over the check itself. A `match` that is written again in another module is another function to the simplifier. The proof does not write it again now; the sixteen mutants were driven once more over the proof as it stands, with the same answer.
+
+**READ, P5's other half (12-24, the same two shards): HELD.** `Tests.LeakParts` costs 491,219, D726's 309,194 in it, so D723's part is 182,025; and over the whole stack `X86.Semantics` moves by 831, `X86.Coverage` by 20 and `X86.Serialize` by 18, the three files of the model that D723 changes.
 
 ## D724 — Row 468 (O4, O8): a self-test that plants does it in a copy, never in the tree (12-23, paris z125)
 **The finding** (z122). `claimed_forms.py --selftest` planted its faults in `README.md` and `docs/COVERAGE.md` of the tree itself and put them back; a gate beside it read the plant and said 252 for 253. Asked of the others, `check_citations.py --selftest` did worse: it planted in `docs/DECISIONS.md` and in **`Main.lean`**, under a docstring that says "a copy". A build beside it would compile the plant, and a kill would leave it there.
@@ -50896,3 +50902,24 @@ A definition that calls itself is asked for its body, with the calls of itself a
 
 **What it does not say:** nothing of the 331 rows that stood in the drive, and nothing yet of the 292 on a subtraction, where 138 fell to the same program at the first try (`lab/SameSub.lean`).
 
+## D728 — Row 479 (O4): what gemini's read of D718, D723 and D726 found, four LOWs; the leak check asks that EVERY declared bit moves; SEALED before anything elaborates (12-24, paris z129)
+**From where.** A non-author read of the three notes (gemini, 12-24): no HIGH, no MEDIUM, four LOW, each driven or read at the source. None says that a form of today is wrong.
+
+**LOW 1, taken.** The check asks that a declared register moves and that it agrees above its `n` declared bits. It does not ask that all `n` move. Gemini drove RDTSC with bits 31:16 of RAX cleared after the draw, and with all but bit 0 cleared: silent, both. The comparator excuses all `n` bits, so a bit that is declared and never drawn is a bit that nothing compares.
+- **The cure:** a declared register has its part's name when `x XOR y` is its `n` low bits set and nothing else. Any other difference has the name `rax.part`, which no declaration can have: for `n` = 64 the whole register's own name would have hidden it.
+- **The theorem** `silent_check_fixes_the_registers` says more then: at a declared register `x XOR y` IS the `n` low bits, where it said that the two agree above them.
+
+**LOW 2, said and not cured.** Two runs are not every oracle: a step that writes a register when two drawn bits DIFFER is silent under all-zero and under all-one. Gemini read the 73 draws of the step and found none that does it. A sentence stands beside D226's in the check's comment. A third run under a mixed oracle is the stronger cure and waits (row 480).
+
+**LOW 3, taken.** "Reserved" is not the manual's word for imm8[7] of PCMPxSTRx. Section 4.1's table says of both values: "This bit currently has no defined effect, should be 0" (as gemini quotes it). The docstring of `pcmpstr_ignores_bit_7` says that now; D718's P1 stands as it was sealed.
+
+**LOW 4, waits (row 481).** Nothing shows that set CV loads its registers: a missing load of registers 0 to 15 agrees with the zero that is wanted. The cure that gemini drove is a NOP as the plant, with its parts counted.
+
+**PREDICTIONS, before a build:**
+- **P1:** the theorem holds with the stronger statement, on the three standard axioms; two new plants (half of a part, and half of a whole register) make the check speak, and both are silent under the old rule.
+- **P2:** the differential's records do not change by a byte: at every one of the 205,769 cases every declared bit moves, for each is drawn alone and nothing masks it.
+- **P3:** `Tests.LeakParts` grows by less than 60,000 ku over its 309,194, and no other module moves by more than its budget.
+
+**RED FIRST (12-24):** over the check as it was, RDTSC with RAX's bits 31:16 cleared after the draw, and RDRAND of a whole register with its upper half cleared, are both silent.
+
+**READ so far (12-24).** The predictions were written before the build and committed after it. **P1 HELD:** `Tests.LeakParts`, `Tests.Nonvacuity` and `Tests.Numbers` elaborate, the theorem with its stronger statement; both plants make the check speak, and the control, all 32 bits drawn, is silent. P2 and P3 wait for the differential and for a ku reading.

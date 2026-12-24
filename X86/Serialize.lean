@@ -272,15 +272,19 @@ def declaredUndefRegs (i : Instr) (s : Cpu) : List String :=
   let ps := declaredUndefParts i s
   GPR.all.filterMap (fun r => (ps.lookup r).map (partName r))
 
-/-- The registers that differ between two post-states, in `GPR.all` order. One that `ps` lists is named by its low part when
-the two states agree above it, and whole when they do not: then the names differ from the declared ones, which is a leak. -/
+/-- The low `n` bits set. -/
+def lowOnes (n : Nat) : BitVec 64 := BitVec.allOnes 64 >>> (64 - n)
+
+/-- The registers that differ between two post-states, in `GPR.all` order. One that `ps` lists has the name of its low part when
+ALL `n` declared bits differ and none above them does (D728). Any other difference is `rax.part`, which no declaration can have, so it is a leak:
+a declared bit that does not move is a bit that the comparator excuses and nothing compares. -/
 def movedRegs (ps : List (GPR × Nat)) (a b : Cpu) : List String :=
   GPR.all.filterMap (fun r =>
     let x := a.regs.get r
     let y := b.regs.get r
     if x == y then none
     else match ps.lookup r with
-      | some n => some (if x >>> n == y >>> n then partName r n else r.name .q)
+      | some n => some (if x ^^^ y == lowOnes n then partName r n else s!"{r.name .q}.part")
       | none => some (r.name .q))
 
 /-- The registers that actually MOVE between the two opposite oracle runs. -/
@@ -317,6 +321,8 @@ def undefinedLeakedBy (stepFn : Instr → Cpu → Cpu) (i : Instr) (s : Cpu)
   -- a drawn bit that changes only the value a FLAG receives — flags are the
   -- one derived channel, so that is filed as undefined (D6's hazard), and this
   -- conjunct cannot see it.  Every other field is still compared as below.
+  -- ⛔ D728: AND TWO RUNS ARE NOT EVERY ORACLE.  A step that writes a register when two drawn bits DIFFER is silent here:
+  -- they are equal under all-zero and under all-one.  No draw of today's step does it (read at each of the 73).
   --
   -- ⭐ D723: THE OPMASK REGISTERS AND THE TWO SEGMENT BASES JOIN IT.  Until then the sentence above was false of those
   -- three fields.  `Tests/LeakParts.lean` says it as a theorem now (`silent_check_fixes_the_state`: a field that joins

@@ -72,6 +72,29 @@ theorem stem_of_a_part (r : GPR) (n : Nat) : stem (partName r n) = (r.name .q).t
     rw [h, List.takeWhile_append_of_pos hn]
     exact List.append_nil _
 
+theorem part_toList (r : GPR) : (s!"{r.name .q}.part").toList = (r.name .q).toList ++ ['.', 'p', 'a', 'r', 't'] := by
+  simp [String.toList_append, toString]
+
+theorem stem_of_the_rest (r : GPR) : stem (s!"{r.name .q}.part") = (r.name .q).toList := by
+  have hn : ∀ c ∈ (r.name .q).toList, (c != '.') = true := by cases r <;> decide
+  unfold stem
+  rw [part_toList, List.takeWhile_append_of_pos hn]
+  exact List.append_nil _
+
+/-- What a register is called when it moved otherwise than declared is no declared name. -/
+theorem the_rest_is_no_part (r : GPR) (n : Nat) : s!"{r.name .q}.part" ≠ partName r n := by
+  intro h
+  have h := congrArg String.toList h
+  rw [part_toList] at h
+  unfold partName at h
+  split at h
+  · have := congrArg List.length h; simp at this
+  · have e : (s!"{r.name .q}.lo{n}").toList = (r.name .q).toList ++ '.' :: ('l' :: 'o' :: (toString n).toList) := by
+      simp [String.toList_append, toString]
+    rw [e] at h
+    have := List.append_cancel_left h
+    simp at this
+
 theorem a_name_has_one_register (r r' : GPR) (h : (r.name .q).toList = (r'.name .q).toList) : r = r' := by
   revert h; cases r <;> cases r' <;> decide
 
@@ -96,14 +119,14 @@ theorem filterMap_eq_of_owner {α β γ : Type} (own : β → γ) (key : α → 
 theorem mem_all (r : GPR) : r ∈ GPR.all := by cases r <;> simp [GPR.all]
 
 /-- ⭐ When the check is silent, a register that the instruction does not declare is the same in both runs, and one that it
-declares with `n` low bits is the same above them. -/
+declares with `n` low bits differs in those bits, in every one of them, and in no other (D728). -/
 theorem silent_check_fixes_the_registers (f : Instr → Cpu → Cpu) (i : Instr) (s : Cpu) (ws : List Window)
     (h : undefinedLeakedBy f i s ws = false) (r : GPR) :
     let x := (f i { s with oracle := zeroOracle }).regs.get r
     let y := (f i { s with oracle := onesOracle }).regs.get r
     match (declaredUndefParts i s).lookup r with
     | none => x = y
-    | some n => x >>> n = y >>> n := by
+    | some n => x ^^^ y = lowOnes n := by
   intro x y
   simp only [undefinedLeakedBy, Bool.not_eq_false', Bool.and_eq_true, beq_iff_eq] at h
   have hr : movedRegs (declaredUndefParts i s) (f i { s with oracle := zeroOracle }) (f i { s with oracle := onesOracle })
@@ -119,40 +142,30 @@ theorem silent_check_fixes_the_registers (f : Instr → Cpu → Cpu) (i : Instr)
       · cases hb
         split
         · exact stem_of_a_part r _
-        · exact stem_of_a_name r
+        · exact stem_of_the_rest r
       · cases hb; exact stem_of_a_name r
   · intro r b hb
     cases hl : (declaredUndefParts i s).lookup r with
     | none => rw [hl] at hb; cases hb
     | some n => rw [hl] at hb; cases hb; exact stem_of_a_part r n
-  by_cases hxy : x = y
-  · split
-    · exact hxy
-    · rw [hxy]
-  · have hne : (x == y) = false := by simpa using hxy
-    change (if (x == y) = true then none else _) = _ at e
-    rw [hne] at e
-    cases hl : (declaredUndefParts i s).lookup r with
-    | none => rw [hl] at e; simp at e
-    | some n =>
-      rw [hl] at e
-      simp only [Bool.false_eq_true, if_false, Option.map_some, Option.some.injEq] at e
-      show x >>> n = y >>> n
-      by_cases hs : (x >>> n == y >>> n) = true
+  change (if (x == y) = true then none else _) = _ at e
+  cases hl : (declaredUndefParts i s).lookup r with
+  | none =>
+    show x = y
+    by_cases hxy : (x == y) = true
+    · simpa using hxy
+    · rw [if_neg hxy, hl] at e; simp at e
+  | some n =>
+    show x ^^^ y = lowOnes n
+    by_cases hxy : (x == y) = true
+    · rw [if_pos hxy, hl] at e; simp at e
+    · rw [if_neg hxy, hl] at e
+      simp only [Option.map_some, Option.some.injEq] at e
+      by_cases hs : (x ^^^ y == lowOnes n) = true
       · simpa using hs
-      · change (if (x >>> n == y >>> n) = true then partName r n else r.name .q) = _ at e
+      · change (if (x ^^^ y == lowOnes n) = true then partName r n else s!"{r.name .q}.part") = _ at e
         rw [if_neg hs] at e
-        by_cases h64 : n = 64
-        · subst h64
-          apply BitVec.eq_of_toNat_eq
-          simp only [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-          rw [Nat.div_eq_of_lt x.isLt, Nat.div_eq_of_lt y.isLt]
-        · exfalso
-          have : (r.name .q).toList.length < (partName r n).toList.length := by
-            unfold partName; rw [if_neg h64]
-            simp [String.toList_append, toString]
-          rw [← e] at this
-          exact Nat.lt_irrefl _ this
+        exact absurd e (the_rest_is_no_part r n)
 
 /-- The text of a byte, and what a digit of it is worth. -/
 def digits (v : BitVec 8) : List Char := (hex8 v).toList
@@ -236,6 +249,20 @@ theorem leak_into_memory_fires : fires (fun t => { t with mem := t.mem.write 0x1
 reported. -/
 theorem a_declared_register_that_stays_is_reported :
     undefinedLeakedBy (fun _ s => s) ⟨.env .rdtsc, 2⟩ {} [] = true := by decide +kernel
+
+/-- `step`, of which only the bits of `m` reach register `r`. -/
+def halfDrawn (r : GPR) (m : BitVec 64) (i : Instr) (s : Cpu) : Cpu :=
+  let t := step i s
+  { t with regs := t.regs.set r (t.regs.get r &&& m) }
+
+/-- D728: a declared part of which half is drawn is reported, and so is a whole register: until then neither was. -/
+theorem half_of_a_declared_part_is_reported :
+    undefinedLeakedBy (halfDrawn .rax 0xFFFF) ⟨.env .rdtsc, 2⟩ {} [] = true := by decide +kernel
+theorem half_of_a_declared_register_is_reported :
+    undefinedLeakedBy (halfDrawn .r8 0xFFFFFFFF) ⟨.env (.rdrand .q .r8), 4⟩ {} [] = true := by decide +kernel
+/-- The control: all of the bits, and nothing is reported. -/
+theorem the_whole_of_a_part_is_silent :
+    undefinedLeakedBy (halfDrawn .rax 0xFFFFFFFF) ⟨.env .rdtsc, 2⟩ {} [] = false := by decide +kernel
 
 /-! ### D720's two gaps -/
 
