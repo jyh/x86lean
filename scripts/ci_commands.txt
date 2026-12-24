@@ -383,7 +383,6 @@ python3 scripts/encoding_sweep.py --selftest
 python3 scripts/every_command.py --selftest
 python3 scripts/k_roster.py --check
 python3 scripts/k_roster.py --selftest
-python3 scripts/kernel_cost.py --scratch
 python3 scripts/label_fit.py --selftest
 python3 scripts/lean_route.py --selftest
 python3 scripts/oracle_availability.py --check-encodings

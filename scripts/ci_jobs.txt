@@ -8,14 +8,15 @@ ci-close.yml (beside the jobs) ec0208e19e23a87c
 ci-close.yml (its text) d9b9b545cb15f1df
 ci-close.yml close 259d933407f96bfb
 ci.yml (beside the jobs) 4f4a2acce726df0c
-ci.yml (its text) 87d69ccddbb9b32d
-ci.yml build d19a35e07d371177
+ci.yml (its text) f77215ddf9451de6
+ci.yml build 6f8ef6d6f4844b2a
+ci.yml cost-gate-selftests 1507845d3e1c32a3
 ci.yml harness-pin-v4270 dff215c8e43e4358
 ci.yml kernel-cost-selftest 57a90147df277151
-ci.yml kernel-delta a930c2873b5058dd
+ci.yml kernel-delta 1c51013eeb0f7db9
 ci.yml kernel-delta-redfirst 12a4908ce0cd0105
 ci.yml kernel-delta-shard 337c9688104bbe50
-ci.yml ku-delta 302ba0f9d3b93e05
+ci.yml ku-delta 7200d75c9a87fa97
 ci.yml ku-delta-redfirst faccbc4eb46b9497
 ci.yml ku-delta-shard 2a55769f0c080f97
 ci.yml selftest 7b889e5d30e44a82

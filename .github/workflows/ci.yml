@@ -381,7 +381,6 @@ jobs:
         run: |
           python3 scripts/check_encoding.py --selftest
           python3 scripts/check_encoding.py
-          python3 scripts/kernel_cost.py --scratch
 
       # ⭐ P1 SEAL (D68). Tests.Coverage is gated PER DECLARATION now, in absolute
       # milliseconds, because D62 proved the ROW is not its unit and every
@@ -1575,13 +1574,214 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # ⭐⭐ D705 (row 451): WHAT THE COST GATES ASK OF THEMSELVES, AND NEEDS NO LEAN, IS ASKED AT ONCE. These steps stood in `kernel-delta` and `ku-delta`.
+  # D474 put those jobs behind their shards, and a red self-test that had come in six minutes came after 3.3 to 6.6 hours, nine times in three
+  # weeks, with the verdict of those hours skipped behind it. So they wait for nothing here, each runs whatever its neighbours said, and the
+  # two judges `need` this job and end red if it did (check_ci_shards.py, check 19). The first step is the half of `kernel-cost-selftest` that
+  # profiles nothing: 42 arms, 9 seconds behind 46 minutes of Lean; of 83 red runs of that job 52 were red in these arms alone.
+  cost-gate-selftests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: ci-${{ github.workflow }}-cost-gate-selftests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      # ⚠️ `fetch-depth: 0`: the ledger's gap and the drift window are read from the history.
+      - uses: actions/checkout@v4
+        timeout-minutes: 10
+        with:
+          fetch-depth: 0
+      - uses: leanprover/lean-action@v1
+        timeout-minutes: 10
+        with:
+          auto-config: false
+          build: false
+          test: false
+
+      - name: Kernel-cost gate, its arms that profile nothing
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/kernel_cost.py --selftest-static
+
+      # ⭐ THE COMPARISON'S OWN RED-FIRST DRIVE, so that a gate
+      # which has stopped comparing cannot report a pass: `kernel-delta` ends red if this job did (D705). It
+      # carries no measurement at all — synthetic readings and planted budget
+      # files — and it SAYS SO in its own output rather than leaving a reader to
+      # assume otherwise.
+      # ⛔ NO ARM COUNT IN THIS NAME.  The step above it carried "seven planted
+      # bugs" for seven batches while there were thirty-eight (D41): a number in
+      # a label nothing derives is the thing that goes stale while the list stays
+      # right. The command prints its own count.
+      - name: Delta-gate comparison and budget file, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/kernel_delta.py --selftest
+
+      # ⚖️ D381: the record-decided refusal's own arms (no network: the forge is injected).
+      - name: A refusal decided by the record, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/refusal_record.py --selftest
+
+      # ⭐⭐ ARM A′ (the helm's ruling of 2026-09-13 on D229 §3). Two CHEAP arms,
+      # here because neither needs Lean: the
+      # whole suite is synthetic readings and fixture registries and runs in
+      # seconds.
+      # ⛔ NO ARM COUNT IN THIS NAME — the command prints its own, for the reason
+      # the step above records (D41).
+      #
+      # ⚠️ WHAT IS *NOT* HERE, STATED SO THE GAP IS DATED RATHER THAN SILENT: A′'s
+      # MEASURED red-first arm — the ku-blind plant that ARM A passes and A′
+      # refuses — is not wired, because A′'s ms half REFUSES on a box with no
+      # registered ceiling and this runner has none. That refusal is by design (an
+      # absolute ms ceiling measured on another box is ABSENT, never a loose
+      # bound), and it is exactly why the `ku-delta` job below runs `--arm a`, the
+      # portable half, and PRINTS the runner's own readings for the three ceiling
+      # modules. Those printed readings are what the runner's ceilings get
+      # registered from — the same mechanism that produced `X86.Program 792 @on
+      # runnervmlun5p` in `kernel_ceilings.txt`. The measured arm was driven on the
+      # developer box (D240) and moves here in the commit that registers them.
+      - name: ARM A′ registry and verdict, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/ku_delta.py --selftest
+
+      # ⭐ THE TWO REGISTRIES MUST NOT DIVERGE IN THE DIRECTION THAT MATTERS. A′'s
+      # ceilings are coarse (×3) and `kernel_ceilings.txt`'s are tight (×1.6), so
+      # A′'s must be the larger; if one is ever re-registered without the other,
+      # this is what says so. It is what replaces putting a reading and a verdict
+      # for the same unit in one file.
+      - name: ARM A′ ceilings cross-checked against the reading registry
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/ku_delta.py --check-registry
+
+      # ⭐⭐ THE SECOND GATE'S OWN RED-FIRST DRIVE (D154). The drift gate judges a
+      # WINDOW of landed batches against the SUM of the per-step budgets, and the
+      # two ways that sum can be got wrong are both planted here: `k x one budget`
+      # under-allows a growing window (30.8% of real cases) and over-allows a
+      # shrinking one (12.3%), so there is an arm for each direction rather than
+      # one for the direction that happens to be commoner.
+      # ⛔ NO ARM COUNT IN THIS NAME — the command prints its own.
+      - name: Drift-gate arithmetic and ledger, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/kernel_drift.py --selftest
+
+      # ⭐ THE LEDGER IS DERIVED, AND THIS SAYS SO. Every backfilled allowance is
+      # recomputed from the committed walk and required to match. Without it the
+      # window's allowance is a hand-editable number in a data file, which is the
+      # one thing the budget file's own history says not to ship.
+      # ⚠️ It proves the file matches its derivation, never that the derivation is
+      # right; the rule is printed at the check for that reason.
+      # ⛔⛔ NAMED ONE WALK FILE BY LITERAL UNTIL 09/06 (D174), and it verified the
+      # 11 rows tagged with THAT walk while printing "equal to the committed
+      # ledger". The five rows the drift backfill added from four other walks were
+      # derivable by nothing, and this step would never have grown to cover them:
+      # a gate named by a literal stops seeing renamed work. `--verify-ledger-all`
+      # follows each ROW's own `source` tag instead, so a walk added tomorrow is
+      # covered without editing this file, and a row whose walk is GONE refuses.
+      - name: Drift allowance ledger is DERIVED from the committed readings
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/kernel_drift.py --verify-ledger-all
+
+      # ⭐⭐ THE LANDING RITUAL'S OWN GATE (D164). Everything above judges kernel
+      # TIME; this one judges whether the ledger is still being KEPT, which is the
+      # precondition every drift verdict rests on. `--no-ff` at merge is a
+      # discipline, and a gate whose precondition is a discipline is switched off
+      # by the first head who forgets — the only thing that would have reported
+      # the resulting hole is the drift gate, which the hole disables.
+      # ⛔ IT GATES ONE BUCKET — steps that change a `.lean` file — because that is
+      # the count ORDINARY WORK DOES NOT MOVE. A docs commit grows the chain and
+      # leaves this number alone; a batch landed without its row raises it by one
+      # and goes red. Both directions refuse: slack in the ceiling is exactly
+      # where the next unrecorded landing would hide.
+      - name: The drift ledger is still being kept (the --no-ff landing ritual)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/kernel_drift.py --gap
+
+      # 2026-09-09, the helm's item. `kernel_delta_history.py` had NO callable
+      # surface at all — 595 lines and not one arm — so its walk order had never
+      # been tested by anything. `visit_order` is now a pure function with its own
+      # arms, and the pair below is the deliverable: `--interleave` takes a
+      # commit's repeats back to back, and `score_calibration_night.py --early` is
+      # the one-sided form of the usability gate that ordering makes evaluable.
+      # ⭐ DERIVED, NOT QUOTED, inside the second selftest: on the real night-3
+      # readings the gate could first fire at reading 2 of 24 interleaved against
+      # reading 14 under the default order — the same readings, arriving in a
+      # different order. Both are build-free and read committed corpora only.
+      - name: Walk order of the history, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/kernel_delta_history.py --selftest
+
+      - name: The early one-sided form of the usability gate, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/score_calibration_night.py --selftest
+
+      # ⛔ THIS TOOL'S TEN ARMS HAD NEVER RUN IN CI (found 09/05). It prices the
+      # repairs D153 chose between and now DELEGATES its verdict rule to the gate
+      # (`kd.judge_delta`), so a divergence between the two would be a divergence
+      # between what the repository merges on and what it prices — and nothing was
+      # watching for it. "Not on the gate list" is where a red hides.
+      - name: Delta repair pricing agrees with the gate it prices, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/delta_repair_price.py --selftest
+
+      # ⭐ THE FREE NUMBER IN THE RULE, GATED (D141). `K_SIGMA` decides how far
+      # from its budget a delta must sit before this gate will call it, and a
+      # free number in a gate is the kind that gets chosen by what it says about
+      # the commit in front of the chooser. This asserts the error rates the
+      # gate's own docstring quotes — in BOTH directions, because a rule that
+      # refused everything would satisfy every "false pass" bound for free, and
+      # two of the seven bounds are liveness for exactly that reason. No tree is
+      # profiled; it runs in ~22 s on the developer box.
+      - name: The band's constant delivers the error rates its docstring claims
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/delta_band_calibration.py --check
+
+      # ⭐ THE BUDGET FILE IS GENERATED, AND THIS IS WHAT SAYS SO. Same discipline
+      # as the coverage table and the run-index certificate: re-derive it from the
+      # committed readings and require byte equality, so a hand-edited allowance
+      # cannot ride in under a generated header.
+      # ⚠️ WHAT THIS PROVES AND WHAT IT DOES NOT: byte-for-byte re-derivation says
+      # the file matches the script, never that the script is right. The rule it
+      # applies is printed inside the file for that reason.
+      - name: Delta budget is DERIVED from the committed readings, not written
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: |
+          python3 scripts/kernel_delta_history.py --register-budget /tmp/budget.txt \
+            --readings docs/kernel-delta-history-2026-09-04.jsonl
+          diff -u scripts/kernel_delta_budget.txt /tmp/budget.txt \
+            || { echo "⛔ scripts/kernel_delta_budget.txt is not what its own"; \
+                 echo "   derivation produces — regenerate it, do not edit it."; exit 1; }
+
+      # ⚖️ D632: ku-delta's verdict applies scripts/delta_accept.txt in-process (a k-decision step's per-batch reds
+      # accepted unit by unit at the window; the cap is D475's k / 1.185, never a number in the file). The tool's own
+      # arms run, then the shipped file is read whole.
+      - name: Per-unit window acceptance, driven red
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 scripts/delta_accept.py --selftest
+      - name: The acceptance file parses
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: python3 scripts/delta_accept.py --check
+
   kernel-delta:
     # D474: the VERDICT over the shards' readings. It runs after a FAILED shard (D477: the 360-minute cap ends a job as a
     # failure), so that shard is reported here as a REFUSAL that names it, never as a skipped job nobody reads.
     # `!cancelled()`, not `always()` (kent's LOW on #237, the helm's CONCUR): the one case the two differ is a CANCELLED
     # RUN (superseded by a newer push), where `always()` still started this job to refuse over readings nobody will read.
     # ⚠️ LIMIT: GitHub's documented job-level semantics, read, not driven here.
-    needs: kernel-delta-shard
+    needs: [kernel-delta-shard, cost-gate-selftests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # ⚖️ D381: `actions: read` lets a master push run read its PR run and its previous master run (the record and
@@ -1603,151 +1803,6 @@ jobs:
           auto-config: false
           build: false
           test: false
-
-      # ⭐ THE COMPARISON'S OWN RED-FIRST DRIVE, AND IT RUNS FIRST so that a gate
-      # which has stopped comparing cannot report a pass on the step below. It
-      # carries no measurement at all — synthetic readings and planted budget
-      # files — and it SAYS SO in its own output rather than leaving a reader to
-      # assume otherwise.
-      # ⛔ NO ARM COUNT IN THIS NAME.  The step above it carried "seven planted
-      # bugs" for seven batches while there were thirty-eight (D41): a number in
-      # a label nothing derives is the thing that goes stale while the list stays
-      # right. The command prints its own count.
-      - name: Delta-gate comparison and budget file, driven red
-        timeout-minutes: 10
-        run: python3 scripts/kernel_delta.py --selftest
-
-      # ⚖️ D381: the record-decided refusal's own arms (no network: the forge is injected).
-      - name: A refusal decided by the record, driven red
-        timeout-minutes: 10
-        run: python3 scripts/refusal_record.py --selftest
-
-      # ⭐⭐ ARM A′ (the helm's ruling of 2026-09-13 on D229 §3). Two CHEAP arms,
-      # here rather than in a job of their own because neither needs Lean: the
-      # whole suite is synthetic readings and fixture registries and runs in
-      # seconds.
-      # ⛔ NO ARM COUNT IN THIS NAME — the command prints its own, for the reason
-      # the step above records (D41).
-      #
-      # ⚠️ WHAT IS *NOT* HERE, STATED SO THE GAP IS DATED RATHER THAN SILENT: A′'s
-      # MEASURED red-first arm — the ku-blind plant that ARM A passes and A′
-      # refuses — is not wired, because A′'s ms half REFUSES on a box with no
-      # registered ceiling and this runner has none. That refusal is by design (an
-      # absolute ms ceiling measured on another box is ABSENT, never a loose
-      # bound), and it is exactly why the `ku-delta` job below runs `--arm a`, the
-      # portable half, and PRINTS the runner's own readings for the three ceiling
-      # modules. Those printed readings are what the runner's ceilings get
-      # registered from — the same mechanism that produced `X86.Program 792 @on
-      # runnervmlun5p` in `kernel_ceilings.txt`. The measured arm was driven on the
-      # developer box (D240) and moves here in the commit that registers them.
-      - name: ARM A′ registry and verdict, driven red
-        timeout-minutes: 10
-        run: python3 scripts/ku_delta.py --selftest
-
-      # ⭐ THE TWO REGISTRIES MUST NOT DIVERGE IN THE DIRECTION THAT MATTERS. A′'s
-      # ceilings are coarse (×3) and `kernel_ceilings.txt`'s are tight (×1.6), so
-      # A′'s must be the larger; if one is ever re-registered without the other,
-      # this is what says so. It is what replaces putting a reading and a verdict
-      # for the same unit in one file.
-      - name: ARM A′ ceilings cross-checked against the reading registry
-        timeout-minutes: 10
-        run: python3 scripts/ku_delta.py --check-registry
-
-      # ⭐⭐ THE SECOND GATE'S OWN RED-FIRST DRIVE (D154). The drift gate judges a
-      # WINDOW of landed batches against the SUM of the per-step budgets, and the
-      # two ways that sum can be got wrong are both planted here: `k x one budget`
-      # under-allows a growing window (30.8% of real cases) and over-allows a
-      # shrinking one (12.3%), so there is an arm for each direction rather than
-      # one for the direction that happens to be commoner.
-      # ⛔ NO ARM COUNT IN THIS NAME — the command prints its own.
-      - name: Drift-gate arithmetic and ledger, driven red
-        timeout-minutes: 10
-        run: python3 scripts/kernel_drift.py --selftest
-
-      # ⭐ THE LEDGER IS DERIVED, AND THIS SAYS SO. Every backfilled allowance is
-      # recomputed from the committed walk and required to match. Without it the
-      # window's allowance is a hand-editable number in a data file, which is the
-      # one thing the budget file's own history says not to ship.
-      # ⚠️ It proves the file matches its derivation, never that the derivation is
-      # right; the rule is printed at the check for that reason.
-      # ⛔⛔ NAMED ONE WALK FILE BY LITERAL UNTIL 09/06 (D174), and it verified the
-      # 11 rows tagged with THAT walk while printing "equal to the committed
-      # ledger". The five rows the drift backfill added from four other walks were
-      # derivable by nothing, and this step would never have grown to cover them:
-      # a gate named by a literal stops seeing renamed work. `--verify-ledger-all`
-      # follows each ROW's own `source` tag instead, so a walk added tomorrow is
-      # covered without editing this file, and a row whose walk is GONE refuses.
-      - name: Drift allowance ledger is DERIVED from the committed readings
-        timeout-minutes: 10
-        run: python3 scripts/kernel_drift.py --verify-ledger-all
-
-      # ⭐⭐ THE LANDING RITUAL'S OWN GATE (D164). Everything above judges kernel
-      # TIME; this one judges whether the ledger is still being KEPT, which is the
-      # precondition every drift verdict rests on. `--no-ff` at merge is a
-      # discipline, and a gate whose precondition is a discipline is switched off
-      # by the first head who forgets — the only thing that would have reported
-      # the resulting hole is the drift gate, which the hole disables.
-      # ⛔ IT GATES ONE BUCKET — steps that change a `.lean` file — because that is
-      # the count ORDINARY WORK DOES NOT MOVE. A docs commit grows the chain and
-      # leaves this number alone; a batch landed without its row raises it by one
-      # and goes red. Both directions refuse: slack in the ceiling is exactly
-      # where the next unrecorded landing would hide.
-      - name: The drift ledger is still being kept (the --no-ff landing ritual)
-        timeout-minutes: 10
-        run: python3 scripts/kernel_drift.py --gap
-
-      # 2026-09-09, the helm's item. `kernel_delta_history.py` had NO callable
-      # surface at all — 595 lines and not one arm — so its walk order had never
-      # been tested by anything. `visit_order` is now a pure function with its own
-      # arms, and the pair below is the deliverable: `--interleave` takes a
-      # commit's repeats back to back, and `score_calibration_night.py --early` is
-      # the one-sided form of the usability gate that ordering makes evaluable.
-      # ⭐ DERIVED, NOT QUOTED, inside the second selftest: on the real night-3
-      # readings the gate could first fire at reading 2 of 24 interleaved against
-      # reading 14 under the default order — the same readings, arriving in a
-      # different order. Both are build-free and read committed corpora only.
-      - name: Walk order, and the early one-sided form of the usability gate
-        timeout-minutes: 10
-        run: |
-          python3 scripts/kernel_delta_history.py --selftest
-          python3 scripts/score_calibration_night.py --selftest
-
-      # ⛔ THIS TOOL'S TEN ARMS HAD NEVER RUN IN CI (found 09/05). It prices the
-      # repairs D153 chose between and now DELEGATES its verdict rule to the gate
-      # (`kd.judge_delta`), so a divergence between the two would be a divergence
-      # between what the repository merges on and what it prices — and nothing was
-      # watching for it. "Not on the gate list" is where a red hides.
-      - name: Delta repair pricing agrees with the gate it prices, driven red
-        timeout-minutes: 10
-        run: python3 scripts/delta_repair_price.py --selftest
-
-      # ⭐ THE FREE NUMBER IN THE RULE, GATED (D141). `K_SIGMA` decides how far
-      # from its budget a delta must sit before this gate will call it, and a
-      # free number in a gate is the kind that gets chosen by what it says about
-      # the commit in front of the chooser. This asserts the error rates the
-      # gate's own docstring quotes — in BOTH directions, because a rule that
-      # refused everything would satisfy every "false pass" bound for free, and
-      # two of the seven bounds are liveness for exactly that reason. No tree is
-      # profiled; it runs in ~22 s on the developer box.
-      - name: The band's constant delivers the error rates its docstring claims
-        timeout-minutes: 10
-        run: python3 scripts/delta_band_calibration.py --check
-
-      # ⭐ THE BUDGET FILE IS GENERATED, AND THIS IS WHAT SAYS SO. Same discipline
-      # as the coverage table and the run-index certificate: re-derive it from the
-      # committed readings and require byte equality, so a hand-edited allowance
-      # cannot ride in under a generated header.
-      # ⚠️ WHAT THIS PROVES AND WHAT IT DOES NOT: byte-for-byte re-derivation says
-      # the file matches the script, never that the script is right. The rule it
-      # applies is printed inside the file for that reason.
-      - name: Delta budget is DERIVED from the committed readings, not written
-        timeout-minutes: 10
-        run: |
-          python3 scripts/kernel_delta_history.py --register-budget /tmp/budget.txt \
-            --readings docs/kernel-delta-history-2026-09-04.jsonl
-          diff -u scripts/kernel_delta_budget.txt /tmp/budget.txt \
-            || { echo "⛔ scripts/kernel_delta_budget.txt is not what its own"; \
-                 echo "   derivation produces — regenerate it, do not edit it."; exit 1; }
 
       # ⚠️ REPEATS IS A PRICE, NOT A SETTING (D141). The refusal test is a band
       # of K standard errors around the delta, and that band falls as 1/sqrt(n) —
@@ -1834,6 +1889,11 @@ jobs:
           rc=$?
           set -e
           python3 scripts/delta_accept.py --arm ms --sharded-verdict kd-shards --job-rc "$rc"
+      # D705: the tools above were driven red in a job of their own; a verdict from one that failed there is no verdict.
+      - name: The self-tests of the cost gates are green in this run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: test "${{ needs.cost-gate-selftests.result }}" = success
 
   # ⭐⭐ THE ARM THE HELM ASKED FOR BY NAME — *"a planted constructor that doubles
   # the delta must fail"* — in its own job because it needs FOUR builds and eight
@@ -2014,7 +2074,7 @@ jobs:
   ku-delta:
     # D548: the VERDICT over the shards' records, after a FAILED shard too (that shard is then a REFUSAL that names
     # it, never a skipped job nobody reads); `!cancelled()` for kernel-delta's reason (kent's LOW on #237).
-    needs: ku-delta-shard
+    needs: [ku-delta-shard, cost-gate-selftests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -2034,16 +2094,6 @@ jobs:
           pattern: ku-shard-*
           path: ku-shards
           merge-multiple: true
-      # ⚖️ D632: the verdict below applies scripts/delta_accept.txt in-process (a k-decision step's per-batch reds
-      # accepted unit by unit at the window; the cap is D475's k / 1.185, never a number in the file). The tool's own
-      # arms run first, then the shipped file is read whole. They sit in this job and not in kernel-delta's, whose
-      # step timeouts already sum to its 350 (check_ci_shards' rule 11).
-      - name: Per-unit window acceptance, driven red
-        timeout-minutes: 10
-        run: python3 scripts/delta_accept.py --selftest
-      - name: The acceptance file parses
-        timeout-minutes: 5
-        run: python3 scripts/delta_accept.py --check
       # ⛔⛔ THE READINGS HAVE TWO CHANNELS, AND EACH IS OWNED BY THE TOOL (D245).
       # (1) For a HARVESTER: the `READINGS-JSON` line in this job's LOG. The REST endpoint
       #     `actions/jobs/<id>/logs` serves it as soon as THIS JOB ends, while the run goes on
@@ -2076,6 +2126,11 @@ jobs:
             [ "$rc" -ne 0 ] || exit 1
           fi
           exit "$rc"
+      # D705: the tool above was driven red in a job of its own; a verdict of one that failed there is no verdict.
+      - name: The self-tests of the cost gates are green in this run
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: test "${{ needs.cost-gate-selftests.result }}" = success
 
   # ⭐ ARM A′'s MEASURED RED-FIRST ARM ON THE MACHINE THE GATE RUNS ON (ARMA-1 step 3, D244).
   # `ku_delta.py --selftest-measure` profiles identical trees (Δku must be EXACTLY 0 and both arms

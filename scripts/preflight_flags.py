@@ -32,7 +32,7 @@ import every_command as E
 import portable as P
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RUNS = ("python3 scripts/primitive_census.py --silicon-join", "python3 scripts/kernel_cost.py --scratch") + tuple(
+RUNS = ("python3 scripts/primitive_census.py --silicon-join",) + tuple(
     "python3 hwprobe/%s_rows.py %s--reach" % (g, s) for g, sets in (("mk_simda", ("--set-d ", "--set-e ", "--set-f ")),
                                                                     ("mk_mmxsil", ("", "--set-b ", "--set-c ", "--set-d ", "--set-e ", "--set-f "))) for s in sets)
 REPORT = "a report, never a gate, in ci.yml (continue-on-error), over a built tree; its selftest runs here"
