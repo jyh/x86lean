@@ -50527,3 +50527,5 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 - **P1:** every processor that the probe draws reads the 264 rows of set AM as wanted.
 - **P2:** `Tests.AnchorsPcmp` elaborates by `decide`; no file of the model changes.
 - **P3:** the drive sees site 297 in by d438_estri00_r_pins and d438_estri00_m_pins, and by no other pin. It sees site 9 out by cursor_rotate_zero_spends_nothing, and by no other.
+
+**READ so far (12-23):** **P2 HELD.** **P3 HELD, as sealed:** with nothing moved 1,195 pins of twelve modules are true; 297 in is seen by the two PCMPESTRI pins alone, 9 out by cursor_rotate_zero_spends_nothing alone. **Each of the 20 gaps is seen now.** P1 waits for the probe.
