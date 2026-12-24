@@ -50808,3 +50808,31 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 **The finding** (z122). `claimed_forms.py --selftest` planted its faults in `README.md` and `docs/COVERAGE.md` of the tree itself and put them back; a gate beside it read the plant and said 252 for 253. Asked of the others, `check_citations.py --selftest` did worse: it planted in `docs/DECISIONS.md` and in **`Main.lean`**, under a docstring that says "a copy". A build beside it would compile the plant, and a kill would leave it there.
 
 **Now** the first names its two pages by X86LEAN_COVERAGE_MD and X86LEAN_README_MD, as it names its vectors, and plants in scratch copies. The second runs whole in `scratch.tree_copy`: the tracked files as they stand, with no `.git`.
+
+## D725 — Row 472 (O4): the 708 moved models filed as "the same function", driven and not read; SEALED before the drive is written (12-23, paris z126)
+**Why.** D713 filed the moved models that nothing sees and that a person took for the same function. Three reads found six of them wrong, four of those open gaps (D721, D722). A reason there is a sentence written once over many rows of one shape. So nobody reads them a fourth time: each is run.
+
+**The drive** (on the lab branch `paris/r458-moved-numbers`, never merged). For an instruction and a state, the copy of the model says at which of the moved numbers it would answer otherwise at a read. Each of the 708 that would is then switched on, and the whole state after the step is compared with the model's: every register, the flags, the opmasks, MXCSR, the MMX registers, every byte of memory at any address, the count of drawn bits, and the refusal. A difference that lies in an undefined bit alone is counted apart.
+
+**The instructions** are of two kinds:
+- **A:** those of every vector, and those that every pin gives to `step`: the copied `step` writes down what it is called with, so no pin's shape matters.
+- **B:** the neighbours of A: one field of the instruction changed (another kind, width, length, register, immediate byte). The control needs it: MOVQ mm, m64 has no vector and no pin, so no drive over A can find it. A neighbour can be a thing that no encoding says; a row that B alone finds is read for that.
+
+**The states:** each instruction's own, then states made from it: lanes of 8, 16, 32 and 64 bits from a pool (0, all ones, one bit, one bit less or more, the sign, floating-point values at the edges of the exponent and of the significand, NaNs with one payload bit), all lanes equal, neighbours that differ in one bit, one bit in the whole register, two registers equal or one bit apart, masks of one bit, every rounding mode, and the same patterns in memory.
+
+**What each row can be at the end:**
+| class | what it says |
+|---|---|
+| FOUND | a state is written down at which the moved model ends otherwise: the row was filed wrong |
+| HIDDEN | it ended otherwise in undefined bits alone |
+| STOOD | it answered otherwise at a read, n times, and never ended otherwise |
+| NEVER | at no state did the number answer otherwise at a read: the row is named as that, and is no evidence |
+
+**What it cannot say:** STOOD is a count of states and no proof. And an equal end over these states is not an equal end over all.
+
+**Sealed:**
+- **P1, the control:** with nothing moved the copy ends as the model does, at every state. Of the six rows known to be wrong, A finds five (the two mask widths of VPBROADCASTM, PCMPxSTRx's 16, the count from memory cut to 63 bits, bit 31 of VPCONFLICTD); MOVQ mm, m64 is found by B and not by A. WRONG IF one of the six is found by neither: then nothing below counts.
+- **P2, how much it sees:** six known rows show that the drive can find one, not how often it does. So it is given the 144 gaps of D713 too, and 400 of the 4,557 that a pin or a case sees, drawn by a fixed seed: at least 125 of the 144 and at least 380 of the 400 are FOUND. WRONG under either.
+- **P3:** of the 708, 10 to 45 are FOUND. Sixteen of these are known not to be equal in every bit (approximations inside the instruction's bound, D713); beyond them 3 to 20. WRONG outside either.
+- **P4:** of the 292 rows on a subtraction, at least 270 are NEVER; of all 708, 330 to 500 are.
+- **P5:** no FOUND row shows the model of today to be wrong, when it is read against the manual.
