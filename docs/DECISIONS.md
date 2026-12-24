@@ -50936,7 +50936,7 @@ A definition that calls itself is asked for its body, with the calls of itself a
 
 **Not sealed:** the first proofs ran before this note was written.
 
-**READ (12-24): all 85 rows that the first drive never saw read otherwise, subtractions apart, are the same function by theorem,** on the three standard axioms (`lab/Same.lean`, `lab/SameIf.lean` and the table `lab/SAME-2026-12-24.tsv`, on the lab branch `paris/r474-same-theorems`, *which is not public yet, D737*). 55 hold at every argument. 30 hold under a condition on the arguments; with the callers that pass such a width on, that is 27 definitions and 172 calls of them, and each call keeps it. One condition is kept by nobody, because `step` is the root: an instruction's length is under 2^63. It is 1 to 15 bytes of every encoding, and the model's `Instr` does not say so.
+**READ (12-24): all 85 rows that the first drive never saw read otherwise, subtractions apart, are the same function by theorem,** on the three standard axioms (`lab/Same.lean`, `lab/SameIf.lean` and the table `lab/SAME-2026-12-24.tsv`, on the lab branch `paris/r474-same-theorems`, *public since 12-24 at f8da8a35*). 55 hold at every argument. 30 hold under a condition on the arguments; with the callers that pass such a width on, that is 27 definitions and 172 calls of them, and each call keeps it. One condition is kept by nobody, because `step` is the root: an instruction's length is under 2^63. It is 1 to 15 bytes of every encoding, and the model's `Instr` does not say so.
 
 **Five of the table's sentences were wrong, and their rows are right for another reason:**
 - lines 943 and 945, both ways: the packed shift of BYTES. Not "shifted out or cut off": `step` refuses the form before (`vshiftEncodable`), and every one of its calls has that.
@@ -51080,7 +51080,7 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **What it says of D725.** Its class NEVER was "at no state did the number answer otherwise at a read". It holds a second thing that the record did not say: a number in a definition that no driven instruction calls. Of the 1,252 rows 53 stand in 24 definitions whose every row is NEVER; 25 of the 53 are no subtraction. Those are the ones to look at. No FOUND and no STOOD changes.
 
-**The mend, in the lab** (`paris/r474-same-theorems`, never merged, *and not public yet, D737*): the program lists the constructors of the three instruction types that no instruction of A names, makes one instruction for each with every field at its default (an address is `(%rbx)`, whose bytes the states hold), and takes the neighbours of those three times over: population C. It runs at 60 states, over the same 1,252 rows.
+**The mend, in the lab** (`paris/r474-same-theorems`, never merged, *public since 12-24 at f8da8a35*): the program lists the constructors of the three instruction types that no instruction of A names, makes one instruction for each with every field at its default (an address is `(%rbx)`, whose bytes the states hold), and takes the neighbours of those three times over: population C. It runs at 60 states, over the same 1,252 rows.
 
 **Sealed, before the list is printed and before C runs:**
 - **P1:** the list has `vrcp`, `vexrcp` and `vexrcp256`, and 3 to 40 constructors in all. WRONG if one of the three is missing: then the cause above is not the cause.
@@ -51134,10 +51134,10 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P2:** an AMD and an Intel processor read all 31 rows of D735 and D736 as wanted: 4 of BEXTR, 16 of RORX, 11 with flags pending. No probe ends by SIGFPE.
 - **P3:** the prose gate is green with no record added.
 
-**READ (12-24), but for the Intel half of P2.**
+**READ (12-24).**
 - **P1 HELD, at the second build.** The first was red at `d736_pending_scalar_pins`: a square root needs the deeper recursion limit that D293 gave the two SQRT families, and the generator gives it now. Then 200 jobs, no error, and `git diff f4bef5cf -- Tests/Anchors.lean` is 27 lines more and none less: the two theorems. The axiom gate is clean over 14,789 and 11,289 declarations.
 - **P3 HELD:** `check_prose_lean.py` gives 0 findings; .prose-lean-reads is untouched.
-- **P2, the AMD half, HELD** at b9177f86 (run 51586783558): an EPYC 7763 reads all 31 rows as wanted, the three scalar forms among them, and MXCSR stays 0x003F in the eleven.
+- **P2 HELD** at b9177f86 (run 51586783558): an AMD EPYC 7763 and an Intel Core i7-8700B read all 31 rows as wanted, the three scalar forms among them. MXCSR stays 0x003F in the eleven, and no probe ended by SIGFPE.
 
 ## D737 — Row 496 (O4, O114): the numbers of rows that the modules and the probes' README give are compared too; nine were behind, and a count of mine in D734 was wrong (12-24, paris z138)
 **Why.** gemini found eight numbers of rows behind their generators (its read of D732), and nothing read them: D732's comparison knows a number by the name of its SET, and these stand beside a module, a table or a generator. Nothing about the model or a processor was wrong by them. More rows had been read than the texts say.
@@ -51158,7 +51158,7 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **D734's count, from the read of line 278.** Two readers saw "at 60 states" beside "196 instructions, 5,880 states" and took it for 30 states each. The run's own files say 98 instructions at 60: the seal was kept, and the 196 was my sum of one number printed twice.
 
-**Not done here:** the lab branch of D727 and D734 is not public, so nobody outside can open those theorems (a row of its own). The prover of the hook drives a call that no real push makes (D733's MEDIUM): with row 482, which changes the same two files.
+**Not done here:** the lab branch of D727 and D734 is not public, so nobody outside can open those theorems (a row of its own; *public since, at f8da8a35*). The prover of the hook drives a call that no real push makes (D733's MEDIUM): with row 482, which changes the same two files.
 
 **Not read by the comparison:** any other page; a number that stands after its set's name by more than 60 letters or before it; a module whose header gives no number.
 

@@ -21,10 +21,10 @@ adcw	i,r16	VEX or legacy	3	T-exact	2	-	0	-	252	cases
 adcw	m,r16	VEX or legacy	0	T-exact	1	-	0	-	126	cases
 adcw	r16,m	VEX or legacy	0	T-exact	1	-	0	-	126	cases
 adcw	r16,r16	VEX or legacy	0	T-exact	1	-	0	-	126	cases
-adcxl	m,r32	VEX or legacy	0	T-exact	1	-	0	-	125	cases
-adcxl	r32,r32	VEX or legacy	0	T-exact	1	-	0	-	125	cases
-adcxq	m,r64	VEX or legacy	0	T-exact	1	-	0	-	125	cases
-adcxq	r64,r64	VEX or legacy	0	T-exact	1	-	0	-	125	cases
+adcxl	m,r32	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
+adcxl	r32,r32	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
+adcxq	m,r64	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
+adcxq	r64,r64	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
 addb	h8,h8	VEX or legacy	1	T-exact	1	-	0	-	93	cases
 addb	h8,m	VEX or legacy	5	T-exact	1	-	0	-	93	cases
 addb	h8,r8	VEX or legacy	138	T-exact	1	-	0	-	93	cases
@@ -42,9 +42,9 @@ addl	r32,r32	VEX or legacy	85309	T-exact	1	mmx87*	0	-	93	cases
 lock addl	i,m	VEX or legacy	90	T-exact	1	-	0	-	93	cases
 lock addl	r32,m	VEX or legacy	8	T-exact	1	-	0	-	93	cases
 addpd	m,x	VEX or legacy	179	T-exact	2	align*	0	-	186	cases
-addpd	x,x	VEX or legacy	253	T-exact	1	-	0	-	106	cases
+addpd	x,x	VEX or legacy	253	T-exact	1	probe	12	AMD+Intel	106	cases+rows
 addps	m,x	VEX or legacy	150	T-exact	2	align*	0	-	186	cases
-addps	x,x	VEX or legacy	530	T-exact	2	-	0	-	212	cases
+addps	x,x	VEX or legacy	530	T-exact	2	probe	14	AMD+Intel	212	cases+rows
 addq	i,m	VEX or legacy	5163	T-exact	1	-	0	-	93	cases
 addq	i,r64	VEX or legacy	135973	T-exact	2	-	0	-	186	cases
 addq	m,r64	VEX or legacy	9959	T-exact	1	-	0	-	93	cases
@@ -53,9 +53,9 @@ addq	r64,r64	VEX or legacy	77725	T-exact	3	-	0	-	279	cases
 lock addq	i,m	VEX or legacy	44	T-exact	1	-	0	-	93	cases
 lock addq	r64,m	VEX or legacy	23	T-exact	1	-	0	-	93	cases
 addsd	m,x	VEX or legacy	1647	T-exact	3	-	0	-	279	cases
-addsd	x,x	VEX or legacy	5831	T-exact	1	tiny tiny_probe_cu	6	AMD+Intel	106	cases+rows
+addsd	x,x	VEX or legacy	5831	T-exact	1	probe tiny tiny_probe_cu	46	AMD+Intel	106	cases+rows
 addss	m,x	VEX or legacy	1044	T-exact	4	-	0	-	372	cases
-addss	x,x	VEX or legacy	4159	T-exact	1	-	0	-	106	cases
+addss	x,x	VEX or legacy	4159	T-exact	1	probe	22	AMD+Intel	106	cases+rows
 addsubpd	x,x	VEX or legacy	0	T-exact	0	vexfp	8	AMD+Intel	0	rows
 addsubps	x,x	VEX or legacy	18	T-exact	0	vexfp	8	AMD+Intel	0	rows
 addw	i,m	VEX or legacy	69	T-exact	1	-	0	-	93	cases
@@ -63,10 +63,10 @@ addw	i,r16	VEX or legacy	203	T-exact	1	-	0	-	93	cases
 addw	m,r16	VEX or legacy	1232	T-exact	1	-	0	-	93	cases
 addw	r16,m	VEX or legacy	735	T-exact	1	-	0	-	93	cases
 addw	r16,r16	VEX or legacy	20	T-exact	1	-	0	-	93	cases
-adoxl	m,r32	VEX or legacy	0	T-exact	1	-	0	-	125	cases
-adoxl	r32,r32	VEX or legacy	0	T-exact	1	-	0	-	125	cases
-adoxq	m,r64	VEX or legacy	0	T-exact	1	-	0	-	125	cases
-adoxq	r64,r64	VEX or legacy	0	T-exact	1	-	0	-	125	cases
+adoxl	m,r32	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
+adoxl	r32,r32	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
+adoxq	m,r64	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
+adoxq	r64,r64	VEX or legacy	0	T-exact	1	int	36	AMD+Intel	125	cases+rows
 aesenc	x,x	VEX or legacy	0	T-exact	0	aes	34	AMD+Intel	0	rows
 aesenclast	x,x	VEX or legacy	0	T-exact	0	aes	18	AMD+Intel	0	rows
 andb	h8,h8	VEX or legacy	6	T-frame	1	-	0	-	93	cases
@@ -86,14 +86,14 @@ andl	r32,m	VEX or legacy	109	T-frame	1	-	0	-	93	cases
 andl	r32,r32	VEX or legacy	7461	T-frame	1	-	0	-	93	cases
 lock andl	i,m	VEX or legacy	4	T-frame	1	-	0	-	93	cases
 lock andl	r32,m	VEX or legacy	0	T-frame	1	-	0	-	93	cases
-andnl	m,r32,r32	VEX or legacy	0	T-frame	0	-	0	-	0	-
-andnl	r32,r32,r32	VEX or legacy	2	T-frame	0	-	0	-	0	-
+andnl	m,r32,r32	VEX or legacy	0	T-frame	0	int	18	AMD+Intel	0	rows
+andnl	r32,r32,r32	VEX or legacy	2	T-frame	0	int	18	AMD+Intel	0	rows
 andnpd	m,x	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 andnpd	x,x	VEX or legacy	83	T-exact	1	-	0	-	93	cases
 andnps	m,x	VEX or legacy	5	T-exact	2	-	0	-	186	cases
 andnps	x,x	VEX or legacy	122	T-exact	1	-	0	-	93	cases
-andnq	m,r64,r64	VEX or legacy	0	T-frame	0	-	0	-	0	-
-andnq	r64,r64,r64	VEX or legacy	2	T-frame	0	-	0	-	0	-
+andnq	m,r64,r64	VEX or legacy	0	T-frame	0	int	18	AMD+Intel	0	rows
+andnq	r64,r64,r64	VEX or legacy	2	T-frame	0	int	18	AMD+Intel	0	rows
 andpd	m,x	VEX or legacy	454	T-exact	1	-	0	-	93	cases
 andpd	x,x	VEX or legacy	568	T-exact	1	-	0	-	93	cases
 andps	m,x	VEX or legacy	279	T-exact	1	-	0	-	93	cases
@@ -110,23 +110,23 @@ andw	i,r16	VEX or legacy	1036	T-frame	2	-	0	-	186	cases
 andw	m,r16	VEX or legacy	16	T-frame	1	-	0	-	93	cases
 andw	r16,m	VEX or legacy	18	T-frame	1	-	0	-	93	cases
 andw	r16,r16	VEX or legacy	8	T-frame	1	-	0	-	93	cases
-bextrl	r32,m,r32	VEX or legacy	0	T-frame	0	-	0	-	0	-
-bextrl	r32,r32,r32	VEX or legacy	0	T-frame	0	-	0	-	0	-
-bextrq	r64,m,r64	VEX or legacy	0	T-frame	0	-	0	-	0	-
-bextrq	r64,r64,r64	VEX or legacy	0	T-frame	0	-	0	-	0	-
+bextrl	r32,m,r32	VEX or legacy	0	T-frame	0	int	46	AMD+Intel	0	rows
+bextrl	r32,r32,r32	VEX or legacy	0	T-frame	0	int	46	AMD+Intel	0	rows
+bextrq	r64,m,r64	VEX or legacy	0	T-frame	0	int	47	AMD+Intel	0	rows
+bextrq	r64,r64,r64	VEX or legacy	0	T-frame	0	int	47	AMD+Intel	0	rows
 blendvps	x,x,x	VEX or legacy	2	T-exact	0	tail	24	AMD+Intel	0	rows
 blsil	m,r32	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 blsil	r32,r32	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 blsiq	m,r64	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 blsiq	r64,r64	VEX or legacy	0	T-frame	1	-	0	-	93	cases
-blsmskl	m,r32	VEX or legacy	0	T-frame	0	-	0	-	0	-
-blsmskl	r32,r32	VEX or legacy	40	T-frame	0	-	0	-	0	-
-blsmskq	m,r64	VEX or legacy	0	T-frame	0	-	0	-	0	-
-blsmskq	r64,r64	VEX or legacy	16	T-frame	0	-	0	-	0	-
-blsrl	m,r32	VEX or legacy	0	T-frame	0	-	0	-	0	-
-blsrl	r32,r32	VEX or legacy	4	T-frame	0	-	0	-	0	-
-blsrq	m,r64	VEX or legacy	0	T-frame	0	-	0	-	0	-
-blsrq	r64,r64	VEX or legacy	0	T-frame	0	-	0	-	0	-
+blsmskl	m,r32	VEX or legacy	0	T-frame	0	int	16	AMD+Intel	0	rows
+blsmskl	r32,r32	VEX or legacy	40	T-frame	0	int	16	AMD+Intel	0	rows
+blsmskq	m,r64	VEX or legacy	0	T-frame	0	int	16	AMD+Intel	0	rows
+blsmskq	r64,r64	VEX or legacy	16	T-frame	0	int	16	AMD+Intel	0	rows
+blsrl	m,r32	VEX or legacy	0	T-frame	0	int	16	AMD+Intel	0	rows
+blsrl	r32,r32	VEX or legacy	4	T-frame	0	int	16	AMD+Intel	0	rows
+blsrq	m,r64	VEX or legacy	0	T-frame	0	int	16	AMD+Intel	0	rows
+blsrq	r64,r64	VEX or legacy	0	T-frame	0	int	16	AMD+Intel	0	rows
 bsfl	m,r32	VEX or legacy	2	T-frame	1	-	0	-	93	cases
 bsfl	r32,r32	VEX or legacy	512	T-frame	1	-	0	-	93	cases
 bsfq	m,r64	VEX or legacy	1	T-frame	1	-	0	-	93	cases
@@ -195,10 +195,10 @@ btw	i,m	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 btw	i,r16	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 btw	r16,m	VEX or legacy	0	T-frame	2	bitstr	240	AMD+Intel	121	cases*+rows
 btw	r16,r16	VEX or legacy	0	T-frame	1	-	0	-	93	cases
-bzhil	r32,m,r32	VEX or legacy	0	T-frame	0	-	0	-	0	-
-bzhil	r32,r32,r32	VEX or legacy	33	T-frame	0	-	0	-	0	-
-bzhiq	r64,m,r64	VEX or legacy	0	T-frame	0	-	0	-	0	-
-bzhiq	r64,r64,r64	VEX or legacy	5	T-frame	0	-	0	-	0	-
+bzhil	r32,m,r32	VEX or legacy	0	T-frame	0	int	40	AMD+Intel	0	rows
+bzhil	r32,r32,r32	VEX or legacy	33	T-frame	0	int	40	AMD+Intel	0	rows
+bzhiq	r64,m,r64	VEX or legacy	0	T-frame	0	int	40	AMD+Intel	0	rows
+bzhiq	r64,r64,r64	VEX or legacy	5	T-frame	0	int	40	AMD+Intel	0	rows
 callq	*m	VEX or legacy	17497	T-exact	2	-	0	-	198	cases
 callq	*r64	VEX or legacy	12210	T-exact	2	-	0	-	198	cases
 callq	rel	VEX or legacy	612907	T-exact	1	-	0	-	93	cases
@@ -385,9 +385,9 @@ lock cmpxchgq	r64,m	VEX or legacy	54	T-exact	1	-	0	-	93	cases
 cmpxchgw	r16,r16	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 lock cmpxchgw	r16,m	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 comisd	m,x	VEX or legacy	458	T-exact	2	-	0	-	192	cases
-comisd	x,x	VEX or legacy	1329	T-exact	2	-	0	-	190	cases
+comisd	x,x	VEX or legacy	1329	T-exact	2	probe	10	AMD+Intel	190	cases+rows
 comiss	m,x	VEX or legacy	546	T-exact	2	-	0	-	192	cases
-comiss	x,x	VEX or legacy	1005	T-exact	2	-	0	-	190	cases
+comiss	x,x	VEX or legacy	1005	T-exact	2	probe	10	AMD+Intel	190	cases+rows
 cpuid	-	VEX or legacy	146	T-frame	1	t2	0+	AMD+Intel	0	-
 cqto	-	VEX or legacy	1139	T-exact	1	-	0	-	93	cases
 cvtdq2pd	m,x	VEX or legacy	8	T-exact	0	cvt	8	AMD+Intel	0	rows
@@ -395,38 +395,38 @@ cvtdq2pd	x,x	VEX or legacy	22	T-exact	0	cvt	8	AMD+Intel	0	rows
 cvtdq2ps	m,x	VEX or legacy	4	T-exact	0	cvt align*	8	AMD+Intel	0	rows
 cvtdq2ps	x,x	VEX or legacy	104	T-exact	0	cvt	8	AMD+Intel	0	rows
 cvtpd2ps	m,x	VEX or legacy	0	T-exact	2	cvt align*	8	AMD+Intel	186	cases+rows
-cvtpd2ps	x,x	VEX or legacy	22	T-exact	2	cvt	8	AMD+Intel	200	cases+rows
+cvtpd2ps	x,x	VEX or legacy	22	T-exact	2	cvt probe	21	AMD+Intel	200	cases+rows
 cvtps2dq	m,x	VEX or legacy	0	T-exact	0	cvt	8	AMD+Intel	0	rows
 cvtps2dq	x,x	VEX or legacy	74	T-exact	0	cvt	8	AMD+Intel	0	rows
 cvtps2pd	m,x	VEX or legacy	0	T-exact	0	cvt align*	8	AMD+Intel	0	rows
 cvtps2pd	x,x	VEX or legacy	21	T-exact	2	cvt	8	AMD+Intel	198	cases+rows
 cvtsd2si	m,r32	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 cvtsd2si	m,r64	VEX or legacy	0	T-exact	1	-	0	-	93	cases
-cvtsd2si	x,r32	VEX or legacy	0	T-exact	2	-	0	-	210	cases
-cvtsd2si	x,r64	VEX or legacy	94	T-exact	2	-	0	-	210	cases
+cvtsd2si	x,r32	VEX or legacy	0	T-exact	2	probe	68	AMD+Intel	210	cases+rows
+cvtsd2si	x,r64	VEX or legacy	94	T-exact	2	probe	68	AMD+Intel	210	cases+rows
 cvtsd2ss	m,x	VEX or legacy	21	T-exact	2	-	0	-	186	cases
-cvtsd2ss	x,x	VEX or legacy	1413	T-exact	1	tiny	3	AMD+Intel	100	cases+rows
-cvtsi2sd	r32,x	VEX or legacy	1072	T-exact	3	-	0	-	279	cases
-cvtsi2sd	r64,x	VEX or legacy	790	T-exact	1	-	0	-	93	cases
+cvtsd2ss	x,x	VEX or legacy	1413	T-exact	1	probe tiny	82	AMD+Intel	100	cases+rows
+cvtsi2sd	r32,x	VEX or legacy	1072	T-exact	3	probe	17	AMD+Intel	279	cases+rows
+cvtsi2sd	r64,x	VEX or legacy	790	T-exact	1	probe	42	AMD+Intel	93	cases+rows
 cvtsi2sdl	m,x	VEX or legacy	499	T-exact	2	-	0	-	186	cases
 cvtsi2sdq	m,x	VEX or legacy	183	T-exact	1	-	0	-	93	cases
-cvtsi2ss	r32,x	VEX or legacy	1039	T-exact	1	-	0	-	93	cases
-cvtsi2ss	r64,x	VEX or legacy	498	T-exact	1	-	0	-	93	cases
+cvtsi2ss	r32,x	VEX or legacy	1039	T-exact	1	probe	47	AMD+Intel	93	cases+rows
+cvtsi2ss	r64,x	VEX or legacy	498	T-exact	1	probe	41	AMD+Intel	93	cases+rows
 cvtsi2ssl	m,x	VEX or legacy	285	T-exact	1	-	0	-	93	cases
 cvtsi2ssq	m,x	VEX or legacy	14	T-exact	1	-	0	-	93	cases
 cvtss2sd	m,x	VEX or legacy	1878	T-exact	2	-	0	-	186	cases
-cvtss2sd	x,x	VEX or legacy	1165	T-exact	3	-	0	-	279	cases
+cvtss2sd	x,x	VEX or legacy	1165	T-exact	3	probe	19	AMD+Intel	279	cases+rows
 cvtss2si	m,r32	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 cvtss2si	m,r64	VEX or legacy	2	T-exact	1	-	0	-	93	cases
-cvtss2si	x,r32	VEX or legacy	0	T-exact	2	-	0	-	202	cases
-cvtss2si	x,r64	VEX or legacy	164	T-exact	2	-	0	-	202	cases
+cvtss2si	x,r32	VEX or legacy	0	T-exact	2	probe	68	AMD+Intel	202	cases+rows
+cvtss2si	x,r64	VEX or legacy	164	T-exact	2	probe	68	AMD+Intel	202	cases+rows
 cvttpd2dq	m,x	VEX or legacy	0	T-exact	0	cvt align*	8	AMD+Intel	0	rows
 cvttpd2dq	x,x	VEX or legacy	5	T-exact	0	cvt	8	AMD+Intel	0	rows
 cvttps2dq	m,x	VEX or legacy	0	T-exact	0	cvt	8	AMD+Intel	0	rows
 cvttps2dq	x,x	VEX or legacy	18	T-exact	0	cvt	8	AMD+Intel	0	rows
 cvttsd2si	m,r32	VEX or legacy	11	T-exact	1	-	0	-	93	cases
 cvttsd2si	m,r64	VEX or legacy	10	T-exact	1	-	0	-	93	cases
-cvttsd2si	x,r32	VEX or legacy	457	T-exact	2	-	0	-	210	cases
+cvttsd2si	x,r32	VEX or legacy	457	T-exact	2	probe	9	AMD+Intel	210	cases+rows
 cvttsd2si	x,r64	VEX or legacy	169	T-exact	2	-	0	-	210	cases
 cvttss2si	m,r32	VEX or legacy	15	T-exact	1	-	0	-	93	cases
 cvttss2si	m,r64	VEX or legacy	0	T-exact	1	-	0	-	93	cases
@@ -450,15 +450,15 @@ divb	r8	VEX or legacy	16	T-frame	2	-	0	-	290	cases
 divl	m	VEX or legacy	103	T-frame	1	-	0	-	145	cases
 divl	r32	VEX or legacy	583	T-frame	1	-	0	-	145	cases
 divpd	m,x	VEX or legacy	0	T-exact	1	-	0	-	93	cases
-divpd	x,x	VEX or legacy	14	T-exact	2	-	0	-	212	cases
+divpd	x,x	VEX or legacy	14	T-exact	2	probe	14	AMD+Intel	212	cases+rows
 divps	m,x	VEX or legacy	0	T-exact	1	-	0	-	93	cases
-divps	x,x	VEX or legacy	15	T-exact	1	-	0	-	106	cases
+divps	x,x	VEX or legacy	15	T-exact	1	probe	16	AMD+Intel	106	cases+rows
 divq	m	VEX or legacy	54	T-frame	1	-	0	-	145	cases
 divq	r64	VEX or legacy	1135	T-frame	4	-	0	-	580	cases
 divsd	m,x	VEX or legacy	258	T-exact	2	-	0	-	186	cases
-divsd	x,x	VEX or legacy	1326	T-exact	2	-	0	-	212	cases
+divsd	x,x	VEX or legacy	1326	T-exact	2	probe	22	AMD+Intel	212	cases+rows
 divss	m,x	VEX or legacy	202	T-exact	2	-	0	-	186	cases
-divss	x,x	VEX or legacy	621	T-exact	2	tiny	2	AMD+Intel	212	cases+rows
+divss	x,x	VEX or legacy	621	T-exact	2	probe tiny	13	AMD+Intel	212	cases+rows
 divw	m	VEX or legacy	19	T-frame	1	-	0	-	145	cases
 divw	r16	VEX or legacy	24	T-frame	1	-	0	-	145	cases
 emms	-	VEX or legacy	164	T-exact	0	mmx87	0+	AMD+Intel	0	-
@@ -633,9 +633,9 @@ minpd	x,x	VEX or legacy	8	T-exact	2	-	0	-	206	cases
 minps	m,x	VEX or legacy	2	T-exact	1	-	0	-	93	cases
 minps	x,x	VEX or legacy	25	T-exact	2	-	0	-	186	cases
 minsd	m,x	VEX or legacy	67	T-exact	1	-	0	-	93	cases
-minsd	x,x	VEX or legacy	190	T-exact	2	-	0	-	186	cases
+minsd	x,x	VEX or legacy	190	T-exact	2	probe	7	AMD+Intel	186	cases+rows
 minss	m,x	VEX or legacy	47	T-exact	1	-	0	-	93	cases
-minss	x,x	VEX or legacy	169	T-exact	1	-	0	-	93	cases
+minss	x,x	VEX or legacy	169	T-exact	1	probe	7	AMD+Intel	93	cases+rows
 movabsq	i,r64	VEX or legacy	13770	T-exact	4	-	0	-	372	cases
 movabsq	m,r64	VEX or legacy	2	T-exact	1	-	0	-	93	cases
 movapd	m,x	VEX or legacy	181	T-exact	1	align*	0	-	93	cases
@@ -697,8 +697,8 @@ movmskpd	x,r32	VEX or legacy	55	T-exact	0	movmsk	17	AMD+Intel	0	rows
 movmskps	x,r32	VEX or legacy	123	T-exact	0	movmsk	21	AMD+Intel	0	rows
 movntdq	x,m	VEX or legacy	741	T-exact	0	vexsils	16	AMD+Intel	0	rows
 movntdqa	m,x	VEX or legacy	1988	T-exact	0	vexsili align*	18	AMD+Intel	0	rows
-movntil	r32,m	VEX or legacy	0	T-exact	0	-	0	-	0	-
-movntiq	r64,m	VEX or legacy	0	T-exact	0	-	0	-	0	-
+movntil	r32,m	VEX or legacy	0	T-exact	0	int	8	AMD+Intel	0	rows
+movntiq	r64,m	VEX or legacy	0	T-exact	0	int	8	AMD+Intel	0	rows
 movntps	x,m	VEX or legacy	99	T-exact	0	vexsils	16	AMD+Intel	0	rows
 movntq	mm,m	VEX or legacy	27	T-exact	0	mmxsil_probe_c mmx87*	18	AMD+Intel	0	-
 lock movq	r64,m	VEX or legacy	0	T-exact	1	-	0	-	93	stops
@@ -776,20 +776,20 @@ mulb	m	VEX or legacy	1	T-frame	1	-	0	-	113	cases
 mulb	r8	VEX or legacy	127	T-frame	2	-	0	-	226	cases
 mull	r32	VEX or legacy	3	T-frame	1	-	0	-	113	cases
 mulpd	m,x	VEX or legacy	28	T-exact	1	-	0	-	93	cases
-mulpd	x,x	VEX or legacy	475	T-exact	1	-	0	-	106	cases
+mulpd	x,x	VEX or legacy	475	T-exact	1	probe	12	AMD+Intel	106	cases+rows
 mulps	m,x	VEX or legacy	149	T-exact	1	-	0	-	93	cases
-mulps	x,x	VEX or legacy	645	T-exact	2	-	0	-	212	cases
+mulps	x,x	VEX or legacy	645	T-exact	2	probe	14	AMD+Intel	212	cases+rows
 mulq	m	VEX or legacy	15	T-frame	1	-	0	-	113	cases
 mulq	r64	VEX or legacy	1059	T-frame	5	-	0	-	565	cases
 mulsd	m,x	VEX or legacy	2969	T-exact	3	-	0	-	279	cases
-mulsd	x,x	VEX or legacy	6039	T-exact	2	-	0	-	212	cases
+mulsd	x,x	VEX or legacy	6039	T-exact	2	probe	66	AMD+Intel	212	cases+rows
 mulss	m,x	VEX or legacy	1977	T-exact	4	-	0	-	372	cases
-mulss	x,x	VEX or legacy	4391	T-exact	2	tiny tiny_probe_cu	11	AMD+Intel	212	cases+rows
+mulss	x,x	VEX or legacy	4391	T-exact	2	probe tiny tiny_probe_cu	32	AMD+Intel	212	cases+rows
 mulw	r16	VEX or legacy	0	T-frame	1	-	0	-	113	cases
-mulxl	m,r32,r32	VEX or legacy	0	T-exact	0	-	0	-	0	-
-mulxl	r32,r32,r32	VEX or legacy	0	T-exact	0	-	0	-	0	-
-mulxq	m,r64,r64	VEX or legacy	0	T-exact	0	-	0	-	0	-
-mulxq	r64,r64,r64	VEX or legacy	0	T-exact	0	-	0	-	0	-
+mulxl	m,r32,r32	VEX or legacy	0	T-exact	0	int	16	AMD+Intel	0	rows
+mulxl	r32,r32,r32	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+mulxq	m,r64,r64	VEX or legacy	0	T-exact	0	int	16	AMD+Intel	0	rows
+mulxq	r64,r64,r64	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
 negb	m	VEX or legacy	5	T-exact	1	-	0	-	93	cases
 negb	r8	VEX or legacy	47	T-exact	1	-	0	-	93	cases
 negl	m	VEX or legacy	34	T-exact	1	-	0	-	93	cases
@@ -948,14 +948,14 @@ pcmpgtw	x,x	VEX or legacy	1264	T-exact	1	-	0	-	93	cases
 pcmpistri	i,m,x	VEX or legacy	69	T-exact	0	pcmp	78	AMD+Intel	0	rows
 pcmpistri	i,x,x	VEX or legacy	135	T-exact	0	pcmp	136	AMD+Intel	0	rows
 pcmpistrm	i,x,x	VEX or legacy	2	T-exact	0	pcmp	34	AMD+Intel	0	rows
-pdepl	m,r32,r32	VEX or legacy	0	T-exact	0	-	0	-	0	-
-pdepl	r32,r32,r32	VEX or legacy	0	T-exact	0	-	0	-	0	-
-pdepq	m,r64,r64	VEX or legacy	0	T-exact	0	-	0	-	0	-
-pdepq	r64,r64,r64	VEX or legacy	0	T-exact	0	-	0	-	0	-
-pextl	m,r32,r32	VEX or legacy	0	T-exact	0	-	0	-	0	-
-pextl	r32,r32,r32	VEX or legacy	0	T-exact	0	-	0	-	0	-
-pextq	m,r64,r64	VEX or legacy	0	T-exact	0	-	0	-	0	-
-pextq	r64,r64,r64	VEX or legacy	0	T-exact	0	-	0	-	0	-
+pdepl	m,r32,r32	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+pdepl	r32,r32,r32	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+pdepq	m,r64,r64	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+pdepq	r64,r64,r64	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+pextl	m,r32,r32	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+pextl	r32,r32,r32	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+pextq	m,r64,r64	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
+pextq	r64,r64,r64	VEX or legacy	0	T-exact	0	int	32	AMD+Intel	0	rows
 pextrb	i,x,m	VEX or legacy	0	T-exact	0	shufn	12	AMD+Intel	0	rows
 pextrb	i,x,r32	VEX or legacy	0	T-exact	0	shufn	28	AMD+Intel	0	rows
 pextrd	i,x,m	VEX or legacy	9	T-exact	0	shuf	24	AMD+Intel	0	rows
@@ -1307,10 +1307,10 @@ rorq	r8,r64	VEX or legacy	3	T-frame	1	-	0	-	98	cases
 rorw	i,r16	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 rorw	r16	VEX or legacy	4	T-frame	1	-	0	-	93	cases
 rorw	r8,r16	VEX or legacy	0	T-frame	1	-	0	-	98	cases
-rorxl	i,m,r32	VEX or legacy	0	T-exact	0	-	0	-	0	-
-rorxl	i,r32,r32	VEX or legacy	268	T-exact	0	-	0	-	0	-
-rorxq	i,m,r64	VEX or legacy	0	T-exact	0	-	0	-	0	-
-rorxq	i,r64,r64	VEX or legacy	130	T-exact	0	-	0	-	0	-
+rorxl	i,m,r32	VEX or legacy	0	T-exact	0	int	8	AMD+Intel	0	rows
+rorxl	i,r32,r32	VEX or legacy	268	T-exact	0	int	40	AMD+Intel	0	rows
+rorxq	i,m,r64	VEX or legacy	0	T-exact	0	int	8	AMD+Intel	0	rows
+rorxq	i,r64,r64	VEX or legacy	130	T-exact	0	int	40	AMD+Intel	0	rows
 roundpd	i,x,x	VEX or legacy	4	T-exact	0	tail	25	AMD+Intel	0	rows
 roundsd	i,x,x	VEX or legacy	8	T-exact	0	tail	145	AMD+Intel	0	rows
 roundss	i,x,x	VEX or legacy	8	T-exact	0	tail	144	AMD+Intel	0	rows
@@ -1497,11 +1497,11 @@ shufps	i,m,x	VEX or legacy	201	T-exact	1	align*	0	-	93	cases
 shufps	i,x,x	VEX or legacy	1481	T-exact	1	-	0	-	93	cases
 sqrtpd	x,x	VEX or legacy	1	T-exact	2	-	0	-	186	cases
 sqrtps	m,x	VEX or legacy	0	T-exact	2	align*	0	-	186	cases
-sqrtps	x,x	VEX or legacy	2	T-exact	2	-	0	-	186	cases
+sqrtps	x,x	VEX or legacy	2	T-exact	2	probe	13	AMD+Intel	186	cases+rows
 sqrtsd	m,x	VEX or legacy	0	T-exact	1	-	0	-	93	cases
-sqrtsd	x,x	VEX or legacy	138	T-exact	2	-	0	-	186	cases
+sqrtsd	x,x	VEX or legacy	138	T-exact	2	probe	47	AMD+Intel	186	cases+rows
 sqrtss	m,x	VEX or legacy	0	T-exact	1	-	0	-	93	cases
-sqrtss	x,x	VEX or legacy	165	T-exact	2	-	0	-	186	cases
+sqrtss	x,x	VEX or legacy	165	T-exact	2	probe	46	AMD+Intel	186	cases+rows
 stc	-	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 std	-	VEX or legacy	1	T-exact	1	-	0	-	93	cases
 sti	-	VEX or legacy	0	T-exact	1	t1	0+	AMD+Intel	0	-
@@ -1529,9 +1529,9 @@ subl	m,r32	VEX or legacy	2515	T-exact	1	-	0	-	93	cases
 subl	r32,m	VEX or legacy	415	T-exact	1	-	0	-	93	cases
 subl	r32,r32	VEX or legacy	66315	T-exact	1	-	0	-	93	cases
 subpd	m,x	VEX or legacy	36	T-exact	1	-	0	-	93	cases
-subpd	x,x	VEX or legacy	131	T-exact	1	-	0	-	106	cases
+subpd	x,x	VEX or legacy	131	T-exact	1	probe	12	AMD+Intel	106	cases+rows
 subps	m,x	VEX or legacy	17	T-exact	1	-	0	-	93	cases
-subps	x,x	VEX or legacy	243	T-exact	2	-	0	-	212	cases
+subps	x,x	VEX or legacy	243	T-exact	2	probe	14	AMD+Intel	212	cases+rows
 lock subq	i,m	VEX or legacy	5	T-exact	1	-	0	-	93	cases
 lock subq	r64,m	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 subq	i,m	VEX or legacy	775	T-exact	1	-	0	-	93	cases
@@ -1540,9 +1540,9 @@ subq	m,r64	VEX or legacy	22561	T-exact	5	-	0	-	279	cases*
 subq	r64,m	VEX or legacy	691	T-exact	1	-	0	-	93	cases
 subq	r64,r64	VEX or legacy	32952	T-exact	3	-	0	-	279	cases
 subsd	m,x	VEX or legacy	628	T-exact	5	-	0	-	465	cases
-subsd	x,x	VEX or legacy	2932	T-exact	1	-	0	-	106	cases
+subsd	x,x	VEX or legacy	2932	T-exact	1	probe	15	AMD+Intel	106	cases+rows
 subss	m,x	VEX or legacy	506	T-exact	5	-	0	-	465	cases
-subss	x,x	VEX or legacy	1999	T-exact	1	tiny tiny_probe_cu	8	AMD+Intel	106	cases+rows
+subss	x,x	VEX or legacy	1999	T-exact	1	probe tiny tiny_probe_cu	14	AMD+Intel	106	cases+rows
 subw	i,m	VEX or legacy	8	T-exact	1	-	0	-	93	cases
 subw	i,r16	VEX or legacy	381	T-exact	2	-	0	-	186	cases
 subw	m,r16	VEX or legacy	558	T-exact	1	-	0	-	93	cases
@@ -1575,9 +1575,9 @@ tzcntq	r64,r64	VEX or legacy	421	T-frame	1	-	0	-	93	cases
 tzcntw	m,r16	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 tzcntw	r16,r16	VEX or legacy	0	T-frame	1	-	0	-	93	cases
 ucomisd	m,x	VEX or legacy	137	T-exact	2	-	0	-	192	cases
-ucomisd	x,x	VEX or legacy	738	T-exact	2	-	0	-	190	cases
+ucomisd	x,x	VEX or legacy	738	T-exact	2	probe	10	AMD+Intel	190	cases+rows
 ucomiss	m,x	VEX or legacy	195	T-exact	2	-	0	-	192	cases
-ucomiss	x,x	VEX or legacy	532	T-exact	2	-	0	-	190	cases
+ucomiss	x,x	VEX or legacy	532	T-exact	2	probe	10	AMD+Intel	190	cases+rows
 ud1l	m,r32	VEX or legacy	0	T-exact	1	t0	0+	AMD+Intel	0	-
 ud1l	r32,r32	VEX or legacy	0	T-exact	1	t0	0+	AMD+Intel	0	-
 ud2	-	VEX or legacy	1337	T-exact	1	-	0	-	93	stops
