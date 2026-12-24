@@ -54,7 +54,7 @@ MMX_LABEL = {"rr": "mm,mm", "rm": "m,mm", "mr": "mm,m", "rg": "mm,r32", "gr": "r
 MMX_IMM = {"pshufw", "palignr", "pinsrw", "pextrw"}
 MMX_MOVES = {"movq2dq": "mm,x", "movdq2q": "x,mm"}
 # The probes whose instruction is inline in C (D691): the row macros' assembly text (`_p` and `nop` are plants), and the two whose operation is a word of one string.
-INLINE = ["mmx87_probe.c", "packss_mm_probe.c", "pmaddwd_mm_probe.c", "t0_probe.c", "t1_probe.c", "t2_probe.c"]
+INLINE = ["mmx87_probe.c", "packss_mm_probe.c", "pmaddwd_mm_probe.c", "t0_probe.c", "t1_probe.c", "t2_probe.c", "zall_probe.c"]
 INLINE_ROW = re.compile(r'(?m)^(?:ROW|IMG|POP|SIG)\((\w+?),\s+(?:\w+,\s+)?"([^"]+)"')
 INLINE_MM = re.compile(r'RUN2\("(\w+)"|%1, %%mm1\\n\\t(p\w+) %%mm1, %%mm0')
 PREFIXES = {"lock", "rep", "repe", "repne", "repz", "repnz", "notrack", "data16", "bnd", "addr32", "rex64"}

@@ -285,3 +285,39 @@ FN(x_vmpsadbw128_05)
 AT(x_vmpsadbw128_05_at)
         vmpsadbw $0x5, %xmm2, %xmm1, %xmm3    /* c4 e3 71 42 da 05 */
         POST
+
+FN(x_mpsadbw07)
+        PRE
+AT(x_mpsadbw07_at)
+        mpsadbw $0x7, %xmm2, %xmm3            /* 66 0f 3a 42 da 07 */
+        POST
+
+FN(x_mpsadbwfa)
+        PRE
+AT(x_mpsadbwfa_at)
+        mpsadbw $0xfa, %xmm2, %xmm3           /* 66 0f 3a 42 da fa */
+        POST
+
+FN(x_vmpsadbw128_07)
+        PRE
+AT(x_vmpsadbw128_07_at)
+        vmpsadbw $0x7, %xmm2, %xmm1, %xmm3    /* c4 e3 71 42 da 07 */
+        POST
+
+FN(x_vmpsadbw128_fd)
+        PRE
+AT(x_vmpsadbw128_fd_at)
+        vmpsadbw $0xfd, %xmm2, %xmm1, %xmm3   /* c4 e3 71 42 da fd */
+        POST
+
+FN(x_vmpsadbw256_3f)
+        PRE
+AT(x_vmpsadbw256_3f_at)
+        vmpsadbw $0x3f, %ymm2, %ymm1, %ymm3   /* c4 e3 75 42 da 3f */
+        POST
+
+FN(x_vmpsadbw256_d6)
+        PRE
+AT(x_vmpsadbw256_d6_at)
+        vmpsadbw $0xd6, %ymm2, %ymm1, %ymm3   /* c4 e3 75 42 da d6 */
+        POST

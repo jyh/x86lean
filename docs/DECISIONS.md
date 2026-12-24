@@ -50652,3 +50652,29 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 **Now** lane 2 holds a denormal under 2^47 units and lane 6 the least denormal, by 2048.5, which asks the floor too. The self-test asks each lane by itself: red on lanes 2 and 6 before, green now. The set has one new reading to get from each vendor.
 
 **Beside it:** `harvest_readings.py` had refused the whole leg of an Intel Xeon 8573C, whose brand is in capitals, and its message blamed the draw. It knows a vendor in any case now, and says which of the two it means. The page counts eight processors.
+
+## D718 — Row 463 (O4): a processor for what D716 says by hand; 91 rows more in five sets and one new set, SEALED before the probe and the build (12-23, paris z122)
+**The question.** D716 closed the 138 gaps of D713 with rules of the manual, said by hand. A rule that I read wrongly would be wrong in the theorem and in the model alike. So each of them that a processor can answer is asked of one.
+
+**Five sets get rows,** all after their older rows, which stay as they were, byte for byte:
+
+| set | rows more | what they ask |
+|---|---|---|
+| AN (`tail`) | 24 | MPSADBW and VMPSADBW with a selector of 7 (imm8 0x07, 0x3f), and with the reserved bits of imm8 set (0xfa, 0xfd, 0xd6) |
+| AN | 5 | ROUNDSD, ROUNDPD, VROUNDPD, VROUNDPS and VROUNDSS on an SNaN whose highest payload bit is set, the bit under the quiet bit |
+| AM (`pcmp`) | 48 | PCMPxSTRx with a negative polarity over unsigned bytes and equal any (0x10, 0x30), and with imm8[7] set (0x90, 0x9a, 0x82, 0x80) |
+| CN (`evexrs`) | 10 | VRNDSCALEPD at imm8 0x10 from a register and from memory; the same SNaN for VRNDSCALEPS and VRNDSCALEPD |
+| CD (`evexsae`), CF (`evexmm`) | 2 and 2 | the same SNaN for VGETEXP and for VGETMANT, both formats |
+
+**The wrong rules are D713's own moved numbers:** imm8 modulo 9 and modulo 7, divided by 9 and by 17, bits 7:4 modulo 5, the quiet bit read one place too low, the scale 0 at imm8 0x10. Twelve of them over the five sets, and a thirteenth, imm8[7] read as imm8[6]. The self-test of each set wants each of them refused by the new rows and by no older one, and all thirteen are. So no older row of these sets could have told.
+
+**One new set, CV** (`zall_probe.c`, by hand, for no set's frame holds every register):
+- VZEROALL with all sixteen YMM registers loaded and read back, and where AVX-512 is on all 32 ZMM registers: 0 to 15 are zero to bit 511, and 16 to 31 are as they were. Set AK1 reads three registers to bit 255.
+- XGETBV with ECX 2, 40000000H, 80000000H and FFFFFFFFH: a fault at the instruction, nothing written.
+- Its judge is asked in each run: each 128-bit part of each register is spoilt by itself, and the judge must say 1 each time (32 parts, or 128).
+
+**Sealed:**
+- **P1:** every processor that the forge draws reads every row of the five sets and of set CV as wanted. The doubtful ones are the reserved bits: the manual says "reserved" of imm8[7] in PCMPxSTRx, and does not say that a processor ignores it. A row that disagrees there is a finding about the manual's word, and the theorem `pcmpstr_ignores_bit_7` would then say more than the hardware does.
+- **P2:** the five modules elaborate by `decide`, and no file of the model changes.
+- **P3:** of the 18 moved numbers of D713 that these rows were made for (sites 137, 1847, 1953, 1955, 1957, 1959, 3733, 3745, 4011, 4163, 4361, 5715, 5719 and 5721), 17 are seen by a new pin. The one that is not: 1959 one less, which loses the refusal of imm8[6]. No row can ask that, for a processor runs what the model refuses; `pcmpstr_refuses` holds it.
+- **P4:** the five modules together grow by 1,000,000 to 2,500,000 ku.

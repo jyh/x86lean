@@ -45,7 +45,7 @@ REPO = "jyh/x86lean"
 WORKFLOW = ".github/workflows/hwprobe.yml"
 HEAD = "set\trows\tprocessor\trun\tcommit\tdate"
 # Sets whose rows are written by hand, with the files that hold them (beside the .S file of the gcc line): no generator writes a header for these.
-BY_HAND = {**{t + "_probe": (t + "_probe.c",) for t in ("mmx87", "align", "cet", "hlt", "t0", "t1", "t2")},
+BY_HAND = {**{t + "_probe": (t + "_probe.c",) for t in ("mmx87", "align", "cet", "hlt", "t0", "t1", "t2", "zall")},
            **{t + "_mm_probe": (t + "_mm_probe.c", t + "_mm_rows.h") for t in ("packss", "pmaddwd")}}
 # What a control's name adds to its set's: a run that must fail, or that asks the set's rows in another way. Any other program that no set has is refused (line 225).
 CONTROLS = re.compile(r"(?:[b-f]_)?plant|plantnew|p?badop|pplant|hi|p?mem|stray|wk|zxb?|op|e0|et|nt(?:415|436)?")

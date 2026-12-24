@@ -16,7 +16,9 @@ arms are wrong rules; each must disagree with the right one on at least one row 
 THE NEAR ROWS (D689). The 24 drawn rows of a function never put two quadwords one apart, nor SRC2's signed byte one above
 SRC1's, and no 128-bit MPSADBW had imm8 bit 0 set. One more row each for VPCMPGTQ and VPMAXSB, and two functions of four rows
 (MPSADBW at 3, VMPSADBW at 5), stand after every older row on streams of their own, so no older row moves. D709: one more row
-each for PHMINPOSUW and VPHMINPOSUW, whose least word is one below the least word before it.
+each for PHMINPOSUW and VPHMINPOSUW, whose least word is one below the least word before it. D718: six functions of four rows, MPSADBW and
+VMPSADBW with a selector of 7 and with the reserved bits of imm8 set, and one row each for five ROUND* whose SNaN has its HIGHEST payload
+bit set, the bit under the quiet bit.
 
 Usage: mk_tail_rows.py [--plant | --plant-op | --summary | --reach | --asm | --selftest]"""
 import math
@@ -80,8 +82,16 @@ OPS = [
     # D689: imm8 bit 0 of the 128-bit forms, NOT corpus shapes (the module docstring's THE NEAR ROWS)
     ("x_mpsadbw03", "mpsadbw $0x3, %xmm2, %xmm3", "660f3a42da03"),
     ("x_vmpsadbw128_05", "vmpsadbw $0x5, %xmm2, %xmm1, %xmm3", "c4e37142da05"),
+    # D718: a selector of 7, and the reserved bits of imm8 (7:3; 7:6 at VEX.256) set, NOT corpus shapes
+    ("x_mpsadbw07", "mpsadbw $0x7, %xmm2, %xmm3", "660f3a42da07"),
+    ("x_mpsadbwfa", "mpsadbw $0xfa, %xmm2, %xmm3", "660f3a42dafa"),
+    ("x_vmpsadbw128_07", "vmpsadbw $0x7, %xmm2, %xmm1, %xmm3", "c4e37142da07"),
+    ("x_vmpsadbw128_fd", "vmpsadbw $0xfd, %xmm2, %xmm1, %xmm3", "c4e37142dafd"),
+    ("x_vmpsadbw256_3f", "vmpsadbw $0x3f, %ymm2, %ymm1, %ymm3", "c4e37542da3f"),
+    ("x_vmpsadbw256_d6", "vmpsadbw $0xd6, %ymm2, %ymm1, %ymm3", "c4e37542dad6"),
 ]
-NEAR_OPS = OPS[-2:]
+NEAR_OPS = OPS[-8:]
+SNAN_FNS = ("x_roundsd09", "x_roundpd00", "x_vroundpd256_00", "x_vroundps256_00", "x_vroundss0b")      # D718
 
 
 def imm_of(op):
@@ -120,7 +130,7 @@ def round_lane(dbl, mode, v, defect=None):
     v &= (1 << w) - 1
     s, val, f = r_decode(dbl, v)
     if val == "nan":
-        if not (f >> (m - 1)) & 1 and defect != "snan-kept":
+        if not (f >> (m - 1)) & 1 and defect != "snan-kept" and not (defect == "quiet-bit-low" and f >> (m - 2) & 1):
             return v | (1 << (m - 1)), 0x01
         return v, 0
     if val == "inf":
@@ -225,13 +235,13 @@ def outputs(op, y1, y2, y3, mx, rax, mem, off, defect=None):
     if fn.startswith(("x_round", "x_vround")):
         w3, mxo = round_op(fn, imm, y1, y2, y3, mx, defect)
         return w3, mxo, rax
-    sel = imm & (6 if defect == "mps-bit0-ignored" else 7)
+    sel = imm % 9 if defect == "mps-mod9" else imm % 7 if defect == "mps-mod7" else imm & (6 if defect == "mps-bit0-ignored" else 7)
     if fn.startswith("x_mpsadbw"):
         return (hi(y3) << 128) | mpsadbw(sel, lo(y3), lo(y2), defect), mx, rax
     if fn.startswith("x_vmpsadbw128"):
         return mpsadbw(sel, lo(y1), lo(y2), defect), mx, rax
     if fn.startswith("x_vmpsadbw256"):
-        hs = imm & 7 if defect == "vmps-hi-low-imm" else (imm >> 3) & 7
+        hs = {"vmps-hi-low-imm": imm & 7, "vmps256-div9": imm // 9 % 8, "vmps256-mod9": imm // 8 % 9, "vmps256-mod7": imm // 8 % 7}.get(defect, (imm >> 3) & 7)
         return (mpsadbw(hs, hi(y1), hi(y2), defect) << 128) | mpsadbw(imm & 7, lo(y1), lo(y2), defect), mx, rax
     if fn == "x_phminposuw":
         return (hi(y3) << 128) | phminposuw(lo(y2), defect), mx, rax
@@ -300,6 +310,12 @@ LIMITS = [       # D689: each limit moved by one. Only the near rows can tell.
     ("VPCMPGTQ: greater by more than one", "pcmpgtq-one-higher"),
     ("VPMAXSB: SRC1 kept when it is one below", "pmaxsb-one-lower"),
     ("PHMINPOSUW: a word one below the least so far not taken (D709)", "phmin-one-lower"),
+    ("MPSADBW, VMPSADBW (VEX.128): imm8 modulo 9, not 8 (D718)", "mps-mod9"),
+    ("MPSADBW, VMPSADBW (VEX.128): imm8 modulo 7, not 8 (D718)", "mps-mod7"),
+    ("VMPSADBW (VEX.256), the high lane: imm8 divided by 9, not 8 (D718)", "vmps256-div9"),
+    ("VMPSADBW (VEX.256), the high lane: modulo 9, not 8 (D718)", "vmps256-mod9"),
+    ("VMPSADBW (VEX.256), the high lane: modulo 7, not 8 (D718)", "vmps256-mod7"),
+    ("ROUND*: a NaN quiet by the bit UNDER the quiet bit too (D718)", "quiet-bit-low"),
 ]
 WRONG += LIMITS
 
@@ -347,6 +363,12 @@ def near():
         rnd = random.Random("near_" + op[0])
         for s in range(4):
             out.append(("%s_s%d" % (op[0], s), op, *(rnd.getrandbits(256) for _ in range(3)), rnd.getrandbits(64), rnd.getrandbits(512)))
+    for fn in SNAN_FNS:                                                   # D718: the sign alternates; the element that a scalar form reads is an SNaN
+        rnd, dbl = random.Random("near_" + fn), "sd" in fn or "pd" in fn
+        w, m, eb, bias = fmt(dbl)
+        y2 = sum(((j >> 1 & 1) << (w - 1) | ((1 << eb) - 1) << m | 1 << (m - 2) | (rnd.getrandbits(m - 2) if j else 0) if j % 2 == 0 else (bias + m) << m | rnd.getrandbits(m)) << (w * j)
+                 for j in range(256 // w))
+        out.append((fn + "_near", by[fn], rnd.getrandbits(256), y2, rnd.getrandbits(256), rnd.getrandbits(64), rnd.getrandbits(512)))
     return out
 
 

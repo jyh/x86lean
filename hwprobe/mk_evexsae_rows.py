@@ -22,6 +22,9 @@ whole exponent range; s2 denormals and the edges of a binade. MXCSR.RC cycles on
 NOT READ: MXCSR.DAZ and FTZ (the model refuses a SIMD floating-point step under either, D432), masked and broadcast
 spellings, the scalar VGETEXPSS/SD, and VRNDSCALEPD's `{sae}` (D584 §3).
 
+THE NEAR ROWS (D718). No row above has an SNaN whose HIGHEST payload bit is set, the bit under the quiet bit, so a quiet bit that is read one
+place too low told nothing. One row more for each VGETEXP at EVEX.512, after every older row, on streams of their own.
+
 Usage: mk_evexsae_rows.py [--plant | --plant-mem | --plant-op | --asm | --bytes | --summary | --refuse-wrong | --selftest]"""
 import math
 import os
@@ -86,7 +89,7 @@ def lane_frexp(w, v, defect=None):
     neg = v >> (w - 1) & 1
     if math.isnan(x):
         keep = v & ~(1 << (w - 1)) if defect == "nan-abs" else v
-        quiet = v >> (mw - 1) & 1
+        quiet = v >> (mw - 1) & 1 or defect == "quiet-bit-low" and v >> (mw - 2) & 1
         if quiet or defect == "snan-kept":
             return keep, 0
         return keep | (1 << (mw - 1)), 1
@@ -167,7 +170,7 @@ WRONG = [("nan-abs", "a NaN's sign cleared (the Operation text's abs)"), ("snan-
          ("sae-flags", "{sae} writing the flags"), ("sae-faults", "{sae} taking an unmasked #XM"),
          ("sae-clears", "{sae} clearing the sticky flags"),
          ("alias-src", "the source in 16-31 read from 0-15"), ("alias-dst", "the destination in 16-31 written to 0-15"),
-         ("keep-high", "bits 511:VL kept")]
+         ("keep-high", "bits 511:VL kept"), ("quiet-bit-low", "a NaN quiet by the bit UNDER the quiet bit too (D718)")]
 
 
 def specials(w):
@@ -201,6 +204,13 @@ def values(op, tag, fidx, rnd):
 
 
 ROWS = []       # (name, op, off, seeds, f, mx, seed_bytes, want=(regs', mx'), the flags the form raises without SAE)
+NEAR = [o for o in OPS if o[0] in ("g_vgetexpps_z_r_2_1", "g_vgetexppd_z_r_2_1")]
+
+
+def snan_high(w, rnd, j):
+    """An SNaN with its highest payload bit set: the sign alternates, and the first of each sign has no other bit of the payload."""
+    _f, _i, ew, mw, _b = FMT[w]
+    return (j & 1) << (w - 1) | ((1 << ew) - 1) << mw | 1 << (mw - 2) | (rnd.getrandbits(mw - 2) if j > 1 else 0)
 
 
 def build():
@@ -239,6 +249,15 @@ def build():
             plain = step(op[:7] + (False, base), seeds, buf, off, MASKED)[1] & STICKY
             ROWS.append(("%s_%s" % (fn, tag), op, off, seeds, 0x8d5 if rnd.getrandbits(1) else 0, mx, seedb,
                          step(op, seeds, buf, off, mx), plain))
+    for op in NEAR:                                                 # after every older row
+        w, rnd = GX[op[1]], random.Random("row_%s_near" % op[0])
+        vs = [snan_high(w, rnd, j // 2) if j % 2 else normal(rnd, w) for j in range(512 // w)]
+        if any(lane_frexp(w, v) != lane_bits(w, v) for v in vs):
+            raise SystemExit("⛔ the two derivations disagree on %s_near" % op[0])
+        seeds = {r: bytes(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
+        seeds[op[5]] = sum(v << (w * j) for j, v in enumerate(vs)).to_bytes(64, "little")
+        want = step(op, seeds, bytearray(REF), 0, MASKED)
+        ROWS.append((op[0] + "_near", op, 0, seeds, 0, MASKED, b"", want, want[1] & STICKY))
 
 
 def disagreements(defect):
@@ -309,7 +328,7 @@ def selftest():
         print(("  ✔ " if good else "  ⛔ ") + what)
         ok = ok and bool(good)
     build()
-    say(len(ROWS) == 3 * len(OPS) and len({r[0] for r in ROWS}) == len(ROWS), "three rows a function, every name its own: %d "
+    say(len(NEAR) == 2 and len(ROWS) == 3 * len(OPS) + 2 and len({r[0] for r in ROWS}) == len(ROWS), "three rows a function and two near ones, every name its own: %d "
         "rows, %d functions; every VGETEXP element derived twice, equal" % (len(ROWS), len(OPS)))
     n = 0
     for w in (32, 64):
@@ -342,6 +361,7 @@ def selftest():
     for name, what in WRONG:
         d = disagreements(name)
         say(d, "%s (%s) disagrees on %d of %d rows, first %s" % (name, what, len(d), len(ROWS), d[0] if d else "-"))
+    say(disagreements("quiet-bit-low") == [o[0] + "_near" for o in NEAR], "quiet-bit-low is refused by the two near rows and by no other (D718)")
     short = [r for r in ROWS if r[1][2] < 512]
     say(short and all(not any(r[7][0][r[1][4]][r[1][2] // 8:]) and any(r[3][r[1][4]][r[1][2] // 8:]) for r in short),
         "every write below 512 bits expects zero over a non-zero seed (%d)" % len(short))

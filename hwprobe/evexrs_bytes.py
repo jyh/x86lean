@@ -214,4 +214,6 @@ BYTES = {
     "rs_vrangepd_z_02_m": "62e3f548501302",
     "rs_vrangepd_y_0d_m": "62e3f52050130d",
     "rs_vrangepd_x_09_m": "62f3f500501309",
+    "rs_vrndscalepd_z_10_r": "62a3fd4809d310",
+    "rs_vrndscalepd_z_10_m": "62f3fd48091310",
 }

@@ -16,6 +16,9 @@ rules; each must disagree with the right one on at least one row (`--reach`).
 THE NEAR ROWS (D712). An explicit length above 16 is 16. A model that lets it be 17 reads one byte past the first operand, a 0, and matches a 0 byte of the second; the drawn
 rows never put a length above 16 beside a first operand without a 0 and a second with one. Two rows more for each PCMPESTRI function do, after every older row.
 
+THE LATE FUNCTIONS (D718), NOT corpus shapes: a polarity where format and aggregation are 0 (imm8 0x10 and 0x30), and imm8[7], which the SDM calls reserved, set
+beside each kind of answer (0x90, 0x9a, 0x82, 0x80). Eight rows each, after the near rows, on streams of their own, the deciding elements placed and not drawn.
+
 Usage: mk_pcmp_rows.py [--plant | --plant-op | --summary | --reach | --asm | --selftest]"""
 import os
 import random
@@ -42,7 +45,16 @@ OPS = [
     ("x_istrm02_r", "pcmpistrm", 0x02, "m", "r", "660f3a62ca02"),
     ("x_estri00_r", "pcmpestri", 0x00, "e", "r", "660f3a61ca00"),
     ("x_estri00_m", "pcmpestri", 0x00, "e", "m", "660f3a610b00"),
+    ("x_istri10_r", "pcmpistri", 0x10, "i", "r", "660f3a63ca10"),
+    ("x_istri30_r", "pcmpistri", 0x30, "i", "r", "660f3a63ca30"),
+    ("x_istri90_r", "pcmpistri", 0x90, "i", "r", "660f3a63ca90"),
+    ("x_istri9a_r", "pcmpistri", 0x9a, "i", "r", "660f3a63ca9a"),
+    ("x_istrm82_r", "pcmpistrm", 0x82, "m", "r", "660f3a62ca82"),
+    ("x_estri80_r", "pcmpestri", 0x80, "e", "r", "660f3a61ca80"),
 ]
+LATE = OPS[-6:]
+# a late function's rows: the two lengths, and the first and the last element that decide (None: no element does)
+PLACED = ((16, 16, 0, 9), (16, 16, 3, 15), (16, 16, 7, 8), (9, 16, 11, 14), (16, 12, 5, 10), (5, 9, 2, 4), (0, 7, None, None), (16, 16, None, None))
 
 
 def ilen(bs):
@@ -58,7 +70,7 @@ def elen(r):
 
 def rule(imm, A, B, la, lb, defect=None):
     """D438 §2's rule over byte lists A (first operand) and B (second): (IntRes2, index, CF, ZF, SF, OF)."""
-    agg, pol = (imm >> 2) & 3, (imm >> 4) & 3
+    agg, pol = (imm >> 2) & 3, imm // 17 & 3 if defect == "pol-div17" else (imm >> 4) % 5 if defect == "pol-mod5" else (imm >> 4) & 3
     r1 = 0
     for j in range(16):
         if agg == 0:
@@ -76,7 +88,7 @@ def rule(imm, A, B, la, lb, defect=None):
     else:
         r2 = r1
     none = 0 if defect == "ecx-zero-when-none" else 16
-    idx = next((j for j in range(16) if (r2 >> j) & 1), none)
+    idx = next((j for j in (range(15, -1, -1) if defect == "bit7-as-bit6" and imm & 0x80 else range(16)) if (r2 >> j) & 1), none)
     zf, sf = int(lb < 16), int(la < 16)
     if defect == "zf-sf-exchanged":
         zf, sf = sf, zf
@@ -84,7 +96,8 @@ def rule(imm, A, B, la, lb, defect=None):
 
 
 def libc_index(imm, A, B, la, lb):
-    """The index by string-function semantics, written apart from `rule` (D438 §0's readings of the five imm8 values)."""
+    """The index by string-function semantics, written apart from `rule` (D438 §0's readings of the five imm8 values; D718: bit 7 says nothing)."""
+    imm %= 128
     if imm == 0x1a:                               # strcmp: the first difference; both strings ended is no difference
         for i in range(16):
             va, vb = i < la, i < lb
@@ -102,8 +115,10 @@ def libc_index(imm, A, B, la, lb):
     member = set(A[:la])
     if imm in (0x02, 0x00):                       # strpbrk: the first element of B that is in A's set
         return next((j for j in range(lb) if B[j] in member), 16)
-    if imm == 0x12:                               # strspn: the first position that is NOT a member (B's end counts)
+    if imm in (0x12, 0x10):                       # strspn: the first position that is NOT a member (B's end counts)
         return next((j for j in range(16) if j >= lb or B[j] not in member), 16)
+    if imm == 0x30:                               # the same, masked: B's end is no answer
+        return next((j for j in range(lb) if B[j] not in member), 16)
     raise ValueError(hex(imm))
 
 
@@ -116,6 +131,9 @@ WRONG = [
     ("the explicit length read without its absolute value", "elen-no-abs"),
     ("AF and PF kept from the input flags", "afpf-kept"),
     ("an explicit length saturated at 17, not 16 (D712)", "elen-17"),
+    ("the polarity from imm8 divided by 17, not 16 (D718)", "pol-div17"),
+    ("the polarity from bits 7:4 modulo 5, not 4 (D718)", "pol-mod5"),
+    ("imm8[7] read as imm8[6]: the last index, not the first (D718)", "bit7-as-bit6"),
 ]
 
 ROWS = []
@@ -161,10 +179,27 @@ def build():
     nulls = [None, 0, 1, 7, 15]
     lens = [0, 1, 5, 15, 16, 17, 100, -1, -15, -16, -17, -(1 << 31), (1 << 31) - 1]
     offs = [1, 7, 33, 16, 47, 3]
-    for op in OPS:
+
+    def placed(op, rnd):
+        """The pairs of a late function. Two elements of B decide: they differ from A's (equal each), are no member (a negative polarity), or are the only members."""
+        _fn, _mn, imm, kind, _s, _bs = op
+        for la, lb, p, last in PLACED:
+            A = [rnd.choice((0x61, 0x62, 0x63)) for _ in range(16)]
+            if imm & 0x0c:
+                B = [rnd.choice((0x80, 0xFF)) if j in (p, last) else a for j, a in enumerate(A)]
+            else:
+                B = [rnd.choice(A[:la] or A) if (j in (p, last)) != bool(imm & 0x10) else rnd.choice((0x80, 0xFF)) for j in range(16)]
+            if kind != "e":
+                A, B = [x[:n] + [0] + x[n + 1:] if n < 16 else x for x, n in ((A, la), (B, lb))]
+            yield A, B, rnd.getrandbits(32) << 32 | la, -lb & M64
+
+    def drawn(op, rnd, late=False):
+        """The rows of the older pattern, or those of a late function."""
         fn, mn, imm, kind, shape, _bs = op
-        pairs = []
-        if kind in ("i", "m"):
+        pairs = list(placed(op, rnd)) if late else []
+        if late:
+            pass
+        elif kind in ("i", "m"):
             for na in nulls:
                 for nb in nulls:
                     A = [rnd.choice(alpha) for _ in range(16)]
@@ -203,7 +238,10 @@ def build():
             w3, wrcx, wf = outputs(op, A, B, rax, rdx, y3, f)
             ROWS.append(("%s_s%d" % (fn, s), op, A, B, rax, rdx, y1, y2, y3, f, mem, off, w3, wrcx, wf))
     for op in OPS:
-        if op[3] != "e":
+        if op not in LATE:
+            drawn(op, rnd)
+    for op in OPS:
+        if op[3] != "e" or op in LATE:
             continue
         rnd = random.Random("near_" + op[0])                              # after every older row, from a stream of its own
         for i, (ra, rd) in enumerate(((17, 16), (-17 & 0xFFFFFFFF, 17))):
@@ -218,6 +256,8 @@ def build():
                 low2 = le(B)
             rax, y2, y3, f = ra | rnd.getrandbits(32) << 32, rnd.getrandbits(64) << 192 | rd << 128 | low2, rnd.getrandbits(256), ARITH if i else 0
             ROWS.append(("%s_near%d" % (op[0], i), op, A, B, rax, rd, y1, y2, y3, f, mem, off) + outputs(op, A, B, rax, rd, y3, f))
+    for op in LATE:
+        drawn(op, random.Random("late_" + op[0]), True)
 
 
 def disagreements(defect):
@@ -332,6 +372,9 @@ def selftest():
         n = len(disagreements(d))
         say(n > 0, "%s disagrees on %d rows" % (label, n))
     say(disagreements("elen-17") == [r[0] for r in ROWS if "_near" in r[0]] and len(disagreements("elen-17")) == 4, "a length of 17 is refused by the four near rows and by no other (D712)")
+    for d in ("pol-div17", "pol-mod5", "bit7-as-bit6"):
+        got = {n.rsplit("_s", 1)[0] for n in disagreements(d)}
+        say(got and got <= {op[0] for op in LATE}, "%s is refused by late functions alone (D718): %s" % (d, " ".join(sorted(got))))
     say(any(r[0] == PLANT_ROW for r in ROWS), "--plant's row %s exists" % PLANT_ROW)
     unaligned = sum(1 for r in ROWS if r[1][4] == "m" and r[11] % 16)
     say(unaligned > 0, "%d memory rows address an UNALIGNED m128" % unaligned)
