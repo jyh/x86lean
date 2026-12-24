@@ -13,7 +13,7 @@ are zeroed. The count, by form: the imm8 (i, im); bits 63:0 of an xmm register (
 count for every lane, compared unsigned against the element width; each element's own count (v); the byte count of the
 whole lane, capped at 16 (dq, dqm). A count past the element width writes zero (logical) or the sign (arithmetic).
 The imm forms are NDD: the destination is EVEX.vvvv plus V'. No A2 form has an alignment rule, so each memory form runs
-at a 64-byte-aligned address and at 0x48 past one. The arms are D487 P2's eight wrong rules; each must disagree on at
+at a 64-byte-aligned address and at 0x48 past one. The arms are D487 P2's eight wrong rules and D722's one; each must disagree on at
 least one named row.
 
 Usage: mk_evexs_rows.py [--plant | --plant-op | --summary | --reach | --refuse-wrong | --asm | --bytes | --selftest]"""

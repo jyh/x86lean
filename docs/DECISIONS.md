@@ -50092,11 +50092,17 @@ WRONG IF a line says that a vendor read a form, and the log of the run that it n
 **In CI** the page has a step of its own in `build`. It puts LLVM's objdump first in PATH, so it is a script: the tenth that check 16 names with a hash (D690), and the floor there is 84 commands on this tree.
 
 ## D692 — Row 397 (O4): the processor rows on a second model of the instruction set, a check against slips and no witness (12-23, paris z115)
-**What was asked.** Many instructions of this model rest on processors alone, because x86isa refuses them. Anthropic released an x86 model in Lean on 2026-12-17 (github.com/anthropics/rattle, `x86-model`, Apache-2.0). The council allowed it as a second reference for those instructions, on 2026-12-23, under one condition: it is a check against slips and is never called a witness. Every program of `hwprobe` that the probe workflow builds was run on that model at commit `3237c149`, beside the processor of the same hosted machine. Nothing of it ran on a machine of ours, and nothing of it is copied.
+**What was asked.** Many instructions of this model rest on processors alone, because x86isa refuses them. Anthropic released an x86 model in Lean on 2026-12-17 (github.com/anthropics/rattle, `x86-model`, Apache-2.0). The council allowed it as a second reference for those instructions, on 2026-12-23, under one condition: it is a check against slips and is never called a witness. 112 of the 121 programs that the probe workflow builds, its controls not counted, were run on that model at commit `3237c149`, beside the processor of the same hosted machine; the nine others are named below. Nothing of it ran on a machine of ours, and nothing of it is copied.
 
-**What came out: 112 programs of 112 agree.**
+**What came out: the 112 programs that ran agree.**
 - 73 print a summary line: 23,048 rows, 0 different, on AMD EPYC 9V45 and 9V74 and Intel Xeon 6975P-C and 8573C (run 51433381598). The planted rows that were asked fail there as they do on the processor.
 - 39 print no such line, and their whole output was compared, line by line (run 51437563220; EPYC 9V45 and 9V74, Xeon 6975P-C): 15,846 rows with a verdict of their own, and 1,469 lines of the three programs that print readings. The lines that differ are the ones that print CPUID and XCR0, one or two for each program: the model hides some feature bits of the machine. `bitstr_probe` is slow there: it ended on one machine, 2,944 rows, and on another it was stopped after 2,341.
+- **In three of the 73 the wanted value is made during the run.** `evexkw_probe` (362 rows), `evexkv_probe` (226) and `evexlo_probe` (149) run two forms of an instruction and compare them with each other. On the model both come from the model, so these 737 of the 23,048 rows could agree with themselves where the two sides differ, and the run kept the counts alone.
+
+**Nine programs did not run, and nothing went red** (corrected 12-24, on a finding of paper's reader; until then this note said that every program had run).
+- The six sets of `mmxsil_probe` (MMX forms: PMAXSW, PSADBW, PAVGB, PSHUFW, PSHUFB, PALIGNR and others). The lab made `gcc` build static programs and took the static ones; these six are built with `cc`.
+- `designed_vexfp`, `designed_fma` and `designed_evexk`, rows more for three of the 112. The lab took names that end in `probe`; and the third was not built, for its step asks for a variable that the lab did not set.
+- The lab ran what stood in a directory. Its list of the programs did not name these nine, though it named the plants of six of them, and nothing was compared with it. So no agreement is known for these nine. They are to be run on the same model file, against a closed list, where a name without an answer is red (branch `paris/legs-739`).
 
 **What it says, and what it does not.**
 - It finds slips: a typing error in a rule or in a row would show, unless both sides made it. It found none.
@@ -51017,6 +51023,8 @@ The program learned three things for it: a number in a condition moves together 
 - **P5 HELD:** the four new BEXTR rows read 0xFF, a length of 8, on an AMD EPYC 9V45, an AMD EPYC 7763, an Intel Xeon Platinum 8573C and an Intel Xeon 6975P-C. The wrong rule is refused by these four rows and by no older one of the 182 (an arm of mk_int_anchors.py's self-test).
 
 **What the run found, and it was ours:** the third computation of the floating-point cases (scripts/check_sse_arith.py) said "it runs" of the 24 states with IE unmasked, where the model and x86isa both stop. No earlier case had an exception unmasked, and the checker had no rule for one. It has the manual's now, for all six exceptions, and for an exact tiny result under a clear UM. Of seven new arms five were red before it.
+
+**Mended (12-24, a finding of reader-gemini and gemini, line 273):** the compares and CVTT*2SI never asked that rule's one refusal, of DAZ and FTZ. With an exception unmasked and DAZ set, the checker said "it stops" of a denormal source that DAZ makes a zero; the model refuses every form under DAZ, so the wrong answer would have agreed with it. They ask it now. The arm for it (eight forms, three control words) is red on the old text at those forms alone, and the 30,693 cases of this record give the same answer case by case, for none of them has DAZ or FTZ set.
 
 **And a guard that D713 did not count:** with 3499 moved, the model does not build. `withSimd_sticky`, a theorem beside the definition, says the same mask. D713 asked pins and cases, so its "nothing sees it" was never a statement about the theorems of the model's own files.
 
