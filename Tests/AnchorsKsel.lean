@@ -17,7 +17,7 @@ set_option exponentiation.threshold 512
 
 /-! ## D574 — `stepKSel`, a blend selected by a mask, and a mask written into a vector
 
-⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). The 56 rows below, run by
+⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). The 62 rows below (56, and six near ones since D721), run by
 `hwprobe/ksel_probe.c` (set BW's frame: set AT's with k0-k7 seeded and read back), are derived by `hwprobe/mk_ksel_rows.py`
 from the SDM's Operation sections (`IF k1[j] OR *no writemask* THEN DEST := SRC2 ELSE IF *merging-masking* THEN DEST :=
 SRC1 ELSE DEST := 0`; VPMOVM2*'s `IF SRC[j] THEN DEST := -1 ELSE 0`; VPBROADCASTM*'s zero-extended field; `DEST[MAXVL-1:VL]

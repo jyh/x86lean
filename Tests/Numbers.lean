@@ -5,7 +5,8 @@ A statement here asks its own gap and no more. Where it says that the bits above
 that function is held by the pins (D722 has the list). `pcmpstr_refuses` is no rule of the manual: it says which part of it the model has.
 
 Where a rule can be said over every input it is said so. The last section has values, worked out by hand from the manual.
-A lab copy of the model with one number moved at a time fails each of them: 138 of 138 (`paris/r458-moved-numbers`, Tests/NumbersInst.lean).
+A lab copy of the model with one number moved at a time fails each of them: 138 of 138 (`paris/r458-moved-numbers`, Tests/NumbersInst.lean). D713's table has six gaps more since
+D721 and D722; one of them is `pcmpstr_ignores_bit_7`'s, and near rows of the probe or a vector hold the other five.
 LANE. Personal lane, public sources only: Intel SDM Vol. 2 (each instruction's own page) and FIPS 197. -/
 namespace X86.Tests.Numbers
 open X86

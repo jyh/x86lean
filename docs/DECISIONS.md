@@ -50922,6 +50922,7 @@ The program learned three things for it: a number in a condition moves together 
 **A non-author read (gemini, 12-24, the note at b4406c10 and the proofs at 1cbdadf4): nothing found.** Each of the 377 moved numbers is the one that the table's row names; in the 1,189 definitions that `step` reaches, no call of a conditioned definition stands where the walk does not look; and `step`'s own condition is the only one that no call is asked for.
 
 **So 377 of D713's 708 rows are theorems, and 331 are left:** those that answered otherwise at a read in the drive and never ended otherwise (rows 476 and 478).
+**CHECKED AGAIN (12-24, paris z130):** the program has had a stricter check since gemini's read: a condition that no call is asked of is red, unless the file names it as an exception. Its first run was red, and the fault was in the check: the list of exceptions was read as empty. So the file with one exception was red without cause, and the red arm for a wrong exception was red for the other arm's reason. Now each arm fails for its own reason and a third one passes. Over it the three files have no error: 44, 292 and 41 rows, 377, on the standard axioms.
 
 ## D728 — Row 479 (O4): what gemini's read of D718, D723 and D726 found, four LOWs; the leak check asks that EVERY declared bit moves; SEALED before anything elaborates (12-24, paris z129)
 **From where.** A non-author read of the three notes (gemini, 12-24): no HIGH, no MEDIUM, four LOW, each driven or read at the source. None says that a form of today is wrong.
@@ -50948,6 +50949,7 @@ The program learned three things for it: a number in a condition moves together 
 **A non-author read (gemini, 12-24, at b4406c10): nothing found.** The theorem says what this note claims, for each `n` that a form declares, and `rax.part` can be no declaration's name.
 
 **LOW 4, taken after all (row 481, the same day).** In each run of set CV the same loads and stores stand around a NOP first, and every 128-bit part of every register must come back as it was seeded, or the run refuses. That asks more than gemini's count of the parts that are not zero, and it reads registers 16 to 31 too. **Red first,** the YMM rows under Rosetta: with the sixteen loads made XMM loads, and with register 7 cleared before the instruction, the probe as it was says 0 disagreements and 32 of 32; the new one refuses, with 16 and 30 of 32 parts loaded. The probe as it is: 32 of 32. **READ on processors (12-24, at b4406c10):** an Intel Xeon 6975P-C (run 51553011212), an AMD EPYC 9V45 (51553082116) and a 9V74 (51553086636) each load 32 of 32 parts of the YMM rows and 128 of 128 of the ZMM rows, and read every row of the set as wanted; the plant is red in all ten. (The probe changed again after that, D719's last read, so the set holds nothing in the evidence until it is read once more.)
+**P3 READ (12-24, at 90e539ef on this box): HELD.** `Tests.LeakParts` is at 540,800 ku, 49,581 over the 491,219 that it had (182,025 of them D723's), where 60,000 was the limit; X86.Serialize at 964 and Tests.Nonvacuity at 180,518. Its line in scripts/ku_delta_budget.txt says 540,800.
 
 ## D729 — Row 480 (O4): two opposite oracles are not every oracle; the leak check under oracles in which any two drawn bits differ; SEALED before anything elaborates (12-24, paris z129)
 **The question.** The leak check runs a step under the all-zero and the all-one oracle. A step that writes a register, a flag or the memory when two of the bits it drew DIFFER is silent there: in both runs they are equal. Gemini named it (D728, LOW 2), read the 73 draws of the step and found none that does it. That is a reading; this asks every case.
@@ -50988,6 +50990,17 @@ The program learned three things for it: a number in a condition moves together 
 - **P4:** in the lab copy with one number moved, 175 in, 341 in, 2085 in, 3499 out and 131 are each seen by a new case, and by no older one.
 - **P5:** an AMD and an Intel processor read the four new BEXTR rows as wanted; the wrong rule "length modulo 257" is refused by them and by no older row.
 
+**READ (12-24): record 71, runs 51563977670 and 51560785258 at the forge.** All five predictions held.
+- **P1 HELD:** 205,972 cases, 203 of them new: 62 vectors with one state more, 24 with two, and the new vector's own 93. 0 unexplained, 0 missing.
+- **P2 HELD:** 3,384 declared differences, as in record 70.
+- **P3 HELD:** the 205,769 old cases are record 70's bytes, on the model's side and in the file that x86isa reads.
+- **P4 HELD:** each number moved in the source, and the two emissions compared: 175 one in is seen by 9 new cases, 341 by 15, 2085 by 7, 131 by 21, 3499 one out by 24, and none of the five by an older case.
+- **P5 HELD:** the four new BEXTR rows read 0xFF, a length of 8, on an AMD EPYC 9V45, an AMD EPYC 7763, an Intel Xeon Platinum 8573C and an Intel Xeon 6975P-C. The wrong rule is refused by these four rows and by no older one of the 182 (an arm of mk_int_anchors.py's self-test).
+
+**What the run found, and it was ours:** the third computation of the floating-point cases (scripts/check_sse_arith.py) said "it runs" of the 24 states with IE unmasked, where the model and x86isa both stop. No earlier case had an exception unmasked, and the checker had no rule for one. It has the manual's now, for all six exceptions, and for an exact tiny result under a clear UM. Of seven new arms five were red before it.
+
+**And a guard that D713 did not count:** with 3499 moved, the model does not build. `withSimd_sticky`, a theorem beside the definition, says the same mask. D713 asked pins and cases, so its "nothing sees it" was never a statement about the theorems of the model's own files.
+
 ## D731 — BSF and BSR at a zero source (D346): the sentences that still said "undefined", and the arm that D346 made possible; SEALED before the build (12-24, paris z130)
 **The finding** is gemini's (line 264, LOW): X86/Value.lean said that `step` draws BSF's destination from the oracle at a zero source. Since D346 it writes no register there.
 
@@ -50998,6 +51011,8 @@ The program learned three things for it: a number in a condition moves together 
 **PREDICTIONS:**
 - **P1:** the self-test catches the arm in RAX, in `bsf_rr_d`, `bsf_rm_d`, `bsr_rr_d` and `bsr_rm_d` alone. Over all states of the emission that is 7 cases in each, 28 in all, counted in D728's records: ZF set, and the upper half of RAX not zero.
 - **P2:** no record moves by this decision, for nothing but comments, one printed sentence of docs/COVERAGE.md and the arm changes.
+
+**READ (12-24, on this box).** **P1 HELD:** the self-test catches the arm, 28 disagreements, all in RAX. **P2 HELD:** the old cases are the same bytes. The tree builds with no error, and the axiom gate is clean over its two scans, of 14,789 and of 11,282 declarations.
 
 **§2, line 265 (reader-gemini on D720 and D721, 12-24): 0 high, 1 medium, 5 low, each read at today's tree and found so.**
 - **MEDIUM, taken as a sentence:** D721 says that the table of moved numbers is corrected, and the lab's branch at the forge has it as it was. The corrected one is on the backup tier. D720 and D721 say so now. Bringing the lab to the forge is row 483.

@@ -592,6 +592,7 @@ CLAIMS_NO_ROW = {
     "mmx_movd_ld": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "mmx_movd_st": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "mmx_movq_ld": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
+    "mmx_movq_ld_w": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "mmx_movq_st": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "mmx_movq_mm": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
     "mmx_movq_mm_hi": "SIMD: the P1 roster excludes mm operands by derivation; counted in the P2 roster",
