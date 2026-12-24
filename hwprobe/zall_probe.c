@@ -7,6 +7,8 @@
    THE CONTROLS, in each run: (a) after a row of (1) agrees, each 128-bit part of each register is spoilt by itself, the seed put back where a zero is wanted
    and a zero where the seed is, and the judge must say 1 part each time: a register that the judge passes over would say 0. (b) --plant: VZEROUPPER where
    VZEROALL is and a NOP where XGETBV is, so every row must DIFF. (c) the bytes at each label are the declared ones, or the run refuses.
+   (d) D728: before a row of (1), the same loads and stores around a NOP, and each register must come back as it was seeded, or the run refuses. The wanted
+   value of registers 0 to 15 is zero, so a load that is missing or too narrow agrees with it, and neither (a) nor (b) can tell.
    Exit 0: every row agrees. 1: a row disagrees. 2: the harness is unusable. `--cpuid` prints the processor line.
    NOT READ: the general registers and the flags around VZEROALL (set AK1 has them), the opmask registers, XGETBV of ECX = 1, ring 0. The signal's number is
    the OS's and is printed only. */
@@ -50,6 +52,8 @@ ROW(zl_xgetbv, "xgetbv", GPRS);
 ROW(zl_vzeroall_y_p, "vzeroupper", ALLY);
 ROW(zl_vzeroall_z_p, "vzeroupper", ALLZ);
 ROW(zl_xgetbv_p, "nop", GPRS);
+ROW(zl_vzeroall_y_n, "nop", ALLY);
+ROW(zl_vzeroall_z_n, "nop", ALLZ);
 
 static const char *NM[16] = {"rax","rcx","rdx","rbx","flags","rbp","rsi","rdi","r8","r9","r10","r11","r12","r13","r14","r15"};
 #define ARITH 0x8D5ull /* CF PF AF ZF SF OF */
@@ -108,6 +112,16 @@ static int vector_row(int z, int s, void (*f)(void *)) {
     v.in[i / 64][i % 64] = (unsigned char)(x >> 56) | 1;
   }
   memset(v.out, 0xA5, sizeof v.out);
+  (z ? zl_vzeroall_z_n : zl_vzeroall_y_n)(&v);
+  int loaded = 0, all = z ? 128 : 32;
+  for (int r = 0; r < (z ? 32 : 16); r++)
+    for (int p = 0; p < (z ? 4 : 2); p++) {
+      int same = !memcmp(v.out[r] + 16 * p, v.in[r] + 16 * p, 16);
+      loaded += same;
+      if (!same) printf("  register %d, bits %d to %d: not loaded\n", r, 128 * p, 128 * p + 127);
+    }
+  if (loaded != all) { printf("REFUSED: around a NOP, %d of %d parts come back as they were seeded\n", loaded, all); return 2; }
+  memset(v.out, 0xA5, sizeof v.out);
   f(&v);
   int bad = judge(&v, z, 1), seen = 0, n = 0;
   for (int r = 0; !bad && r < (z ? 32 : 16); r++)
@@ -119,7 +133,7 @@ static int vector_row(int z, int s, void (*f)(void *)) {
       memcpy(o, keep, 16);
     }
   printf("%s vzeroall_%c_%d: %d parts not as wanted", bad ? "DIFF" : "OK  ", z ? 'z' : 'y', s, bad);
-  if (!bad) printf("; the judge saw %d of %d spoilt parts", seen, n);
+  if (!bad) printf("; the judge saw %d of %d spoilt parts, and %d of %d were loaded", seen, n, loaded, all);
   printf("\n");
   if (!bad && (seen != n || n != (z ? 128 : 32))) { printf("REFUSED: the judge passes over a part\n"); return 2; }
   return !!bad;
