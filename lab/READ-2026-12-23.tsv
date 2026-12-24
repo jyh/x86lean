@@ -1,4 +1,4 @@
-# D708, read 2026-12-23: each comparison that `step` reaches, moved one step in and one step out. pins and cases: how many read it / how many see it moved (a pin list stops at 6 for each process, a case list at 3).
+# D708, read 2026-12-23: each comparison that `step` reaches, moved one step in and one step out. pins and cases: how many read it / how many see it moved (a pin list stops at 6 for each process, a case list at 3). Corrected the same evening after two non-author reads (lines 239 and 240, D712): 297 in and 9 out are gaps; the words of 20 other reasons.
 site	way	module	definition	comparison	pins	cases	class	why
 1	in	Semantics	step	x &&& d = 0	1/1	0/0	seen	pin
 1	out	Semantics	step	x &&& d = 0	1/1	0/0	seen	pin
@@ -9,7 +9,7 @@ site	way	module	definition	comparison	pins	cases	class	why
 7	in	Semantics	step	n = 0	29/10	8891/3	seen	pin
 7	out	Semantics	step	n = 0	29/3	8891/3	seen	pin
 9	in	Semantics	step	n = 0	12/6	8253/3	seen	pin
-9	out	Semantics	step	n = 0	12/0	8253/0	same	a count of 0 is asked before, or the general branch gives the operand
+9	out	Semantics	step	n = 0	12/0	8253/0	GAP	a rotate by 0 draws a bit from the undefined-bit oracle (D712)
 11	in	Semantics	step	c = 0	6/4	186/3	seen	pin
 11	out	Semantics	step	c = 0	6/3	186/3	seen	pin
 13	in	Semantics	step	cnt' = 0	5/2	279/3	seen	pin
@@ -75,15 +75,15 @@ site	way	module	definition	comparison	pins	cases	class	why
 73	in	Semantics	canonical	v >>> 47 = 131071	10/2	1020/3	seen	pin
 73	out	Semantics	canonical	v >>> 47 = 131071	10/3	1020/3	seen	pin
 75	in	Flags	Flags.rotFlags	n = 0	5/1	1827/3	seen	pin
-75	out	Flags	Flags.rotFlags	n = 0	5/0	1827/0	same	a count of 0 is asked before, or the general branch gives the operand
+75	out	Flags	Flags.rotFlags	n = 0	5/0	1827/0	same	rotFlags itself changes at a count of 0; its one caller, step, asks for 0 before
 77	in	Flags	Flags.rotFlags	n = 0	1/0	1642/3	seen	case only: ror_r_one_b/1 cf
-77	out	Flags	Flags.rotFlags	n = 0	1/0	1642/0	same	a count of 0 is asked before, or the general branch gives the operand
+77	out	Flags	Flags.rotFlags	n = 0	1/0	1642/0	same	rotFlags itself changes at a count of 0; its one caller, step, asks for 0 before
 79	in	Flags	Flags.rotFlags	t = 0	3/2	2124/3	seen	pin
 79	out	Flags	Flags.rotFlags	t = 0	3/0	2124/3	seen	case only: rcl_r_cl_b/124 cf
 81	in	Flags	Flags.rotFlags	t = 0	3/2	1998/3	seen	pin
 81	out	Flags	Flags.rotFlags	t = 0	3/0	1998/2	seen	case only: rcr_r_cl_w/129 cf
 83	in	Flags	Flags.rotFlags	n = 0	12/1	7591/3	seen	pin
-83	out	Flags	Flags.rotFlags	n = 0	12/0	7591/0	same	a count of 0 is asked before, or the general branch gives the operand
+83	out	Flags	Flags.rotFlags	n = 0	12/0	7591/0	same	rotFlags itself changes at a count of 0; its one caller, step, asks for 0 before
 85	in	Flags	Flags.rotFlags	n = 1	12/1	7591/0	seen	pin
 85	out	Flags	Flags.rotFlags	n = 1	12/1	7591/0	seen	pin
 87	in	Flags	Flags.rotResult	t = 0	3/2	2289/3	seen	pin
@@ -296,7 +296,7 @@ site	way	module	definition	comparison	pins	cases	class	why
 293	out	Semantics	pcmpstrRule	la < 16	10/6	0/0	seen	pin
 295	in	Semantics	pcmpImplicitLen	BitVec.setWidth 8 (x >>> (8 * i)) = 0	8/6	0/0	seen	pin
 295	out	Semantics	pcmpImplicitLen	BitVec.setWidth 8 (x >>> (8 * i)) = 0	8/6	0/0	seen	pin
-297	in	Semantics	pcmpExplicitLen	16 min v.natAbs	2/0	0/0	same	a tie: both branches give the same value
+297	in	Semantics	pcmpExplicitLen	16 min v.natAbs	2/0	0/0	GAP	PCMPESTRI with a length above 16: byte 16 of a register reads 0 and matches a 0 of the second operand (D712)
 297	out	Semantics	pcmpExplicitLen	16 min v.natAbs	2/2	0/0	seen	pin
 299	in	Semantics	vhaddpsAll	i < 2	3/3	0/0	seen	pin
 299	out	Semantics	vhaddpsAll	i < 2	3/3	0/0	seen	pin
@@ -337,8 +337,8 @@ site	way	module	definition	comparison	pins	cases	class	why
 335	in	SoftFloat	SoftFloat.roundsUp	rc = 2	698/53	2736/3	seen	pin
 335	out	SoftFloat	SoftFloat.roundsUp	rc = 2	698/47	2736/3	seen	pin
 337	in	SoftFloat	SoftFloat.shiftOut	s.toNat min m.log2 + 2	1039/59	5917/3	seen	pin
-337	out	SoftFloat	SoftFloat.shiftOut	s.toNat min m.log2 + 2	1039/0	5917/0	same	past the leading bit by one more the quotient stays 0 and the remainder stays below half
-339	in	SoftFloat	SoftFloat.shiftOut	s ≤ 0	1101/0	7055/0	same	a shift by 0: no remainder, and half is not read
+337	out	SoftFloat	SoftFloat.shiftOut	s.toNat min m.log2 + 2	1039/0	5917/0	same	past the leading bit by one more the quotient stays 0 and the remainder stays below half [true by its callers: roundPack and cvtToInt read the third field only beside a remainder]
+339	in	SoftFloat	SoftFloat.shiftOut	s ≤ 0	1101/0	7055/0	same	a shift by 0: no remainder, and half is not read [true by its callers: roundPack and cvtToInt read the third field only beside a remainder]
 339	out	SoftFloat	SoftFloat.shiftOut	s ≤ 0	1101/49	7055/3	seen	pin
 341	in	SoftFloat	SoftFloat.sig	e = 0	1020/47	5254/3	seen	pin
 341	out	SoftFloat	SoftFloat.sig	e = 0	1020/39	5254/3	seen	pin
@@ -352,8 +352,8 @@ site	way	module	definition	comparison	pins	cases	class	why
 349	out	SoftFloat	SoftFloat.Fmt.isDenormal	f.mant x = 0	1660/51	13953/3	seen	pin
 351	in	SoftFloat	SoftFloat.faddsub	rc = 1	115/14	196/3	seen	pin
 351	out	SoftFloat	SoftFloat.faddsub	rc = 1	115/29	196/3	seen	pin
-353	in	SoftFloat	SoftFloat.faddsub	d.natAbs ≤ k	249/0	2056/0	same	exact instead of a sticky bit
-353	out	SoftFloat	SoftFloat.faddsub	d.natAbs ≤ k	249/0	2056/0	same	a sticky bit where the small term is below two units, and half is two or more
+353	in	SoftFloat	SoftFloat.faddsub	d.natAbs ≤ k	249/0	2056/0	same	a sticky bit where the small term is below two units, and half is two or more
+353	out	SoftFloat	SoftFloat.faddsub	d.natAbs ≤ k	249/0	2056/0	same	exact instead of a sticky bit
 355	in	SoftFloat	SoftFloat.faddsub	0 ≤ d	248/0	1172/0	same	at d = 0 both branches shift by 0
 355	out	SoftFloat	SoftFloat.faddsub	0 ≤ d	248/36	1172/3	seen	pin
 357	in	SoftFloat	SoftFloat.faddsub	0 < d	120/0	1372/0	same	read only where |d| is above k
@@ -380,7 +380,7 @@ site	way	module	definition	comparison	pins	cases	class	why
 377	out	SoftFloat	SoftFloat.truncFlags	e < bias	57/1	1189/0	seen	pin
 379	in	SoftFloat	SoftFloat.truncFlags	w ≤ k	57/2	507/0	seen	pin
 379	out	SoftFloat	SoftFloat.truncFlags	w ≤ k	57/7	507/3	seen	pin
-381	in	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/0	301/0	same	n is only held against the range there, far above it
+381	in	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/0	301/0	same	a shift by 0 either way gives the significand; n is far below the range there
 381	out	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/0	301/0	same	n is only held against the range there, far below it
 383	in	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/0	301/0	same	a mask of 0 bits: no fraction
 383	out	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/2	301/0	seen	pin
@@ -423,7 +423,7 @@ site	way	module	definition	comparison	pins	cases	class	why
 421	in	SoftFloat	SoftFloat.fsqrt	q * q = n	2/2	612/3	seen	pin
 421	out	SoftFloat	SoftFloat.fsqrt	q * q = n	2/2	612/3	seen	pin
 423	in	SoftFloat	SoftFloat.isqrtGo	c * c ≤ n	2/2	612/3	seen	pin
-423	out	SoftFloat	SoftFloat.isqrtGo	c * c ≤ n	2/0	612/0	same	n is a multiple of 2^(2 mw + 5), so n + 1 is no square below its bound
+423	out	SoftFloat	SoftFloat.isqrtGo	c * c ≤ n	2/0	612/0	same	n is a multiple of 2^(2 mw + 5), so n + 1 is no square below its bound [true by its callers: fsqrt passes the bit length]
 425	in	Semantics	vaddsubAll	i % 2 = 0	6/6	0/0	seen	pin
 425	out	Semantics	vaddsubAll	i % 2 = 0	6/6	0/0	seen	pin
 427	in	Semantics	stepKCmp	x &&& y = 0	23/12	0/0	seen	pin
@@ -539,7 +539,7 @@ site	way	module	definition	comparison	pins	cases	class	why
 537	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x = 0	4/4	0/0	seen	pin
 537	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x = 0	4/4	0/0	seen	pin
 539	in	Bound14	Bound14.rcp14Canon64	X86.Bound14.frac64 x = 0	13/3	0/0	seen	pin
-539	out	Bound14	Bound14.rcp14Canon64	X86.Bound14.frac64 x = 0	13/0	0/0	same	the general formula gives the same for a fraction of 0
+539	out	Bound14	Bound14.rcp14Canon64	X86.Bound14.frac64 x = 0	13/0	0/0	same	the general formula gives the same for a fraction of 0 [true by its callers: rcp14Lane64 claims |x| <= 2^1022]
 541	in	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 0	14/6	0/0	seen	pin
 541	out	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 0	14/6	0/0	seen	pin
 543	in	Bound14	Bound14.rcp14Lane32	X86.Bound.frac x ≤ 2097152	6/3	0/0	seen	pin
@@ -602,7 +602,7 @@ site	way	module	definition	comparison	pins	cases	class	why
 599	out	Semantics	getexpLane	e = 0	48/6	0/0	seen	pin
 601	in	Semantics	floorExp	e < bias	47/6	0/0	seen	pin
 601	out	Semantics	floorExp	e < bias	47/6	0/0	seen	pin
-603	in	Semantics	floorExp	bias + 12 ≤ e	47/0	0/0	same	2^4096 is past every exponent of both formats, as 2^8192 is
+603	in	Semantics	floorExp	bias + 12 ≤ e	47/0	0/0	same	2^4096 is past every exponent of both formats, as 2^8192 is [true by its callers: scalefLane rounds, and both shifts are past either end]
 603	out	Semantics	floorExp	bias + 12 ≤ e	47/0	0/0	GAP	VSCALEFPD by 2048 to 2097
 605	in	Semantics	floorExp	m % c = 0	47/6	0/0	seen	pin
 605	out	Semantics	floorExp	m % c = 0	47/6	0/0	seen	pin
@@ -655,11 +655,11 @@ site	way	module	definition	comparison	pins	cases	class	why
 653	in	Semantics	writeDown	nb = 16	48/6	0/0	seen	pin
 653	out	Semantics	writeDown	nb = 16	48/6	0/0	seen	pin
 655	in	Semantics	dnLane	x <s BitVec.ofInt f (-2 ^ (t - 1))	108/6	0/0	seen	pin
-655	out	Semantics	dnLane	x <s BitVec.ofInt f (-2 ^ (t - 1))	108/0	0/0	same	a tie: both branches give the same value
+655	out	Semantics	dnLane	x <s BitVec.ofInt f (-2 ^ (t - 1))	108/0	0/0	same	a tie: both branches give the same value [true by its callers: 1 <= t <= f in each]
 657	in	Semantics	dnLane	BitVec.ofNat f (2 ^ (t - 1) - 1) <s x	108/6	0/0	seen	pin
-657	out	Semantics	dnLane	BitVec.ofNat f (2 ^ (t - 1) - 1) <s x	108/0	0/0	same	a tie: both branches give the same value
+657	out	Semantics	dnLane	BitVec.ofNat f (2 ^ (t - 1) - 1) <s x	108/0	0/0	same	a tie: both branches give the same value [true by its callers: 1 <= t <= f in each]
 659	in	Semantics	dnLane	2 ^ t - 1 < x.toNat	108/6	0/0	seen	pin
-659	out	Semantics	dnLane	2 ^ t - 1 < x.toNat	108/0	0/0	same	a tie: both branches give the same value
+659	out	Semantics	dnLane	2 ^ t - 1 < x.toNat	108/0	0/0	same	a tie: both branches give the same value [true by its callers: 1 <= t <= f in each]
 661	in	Semantics	vperm2Aux	j < n	234/6	0/0	seen	pin
 661	out	Semantics	vperm2Aux	j < n	234/6	0/0	seen	pin
 663	in	Semantics	shufLane	i = 0	68/6	0/0	seen	pin
@@ -686,12 +686,12 @@ site	way	module	definition	comparison	pins	cases	class	why
 683	out	Syntax	FmaKind.lane	i % 2 = 1	72/11	0/0	seen	pin
 685	in	Semantics	pmovxReadEvex	bits = 256	72/6	0/0	seen	pin
 685	out	Semantics	pmovxReadEvex	bits = 256	72/6	0/0	seen	pin
-687	in	Semantics	pmovxRead	bits = 16	96/0	0/0	same	more is read, and the lanes that are used are the same
-687	out	Semantics	pmovxRead	bits = 16	96/0	0/0	same	more is read, and the lanes that are used are the same
-689	in	Semantics	pmovxRead	bits = 32	88/0	0/0	same	more is read, and the lanes that are used are the same
-689	out	Semantics	pmovxRead	bits = 32	88/0	0/0	same	more is read, and the lanes that are used are the same
-691	in	Semantics	pmovxRead	bits = 64	66/0	0/0	same	more is read, and the lanes that are used are the same
-691	out	Semantics	pmovxRead	bits = 64	66/0	0/0	same	more is read, and the lanes that are used are the same
+687	in	Semantics	pmovxRead	bits = 16	96/0	0/0	same	more is read, and the lanes that are used are the same [true by its callers: the lanes' width cuts what is read above]
+687	out	Semantics	pmovxRead	bits = 16	96/0	0/0	same	more is read, and the lanes that are used are the same [true by its callers: the lanes' width cuts what is read above]
+689	in	Semantics	pmovxRead	bits = 32	88/0	0/0	same	more is read, and the lanes that are used are the same [true by its callers: the lanes' width cuts what is read above]
+689	out	Semantics	pmovxRead	bits = 32	88/0	0/0	same	more is read, and the lanes that are used are the same [true by its callers: the lanes' width cuts what is read above]
+691	in	Semantics	pmovxRead	bits = 64	66/0	0/0	same	more is read, and the lanes that are used are the same [true by its callers: the lanes' width cuts what is read above]
+691	out	Semantics	pmovxRead	bits = 64	66/0	0/0	same	more is read, and the lanes that are used are the same [true by its callers: the lanes' width cuts what is read above]
 693	in	Semantics	evexPermqApply	i = 0	20/6	0/0	seen	pin
 693	out	Semantics	evexPermqApply	i = 0	20/6	0/0	seen	pin
 695	in	Semantics	evexPermqApply	i = 1	20/6	0/0	seen	pin
