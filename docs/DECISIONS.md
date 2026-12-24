@@ -50718,6 +50718,14 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - **P4, set C:** 1 to 10 of the 1,239 change the drawn set, and at most 3 of those stand under "the same function".
 - **P5:** nothing that sees a moved model shows the column of today to be wrong.
 
+**READ so far (12-23).** **P1 HELD** for set A: 35 pins true, 205,769 cases as the model has them, no leak. **P2 HELD:** of the 58, **48 are seen** (29 by a pin, 19 by a case), **7 are the same function, 3 are gaps:**
+- the name of a register that is drawn whole (`partName`, the 64, both ways): RDRAND and RDSEED of 64 bits would be named `rsi.lo64`, at 91 cases, and x86isa is not asked there;
+- the declaration of XGETBV at ECX = 0x80000000: it would name two registers where the step stops.
+
+**Set C, the sweep:** 2 of the 1,239 are ever read in it, and it fails for neither. The cases of set C, and set B, are not read yet.
+
+**Found beside the seal, by reading:** the state has three fields that the leak check does not compare at all: the opmask registers (`kmask`) and the two segment bases. An oracle bit that reached one of them would say nothing. No form is known to do it. Row 469 closes it, with a plant for each part.
+
 ## D721 — Line 257 (O4): three of D713's 714 reasons were wrong, and two of them were open gaps; six near rows, SEALED before the probe (12-23, paris z123)
 **The reads** (reader-gemini over 255 of the 714 rows, gemini by its own drive and reading). Three moved models that the table calls "the same function" are not:
 - **VPBROADCASTMB2Q and VPBROADCASTMW2D, the width of the mask field** (`stepKSel`, 8 and 16, one less): a mask of 0x80, or 0x8000, would give 0 in each element. The table had called these numbers "a divisor of a count". **No pin, no case and no theorem saw either.** `broadcastm_even` gives `bcstmBits` its own 8 and 16, so it does not ask what `step` gives it.
@@ -50735,3 +50743,5 @@ The model is right at all three.
 - **P1:** the six pins hold of the model as it stands (`Tests.AnchorsKsel`). Read before this was written: it elaborates, no error.
 - **P2:** each of the two moved numbers is seen by near pins, the 8 by three and the 16 by three, and by no older pin.
 - **P3:** an AMD and an Intel with AVX-512 read the six rows as wanted.
+
+**READ so far (12-23).** **P1 and P2 HELD:** in the lab copy, with 561 pins true and nothing moved, each of the two numbers is seen by its three near pins and by no other; before the rows, by none of three. P3 waits for runs 51523126878 and 51523130824.
