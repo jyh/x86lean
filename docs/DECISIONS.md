@@ -50531,3 +50531,34 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 **READ so far (12-23):** **P2 HELD.** **P3 HELD, as sealed:** with nothing moved 1,195 pins of twelve modules are true; 297 in is seen by the two PCMPESTRI pins alone, 9 out by cursor_rotate_zero_spends_nothing alone. **Each of the 20 gaps is seen now.** P1 waits for the probe.
 
 **D711 and D712, two debts paid on this box (12-23).** The census is taken again with the six vectors. `check_declared_values.py --selftest` drew every vector's made records from one stream, so a new rule gave each later vector other states, and one of them never differed: 11 of 28 arms. Each vector has a stream of its own now, and is drawn until its two sides have differed once (600 states at the most): 28 of 28, a rule put in front moves none of the 3,040 other records, and a rule that never differs is still found. Owed to record 70: docs/THIRD.tsv, docs/FORM-COVERAGE.md, docs/EVIDENCE.*, README.md.
+
+## D713 — Row 458 (O4): every number of the model that no comparison reads, moved IN THE MODEL; the count and the predictions, SEALED before a pin or a case is asked (12-23, paris z121)
+**The question.** D708 moved comparisons, and named what it did not ask: a shift count, a mask, an arm of a `match` on a number, a subtraction of naturals that stops at 0. A wrong shift count is as wrong as a wrong limit. Does anything of ours say so?
+
+**The design is D708's:** a second copy of each definition, made from the definition as it was elaborated, with one switch that is set at run time. Four kinds of number are moved:
+
+| kind | what is moved | `in` | `out` | numbers |
+|---|---|---|---|---|
+| `lit` | a literal | one more | one less | 2,265 |
+| `width` | a literal that is the width of a result | the top bit is lost | the top bit is turned | 613 |
+| `sub` | `a - b` on naturals, where a < b | answers b - a | answers 1 | 146 |
+| `match` | the subject of a match on a number | one more | one less | 29 |
+
+**The count** (branch `paris/r458-moved-numbers`, `lab/CountNum.lean`): **3,053** numbers in 393 definitions that `step` reaches. All are type correct, and the 507 copies compile. 252 moved models are the same function by construction and are not counted: a natural 0 made one less (109), and the top bit of a widening (143), which is 0. That leaves **5,854 moved models**.
+
+**What it does not ask:**
+- a literal that stands alone in a comparison, a `min` or a `max`: D708 did;
+- 46 places that the count names: 35 matches on the fuel of a definition that calls itself, and numbers that a type depends on;
+- the width of an operand where it is an implicit argument;
+- the place of a constructor in its type, which the compiler writes;
+- the `undefined` column, which `step` does not reach.
+
+**Seen** is D708's word: a pin is false in the moved model, or a case of the differential differs at a field that is neither undefined nor declared. The drive stops at the first that sees it, so it does not say how many do. A moved model that never ends, or ends the process, is a class of its own.
+
+**Sealed:**
+- **P1, the control:** with nothing moved every pin is true and each of the 205,769 cases is as the model has it. WRONG IF one is not: then nothing below counts.
+- **P2, a table that is known to be read:** of the 256 numbers of the AES S-box at least 240 are seen, each both ways. WRONG under 240.
+- **P3:** of the 5,854, 400 to 900 are seen by nothing. WRONG outside that.
+- **P4:** of the 292 moved subtractions, more than half are seen by nothing, and for most of those no pin and no case has a < b at all.
+- **P5:** when a person has read the ones that nothing sees, 30 to 150 are gaps; the rest are the same function in other words, or held by a theorem.
+- **P6:** nothing that sees a moved model shows the model of today to be wrong.
