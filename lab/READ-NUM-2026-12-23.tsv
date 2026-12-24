@@ -1826,7 +1826,7 @@ site	way	module	definition	kind	number	pins	cases	class	why
 1951	in	Semantics	pcmpstrRule	lit	4 in imm.toNat / 4 % 4	10	0	seen	Pcmp.d438_istri12_m_pins
 1951	out	Semantics	pcmpstrRule	lit	4 in imm.toNat / 4 % 4	10	0	seen	Pcmp.d438_istri12_m_pins
 1953	in	Semantics	pcmpstrRule	lit	16 in imm.toNat / 16	10	0	GAP	PCMPxSTRx: a polarity with format and aggregation 0
-1953	out	Semantics	pcmpstrRule	lit	16 in imm.toNat / 16	10	0	same	the refused formats lie there
+1953	out	Semantics	pcmpstrRule	lit	16 in imm.toNat / 16	10	0	GAP	PCMPxSTRx: a polarity with format and aggregation 0 (line 257; seen since D716 by pcmpstr_ignores_bit_7, and by D718's rows at imm8 0x9a)
 1955	in	Semantics	pcmpstrRule	lit	4 in imm.toNat / 16 % 4	10	0	GAP	PCMPxSTRx: bit 7 of imm8, or the refusal of bit 6
 1955	out	Semantics	pcmpstrRule	lit	4 in imm.toNat / 16 % 4	10	0	seen	Pcmp.d438_istri3a_r_pins
 1957	in	Semantics	pcmpstrRule	lit	64 in imm.toNat / 64	10	0	GAP	PCMPxSTRx: bit 7 of imm8, or the refusal of bit 6
@@ -1887,8 +1887,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 2013	out	Semantics	vhaddpsAll	lit	0 in (0, 0)	3	0	seen	ResFp.d437_haddps_r_pins
 2015	in	Semantics	vhaddpsAll	lit	4 in List.range 4	3	0	same	one lane or step more than the register has: it is shifted out
 2015	out	Semantics	vhaddpsAll	lit	4 in List.range 4	3	0	seen	ResFp.d437_haddps_r_pins
-2017	in	SoftFloat	SoftFloat.fdiv	lit	1 in 1 <<< f.w	59	1286	same	the mask of a lane: the callers pass no bit above it
-2017	out	SoftFloat	SoftFloat.fdiv	lit	1 in 1 <<< f.w	59	1286	same	the mask of a lane: the callers pass no bit above it
+2017	in	SoftFloat	SoftFloat.fdiv	lit	1 in 1 <<< f.w	59	1286	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
+2017	out	SoftFloat	SoftFloat.fdiv	lit	1 in 1 <<< f.w	59	1286	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
 2019	in	SoftFloat	SoftFloat.fdiv	lit	1 in ↑(1 <<< f.w) - 1	59	0	seen	ResFp.d437_vdivpd128_r_pins
 2019	out	SoftFloat	SoftFloat.fdiv	lit	1 in ↑(1 <<< f.w) - 1	59	0	seen	ResFp.d437_vdivpd128_r_pins
 2021	in	SoftFloat	SoftFloat.fdiv	lit	1 in 1 <<< (f.mw - 1)	59	0	seen	ResFp.d437_vdivpd128_r_pins
@@ -2018,8 +2018,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 2149	out	SoftFloat	SoftFloat.Fmt.isSNaN	sub	f.mw - 1	1297	3146	same	a < b does not arise: read by definition and by its guards
 2151	in	SoftFloat	SoftFloat.Fmt.w	lit	1 in 1 + f.ew	1048	6867	same	a working width, a stand-in for a small term, or fuel: the rounding does not move
 2151	out	SoftFloat	SoftFloat.Fmt.w	lit	1 in 1 + f.ew	1048	0	seen	EvexFk.d594_fk_vaddpd_x_r_17_18_19_m_pins
-2153	in	SoftFloat	SoftFloat.fmul	lit	1 in 1 <<< f.w	83	1565	same	the mask of a lane: the callers pass no bit above it
-2153	out	SoftFloat	SoftFloat.fmul	lit	1 in 1 <<< f.w	83	1565	same	the mask of a lane: the callers pass no bit above it
+2153	in	SoftFloat	SoftFloat.fmul	lit	1 in 1 <<< f.w	83	1565	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
+2153	out	SoftFloat	SoftFloat.fmul	lit	1 in 1 <<< f.w	83	1565	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
 2155	in	SoftFloat	SoftFloat.fmul	lit	1 in ↑(1 <<< f.w) - 1	83	0	seen	EvexFk.d594_fk_vmulpd_x_m_1_2_m_pins
 2155	out	SoftFloat	SoftFloat.fmul	lit	1 in ↑(1 <<< f.w) - 1	83	0	seen	EvexFk.d594_fk_vmulpd_x_m_1_2_m_pins
 2157	in	SoftFloat	SoftFloat.fmul	lit	1 in 1 <<< (f.mw - 1)	83	0	seen	EvexFk.d594_fk_vmulpd_x_m_1_2_m_pins
@@ -2044,8 +2044,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 2175	out	SoftFloat	SoftFloat.fmul	lit	0 in if (f.isDenormal a || f.isDenormal b) = true then X86.SoftFloat.fDE else 0	82	0	seen	EvexFk.d594_fk_vmulpd_x_m_1_2_m_pins
 2177	in	SoftFloat	SoftFloat.fmul	lit	1 in 1 <<< (f.ew + f.mw)	16	0	seen	EvexFk.d594_fk_vmulps_z_r_1_18_3_m_pins
 2177	out	SoftFloat	SoftFloat.fmul	lit	1 in 1 <<< (f.ew + f.mw)	16	0	seen	EvexFk.d594_fk_vmulps_z_r_1_18_3_m_pins
-2179	in	SoftFloat	SoftFloat.faddsub	lit	1 in 1 <<< f.w	254	2993	same	the mask of a lane: the callers pass no bit above it
-2179	out	SoftFloat	SoftFloat.faddsub	lit	1 in 1 <<< f.w	254	2993	same	the mask of a lane: the callers pass no bit above it
+2179	in	SoftFloat	SoftFloat.faddsub	lit	1 in 1 <<< f.w	254	2993	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
+2179	out	SoftFloat	SoftFloat.faddsub	lit	1 in 1 <<< f.w	254	2993	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
 2181	in	SoftFloat	SoftFloat.faddsub	lit	1 in ↑(1 <<< f.w) - 1	254	0	seen	EvexFk.d594_fk_vaddpd_x_m_1_2_m_pins
 2181	out	SoftFloat	SoftFloat.faddsub	lit	1 in ↑(1 <<< f.w) - 1	254	0	seen	EvexFk.d594_fk_vaddpd_x_m_1_2_m_pins
 2183	in	SoftFloat	SoftFloat.faddsub	lit	1 in 1 <<< (f.mw - 1)	254	0	seen	EvexFk.d594_fk_vaddpd_x_m_1_2_m_pins
@@ -2405,8 +2405,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 2549	out	Semantics	vsqrtpdAll	lit	0 in (0, 0)	0	186	seen	case sqrtpd_x0_x1/0 mxcsr.ie
 2551	in	Semantics	vsqrtpdAll	lit	2 in List.range 2	0	186	same	one lane or step more than the register has: it is shifted out
 2551	out	Semantics	vsqrtpdAll	lit	2 in List.range 2	0	186	seen	case sqrtpd_x0_x1/1 xmm1
-2553	in	SoftFloat	SoftFloat.fsqrt	lit	1 in 1 <<< f.w	2	1023	same	the mask of a lane: the callers pass no bit above it
-2553	out	SoftFloat	SoftFloat.fsqrt	lit	1 in 1 <<< f.w	2	1023	same	the mask of a lane: the callers pass no bit above it
+2553	in	SoftFloat	SoftFloat.fsqrt	lit	1 in 1 <<< f.w	2	1023	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
+2553	out	SoftFloat	SoftFloat.fsqrt	lit	1 in 1 <<< f.w	2	1023	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
 2555	in	SoftFloat	SoftFloat.fsqrt	lit	1 in ↑(1 <<< f.w) - 1	2	0	seen	b6b_sqrtsd_pins
 2555	out	SoftFloat	SoftFloat.fsqrt	lit	1 in ↑(1 <<< f.w) - 1	2	0	seen	b6b_sqrtsd_pins
 2557	in	SoftFloat	SoftFloat.fsqrt	lit	1 in 1 <<< (f.mw - 1)	2	0	seen	b6b_sqrtsd_pins
@@ -3121,9 +3121,9 @@ site	way	module	definition	kind	number	pins	cases	class	why
 3275	in	Semantics	stepKSel	lit	32 in if q = true then 64 else 32	3	0	seen	Ksel.d574_vpbroadcastmw2d_x_18_k4_pin
 3275	out	Semantics	stepKSel	lit	32 in if q = true then 64 else 32	3	0	seen	Ksel.d574_vpbroadcastmw2d_x_18_k4_pin
 3277	in	Semantics	stepKSel	lit	8 in if q = true then 8 else 16	3	0	seen	Ksel.d574_vpbroadcastmb2q_x_19_k7_pin
-3277	out	Semantics	stepKSel	lit	8 in if q = true then 8 else 16	3	0	same	a divisor of a count: one less gives the same quotient
+3277	out	Semantics	stepKSel	lit	8 in if q = true then 8 else 16	3	0	GAP	VPBROADCASTMB2Q: a mask with bit 7 set (line 257; D721's near rows)
 3279	in	Semantics	stepKSel	lit	16 in if q = true then 8 else 16	3	0	seen	Ksel.d574_vpbroadcastmw2d_x_18_k4_pin
-3279	out	Semantics	stepKSel	lit	16 in if q = true then 8 else 16	3	0	same	a divisor of a count: one less gives the same quotient
+3279	out	Semantics	stepKSel	lit	16 in if q = true then 8 else 16	3	0	GAP	VPBROADCASTMW2D: a mask with bit 15 set (line 257; D721's near rows)
 3281	in	Semantics	stepKSel	lit	64 in if q = true then 64 else 32	3	0	seen	Ksel.d574_vpbroadcastmb2q_x_19_k7_pin
 3281	out	Semantics	stepKSel	lit	64 in if q = true then 64 else 32	3	0	same	a divisor of a count: one less gives the same quotient
 3283	in	Semantics	stepKSel	lit	32 in if q = true then 64 else 32	3	0	seen	Ksel.d574_vpbroadcastmw2d_x_18_k4_pin
@@ -3256,11 +3256,11 @@ site	way	module	definition	kind	number	pins	cases	class	why
 3427	in	Semantics	stepKCmp	lit	6 in s.mxcsr.getLsbD 6	41	0	seen	EvexKc.d588_kc_pd_x_r_5e_pins
 3427	out	Semantics	stepKCmp	lit	6 in s.mxcsr.getLsbD 6	41	0	seen	EvexKc.d588_kc_pd_x_r_5e_pins
 3429	in	Semantics	stepKCmp	lit	0 in go (if dbl = true then X86.Size.q else X86.Size.d) len dst (fun x x_1 x_2 => X86.fpClas...	41	0	same	an operand that the function does not read
-3429	out	Semantics	stepKCmp	lit	0 in go (if dbl = true then X86.Size.q else X86.Size.d) len dst (fun x x_1 x_2 => X86.fpClas...	41	0	same	a divisor of a count: one less gives the same quotient
+3429	out	Semantics	stepKCmp	lit	0 in go (if dbl = true then X86.Size.q else X86.Size.d) len dst (fun x x_1 x_2 => X86.fpClas...	41	0	same	the operand that VFPCLASS does not read (line 257)
 3431	in	Semantics	stepKCmp	lit	6 in s.mxcsr.getLsbD 6	14	0	seen	EvexKc.d588_kc_pd_y_m_5e_pins
 3431	out	Semantics	stepKCmp	lit	6 in s.mxcsr.getLsbD 6	14	0	seen	EvexKc.d588_kc_pd_x_m_5e_pins
 3433	in	Semantics	stepKCmp	lit	0 in go (if dbl = true then X86.Size.q else X86.Size.d) len dst (fun x x_1 x_2 => X86.fpClas...	14	0	same	an operand that the function does not read
-3433	out	Semantics	stepKCmp	lit	0 in go (if dbl = true then X86.Size.q else X86.Size.d) len dst (fun x x_1 x_2 => X86.fpClas...	14	0	same	a divisor of a count: one less gives the same quotient
+3433	out	Semantics	stepKCmp	lit	0 in go (if dbl = true then X86.Size.q else X86.Size.d) len dst (fun x x_1 x_2 => X86.fpClas...	14	0	same	the operand that VFPCLASS does not read (line 257)
 3435	in	Semantics	fpClassHolds	lit	52 in if dbl = true then 52 else 23	28	0	seen	EvexKc.d588_kc_pd_x_m_5e_pins
 3435	out	Semantics	fpClassHolds	lit	52 in if dbl = true then 52 else 23	28	0	seen	EvexKc.d588_kc_pd_x_m_5e_pins
 3437	in	Semantics	fpClassHolds	lit	23 in if dbl = true then 52 else 23	27	0	seen	EvexKc.d588_kc_ps_x_m_5e_pins
@@ -3748,7 +3748,7 @@ site	way	module	definition	kind	number	pins	cases	class	why
 3947	out	Bound14	Bound14.rcp14Canon64	sub	2045 - X86.Bound14.bexp64 x	12	0	same	a < b does not arise: read by definition and by its guards
 3949	in	Bound14	Bound14.rcp14Canon64	lit	4503599627370496 in (2045 - X86.Bound14.bexp64 x) * 4503599627370496	12	0	seen	EvexBound.d543_vrcp14pd_x_18_17_pins
 3949	out	Bound14	Bound14.rcp14Canon64	lit	4503599627370496 in (2045 - X86.Bound14.bexp64 x) * 4503599627370496	12	0	seen	EvexBound.d543_vrcp14pd_x_18_17_pins
-3951	in	Bound14	Bound14.rcp14Canon64	lit	40564819207303340847894502572032 in 40564819207303340847894502572032 / X86.Bound14.mant64 x	12	0	same	the same value, or one inside the bound that the instruction has
+3951	in	Bound14	Bound14.rcp14Canon64	lit	40564819207303340847894502572032 in 40564819207303340847894502572032 / X86.Bound14.mant64 x	12	0	same	not the same value at 28 significands: one unit more, inside the bound, and the manual fixes no value there (line 257)
 3951	out	Bound14	Bound14.rcp14Canon64	lit	40564819207303340847894502572032 in 40564819207303340847894502572032 / X86.Bound14.mant64 x	12	0	same	the same value, or one inside the bound that the instruction has
 3953	in	Bound14	Bound14.rcp14Canon64	lit	4503599627370496 in 40564819207303340847894502572032 / X86.Bound14.mant64 x - 4503599627370496	12	0	seen	EvexBound.d543_vrcp14pd_x_18_17_pins
 3953	out	Bound14	Bound14.rcp14Canon64	lit	4503599627370496 in 40564819207303340847894502572032 / X86.Bound14.mant64 x - 4503599627370496	12	0	seen	EvexBound.d543_vrcp14pd_x_18_17_pins
@@ -4013,8 +4013,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 4221	out	Semantics	getexpLane	lit	2 in if (e == 0) = true then 2 else 0	46	0	seen	EvexSae.d584_g_vgetexppd_x_m_18_pins
 4223	in	Semantics	getexpLane	lit	0 in if (e == 0) = true then 2 else 0	48	0	seen	EvexSae.d584_g_vgetexppd_x_m_18_pins
 4223	out	Semantics	getexpLane	lit	0 in if (e == 0) = true then 2 else 0	48	0	seen	EvexSae.d584_g_vgetexppd_x_m_18_pins
-4225	in	Semantics	scalefLane	lit	1 in 1 <<< f.w	47	0	same	the mask of a lane: the callers pass no bit above it
-4225	out	Semantics	scalefLane	lit	1 in 1 <<< f.w	47	0	same	the mask of a lane: the callers pass no bit above it
+4225	in	Semantics	scalefLane	lit	1 in 1 <<< f.w	47	0	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
+4225	out	Semantics	scalefLane	lit	1 in 1 <<< f.w	47	0	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
 4227	in	Semantics	scalefLane	lit	1 in ↑(1 <<< f.w) - 1	47	0	seen	EvexSd.d597_sd_vscalefpd_x_2_1_3_pins
 4227	out	Semantics	scalefLane	lit	1 in ↑(1 <<< f.w) - 1	47	0	seen	EvexSd.d597_sd_vscalefpd_x_18_17_19_pins
 4229	in	Semantics	scalefLane	lit	1 in 1 <<< (f.mw - 1)	47	0	seen	EvexSd.d597_sd_vscalefpd_x_18_17_19_pins
@@ -4067,8 +4067,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 4275	out	Semantics	floorExp	sub	f.mw - (e - bias)	47	0	same	a < b does not arise: read by definition and by its guards
 4277	in	Semantics	floorExp	lit	1 in -q - 1	29	0	seen	EvexSd.d597_sd_vscalefpd_z_18_17_19_pins
 4277	out	Semantics	floorExp	lit	1 in -q - 1	29	0	seen	EvexSd.d597_sd_vscalefpd_z_18_17_19_pins
-4279	in	Semantics	rangeLane	lit	1 in 1 <<< f.w	56	0	same	the mask of a lane: the callers pass no bit above it
-4279	out	Semantics	rangeLane	lit	1 in 1 <<< f.w	56	0	same	the mask of a lane: the callers pass no bit above it
+4279	in	Semantics	rangeLane	lit	1 in 1 <<< f.w	56	0	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
+4279	out	Semantics	rangeLane	lit	1 in 1 <<< f.w	56	0	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
 4281	in	Semantics	rangeLane	lit	1 in ↑(1 <<< f.w) - 1	56	0	seen	EvexRs.d596_rs_vrangepd_y_03_r_pins
 4281	out	Semantics	rangeLane	lit	1 in ↑(1 <<< f.w) - 1	56	0	seen	EvexRs.d596_rs_vrangepd_y_03_r_pins
 4283	in	Semantics	rangeLane	lit	1 in 1 <<< (f.mw - 1)	56	0	seen	EvexRs.d596_rs_vrangepd_y_03_r_pins
@@ -4551,8 +4551,8 @@ site	way	module	definition	kind	number	pins	cases	class	why
 4795	out	Semantics	fmaAll	lit	0 in (0, 0)	504	0	seen	EvexFma.d494_vfmadd132pd_x_m_1_2_pins
 4797	in	Semantics	fmaAll	lit	128 in 128 / w	504	0	same	one lane or step more than the register has: it is shifted out
 4797	out	Semantics	fmaAll	lit	128 in 128 / w	504	0	seen	EvexFma.d494_vfmadd132pd_x_m_1_2_pins
-4799	in	SoftFloat	SoftFloat.ffma	lit	1 in 1 <<< f.w	554	0	same	the mask of a lane: the callers pass no bit above it
-4799	out	SoftFloat	SoftFloat.ffma	lit	1 in 1 <<< f.w	554	0	same	the mask of a lane: the callers pass no bit above it
+4799	in	SoftFloat	SoftFloat.ffma	lit	1 in 1 <<< f.w	554	0	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
+4799	out	SoftFloat	SoftFloat.ffma	lit	1 in 1 <<< f.w	554	0	same	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)
 4801	in	SoftFloat	SoftFloat.ffma	lit	1 in ↑(1 <<< f.w) - 1	554	0	seen	EvexFma.d494_vfmadd132pd_x_m_1_2_pins
 4801	out	SoftFloat	SoftFloat.ffma	lit	1 in ↑(1 <<< f.w) - 1	554	0	seen	EvexFma.d494_vfmadd132pd_x_m_1_2_pins
 4803	in	SoftFloat	SoftFloat.ffma	lit	1 in 1 <<< (f.mw - 1)	554	0	seen	EvexFma.d494_vfmadd132pd_x_m_1_2_pins
