@@ -1,0 +1,52 @@
+# Row 504 (c), P3 of D741: for each of the 50 rows of seat C an argument at which the moved definition gives another value, and where the two differ; by numbers, made by lab/seatc.py, which says what the arguments are. No Lean ran.
+site	way	definition	rule	argument	the definition	moved	moves at	of	where the two differ	never moved at
+287	in	Oracle.drawVal	DRAW	(())	0	1	5060	6000	bits at or above the count that is drawn	a count of 64
+287	out	Oracle.drawVal	DRAW	(())	0	0xffffffffffffffff	4985	6000	bits at or above the count that is drawn	a count of 64
+379	in	Value.imulPair	IMUL	(8, 0x5b102745db18d9a, 0x664a31fa669a8b7f)	(0x66, 0xcd)	(0x66, 0xffcd)	2249	6000	the high half, at or above its size; the low half is the same	size 64
+893	out	pmovmskbLane	CUT-CALLER	(8, 0x5f80f7008700ffffa90000ffb1f0)	0x1ae7	0x8000000000001ae7	6000	6000	bit 63 alone, at every argument: only the term of lane 0 keeps it	
+1679	out	Bound.sgn	SGN-NAN	(0x7fffffff)	0	1	1156	6000	under 2^32 at a NaN alone	
+1987	in	pcmpImplicitLen	LEN17	(0x30682ffda327f8676820a09940742e4)	0x10	0x11	3082	6000	17 for 16, where no byte is 0	
+2017	in	SoftFloat.fdiv	LANE-MASK	(False, 0x17fa0ca5b, 0)	(0x7fe0ca5b, 1)	(0x17fe0ca5b, 1)	331	6000	bits at or above the lane alone, and the flags are the same	binary64
+2017	out	SoftFloat.fdiv	LANE-MASK	(False, 0x180000000, 0x17fbfffff)	(0x7fffffff, 1)	(0x17fffffff, 1)	631	6000	bits at or above the lane alone, and the flags are the same	binary64
+2109	in	SoftFloat.shiftOut	STICKY-C	(1, 9)	(0, 1, 2)	(0, 1, 4)	4452	6000	the half alone, and the rest is on the same side of it	
+2113	in	SoftFloat.shiftOut	STICKY-C	(0, 0)	(0, 0, 0)	(0, 0, 1)	514	6000	the half alone, where the rest is 0	
+2151	in	SoftFloat.Fmt.w	LANE-MASK	(True)	0x40	0x41	6000	6000	one more, at every format	
+2153	in	SoftFloat.fmul	LANE-MASK	(False, 0x17fffffff, 0x1ffa61cca)	(0x7fffffff, 1)	(0x17fffffff, 1)	298	6000	bits at or above the lane alone, and the flags are the same	binary64
+2153	out	SoftFloat.fmul	LANE-MASK	(False, 0xffffff, 0x1ff800001)	(0xffc00001, 1)	(0x1ffc00001, 1)	615	6000	bits at or above the lane alone, and the flags are the same	binary64
+2179	in	SoftFloat.faddsub	LANE-MASK	(False, True, 0x1ff800001, 0x7fffff)	(0xffc00001, 1)	(0x1ffc00001, 1)	395	6000	bits at or above the lane alone, and the flags are the same	binary64
+2179	out	SoftFloat.faddsub	LANE-MASK	(False, True, 1, 0x17fffffff)	(0x7fffffff, 0)	(0x17fffffff, 0)	820	6000	bits at or above the lane alone, and the flags are the same	binary64
+2553	in	SoftFloat.fsqrt	LANE-MASK	(False, 0x100000000)	(0, 0)	(0x100000000, 0)	267	6000	bits at or above the lane alone, and the flags are the same	binary64
+2553	out	SoftFloat.fsqrt	LANE-MASK	(False, 0x100000000)	(0, 0)	(0x100000000, 0)	552	6000	bits at or above the lane alone, and the flags are the same	binary64
+2609	in	SoftFloat.isqrtGo	STICKY-C	(1, 1, 0)	1	0	3024	6000	the last bit of the root alone, lost: from 0, with the steps that fsqrt gives	
+3313	in	EvexLen.bits	QUOT-C	(0)	0x80	0x81	1987	6000	one more at its length; each quotient by 8 to 128, and each `bits * from / to` with from < to, is the same	the other two lengths
+3315	in	EvexLen.bits	QUOT-C	(1)	0x100	0x101	1942	6000	one more at its length; each quotient by 8 to 128, and each `bits * from / to` with from < to, is the same	the other two lengths
+3317	in	EvexLen.bits	QUOT-C	(2)	0x200	0x201	1987	6000	one more at its length; each quotient by 8 to 128, and each `bits * from / to` with from < to, is the same	the other two lengths
+3327	out	Cpu.readEvex	CUT-CALLER	(0, 80008000806fff00715b80ffc6ff0057000080ff80ffff400080932bffffc70b3180ffffb7805200667200808080d3ff0000ff80f7806e000080ff5380003408)	0x5700ffc6ff805b7100ff6f8000800080	0x8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005700ffc6ff805b7100ff6f8000800080	1967	6000	bit 511 alone, at every state of its length	the other two lengths
+3331	out	Cpu.readEvex	CUT-CALLER	(1, 0d80ff313380ff0099ff8068808000812a00004222008080ff30002e8000ff81804b0000ffff80ff7b8080ff00702dffd48000800000ff8700c0ffff80b5ff47)	0x81ff00802e0030ff808000224200002a810080806880ff9900ff803331ff800d	0x800000000000000000000000000000000000000000000000000000000000000081ff00802e0030ff808000224200002a810080806880ff9900ff803331ff800d	2009	6000	bit 511 alone, at every state of its length	the other two lengths
+3623	in	mxcsrSaeView	VIEW	(0)	0x1f80	0x1f81	2463	6000	bit 0, IE, alone: set where it was clear	
+3909	out	Bound14.sgn64	SGN-NAN	(0x7fffffffffffffff)	0	1	1154	6000	under 2^64 at a NaN alone	
+4225	in	scalefLane	LANE-MASK	(False, 0x99a67e, 0x17f800001)	(0x7fc00001, 1)	(0x17fc00001, 1)	425	6000	bits at or above the lane alone, and the flags are the same	binary64
+4225	out	scalefLane	LANE-MASK	(False, 0x46400000, 0x17f800001)	(0x7fc00001, 1)	(0x17fc00001, 1)	757	6000	bits at or above the lane alone, and the flags are the same	binary64
+4263	in	floorExp	SATURATE-C	(False, 0x45800000)	0x2000	0x1000	552	6000	both values are 4096 or more from 0, on the same side	
+4265	in	floorExp	SATURATE-C	(False, 0xe1ffffff)	-8192	-8193	1519	6000	both values are 4096 or more from 0, on the same side	
+4265	out	floorExp	SATURATE-C	(False, 0xc5ffffff)	-8192	-8191	1429	6000	both values are 4096 or more from 0, on the same side	
+4267	in	floorExp	SATURATE-C	(False, 0x7f7fffff)	0x2000	0x2001	1431	6000	both values are 4096 or more from 0, on the same side	
+4267	out	floorExp	SATURATE-C	(False, 0x45800000)	0x2000	0x1fff	1449	6000	both values are 4096 or more from 0, on the same side	
+4279	in	rangeLane	LANE-MASK	(False, 0x7f000000, 0x1ffaf8e38)	(0xffef8e38, 1)	(0x1ffef8e38, 1)	170	6000	bits at or above the lane alone, and the flags are the same	binary64
+4279	out	rangeLane	LANE-MASK	(False, 0x13fffffff, 0x17f800001)	(0x7fc00001, 1)	(0x17fc00001, 1)	312	6000	bits at or above the lane alone, and the flags are the same	binary64
+4489	out	dwordAt	BOTH	(0xcff0080f2ff80ff0000ff008000ff00f1ff80ff000000ff0000ff80ffffa380803bff8080ffff2fc2ffffff80ff00478000b5a80000ddffebffff0080ff, 7)	0xa380803b	0x2380803b	6000	6000	bit 31 alone, at every argument	
+4761	out	cvtReadEvex	CUT-CALLER	(410080804c0280190080802dff80806500793e80c202ff80d080800000fa0039ffff2df5ff0000f2ffcafa80f0cfa7808080ffff0080f7a00000802ecc00ff00)	0x1980024c80800041	0x80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001980024c80800041	6000	6000	bit 511 alone, at every state (a widening kind at 128)	
+4799	in	SoftFloat.ffma	LANE-MASK	(False, 0x100000000, 0x17fbfffff, 0x80bfffff)	(0x7fffffff, 1)	(0x17fffffff, 1)	389	6000	bits at or above the lane alone, and the flags are the same	binary64
+4799	out	SoftFloat.ffma	LANE-MASK	(False, 0x1c5800001, 0x17fbfffff, 0x3fffffff)	(0x7fffffff, 1)	(0x17fffffff, 1)	835	6000	bits at or above the lane alone, and the flags are the same	binary64
+4853	out	pmovxReadEvex	CUT-CALLER	(0x10, 800080ff9500ff808cd8ff80ff00f782b3ff4580e200c4ff7780ff5a0000f0000000400080ff61b0806166e1ff808000e0ff5bff80ffff4cffc0ff725b800080)	0x80	0x80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080	4813	6000	bit 511 alone, at every state of a count other than 256	256 bits
+4855	out	pmovxRead	CUT-CALLER	(0x10, 800f2c80ffffffff00ff4dff80ff80da69ec84f4ff00a9ff7eff005eff00e68080ff597bffff638080b4ffffff6c8080440080802380ff00808050805a000080)	0xf80	0x80000000000000000000000000000f80	1539	6000	bit 127 alone, at every state of a count of 16	the other counts
+4857	out	pmovxRead	CUT-CALLER	(0x20, 80004e181e0000ff440000ffff80a02f5880ff80ff0075e480009500ff4c803a550030ff330080597eff3e2b0080007e8000000000f3ff0000ffc0ce00ffff80)	0x184e0080	0x800000000000000000000000184e0080	1476	6000	bit 127 alone, at every state of a count of 32	the other counts
+4859	out	pmovxRead	CUT-CALLER	(0x40, ffe8802f80ff80c9800000ff318033808000ff8080ffff0000ff003607ff802a002c41806c000080008b00ffb08b00000020ff8fff61ff3b00800064bd00ff6b)	0xc980ff802f80e8ff	0x8000000000000000c980ff802f80e8ff	1504	6000	bit 127 alone, at every state of a count of 64	the other counts
+4991	out	Cpu.readDdupEvex	CUT-CALLER	(1, 2000009e400080ff5aa00000ff80ff28f22580480e76ff80ff805080ff0080f7ff80800090f000808e00fdffff8080368000ff00a140000070ff68008015ffff)	0xff8000409e000020	0x8000000000000000ff8000409e000020	6000	6000	the top bit of each lane of the length, at every state: ddup reads the low quadword	
+4993	out	Cpu.readDdupEvex	CUT-CALLER	(1, ffcccd36ff00ffff7428110000393b000080ff3600ffff8041ff00ffff00ff80dc8000f7ffffff00800080ff00800080ffff94ff804080ff808000411b0038ff)	0xffff00ff36cdccff	0x8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffff00ff36cdccff	1994	6000	bit 511 alone, at every state of its length	the other two lengths
+4997	out	Cpu.readDdupEvex	CUT-CALLER	(2, 8f67a0ff80c3cc3f8000ff800d8180ff800080ffff7a80ffffff80007c808030808cff80ff8000803b22ffffffa7005c000f80ff80000070d600ff76ff00ff7f)	0xff807affff80008000000000000000003fccc380ffa0678f	0x80000000000000000000000000000000000000000000000000000000000000000000000000000000ff807affff80008000000000000000003fccc380ffa0678f	1942	6000	bit 511 alone, at every state of its length	the other two lengths
+5047	out	zlanesTo	CUT-CALLER	(0, ff3600f500ff8000a3eb00007447008000ff23ff80ff808080006580ffed00d3ffff8000263c80ff340000ffa4e9800080ffff00d900005259000052ffff0063)	0x800047740000eba30080ff00f50036ff	0x800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800047740000eba30080ff00f50036ff	1952	6000	bit 511 alone, at every function of its length	the other two lengths
+5053	out	zlanesTo	CUT-CALLER	(1, 0076ff0029ff00000000de00ff8035daff4080b500f1800000e53a660080040000ff80ff80784511ff8080acff0cc356ff544000004b63800000700000800000)	0x48000663ae5000080f100b58040ffda3580ff00de00000000ff2900ff7600	0x800000000000000000000000000000000000000000000000000000000000000000048000663ae5000080f100b58040ffda3580ff00de00000000ff2900ff7600	1989	6000	bit 511 alone, at every function of its length	the other two lengths
+5061	in	mxcsrErView	VIEW	(1, 0)	0x1f81	0x1f80	3523	6000	bit 0, IE, alone: cleared where it was set	
+5067	in	mxcsrErView	VIEW	(0, 0)	0x1f80	0x1f81	2487	6000	bit 0, IE, alone: set where it was clear	
+5899	out	movmskLane	CUT-CALLER	(8, 0x4d0000008080ba000097ffa06180ff)	0x73b	0x800000000000073b	6000	6000	bit 63 alone, at every argument	
