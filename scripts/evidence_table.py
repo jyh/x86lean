@@ -28,8 +28,8 @@ ROOT = F.ROOT
 TSV, MD = os.path.join(ROOT, "docs", "EVIDENCE.tsv"), os.path.join(ROOT, "docs", "EVIDENCE.md")
 THIRD, LIMITS = os.path.join(ROOT, "docs", "THIRD.tsv"), os.path.join(ROOT, "hwprobe", "LIMITS.tsv")
 HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors\tthird\tlimits"
-# How many numbers of rows are read in each place, when it was last looked at (D737). Fewer is red, for a number that is not read is not compared; more is no fault.
-READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 44, "hwprobe/README.md": 15}
+# How many numbers of rows are read in each place, when it was last looked at (D738). Any other number is red: a number that is not read is not compared, and one that came would hide one that went.
+READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 49, "hwprobe/README.md": 15}
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
 # The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, is that all of this form's rule?, which those are)}. They
@@ -110,13 +110,14 @@ def said_of(text, heads, counts):
 
 
 def below(text):
-    """(how many numbers of rows the header of a module of pins gives for itself, what is wrong with them): row 496. `The 52 rows below`, `The 56 rows `hwprobe/shuf_probe.c` runs`, `92 functions, 369 rows`;
-    two of them are two parts, and their sum is the module's. A row is a line that begins with a tuple of numbers. `The 260 are the rows of D438` dates a number, and it is not read."""
+    """(how many numbers of rows the header of a module of pins gives for itself, what is wrong with them): rows 496 and 499. `The 52 rows below`, `The 56 rows `hwprobe/shuf_probe.c` runs`, `92 functions, 369 rows`;
+    two of them are two parts, and their sum is the module's; the number of functions is compared with it. A row is a line that begins with a tuple of numbers, and a function a name after `of hwprobe's`.
+    The numbers of older readings stand in brackets behind today's, `The 312 rows below (260 of D438, ...)`, and are not read."""
     head = " ".join(text.partition("/-!")[2].partition("-/")[0].split())
-    got = [a or b for a, b in re.findall(r"\b[Tt]he (\d[\d,]*) rows (?:below|`hwprobe/)|\bfunctions, (\d[\d,]*) rows\b", head)]
-    got = [int(n.replace(",", "")) for n in got if "The %s are the rows of D" % n not in head]
-    have = len(re.findall(r"(?m)^ {2,6}\(+(?:0x|\d)", text))
-    return len(got), ["%s rows, and %d are below" % (" and ".join(map(str, got)), have)] if got and sum(got) != have else []
+    got = [[int(n.replace(",", "") or 0) for n in g] for g in re.findall(r"\b[Tt]he (\d[\d,]*) rows (?:below|`hwprobe/)|\b(\d[\d,]*) functions, (\d[\d,]*) rows\b", head)]
+    rows, functions = [a + c for a, _, c in got], [b for _, b, _ in got if b]
+    there = len(re.findall(r"(?m)^ {2,6}\(+(?:0x|\d)", text)), len(set(re.findall(r"\bof hwprobe's (\w+) rows", text)))
+    return len(got), ["%s %s, and %d are below" % (" and ".join(map(str, said)), what, n) for what, said, n in (("rows", rows, there[0]), ("functions", functions, there[1])) if said and sum(said) != n]
 
 
 def named(text, counts):
@@ -125,10 +126,10 @@ def named(text, counts):
     return len(got), ["%s: %s rows, and it writes %s" % (g, n, counts.get(g, "none")) for g, n in got if int(n.replace(",", "")) != counts.get(g)]
 
 
-def behind(said, floors):
+def behind(said, counts):
     """What is red of {place: (how many numbers are read, what is wrong with them)}."""
     return ["%s, %s. Correct the sentence there" % (p, b) for p, (_n, bad) in said.items() for b in bad] + [
-        "%s: %d numbers of rows are read, and there were %d. A number that is not read is not compared: write it as `said_of`, `below` or `named` reads it, or correct READ" % (p, said[p][0], n) for p, n in floors.items() if said[p][0] < n]
+        "%s: %d numbers of rows are read, and READ says %d. One that is not read is not compared: write it as `said_of`, `below` or `named` reads it, or, where one came or went, correct READ" % (p, said[p][0], n) for p, n in counts.items() if said[p][0] != n]
 
 
 def asked(gen, out, more=()):
@@ -529,13 +530,15 @@ def selftest():
     edge = {"two sets": "sets BS and CM, 480 rows", "a bracket between": "set BS (on two parts, 480 rows", "60 letters off": "set BS" + ", " + "x" * 51 + " 480 rows", "40 letters of a total": "BS at " + "y" * 40 + ", 240 of 480"}
     say({k: said_of(t, heads, n)[0] for k, t in edge.items()} == dict.fromkeys(edge, 1) and said_of("set BS" + ", " + "x" * 52 + " 480 rows", heads, n)[0] == 0,
         "each form of a number is read out to its own edge (%s)" % {k: said_of(t, heads, n)[0] for k, t in edge.items()})
-    pins = "/-\nThe 9 rows below\n-/\n/-! ## The 1,0\n%s\n-/\n  ([  -- all 2 of 7 rows\n    (0x1, 2),\n    ((0x2, 3), true)] : List).all f = true\n      ([(false, .d)] : List)\n"
-    for h, want in (("The 2 rows below", (1, [])), ("The 3 rows\nbelow", (1, ["3 rows, and 2 are below"])), ("1 functions, 1 rows. Set X: 1 functions, 1 rows", (2, [])), ("The 2 rows `hwprobe/a.c` runs", (1, [])), ("The 1 rows below. The 1 are the rows of D438, and", (0, [])), ("no number", (0, []))):
+    pins = "/-\nThe 9 rows below\n-/\n/-! ## The 1,0\n%s\n-/\n  ([  -- all 1 of hwprobe's f_a rows\n    (0x1, 2),\n  -- all 1 of hwprobe's f_b rows\n    ((0x2, 3), true)] : List).all f = true\n      ([(false, .d)] : List)\n"
+    for h, want in (("The 2 rows below", (1, [])), ("The 3 rows\nbelow", (1, ["3 rows, and 2 are below"])), ("1 functions, 1 rows. Set X: 1 functions, 1 rows", (2, [])), ("The 2 rows `hwprobe/a.c` runs", (1, [])), ("The 1 rows below. The 1 are the rows of D438, and", (1, ["1 rows, and 2 are below"])),
+                    ("The 2 rows below (1 of D438, one of D712)", (1, [])), ("3 functions, 2 rows", (1, ["3 functions, and 2 are below"])), ("1 functions, 1 rows", (1, ["1 rows, and 2 are below", "1 functions, and 2 are below"])), ("no number", (0, []))):
         say(below(pins.replace("The 1,0\n%s", h)) == want, "a module's own number of rows: %r (%s)" % (h, below(pins.replace("The 1,0\n%s", h))))
     say(named("`mk_a_rows.py` (480\nrows, 9 rows), `mk_f_rows.py --cu`: PMINSW, 19 rows; `mk_b_rows.py`, 7 rows; `mk_c_rows.py` (361 rows) `mk_z_rows.py` (5 rows)", n) == (4, ["mk_c_rows.py: 361 rows, and it writes 362", "mk_z_rows.py: 5 rows, and it writes none"]), "a page's number of a generator that it names")
-    say(behind({"p": (21, []), "q": (3, ["x"])}, {"p": 22, "q": 3}) == ["q, x. Correct the sentence there", "p: 21 numbers of rows are read, and there were 22. A number that is not read is not compared: write it as `said_of`, `below` or `named` reads it, or correct READ"] and behind({"p": (23, [])}, {"p": 22}) == [],
-        "a number less than there was is red, and one more is not")
-    say(rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "a page that gives no number is red, and an operation is no row")
+    say(behind({"p": (21, []), "q": (3, ["x"])}, {"p": 22, "q": 3}) == ["q, x. Correct the sentence there", "p: 21 numbers of rows are read, and READ says 22. One that is not read is not compared: write it as `said_of`, `below` or `named` reads it, or, where one came or went, correct READ"],
+        "a number less than READ's is red, and a page that gives none")
+    say([b.split(". ")[0] for b in behind({"p": (23, [])}, {"p": 22})] == ["p: 23 numbers of rows are read, and READ says 22"] and behind({"p": (22, [])}, {"p": 22}) == [], "and so is one more, for it would hide one that went")
+    say(rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "an operation is no row")
     say("8 functions more hold bytes that are no instruction" in page(ls, 2, 2, 8) and "no instruction" not in m, "the page says how many functions are no form, where there are any")
     say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")
     cells = [int(x.replace(",", "")) for ln in m.split("\n") if re.match(r"\| (x86isa|processors|\*\*nothing)", ln) for x in ln.split("|")[2:3]]

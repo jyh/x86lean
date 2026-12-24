@@ -15,11 +15,11 @@ open X86
 /-! ## D438 — PCMPISTRI (imm8 0x1a, 0x3a, 0x02, 0x12), PCMPISTRM (0x02) and PCMPESTRI (0x00), register and memory, against a
 processor's reading
 
-⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all of them under both CR4 arms (D438 §1).  The 260 rows
-below — run by `hwprobe/vexfp_probe.c` (set AF's probe) in set AM's frame on Intel and AMD processors, 260 of 260 agreeing
+⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all of them under both CR4 arms (D438 §1).  The 312 rows
+below (260 of D438, four of D712, 48 of D718) — run by `hwprobe/vexfp_probe.c` (set AF's probe) in set AM's frame on Intel and AMD processors, D438's 260 agreeing
 on each (D438 §10), derived by `hwprobe/mk_pcmp_rows.py` (D438 §2's rule, held row by row to a string-function reading of
 the index) — are the only check of these numbers, and every row is pinned.
-The 260 are the rows of D438, and that figure is that reading's. The rows that D712 (4) and D718 (48) added are pinned with them, and `hwprobe/READINGS.tsv` names the processors that have read the set as it stands today.
+`hwprobe/READINGS.tsv` names the processors that have read the set as it stands today.
 
 The pre-state is the probe's (`hwprobe/pcmp_ops.S`): YMM1 the first operand, YMM2 the second (its bits 191:128 RDX), YMM0
 the third slot, RAX from the row, RCX = −1, the six flags from the row, MXCSR 0x1F80, the qwords the m128 spans at `pcBuf`,

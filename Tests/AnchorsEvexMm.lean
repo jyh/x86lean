@@ -19,9 +19,9 @@ set_option exponentiation.threshold 512
 
 /-! ## D586 — min, max and the mantissa at EVEX.128, .256 and .512, and with `{sae}`, against a processor
 
-⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). 160 functions, 640 rows, every one
-pinned: each element is derived TWICE by `hwprobe/mk_evexmm_rows.py`, and two Intel and two AMD models agree on every row (D586 §5).
-The 640 are the rows of D586, and that figure is that reading's. The rows that D718 (2) added are pinned with them, and `hwprobe/READINGS.tsv` names the processors that have read the set as it stands today.
+⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). 160 functions, 642 rows (640 of D586, two of D718), every one
+pinned: each element is derived TWICE by `hwprobe/mk_evexmm_rows.py`, and two Intel and two AMD models agree on each of D586's 640 (D586 §5).
+`hwprobe/READINGS.tsv` names the processors that have read the set as it stands today.
 VGETMANT runs at all 16 values of imm8[3:0]. The fourth row of each function holds ONE element that can raise a flag and every other one
 quiet, because MXCSR's flags are OR-ed over the elements. A `{sae}` row's expected MXCSR is its input MXCSR, and half of them run with
 every exception UNMASKED, which the plain form would refuse (#XM). The pre-state and the agreement are set BC's (`efPre`, `efAgrees`). -/

@@ -14,11 +14,11 @@ open X86
 
 /-! ## D441 — the last userland class with a referee on both runners, against a processor's reading
 
-⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all of them under both CR4 arms (D441 §1). The rows
-below — run by `hwprobe/vexfp_probe.c` in set AN's frame on Intel and AMD processors, 888 of 888 agreeing on each (D441 §8),
+⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all of them under both CR4 arms (D441 §1). The 929 rows
+below (888 of D441, 12 of D689 and D709, 29 of D718) — run by `hwprobe/vexfp_probe.c` in set AN's frame on Intel and AMD processors, D441's 888 agreeing on each (D441 §8),
 derived by `hwprobe/mk_tail_rows.py` — are the only check of these numbers. The model lands in sub-batches (D441 §10):
 every row of every function whose constructor exists is pinned, and `mk_tail_anchors.py --selftest` names the rest.
-The 888 are the rows of D441, and that figure is that reading's. The rows that D689, D709 and D718 (29) added are pinned with them, and `hwprobe/READINGS.tsv` names the processors that have read the set as it stands today.
+`hwprobe/READINGS.tsv` names the processors that have read the set as it stands today.
 
 The pre-state is the probe's (`hwprobe/tail_ops.S`): YMM1 = SRC1, YMM0 = a copy of YMM1 (the blends' implicit mask), YMM2 =
 the source, YMM3 = the destination, MXCSR from the row, RAX from the row, the six flags from the row, the qwords the row's

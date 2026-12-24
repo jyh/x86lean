@@ -51144,9 +51144,9 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **What is compared now,** in the same step of `evidence_table.py --check`:
 - a set's number in TRUSTBASE.md, as before (22). A generator's set is the first that its text names, or its flag (`--cu`), so eleven generators more are found. A set with two generators wants a word of the title (`its 52 layer rows`): either number was good at either place before.
-- `The N rows below` and `M functions, N rows` in the header of a module of pins, against the rows of that module (44). Two of them are two parts. `The 260 are the rows of D438, and that figure is that reading's` dates a number, and it is not read.
+- `The N rows below` and `M functions, N rows` in the header of a module of pins, against the rows of that module (44). Two of them are two parts. `The 260 are the rows of D438, and that figure is that reading's` dates a number, and it is not read (*since D738 there is no such exemption, and the numbers read are 49*).
 - a number beside a generator's name in hwprobe/README.md (15).
-- **How many numbers are read in each place.** A number that is not read is not compared, and nothing said so: four changes of one token each lost one of the 22 and were green. Fewer than the last count is red now, and the self-test reads each form out to its own edge.
+- **How many numbers are read in each place.** A number that is not read is not compared, and nothing said so: four changes of one token each lost one of the 22 and were green. Fewer than the last count is red now (*since D738 more is red too*), and the self-test reads each form out to its own edge.
 
 **Red first.** On the texts as they stood it names eight: AnchorsCmp 2,720 for 2,728, EvexBlk 948 for 972, EvexSd 368 for 369, Fma 1,440 for 1,444, Kcmp 155 for 159, Resid 132 for 134, the README's shuffle rows 220 for 276, and one that nobody had named: AnchorsEvexFp says that 784 rows are below, where 208 are, and the other 576 are in AnchorsEvexFma. gemini's eighth, the 888 of the README, had been cured by D735. Twelve changes to the comparison, in memory: each is red in the self-test.
 
@@ -51163,3 +51163,21 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 **Not read by the comparison:** any other page; a number that stands after its set's name by more than 60 letters or before it; a module whose header gives no number.
 
 **BUILT (12-24)** at 61ee2efa: 200 jobs, no error. The axiom gate is clean over 14,789 and 11,289 declarations, D736's numbers, because no statement moved.
+
+## D738 — Row 499 (O4, O114): the count of numbers read is an equality, and the exemption that hid three old numbers is gone; a number of functions was behind too (12-24, paris z140)
+**From gemini's read of D737** (0 high, 0 medium, 3 low), each found so at today's tree.
+1. **The count saw a sum, and one side of it.** `behind` was red under 44 and silent over it, so a header that loses its number while a new module brings one was green. Any other number than READ's is red now. A new module changes that line in its own commit.
+2. **Three headers gave an old number as today's** and dated it a sentence later, and D737 had exempted them for that sentence: AnchorsPcmp 260 (it has 312), AnchorsEvexMm 640 (642), AnchorsEvexRs 856 (868). They have AnchorsCmp's form now, today's number first and its parts behind it: `The 312 rows below (260 of D438, four of D712, 48 of D718)`. The exemption is gone.
+3. **The self-test's last arm** named a half that it did not ask. That half stands in the arm of `behind`.
+
+**Two siblings that the read did not name.** AnchorsEvexSae (150, it has 152) and AnchorsTail (888, it has 929) had the same dated sentence and gave no number of their own, so nothing compared them. They have the same form now, and 49 numbers are read, where the row expected 47.
+
+**A number of functions was behind too.** AnchorsEvexRs said 214 functions, and it has 216 since D718. The comparison read the rows of `214 functions, 856 rows` and passed over the 214. It reads both now: ten headers have the form, and the other nine were right.
+
+**What an older reading said stays that reading's:** `agree on every row` and `260 of 260` are said of D438's 260, D441's 888, D584's 150 and D586's 640, with their notes. hwprobe/READINGS.tsv has the processors that read today's rows.
+
+**Red first, in memory.** The new self-test over the old `below` is red in three arms, and over the old `behind` in two. The new comparison over the old headers names the three, and the 214. Six changes to the new code are each red.
+
+**Not read, as before:** a module whose header gives no number, and a number of functions that stands without its rows (AnchorsCmp's 64, AnchorsEvexFma's 288).
+
+**BUILT (12-24):** 200 jobs, no error, over these files. The axiom gate is clean over 14,789 and 11,289 declarations, D737's numbers, because no statement moved.
