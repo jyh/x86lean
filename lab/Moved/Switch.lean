@@ -5,6 +5,8 @@ namespace Moved
 initialize cur : IO.Ref Nat ← IO.mkRef 0
 initialize noting : IO.Ref Bool ← IO.mkRef false
 initialize noted : IO.Ref (Array Bool) ← IO.mkRef #[]
+/-- While noting: would this moved model have answered otherwise, at one read at least? A moved model that never would is the same run, so nobody need be asked. -/
+initialize would : IO.Ref (Array Bool) ← IO.mkRef #[]
 /-- Has the moved comparison answered otherwise than the model's since this was last cleared? If not, nobody has stood at the limit. -/
 initialize parted : IO.Ref Bool ← IO.mkRef false
 
@@ -19,7 +21,10 @@ initialize parted : IO.Ref Bool ← IO.mkRef false
 
 @[noinline] unsafe def pickImpl {α : Type} [BEq α] (i : Nat) (r a b : α) : α :=
   match unsafeBaseIO (do
-    if ← noting.get then noted.modify fun x => if h : i < x.size then x.set i true else x
+    if ← noting.get then
+      noted.modify fun x => if h : i < x.size then x.set i true else x
+      if a != r then would.modify fun x => if h : i < x.size then x.set i true else x
+      if b != r then would.modify fun x => if h : i + 1 < x.size then x.set (i + 1) true else x
     let c ← cur.get
     let v := if c == i then a else if c == i + 1 then b else r
     if v != r then parted.set true

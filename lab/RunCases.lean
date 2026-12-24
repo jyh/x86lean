@@ -31,38 +31,51 @@ unsafe def main (args : List String) : IO UInt32 := do
   -- a name that no vector has would leave a control over nothing, and green
   for x in only do unless allVectors.any (·.id == x) do IO.eprintln s!"no vector is called {x}"; return 2
   let o := Opts.parse args {}
-  let ids := siteIds Mv.siteRows
-  let size := 2 * ids.length + 2
+  let mut mine : Std.HashSet Nat := {}
+  unless o.want.isEmpty do
+    for (l, k) in (← IO.FS.lines o.want).toList.zipIdx do
+      let some e := l.trimAscii.toString.toNat? | IO.eprintln s!"not a number: {l}"; return 2
+      if k % o.n == o.k then mine := mine.insert e
+  let asks := fun (e : Nat) => if o.want.isEmpty then o.takes (e - (e + 1) % 2) else mine.contains e
+  let ids := (siteIds Mv.siteRows).filter fun i => asks i || asks (i + 1)
+  let size := 2 * Mv.siteRows.length + 2
   cur.set 0
   let t0 ← IO.monoMsNow
   let mut cs : Array (Vec × Nat × Cpu × UInt64) := #[]
-  let mut readBy : Array (Array Nat) := Array.replicate size #[]
+  let mut readBy : Array (Array Nat) := Array.replicate size #[]   -- of each moved model: the cases in which it answers otherwise at a read
+  let mut reads : Array Nat := Array.replicate size 0
   let mut bad := 0
-  for v in allVectors do
-    unless only.isEmpty || only.contains v.id do continue
+  let mut beat := t0
+  for (v, nv) in allVectors.zipIdx do
+    unless (only.isEmpty || only.contains v.id) && nv % o.parts == o.part do continue
+    if (← IO.monoMsNow) > beat + 5000 then
+      beat ← IO.monoMsNow
+      IO.println "BEAT"
+      (← IO.getStdout).flush
     for (pre, i) in (statesFor v 0x9E3779B97F4A7C15 8).zipIdx do
       let base := Cases.post v pre
-      let (s, a) ← note size fun _ => Mv.C.post v pre
+      let (s, a, w) ← noteWould size fun _ => Mv.C.post v pre
       let (u, _) ← note size fun _ => Mv.C.und v pre
       unless s == base && u == Cases.und v pre do
         bad := bad + 1
         if bad < 20 then IO.println s!"CONTROL-DIFFERS\t{v.id}/{i}"
-      for j in ids do if a[j]?.getD false && o.takes j then readBy := readBy.modify j (·.push cs.size)
+      for j in ids do if a[j]?.getD false then
+        reads := reads.modify j (· + 1)
+        for e in [j, j + 1] do if w[e]?.getD false then readBy := readBy.modify e (·.push cs.size)
       cs := cs.push (v, i, pre, hash base)
   IO.println s!"CONTROL\tcases {cs.size}\tdiffer {bad}\tdeclared {dset.size}\tms {(← IO.monoMsNow) - t0}"
   for i in ids do
-    unless o.takes i do continue
     for d in [0, 1] do
-      if i + d < o.first then continue
+      if i + d < o.first || !asks (i + d) then continue
       if o.skip.contains (i + d) then
-        IO.println s!"SKIPPED\t{i}\t{if d == 0 then "in" else "out"}\tread {(readBy[i]!).size}"
+        IO.println s!"SKIPPED\t{i}\t{if d == 0 then "in" else "out"}\tread {reads[i]!}"
         continue
       IO.println s!"AT\t{i + d}"
       (← IO.getStdout).flush
       cur.set (i + d)
       let mut seen := #[]; let mut hidden := 0; let mut asked := 0; let mut stood := 0
       let mut last ← IO.monoMsNow
-      for j in readBy[i]! do
+      for j in readBy[i + d]! do
         if seen.size ≥ o.stop then break
         if (← IO.monoMsNow) > last + 5000 then
           last ← IO.monoMsNow
@@ -79,7 +92,7 @@ unsafe def main (args : List String) : IO UInt32 := do
           | [] => hidden := hidden + 1
           | f :: _ => seen := seen.push s!"{v.id}/{n} {f}"
       cur.set 0
-      IO.println s!"CASES\t{i}\t{if d == 0 then "in" else "out"}\tread {(readBy[i]!).size}\tasked {asked}\tseen {seen.size}\thidden {hidden}\tparted {stood}\t{"; ".intercalate (seen.toList.take 4)}"
+      IO.println s!"CASES\t{i}\t{if d == 0 then "in" else "out"}\tread {reads[i]!}\tasked {asked}\tseen {seen.size}\thidden {hidden}\tparted {stood}\t{"; ".intercalate (seen.toList.take 4)}"
       (← IO.getStdout).flush
   IO.println s!"END\tms {(← IO.monoMsNow) - t0}"
   return if bad == 0 then 0 else 1

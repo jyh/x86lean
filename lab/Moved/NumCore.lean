@@ -116,7 +116,8 @@ partial def visitApp (e : Expr) : M Expr := do
           let a ← visit as[4]!; let b ← visit as[5]!
           return mkApp3 (.const ``numSub []) (← newSite "sub" (← short e)) a b
   | _, _ => pure ()
-  let mut as := as
+  -- the switch around a subject is put on at the end: put on first, its own number was visited and counted as one of the model's (29 of them, D713)
+  let mut wraps : Array (Nat × (Expr → Expr)) := #[]
   -- a match on a number that has a literal among its patterns: the subject is moved, unless the definition calls itself (its fuel)
   if let some c := f.constName? then
     if let some mi ← getMatcherInfo? c then
@@ -125,9 +126,10 @@ partial def visitApp (e : Expr) : M Expr := do
           if (← read).recursive then hold s!"a match on a number in a definition that calls itself: {← short as[j]!}"
           else
             let i ← newSite "match" s!"match {← short as[j]!}"
-            as := as.set! j (match n with
-              | .nat => mkApp2 (.const ``numNat []) i as[j]! | .int => mkApp2 (.const ``numInt []) i as[j]! | .bv w => mkApp3 (.const ``numBv []) w i as[j]!)
-            unless ← isTypeCorrect (mkAppN f as) do throwError "a match that a type depends on: {e}"
+            let g : Expr → Expr := match n with
+              | .nat => mkApp2 (.const ``numNat []) i | .int => mkApp2 (.const ``numInt []) i | .bv w => mkApp3 (.const ``numBv []) w i
+            wraps := wraps.push (j, g)
+            unless ← isTypeCorrect (mkAppN f (as.set! j (g as[j]!))) do throwError "a match that a type depends on: {e}"
   let f' ← if f.isConst || f.isFVar then pure f else visit f
   let info ← getFunInfoNArgs f as.size
   let mut out := as
@@ -157,6 +159,7 @@ partial def visitApp (e : Expr) : M Expr := do
         let lost := (← get).next - old.next
         set { old with held := old.held.push ((← read).decl, s!"{lost / 2} number(s) that a type depends on: {← short a} in {← short e}") }
     else out := try'
+  for (j, g) in wraps do out := out.set! j (g out[j]!)
   let r := mkAppN f' out
   if width then
     let ty ← whnfR (← inferType r)

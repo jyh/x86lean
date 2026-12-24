@@ -10,6 +10,9 @@ structure Opts where
   only : List Nat := []
   stop : Nat := 1000000
   skip : List Nat := []
+  want : String := ""    -- a file of moved models, one number a line: these alone, shared out among the shards by their place in it
+  part : Nat := 0          -- the cases are shared out by vector: this process has part `part` of `parts`, and its control is over those alone
+  parts : Nat := 1
   first : Nat := 0       -- a drive that was stopped goes on at this moved model
 
 def Opts.parse : List String → Opts → Opts
@@ -17,10 +20,19 @@ def Opts.parse : List String → Opts → Opts
   | "--only" :: a :: r, o => parse r { o with only := (a.splitToList (· == ',')).map (·.toNat!) }
   | "--stop" :: a :: r, o => parse r { o with stop := a.toNat! }
   | "--skip" :: a :: r, o => parse r { o with skip := (a.splitToList (· == ',')).map (·.toNat!) }
+  | "--part" :: a :: b :: r, o => parse r { o with part := a.toNat!, parts := b.toNat! }
+  | "--want" :: a :: r, o => parse r { o with want := a }
   | "--from" :: a :: r, o => parse r { o with first := a.toNat! }
   | _, o => o
 
 def Opts.takes (o : Opts) (id : Nat) : Bool := if o.only.isEmpty then (id / 2) % o.n == o.k else o.only.contains id
+
+/-- As `note`, with the moved models that would have answered otherwise at a read. -/
+def noteWould {α : Type} (size : Nat) (f : Unit → α) : IO (α × Array Bool × Array Bool) := do
+  noted.set (Array.replicate size false); would.set (Array.replicate size false); noting.set true
+  let r ← IO.lazyPure f
+  noting.set false
+  return (r, ← noted.get, ← would.get)
 
 def note {α : Type} (size : Nat) (f : Unit → α) : IO (α × Array Bool) := do
   noted.set (Array.replicate size false); noting.set true

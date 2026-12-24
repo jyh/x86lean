@@ -8,10 +8,11 @@ while True:
     q = queue.Queue(); threading.Thread(target=lambda: ([q.put(l) for l in p.stdout], q.put(None)), daemon=True).start()
     at, ended, t0 = None, False, time.time()
     while True:
-        # the control reads everything once before the first moved model: it gets twenty minutes
-        try: l = q.get(timeout=quiet if at is not None else 1200)
+        # the control says BEAT while it goes on, so a slow box ends nothing (a fixed limit of twenty minutes ended seven processes on 12-23)
+        try: l = q.get(timeout=quiet)
         except queue.Empty: p.kill(); why = f"no line for {quiet:.0f} s" if at is not None else "the control did not end"; break
         if l is None: why = f"rc {p.wait()}"; break
+        if l.startswith("BEAT"): continue
         if l.startswith("AT\t"): at = int(l.split("\t")[1]); continue
         ended = ended or l.startswith("END"); f.write(l); f.flush()
     p.wait()
