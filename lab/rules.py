@@ -35,7 +35,7 @@ g('SHL-OUT', 'L', 'the turned top bit is shifted left out of the width', '21o 35
 g('SHL-OUT-W', 'K', 'the same, by (2i+1)*w: w >= 1', '1563o')
 g('CUT-WRITE', 'L', 'the write behind it, in the same definition, takes fewer bits', '71o 837o 1941o 3629o 3683o 3693o 3695o 4545o 4547o')
 g('LOW-HALF', 'L', 'the low 64 bits of a lanewise result read the low 64 of the operands (by kind)', '145o 149o 153o 157o 161o 165o 169o 845o 849o')
-g('LOW-HALF-K', 'K', 'the same for every kind that an MMX instruction has; haddw reads the high half of its first operand, and both callers refuse it (mmxTaken; D746; L until then)', '973o')
+g('LOW-HALF-K', 'K', 'the same for every kind that mmxTaken has; haddw and six others read the high half, and both callers refuse them (D746; L until then)', '973o')
 g('CALLEE-LOW', 'L', 'the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)', '85i 85o 105o 1107o 1109o 1115o 1117o 1997i 1997o 2003i 2003o 2613i 2613o 4765i 4765o 5799o 5805o 5813i 5813o 6093i 6093o 6097i 6097o')
 g('SIGN', 'L', 'preFlags does not read the sign (2703 at binary32: nor any bit above the lane)', '2703i 2703o 6081i 6081o 6085i 6085o')
 g('MOD', 'L', 'the bit is 0 modulo what is taken (32, 64, 4, 8)', '185i 185o 187i 187o 217i 217o 219i 219o 235i 235o 1323i 1323o 5965i 5965o 4521i 4521o')
