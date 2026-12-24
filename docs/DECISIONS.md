@@ -50682,7 +50682,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - **P3:** of the 18 moved numbers of D713 that these rows were made for (sites 137, 1847, 1953, 1955, 1957, 1959, 3733, 3745, 4011, 4163, 4361, 5715, 5719 and 5721), 17 are seen by a new pin. The one that is not: 1959 one less, which loses the refusal of imm8[6]. No row can ask that, for a processor runs what the model refuses; `pcmpstr_refuses` holds it.
 - **P4:** the five modules together grow by 1,000,000 to 2,500,000 ku.
 
-**READ so far (12-23).** **P2 HELD:** the five modules elaborate (EXIT=0, no error), and no file of the model changed. **P3 HELD, as sealed:** the lab copy of the model with one number moved at a time, over the 489 pins of the five modules: with nothing moved all are true; 17 of the 18 moved numbers are seen, each by a pin of a new function or of a function with a new row, and 1959 one less by none. P1 waits for the probe, P4 for the full CI.
+**READ so far (12-23).** **P2 HELD:** the five modules elaborate (EXIT=0, no error), and no file of the model changed. **P3 HELD, as sealed:** the lab copy of the model with one number moved at a time, over the 489 pins of the five modules: with nothing moved all are true; 17 of the 18 moved numbers are seen, each by a pin of a new function or of a function with a new row, and 1959 one less by none. **P1 HELD:** an AMD EPYC 9V74 (run 51518532432) and an Intel Xeon 8573C (run 51518814956), both at d3a5e70e, read every row of the five sets and of set CV as wanted, the reserved bits too; every leg of both runs is green. The hosted Mac has no AVX-512 and passed over set CV. P4 waits for a full CI at this tree.
 
 ## D719 — Row 465 (O4): what two reads found in A10 and in record 70 (12-23, paris z122)
 **The reads** (reader-gemini, lines 253 and 255; gemini scored them apart: no HIGH, no MEDIUM, six LOW). To the third question of D715 gemini answers yes: XED's destination type names what the opmask selects in each of the 527 mnemonics, 26 of them read one by one in the manual.
@@ -50723,7 +50723,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - the name of a register that is drawn whole (`partName`, the 64, both ways): RDRAND and RDSEED of 64 bits would be named `rsi.lo64`, at 91 cases, and x86isa is not asked there;
 - the declaration of XGETBV at ECX = 0x80000000: it would name two registers where the step stops.
 
-**Set C, the sweep:** 2 of the 1,239 are ever read in it, and it fails for neither. The cases of set C, and set B, are not read yet.
+**Set C, the sweep:** 2 of the 1,239 are ever read in it, and it fails for neither. **The cases: P4 MISSED, low.** Of the 1,239, **none** changes the drawn set of flags or registers at any of the 205,769 cases, and none leaks. 1,105 of them are never read there with another answer; the other 134 were asked at 209,003 cases. The control: the same drive over 147 moved models that a pin or a case does see, on a tenth of the cases, shows 8 that change the drawn set (RCL's, ROL's, SHLD's and SHRD's counts). It showed no leak, so the leak arm of this drive has no red control of its own; row 469 gives the check one for each part. Set B is not read yet.
 
 **Found beside the seal, by reading:** the state has three fields that the leak check does not compare at all: the opmask registers (`kmask`) and the two segment bases. An oracle bit that reached one of them would say nothing. No form is known to do it. Row 469 closes it, with a plant for each part.
 
@@ -50778,3 +50778,5 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 - **P2:** in the lab copy 3633 is seen by the eight functions with a near row and by no other, 4489 by the six, and 3719 by the three from memory. Before the rows: by none.
 - **P3:** an AMD and an Intel with AVX-512 read the 14 rows as wanted.
 - **P4:** the two modules together grow by 700,000 to 1,400,000 ku (47,514,025 and 10,117,520 are registered).
+
+**READ so far (12-23).** **P1 HELD:** the three modules build, no error. **P2 HELD, as sealed:** in the lab copy, with 315 pins true and nothing moved, 3633 is seen by the eight functions with a near row and by no other of the 48 that read it; 4489 by the six of 18, and 3719 by the three from memory of 6. P3 waits for the probe, P4 for a full CI.
