@@ -50838,3 +50838,18 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 - **P3:** of the 708, 10 to 45 are FOUND. Sixteen of these are known not to be equal in every bit (approximations inside the instruction's bound, D713); beyond them 3 to 20. WRONG outside either.
 - **P4:** of the 292 rows on a subtraction, at least 270 are NEVER; of all 708, 330 to 500 are.
 - **P5:** no FOUND row shows the model of today to be wrong, when it is read against the manual.
+
+## D726 — Row 473 (O4): the two parts of the leak check that the population theorem leaves out, said as theorems; SEALED before anything elaborates (12-23, paris z127)
+**The question.** `silent_check_fixes_the_state` (D723) says that a silent check makes the two runs one state but for the general registers, the flags, the memory and the oracle's bits. The registers and the memory have a part of the check each, and each has a plant. But the check compares **names** and **text** there: the names of the registers that differ, and the watched bytes written out as digits. That a silent check means equal registers and equal bytes is said by nothing. Two registers with one name, or two bytes with one text, would let a leak pass.
+
+**What is built,** in `Tests/LeakParts.lean`, for every step function, instruction, state and list of windows:
+- **the registers:** when the check is silent, a register that the instruction does not declare is the same in both runs, and one that it declares with `n` low bits is the same above them.
+- **the memory:** when the check is silent, every byte of every watched window is the same in both runs.
+
+**Not asked:** a declared register that does not move (the check reports it, and D723 has its plant); memory outside the windows.
+
+**Sealed:**
+- **P1:** both theorems hold of the check as it stands, and no file of `X86/` changes. WRONG IF one of them needs a condition that the check does not have: then the check has a hole, and that is the finding.
+- **P2:** of the twelve parts, the registers' taken out fails the first theorem and no other part's removal does; the windows' taken out fails the second and no other does.
+- **P3, wrong names and wrong text:** with two registers given one name (R9 named as R8), with the declared part named by the register alone (no `.lo`), and with a byte written without its high digit, the theorem that rests on it fails.
+- **P4:** the two theorems and what they need cost under 400,000 ku.
