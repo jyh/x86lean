@@ -25,71 +25,22 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 7 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 123 sets, read by 7 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
-| x86isa and processors | 165 | 165 | 0 | 79,401 |
-| x86isa alone | 1,294 | 1,294 | 0 | 11,292,483 |
-| processors alone | 4,648 | 1,469 | 3,179 | 257,498 |
-| **nothing of these** | 50 | 50 | 0 | 545 |
+| x86isa and processors | 167 | 167 | 0 | 79,422 |
+| x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
+| processors alone | 4,698 | 1,519 | 3,179 | 258,043 |
+| **nothing of these** | 0 | 0 | 0 | 0 |
 
-**One of the two alone** holds 5,942 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,990 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
-- `cvtdq2pd` `m,x`, VEX or legacy, 8 in the corpus
-- `cvtdq2pd` `x,x`, VEX or legacy, 22 in the corpus
-- `cvtdq2ps` `m,x`, VEX or legacy, 4 in the corpus
-- `cvtdq2ps` `x,x`, VEX or legacy, 104 in the corpus
-- `cvtps2dq` `m,x`, VEX or legacy, 0 in the corpus
-- `cvtps2dq` `x,x`, VEX or legacy, 74 in the corpus
-- `cvtps2pd` `m,x`, VEX or legacy, 0 in the corpus
-- `cvttpd2dq` `m,x`, VEX or legacy, 0 in the corpus
-- `cvttpd2dq` `x,x`, VEX or legacy, 5 in the corpus
-- `cvttps2dq` `m,x`, VEX or legacy, 0 in the corpus
-- `cvttps2dq` `x,x`, VEX or legacy, 18 in the corpus
-- `vcvtdq2pd` `m,x`, VEX or legacy, 4 in the corpus
-- `vcvtdq2pd` `m,y`, VEX or legacy, 4 in the corpus
-- `vcvtdq2pd` `x,x`, VEX or legacy, 2 in the corpus
-- `vcvtdq2pd` `x,y`, VEX or legacy, 9 in the corpus
-- `vcvtdq2ps` `m,x`, VEX or legacy, 5 in the corpus
-- `vcvtdq2ps` `m,y`, VEX or legacy, 0 in the corpus
-- `vcvtdq2ps` `x,x`, VEX or legacy, 17 in the corpus
-- `vcvtdq2ps` `y,y`, VEX or legacy, 71 in the corpus
-- `vcvtpd2ps` `x,x`, VEX or legacy, 3 in the corpus
-- `vcvtpd2ps` `y,x`, VEX or legacy, 20 in the corpus
-- `vcvtpd2psx` `m,x`, VEX or legacy, 0 in the corpus
-- `vcvtpd2psy` `m,x`, VEX or legacy, 0 in the corpus
-- `vcvtps2dq` `m,x`, VEX or legacy, 0 in the corpus
-- `vcvtps2dq` `m,y`, VEX or legacy, 0 in the corpus
-- `vcvtps2dq` `x,x`, VEX or legacy, 4 in the corpus
-- `vcvtps2dq` `y,y`, VEX or legacy, 52 in the corpus
-- `vcvtps2pd` `m,x`, VEX or legacy, 0 in the corpus
-- `vcvtps2pd` `m,y`, VEX or legacy, 0 in the corpus
-- `vcvtps2pd` `x,x`, VEX or legacy, 0 in the corpus
-- `vcvtps2pd` `x,y`, VEX or legacy, 22 in the corpus
-- `vcvtsd2ss` `m,x,x`, VEX or legacy, 1 in the corpus
-- `vcvtsd2ss` `x,x,x`, VEX or legacy, 17 in the corpus
-- `vcvtsi2sd` `r32,x,x`, VEX or legacy, 18 in the corpus
-- `vcvtsi2sd` `r64,x,x`, VEX or legacy, 3 in the corpus
-- `vcvtsi2ss` `r32,x,x`, VEX or legacy, 4 in the corpus
-- `vcvtsi2ss` `r64,x,x`, VEX or legacy, 0 in the corpus
-- `vcvtss2sd` `x,x,x`, VEX or legacy, 11 in the corpus
-- `vcvttpd2dq` `x,x`, VEX or legacy, 0 in the corpus
-- `vcvttpd2dq` `y,x`, VEX or legacy, 0 in the corpus
-- `vcvttpd2dqx` `m,x`, VEX or legacy, 0 in the corpus
-- `vcvttpd2dqy` `m,x`, VEX or legacy, 0 in the corpus
-- `vcvttps2dq` `m,x`, VEX or legacy, 0 in the corpus
-- `vcvttps2dq` `m,y`, VEX or legacy, 0 in the corpus
-- `vcvttps2dq` `x,x`, VEX or legacy, 0 in the corpus
-- `vcvttps2dq` `y,y`, VEX or legacy, 5 in the corpus
-- `vcvttsd2si` `x,r32`, VEX or legacy, 34 in the corpus
-- `vcvttsd2si` `x,r64`, VEX or legacy, 2 in the corpus
-- `vcvttss2si` `x,r32`, VEX or legacy, 2 in the corpus
-- `vcvttss2si` `x,r64`, VEX or legacy, 0 in the corpus
+None.
 
 ## Forms that one vendor's processors have read
 
@@ -101,8 +52,8 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 |---:|---:|---:|
 | 1 | 496 | 154 |
 | 2 to 5 | 2,086 | 511 |
-| 6 to 20 | 1,810 | 776 |
-| more | 247 | 149 |
+| 6 to 20 | 1,858 | 804 |
+| more | 249 | 150 |
 
 9 lines more are held by a set whose rows are written in C.
 A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
@@ -166,7 +117,7 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-597 lines: 10 that stand on both, 3 that stand on x86isa alone, 534 that stand on processors alone, 50 that stand on nothing.
+547 lines: 10 that stand on both, 3 that stand on x86isa alone, 534 that stand on processors alone.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md

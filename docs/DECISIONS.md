@@ -50351,7 +50351,7 @@ Every limit in a function of another file that a build runs, moved by one step, 
 - **P3:** with a walk that follows a name to one constant alone, the self-test fails at one order of `UsesAxiom` and `UsesClean`, where the gate says CLEAN, and at no arm before.
 - **P4:** over this tree both calls are CLEAN with D696's counts, 14,769 and 10,976, and the whole gate takes at most 5 s more. WRONG IF a twin in Lean's library brings an axiom.
 
-**READ so far (12-23, run 51479898714).** **P1 HELD:** every arm is as wanted. **P2 HELD:** at `TwinClean TwinAxiom` the old rule says 2 declarations and blames the clean one. P3 and P4 wait for their legs.
+**READ (12-23, run 51479898714).** **P1 HELD:** every arm is as wanted. **P2 HELD:** at `TwinClean TwinAxiom` the old rule says 2 declarations and blames the clean one. **P3 HELD:** with the walk that knows one constant for a name, `UsesAxiom UsesClean` is CLEAN with 2 declarations, and every arm before it is as wanted. **P4 HELD:** both calls are CLEAN, 14,769 and 10,976; the whole gate takes 3.15 s and 3.14 s, and with D696's file 3.09 s and 3.10 s.
 
 ## D707 — Row 452 (O4): the truncating conversions have a function of their own in the model, and nothing asked two of its limits; SEALED before the probe and the build (12-23, paris z118)
 **The gap** (gemini, line 225; D704 §4). CVTTSD2SI, CVTTSS2SI, CVTTPS2DQ and CVTTPD2DQ, at each encoding, are `truncToInt` and `truncFlags` in the model: the significand shifted in a 64-bit word. Two of its limits were in no row, no theorem and no case of the differential:
@@ -50367,6 +50367,8 @@ The model is right at both. The drives of D683, D684 and D704 could not see them
 - **P2:** `Tests/AnchorsCvt.lean` elaborates by `decide`; no file of the model changes.
 - **P3:** with either limit moved IN THE MODEL (value and flags), the module of today is refused at the pins of the two functions and at no other, and with the pins of yesterday the model and every test module are built. WRONG IF one of yesterday's is refused: then there was no gap, or a smaller one.
 - **P4, the K:** `Tests.AnchorsCvt` in ku by 0.5 to 2 %. A register row of a scalar form, not the module's mean row: D693 took the price of another kind of row, and missed.
+
+**READ so far (12-23).** **P2 HELD** (run 51483773402, `as-is`): the module builds by `decide`, and no file of the model changed. **P3 HELD** (the same run): with `w ≤ k` one step in, and with `f.mw ≤ k` one step out, the module of today is refused at d436_vcvttsd2si_w1_pins and d436_vcvttss2si_w1_pins and nowhere else; with the pins of yesterday the model and every test module are built, 162 jobs and no error, both times. So the gap was as large as said. **P1 HELD** (run 51483721249): an AMD EPYC 7763 and an Intel i7-8700B read the 522 rows as wanted; every set of hwprobe is read by both vendors as its rows stand. P4 waits for the stack's K.
 
 ## D708 — Row 453 (O4): every comparison of the model, moved one step IN THE MODEL; the count and the predictions, SEALED before anything is built or run (12-23, paris z119)
 **The question.** D707 found two limits of the model that no row, no theorem and no case asked. Every drive before it moved the rule that makes the rows. How many more are there?
