@@ -274,6 +274,14 @@ def _batch_numbers():
     return [b for (p, b, _) in _records() if p == 1]
 
 
+# D724 (row 468): the arms of the self-test PLANT: in README.md, in docs/, in X86/Syntax.lean and X86/Theorems.lean, and one moves a record
+# file away. Until then they did it in the tree itself, where a gate or a build beside them could read the plant, and a kill left it.
+# They run in a copy that has no `.git`.
+if __name__ == "__main__" and "--selftest" in sys.argv and os.path.exists(".git"):
+    import scratch
+    _copy = scratch.tree_copy("x86lean-snapshot-")
+    sys.exit(subprocess.run([sys.executable, os.path.join(_copy, "scripts", "check_readme_snapshot.py")] + sys.argv[1:]).returncode)
+
 if "--selftest" in sys.argv:
     selftest()
 
