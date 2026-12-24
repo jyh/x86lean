@@ -51456,7 +51456,7 @@ ASKED every rc 0 errors 0
 
 **Read** by gemini at dab7c518 (12-24): 0 HIGH, 0 MEDIUM, 4 LOW and a note, all taken above and in `lab/rules.py`.
 
-## D747 — Row 491 (O4, O114): of the 377 rows that never answered otherwise in the drive of D725, 357 are read and give the same, and 20 are read by nothing; one of the ten unread numbers is a form that no evidence asks (12-24, paris z156 and z157)
+## D747 — Row 491 (O4, O114): of the 377 rows that never answered otherwise in the drive of D725, 357 are read and give the same, and 20 are read by nothing; none of the 20 is a gap in the evidence, as I first wrote of two of them (12-24, paris z156 to z158)
 **The question** (D734, last paragraph): the drive wrote down only a read that would answer otherwise. For the rest it could not say whether the number is read and gives the same, or is not read.
 
 **The seal, as it was written at 10:12 before the build ended.** The drive again with nothing moved, over the same populations (A at 60 states, B at 16, C at 60, seed 472), and for each of the 1,252 rows the count of its reads and of those that would answer otherwise.
@@ -51479,10 +51479,12 @@ ASKED every rc 0 errors 0
 | `Cpu.segBase` | 565 | 2 | the base with no prefix; `Ea.addr` takes that case itself and calls the function for FS and GS alone |
 | `vbinFlags` | 6103 | 2 | the flags of a kind that is no minimum or maximum; its callers ask that first |
 | `bcastEvexView` | 3573 | 2 | a broadcast element of neither 32 nor 64 bits |
-| `EvexOp.keptOld` | 3613 | 2 | **a merge under a mask by a narrowing conversion FROM MEMORY; the same number for a register source (3611) is read** |
+| `EvexOp.keptOld` | 3613 | 2 | a merge under a mask by a narrowing conversion FROM MEMORY; the model refuses that form before it comes here (below) |
 
-**The last one is a gap in the evidence and not a dead arm.** The model gives a masked VCVTPD2PS, VCVTPD2DQ or VCVTTPD2DQ from memory a meaning, and no driven instruction is one. Nor is one in the stack's `Tests/` or `hwprobe/`, by a search of their text: the masked ones there have a register source. What a merge keeps is written once for both, so a fault there alone is unlikely, and nobody has asked. Row 509 asks it with the next probe.
+**CORRECTED (z158, the same day). The last one is a dead arm, and I had written the opposite here:** that the model gives a masked VCVTPD2PS, VCVTPD2DQ or VCVTTPD2DQ from memory a meaning, that no evidence asks it, and that row 509 would. **The model gives it none.** `stepEvexMask` refuses the plain form (`EvexOp.mxcsr`), `stepEvexMaskMod` refuses `{1toN}` on a form with flags, and `{er}` and `{sae}` are refused on a memory source. `keptOld` has one caller, and `no_narrowMem` (`lab/SameIf.lean` on the lab branch) proves that its call never has such a form. D727 says so in this file, of this line; I did not read it before I wrote. What is true is that the form is not modelled, and its refusal names it. Row 509 is closed with nothing to ask.
+
+**So D727 had all 20 already.** Joined with its table, 9 of the 20 rows are the same function at every argument, and 11 are under a condition that every call is proved to keep. A row that is read by nothing is asked of the table of theorems first, and called a gap only if it is not there.
 
 **A doubt that was checked and is wrong.** All 14 unread literals looked like a program that cannot see a literal, because the base with no prefix is needed at almost every access. The program reads 687 other rows on literals, and `Ea.addr` never calls the function without a prefix.
 
-**What it does not say.** "Read, the same" is of these instructions and these states; the theorems (D727, D741 to D746) say it of all. That a number is read by nothing is of this drive too, but for the arms above, whose reasons are in the source and were read by one person. The drive ran on the lab branch's `X86/`. No `.lean` file of the stack moved. The table is `lab/READ-OR-NOT-2026-12-24.tsv` on the lab branch.
+**What it does not say.** "Read, the same" is of these instructions and these states; the theorems (D727, D741 to D746) say it of all. That a number is read by nothing is of this drive too, but for the arms above, whose reasons are in the source, and which D727's theorems cover. The drive ran on the lab branch's `X86/`. No `.lean` file of the stack moved. The table is `lab/READ-OR-NOT-2026-12-24.tsv` on the lab branch.
