@@ -1,0 +1,25 @@
+name: legs-733
+
+# D708 (row 453): each comparison of the model moved one step in a compiled copy of it, asked by the pins of every test module and by the cases of the differential. Never merged.
+on:
+  push:
+    branches: ['paris/legs-733']
+permissions:
+  contents: read
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { k: [4, 5, 8] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: time lake build shard${{ matrix.k }} > build.txt 2>&1 || { grep -aE 'error' -A9 build.txt | cut -c1-400 | head -80; exit 1; }
+      - run: grep -a 'theorems .* pins' build.txt | cut -c1-300
+      - run: |
+          for j in 0 1 2 3; do ( .lake/build/bin/shard${{ matrix.k }} --shard $j 4 --stop 6 --skip 218 > o$j.txt 2> e$j.txt; echo "PROCESS $j rc $?" >> o$j.txt ) & done; wait
+          cat o?.txt | grep -a -v '^CONTROL.pins' | cut -c1-420; grep -ah '^CONTROL.pins' o0.txt; cat e?.txt | sort | uniq -c | sort -rn | cut -c1-200 | head -5
+          test $(cat o?.txt | grep -c 'PROCESS . rc 0') = 4
