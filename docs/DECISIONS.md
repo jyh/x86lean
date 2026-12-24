@@ -50245,7 +50245,7 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 - A new workflow that is empty had no line and was passed over; its text has one now.
 - The arm that asks whether the gate calls each check took `check_x(...)[:0]` for a call. The call must stand alone.
 
-Each new plant was green before. And one thing more, that the full CI of the stack found (51463212449): five temporary directories of these scripts had no `x86lean-` in their names, by which a job that was killed is found again; the two of this branch are named.
+Each new plant was green before. And one thing more, that the full CI of the stack found (51463212449): five temporary directories of these scripts had no `x86lean-` in their names, by which a job that was killed is found again; the two of this branch are named. That question takes two seconds and stood only in a self-test of 47 minutes. `kernel_cost.py --scratch` asks it alone now, in `build` (row 451); on the tree of that run it names the same five.
 
 ## D702 — Row 447 (O4): cases said to be computed that nobody computed, and two words that said more than was done; the run is SEALED below (12-23, paris z117)
 **What a reader found in D695** (reader-gemini, line 217: 1 HIGH, 2 MEDIUM, 2 LOW, 1 NOTE; each held when asked again here).

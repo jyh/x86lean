@@ -415,6 +415,23 @@ def shell_scratch_producers(scripts_dir=None):
     return out
 
 
+def scratch_arm(scripts_dir=None):
+    """(whether each temporary directory of the scripts is named so that a killed job's is found again, the sentence). ⛔ `--scratch` asks it alone, in a second (row 451):
+    it stood only in the self-test, 47 minutes on a hosted machine, and five calls of one day went red there hours after they were written."""
+    rows, files_excluded = scratch_producers(scripts_dir)
+    offenders, stale = scratch_convention(rows)
+    sh_rows = shell_scratch_producers(scripts_dir)
+    offenders += [f"{f}:{ln} mktemp ({'template ' + repr(t) if t else 'NO TEMPLATE — tmp.XXXX'})"
+                  for f, ln, t in sh_rows if not (t and TMP_PREFIX in t)]
+    return (bool(rows) and not offenders and not stale,
+            f"all {len(rows)} temp-directory calls in scripts/*.py and {len(sh_rows)} shell "
+            f"`mktemp` produce {TMP_PREFIX!r}, or are declared impersonation fixtures "
+            f"({len(FOREIGN_FIXTURES)}) / ported-verbatim files ({len(PORTED_VERBATIM)}); "
+            f"{files_excluded} temp-FILE calls counted and not checked (no cwd lives in a file)"
+            + (f" — OFFENDERS: {offenders}" if offenders else "")
+            + (f" — STALE declarations: {stale}" if stale else ""))
+
+
 _COMMON_GITDIR = None
 
 
@@ -2046,18 +2063,7 @@ def conditions_selftest():
                 "does not list it still has a bare call refused"
                 + ("" if _nb_ok else f" — {_nb_got}")))
 
-    rows, files_excluded = scratch_producers()
-    offenders, stale = scratch_convention(rows)
-    sh_rows = shell_scratch_producers()
-    offenders += [f"{f}:{ln} mktemp ({'template ' + repr(t) if t else 'NO TEMPLATE — tmp.XXXX'})"
-                  for f, ln, t in sh_rows if not (t and TMP_PREFIX in t)]
-    out.append((bool(rows) and not offenders and not stale,
-                f"all {len(rows)} temp-directory calls in scripts/*.py and {len(sh_rows)} shell "
-                f"`mktemp` produce {TMP_PREFIX!r}, or are declared impersonation fixtures "
-                f"({len(FOREIGN_FIXTURES)}) / ported-verbatim files ({len(PORTED_VERBATIM)}); "
-                f"{files_excluded} temp-FILE calls counted and not checked (no cwd lives in a file)"
-                + (f" — OFFENDERS: {offenders}" if offenders else "")
-                + (f" — STALE declarations: {stale}" if stale else "")))
+    out.append(scratch_arm())
 
     # ⭐⭐⭐ ARM 3f — QUEUE ITEM 10 ITSELF: an orphan in a WORKTREE, which is what a
     # killed timing job actually leaves, must be reported as MINE. Under the old
@@ -2587,6 +2593,10 @@ def selftest():
 def main():
     if "--selftest" in sys.argv:
         return selftest()
+    if "--scratch" in sys.argv:
+        ok, said = scratch_arm()
+        print(("scratch directories: CLEAN — " if ok else "⛔ scratch directories: ") + said)
+        return 0 if ok else 1
     if "--post-flight" in sys.argv:
         rc, lines = post_flight()
         print("\n".join(lines))
