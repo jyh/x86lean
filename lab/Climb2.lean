@@ -359,7 +359,7 @@ theorem usat_limit {w : Nat} (t : Nat) (x : BitVec w) : (if 2 ^ t - numNat.In 1 
 /-- LOW-ZERO: the significand is shifted by 21 at least. -/
 theorem low_zero (m : BitVec 64) (c : Nat) : m <<< (52 - (31 - c)) &&& (((1 <<< 52 : Nat) : BitVec 64) - numBv.In 1) = m <<< (52 - (31 - c)) &&& (((1 <<< 52 : Nat) : BitVec 64) - 1) := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [show (((1 <<< 52 : Nat) : BitVec 64) - 1) = (((1 <<< 52 : Nat) : BitVec 64) - numBv.In 1) ||| 1#64 by decide, BitVec.getLsbD_and, BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft]
+  rw [show (((1 <<< 52 : Nat) : BitVec 64) - (1 : BitVec 64)) = (((1 <<< 52 : Nat) : BitVec 64) - (numBv.In (1 : BitVec 64) : BitVec 64)) ||| 1#64 by first | decide | rfl, BitVec.getLsbD_and, BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft]
   by_cases h : i = 0
   · subst h; have : 0 < 52 - (31 - c) := by omega
     simp [this]
@@ -684,7 +684,7 @@ theorem two_ord (g : Nat) (hg : 2 < g) (t : Nat) : ∀ b d : Nat, b ^ 2 ^ t % g 
 theorem ord_big (g b t N : Nat) (hN : N = 2 ^ (t + 1)) (hg : 2 < g) (h : b ^ 2 ^ t % g = g - 1) : N ≤ g := by
   apply Decidable.byContradiction; intro c
   have one : b ^ N % g = 1 := by
-    rw [hN, show 2 ^ (t + 1) = 2 ^ t * 2 from Nat.pow_succ, Nat.pow_mul, Nat.pow_mod, h, Nat.pow_two]; exact neg_sq g hg
+    rw [hN, show 2 ^ (t + 1) = 2 ^ t * 2 from Nat.pow_succ _ _, Nat.pow_mul, Nat.pow_mod, h, Nat.pow_two]; exact neg_sq g hg
   obtain ⟨i, j, hij, hj, e⟩ := pigeon g (fun i => b ^ i % g) (fun i _ => Nat.mod_lt _ (by omega))
   have e : b ^ i % g = b ^ j % g := e
   have e1 : b ^ (N - i) * b ^ i % g = 1 := by rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]; exact one
@@ -857,7 +857,7 @@ theorem b0_ite {c : Prop} [Decidable c] {p q : BitVec 64 × BitVec 32} (hp : p.2
 theorem round_b0 (f : SoftFloat.Fmt) (rc : Nat) (neg : Bool) (m : Nat) (e : Int) : (SoftFloat.roundPack f rc neg m e).2.getLsbD 0 = false := by
   unfold SoftFloat.roundPack; dsimp only
   repeat' split
-  all_goals first | rfl | decide
+  all_goals first | rfl | (dsimp only; first | rfl | decide | decide +kernel)
 theorem de_b0 (c : Bool) : (if c = true then SoftFloat.fDE else 0 : BitVec 32).getLsbD 0 = false := by cases c <;> decide
 theorem dt_b0 (c d : Bool) : (if d = true then (if c = true then SoftFloat.fDE else 0) ||| SoftFloat.fTiny else (if c = true then SoftFloat.fDE else 0) : BitVec 32).getLsbD 0 = false := by cases c <;> cases d <;> decide
 theorem fadd_b0 (f : SoftFloat.Fmt) (rc : Nat) (sub : Bool) (a b : BitVec 64) (ha : f.isNaN a = false) (hi : f.isInf a = false) (hb : f.isSNaN b = false) : (SoftFloat.faddsub f rc sub a b).2.getLsbD 0 = false := by

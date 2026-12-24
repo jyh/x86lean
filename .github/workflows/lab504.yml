@@ -24,6 +24,6 @@ jobs:
           sed "s/SHARD/${{ matrix.what }}/" lab/Climb2.lean > lab/Climb1.lean
           (while sleep 15; do echo "MEM $(free -m | awk '/^Mem/{print $3}')"; done) & w=$!
           rc=0
-          timeout 3000 lake env lean -M 11000 lab/Climb1.lean 2>&1 | tee out.txt | cut -c1-4000 || true
+          timeout 3000 lake env lean -M 11000 -DmaxErrors=2000 lab/Climb1.lean 2>&1 | tee out.txt | cut -c1-4000 || true
           rc=${PIPESTATUS[0]}; kill $w || true
           echo "ASKED ${{ matrix.what }} rc $rc errors $(grep -c 'error' out.txt)"; echo ASKED-END
