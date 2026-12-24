@@ -51075,3 +51075,11 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P2, the control:** with nothing moved, the copy ends as the model does at every state of C; and the row on `rsqrtLane`, which a pin sees, is FOUND. WRONG under either, and then C counts for nothing.
 - **P3:** of the 708, 0 to 4 are FOUND by C.
 - **P4:** at most 20 of the 377 rows that were NEVER have a read in C that would answer otherwise.
+
+**READ (12-24, z132).** The list: 404 constructors, 399 of them named by A, **5 lost**. C: 196 instructions, 5,880 states, 65 seconds on two workers.
+- **P1 HELD:** `vrcp`, `vexrcp` and `vexrcp256`; the other two are `rdssp` and `incssp`, which hold none of the 1,252 rows.
+- **P2 HELD:** nothing moved, the copy ends as the model does at every one of the 5,880; and the row on `rsqrtLane` is FOUND (955 reads that would answer otherwise). So of the 400 seen rows 397 are found now.
+- **P3 HELD, at its lower edge:** of the 708, none is found. C read 11 of them otherwise, and all 11 had STOOD before.
+- **P4 HELD, at its lower edge:** of the 377 none has such a read. The one NEVER row that C reads is the seen one.
+
+**So the missing instructions cost D725 one row, and its answer on the 708 stands.** My worry above was wider than the thing: every constructor is run now, and 23 of the 24 definitions still have NEVER in each of their rows here. For those the drive does not say which it is, a number that is read and gives the same, or one that is not read: it writes down the first kind of read alone. `noted`, which the program has and does not print, would tell the two apart.
