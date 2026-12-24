@@ -47,13 +47,13 @@ g('LANE-MASK', 'C', 'the lane mask of an answer is wider; each caller cuts to th
 g('ONE-BIT', 'L', 'one bit of the constant is read: bit 4, or the sign', '625i 627i 631i 631o 633i 633o 637i 637o 639i 639o')
 g('UNREAD', 'L', 'the operand is not read (5807: by a widening kind)', '3411i 3411o 3429i 3429o 3433i 3433o 5807i 5807o')
 g('ABOVE-COUNT', 'L', 'bit 63 of the opmask, and compress has 16 elements at most', '3285i 3285o')
-g('STICKY', 'L', 'more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same. NEEDS a lemma on roundPack', '2041i 2043i 2043o 2207i 2207o 2211i 2215i 2441i 4823i 4823o 4827i 4831i 4833i 4833o 4835i')
+g('STICKY', 'L', 'more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same. NEEDS the lemma on roundPack (D742)', '2041i 2043i 2043o 2207i 2207o 2211i 2215i 4823i 4823o 4827i 4831i 4833i 4833o 4835i')
 g('STICKY-C', 'C', 'the value moves (half of a term that is all shifted out; the last bit of a root) and roundPack rounds the same', '2109i 2113i 2609i')
 g('FUEL', 'L', 'more fuel, or the unit that the search does not need', '2591o 2593i 1663i 1663o 1667i')
 g('BSQRT', 'K', 'the root under a start of 1 (n >= 1) or an end of n (n /= 1); the callers give n > 2^40', '1665i 1667o')
 g('LOW-ZERO', 'L', 'the masked bit is 0: m is shifted by 21 at least', '2337i')
 g('SET-BIT', 'L', 'the bit more is the sign, and the sign is set beside it', '2563i')
-g('SATURATE', 'L', 'the next test answers the same (formats binary32 and 64, w = 32 or 64)', '2365i 2367i 2367o 2407i 2409i 2409o 2431i 2433i 2433o')
+g('SATURATE', 'K', 'the next test answers the same where w <= bias f; each call has binary32 or binary64 and w = 32 or 64 (D742; L until then)', '2365i 2367i 2367o 2407i 2409i 2409o 2431i 2433i 2433o')
 g('SATURATE-C', 'C', 'floorExp moves at or past 4096 and scalefLane is past every exponent', '4263i 4265i 4265o 4267i 4267o')
 g('SGN-NAN', 'C', 'the sign moves for NaNs alone, and the caller has taken them out', '1679o 3909o')
 g('ARITH', 'L', '(E - E%2)/2 = E/2; in the branch q0 = 2^53, E is odd and both are 0', '1617o 1633o 3881i 3889i 3891i')
@@ -64,7 +64,9 @@ g('SIGN01', 'L', 'the sign is 0 or 1', '1821i')
 g('REFUSED', 'L', 'finite over imm8: each value that moves is refused before', '1957o')
 g('TWO-BRANCHES', 'L', 'imm8 15 goes to the general branch, which is roundLane at scale 0', '3733o 3745o')
 g('SHIFT-WIDTH', 'L', 'a shift by the width of a truncated value is 0', '3531o 3537o')
-g('LIMIT', 'L', 'at the limit both branches give the limit', '4589i 4605i')
+g('LIMIT', 'L', 'at the limit both branches give the limit', '4605i')
+g('LIMIT-K', 'K', 'at the limit both branches give the limit, where t <= f; each call narrows (D742; L until then)', '4589i')
+g('DENORMAL', 'K', 'a denormal, or one unit more of it, is far below a half: where the exponent has 3 bits at least; shiftOut and roundsUp, not roundPack (D742; under STICKY until then)', '2441i')
 g('LANE-ALL', 'L', 'cmpLane is all ones or 0, so bit 1 is bit 0', '3511i')
 g('VIEW', 'C', 'IE in the view of MXCSR: nothing reads it, and the caller puts the old MXCSR back', '3623i 5061i 5067i')
 g('NO-IE', 'L', 'the difference of two finite numbers has no IE', '4311i')
@@ -77,7 +79,7 @@ g('DIV-ROOT', 'L', 'one significand in range divides 2^72 + 1, 14384033; there t
 
 # D713's sentence names another reason than the source has: (how the sentence begins, the rules under which it is so)
 OTHER = [("one lane or step more than the register has", {"QUOT", "QUOT-W", "MM-HIGH", "STEP-ZERO", "BIT-ABOVE", "LEN17"}), ("one lane more: it is shifted out", {"STEP-ZERO"}),
-         ("the bit is shifted out, cut off or masked", {"EIGHT", "BOTH-HERE"}), ("a working width, a stand-in", {"LANE-MASK", "LOW-ZERO", "SET-BIT"}), ("the next test gives the same", {"STICKY"}),
+         ("the bit is shifted out, cut off or masked", {"EIGHT", "BOTH-HERE"}), ("a working width, a stand-in", {"LANE-MASK", "LOW-ZERO", "SET-BIT"}), ("the next test gives the same", {"DENORMAL"}),
          ("the MMX operand", {"STEP-ZERO"}), ("the sign, which the flags do not read", {"CALLEE-LOW"}), ("128 * from / to only chooses", {"QUOT", "UNREAD"})]
 keys = [r[0] + r[1][0] for r in R]
 bad = [k for k in keys if len(G.get(k, [])) != 1] + [k for k in G if k not in set(keys)]
