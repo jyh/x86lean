@@ -1053,13 +1053,18 @@ number of processors, with paging, interrupts and virtual machines, and with use
 AMX. Its runner boots Linux. Its documentation says that the model's match with real processors is tested and not
 proved, that the tests on processors left out the newest
 extensions, AVX10.2 and APX among them, and are not part of the repository, and that most undefined results are any value
-under one setting and the processor's own under another. We have read that documentation and not the model's sources, so it is in
-none of this paper's comparisons, and we do not know whether it is the x86 semantics of the October report.
+under one setting and the processor's own under another. This paragraph is written from that documentation, and the model is in
+none of this paper's comparisons. On 2026-12-22 and 23 we ran it beside a later version of x86lean than the one measured here: on
+7{,}960 cases, four states for each of that version's 1{,}988 test vectors and eight more, and on the 112 programs of its processor
+probes. Outside what the manuals leave undefined, no result differed. We take that as a check against slips and not as a second
+witness, since both models come from the same manuals. We do not know whether it is the x86 semantics of the October report.
 \src{docs/CLAIMS.tsv[afp\_instructions, roessle\_instructions]; abstracts via api.semanticscholar.org for DOIs 10.1145/3293880.3294102 and 10.1145/3519939.3523702,
 and 10.1145/3689723, and isa-afp.org/entries/X86\_Semantics.html, read 2026-09-12; docs/DECISIONS.md D220;
 github.com/anthropics/rattle at 3237c1496bb7, read 2026-12-22: x86-model/README.md, ``a formal model of x86 processors developed in both Lean and AnTT'',
 its lean-toolchain (v4.33.1), x86-model/x86/README.md, ``A small-step semantics for x86 machines with any number of processors'', x86-model/x86/docs/COVERAGE.md
 (Modelled), and x86-model/x86/docs/CLAIM.md, ``Tested, not proved'', ``They are not part of this repository'' and ``Under Choice.free such a flag or result is any value'';
+the runs beside x86lean: branch paris/rattle-price at 2017e501 (price/, its cases and its driver), 1,988 vectors at four states and eight AVX-512 cases, run 51142736784;
+docs/DECISIONS.md D692 on branch paris/r444-evidence-page, 112 programs, runs 51433381598 and 51437563220, the lines that print CPUID and XCR0 left out;
 the two papers read at the authors' PDFs 2026-09-14 (ssrg.ece.vt.edu/papers/cpp2019.pdf and pldi22.pdf, titles and authors matched to
 their DOI records): CPP 2019 section 1, ``a machine learned and formally tested x86-64 machine model containing 1625 instructions variants (IVs)'',
 and section 2, ``Strata demonstrates trustworthy semantics for 692 instructions, which through generalization arguments expands to 1625 IVs'';
@@ -1073,8 +1078,8 @@ written.
 Most of x86lean's techniques have public precedents. A step over one machine state is
 the shape of all three models above: a function in x86isa and Sail, rewrite rules in K. When we made the survey, the closest precedent in Lean~4 was
 LNSym~\cite{lnsym-repo}, a model of an Arm instruction set with co-simulation conformance testing and a
-benchmarks target; one level up, Talos~\cite{talos-repo} is a WebAssembly interpreter in Lean~4 that is
-its own proof object, tested against V8 by a harness that also has explicit verdict classes, allowlisted
+benchmarks target; one level up, Talos~\cite{talos-repo} is a WebAssembly interpreter in Lean~4 whose
+executable definitions are the ones its proofs are about, tested against V8 by a harness that also has explicit verdict classes, allowlisted
 divergences that fail when stale, and fault-injection controls. We cite both for the method, not for coverage.
 \src{docs/TACAS-G6-RELATED-WORK.md 1 row 7 (VERIFIED at its README) and the LNSym ruling in 6; the Talos row of 4, read at its
 README and .github/workflows/differential.yml at 80644390de3a, 2026-10-09; scripts/tests/test\_differential\_ci.py there, read 2026-10-14}
