@@ -73,7 +73,7 @@ A row asks one state. A form with few rows shares its rule with others in most c
 - `ud1l` `m,r32`, VEX or legacy, 0 in the corpus
 - `ud1l` `r32,r32`, VEX or legacy, 0 in the corpus
 
-28 forms more have vectors of which some cases were computed a third time and some were not:
+29 forms more have vectors of which some cases were computed a third time and some were not:
 
 - `addq` `r64,m`, VEX or legacy, 93 cases computed, 1,914 in the corpus
 - `btcl` `r32,m`, VEX or legacy, 196 cases computed, 0 in the corpus
@@ -99,6 +99,7 @@ A row asks one state. A form with few rows shares its rule with others in most c
 - `leave` (no operand), VEX or legacy, 5 cases computed, 97 in the corpus
 - `movb` `r8,m`, VEX or legacy, 93 cases computed, 67,753 in the corpus
 - `movl` `m,r32`, VEX or legacy, 93 cases computed, 324,640 in the corpus
+- `movq` `m,mm`, VEX or legacy, 93 cases computed, 4,945 in the corpus
 - `movq` `m,r64`, VEX or legacy, 465 cases computed, 897,019 in the corpus
 - `movq` `r64,m`, VEX or legacy, 279 cases computed, 419,637 in the corpus
 - `subq` `m,r64`, VEX or legacy, 279 cases computed, 22,561 in the corpus
