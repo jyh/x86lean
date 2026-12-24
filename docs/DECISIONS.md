@@ -50623,3 +50623,19 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 **Read:** all 316 mnemonics agree. So no answer of the model was wrong, and a wrong one is red now. Each of the 1,232 emitted widths moved by one, up and down: 1,200 are refused. The other 32 belong to eight compares (VPCMPEQB and its kin). Their EVEX forms write a mask register, and the model refuses those arms before the width is read.
 
 **What it does not say.** XED is a table too, as LLVM's and x86isa's are. A processor has read the masked forms of the sets that ask them, and no others.
+
+## D716 — Row 461 (O4): the 138 gaps of D713, by rule and not by row where a rule can be said; SEALED before anything elaborates (12-23, paris z121)
+**One new module, `Tests/Numbers.lean`.** Each statement is the manual's rule (or FIPS 197's), written without the model's own number:
+- the S-box: each entry is the affine map of the inverse in GF(2^8), with the product computed in the module;
+- VZEROALL: each of the 16 registers reads 0 at all 512 bits after it, and ZMM16 to 31 are kept, from every state;
+- MPSADBW and VMPSADBW: imm8 and its low bits (three, or six at 256 bits) step alike;
+- PCMPxSTRx: bit 7 of imm8 is ignored, and the refused bytes are named by their bits, over all 256;
+- BEXTR: the control and its low 16 bits give the same value; ADC: CF is a sum of 2^n or more;
+- an address is aligned if its remainder by 16, 32 or 64 is 0; RDTSC's registers take 32 oracle bits each; XGETBV with ECX above 1 stops;
+- VRNDSCALEPD at every imm8 is one rule at the scale imm8[7:4]; VPCONFLICTD from memory reads 4, 8 or 16 elements;
+- by value: an SNaN with its highest payload bit set in the four functions, VPBROADCASTM of an even mask, each exception alone unmasked, a count with bit 63 alone above the width, and tininess where the rounding carries.
+
+**Sealed:**
+- **P1:** every statement holds of the model as it stands. One that fails is an error of the model, or of my reading of the manual, and is reported as such.
+- **P2:** with each of the 138 moved, the statement that is meant for it fails, but for the polarity of PCMPxSTRx (1 of them), which waits for processor rows.
+- **P3:** no file of the model changes, and the module stays under 400,000 ku.
