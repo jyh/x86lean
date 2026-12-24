@@ -185,6 +185,15 @@ theorem cursor_shift_zero_spends_nothing :
     (step ⟨.shift .shl .q (.reg .rax) (.imm8 64), 4⟩ (s0 { rax := 1 })).oracle.cursor = 0 := by
   decide
 
+-- D712: the rotate has the same two exits as the shift, and nothing asked its count of 0 for the cursor (D708, site 9)
+theorem cursor_rotate_nonzero_spends_one :
+    (step ⟨.rot .rol .q (.reg .rax) (.imm8 2), 4⟩ (s0 { rax := 1 })).oracle.cursor = 1 := by
+  decide
+
+theorem cursor_rotate_zero_spends_nothing :
+    (step ⟨.rot .rol .q (.reg .rax) (.imm8 64), 4⟩ (s0 { rax := 1 })).oracle.cursor = 0 := by
+  decide
+
 /-- And the cursor does not depend on the BITS: the same instruction from the
 same state advances the cursor identically under both oracles. -/
 theorem cursor_independent_of_bits :

@@ -50409,7 +50409,7 @@ A moved model that neither sees is read by a person and gets one of three names:
 - **P4 HELD in its number, MISSED in its order:** 18 gaps. Of the 90 the ties come first (25), not the working widths (7).
 - **P5 HELD:** nothing that sees a moved model shows the model of today to be wrong.
 
-**CORRECTED (D712, the same evening):** 89 the same function and 19 gaps in 14 places. The 19th, PCMPESTRI with a length above 16, stood under "the same function"; a non-author read found it.
+**CORRECTED (D712, the same evening):** 88 the same function and 20 gaps in 15 places. Two stood under "the same function": PCMPESTRI with a length above 16, and what a rotate by 0 takes from the undefined-bit oracle. Two non-author reads found both.
 
 **The gaps.** At each the model is right as far as anybody has looked, and no pin and no case would say so if it were not:
 1. FMA, the product one binary place above the addend; and an exact sum of -1 unit.
@@ -50510,18 +50510,20 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 **READ before the run (12-23), from the build and the emission on this box.** **P5 HELD.** **P1's count is MISSED, by 32:** `cmovneq` reads a flag, so it runs the 32 states of D651 beside the 93, and the new cases are **590**, 205,769 in all. The rest of P1 stands as sealed, with that number.
 **P4 HELD** (`runcases --vec`, lab branch): of 1,136 cases that read site 33, the 186 of the two new shifts see it one step out, and none of the 950 older ones. With D709's 17, each of the 18 gaps of D708 is seen.
 
-## D712 — Row 457 (O4): a 19th gap of D708, which I had filed as "the same function"; four rows for it, SEALED before the build and the probe (12-23, paris z120)
+## D712 — Row 457 (O4): two gaps more of D708, which I had filed as "the same function"; four rows and two theorems, SEALED before the build and the probe (12-23, paris z120)
 **The finding** (reader-gemini, line 240, HIGH-1; a non-author read of the 90 reasons of class `same`). `pcmpExplicitLen` ends in `min 16 |v|`. One step out on its first limit it is `min 17 |v|`, and every length above 16 becomes 17. The 17th byte of a register reads 0, so PCMPESTRI then matches a 0 byte of its second operand: IntRes2, ECX, CF and OF change. D708 called the row a tie, "both branches give the same value". That is true of a comparison that chooses between two equal values, and I had put a `min` with a constant among them.
 
 **Its siblings.** Of the six sites with a `min` or a `max` (12 rows), eight are seen by a pin; `shiftOut` and `cvtToInt`, one row each, have a reason of their own that the read confirms; this one alone was wrong. The reader confirmed the 24 other ties.
 
-**So D708's table is corrected:** 89 the same function, **19 gaps in 14 places**. With D709 and D711, 18 are seen; this note is the 19th.
+**A 20th** (the read's HIGH-2, and gemini's own answer, written before the page; both ran apart). Site 9 out: a rotate by a masked count of 0 that takes the general branch writes the operand back and leaves each flag, but it draws one bit of the undefined-bit oracle, so the next undefined flag is another. I had first answered here that no defined bit differs, and so that it is no gap. The repository says otherwise by its own practice: the shift has `cursor_shift_zero_spends_nothing`, and the rotate had no such theorem.
+
+**So D708's table is corrected:** 88 the same function, **20 gaps in 15 places**. gemini read all 90 and says that 88 hold. With D709 and D711, 18 are seen; the other two are this note's.
 
 **The cure.** Set AM gets four rows more, two for each PCMPESTRI function (register and memory): EAX 17 and -17, EDX 16 and 17, no 0 in the first operand and three in the second. The 260 older rows are the same. "A length saturated at 17" is a wrong rule of the self-test, refused by the four and by no other.
 
-**The read's HIGH-2 is a wrong reason, and no gap:** site 9 out. A rotate by a masked count of 0 would take the general branch, which writes the operand back and leaves each flag as it was; it also draws one bit of the undefined-bit oracle, so the place in that stream is another. No register, flag or byte differs, then or later, but for bits that are undefined in either model. I had not said that. The reason says it now.
+For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a count of 2 spends one.
 
 **Sealed:**
 - **P1:** every processor that the probe draws reads the 264 rows of set AM as wanted.
 - **P2:** `Tests.AnchorsPcmp` elaborates by `decide`; no file of the model changes.
-- **P3:** the drive sees site 297 in by d438_estri00_r_pins and d438_estri00_m_pins, and by no other pin.
+- **P3:** the drive sees site 297 in by d438_estri00_r_pins and d438_estri00_m_pins, and by no other pin. It sees site 9 out by cursor_rotate_zero_spends_nothing, and by no other.
