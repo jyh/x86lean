@@ -330,11 +330,10 @@ elab "same_calls " f:ident " by " tac:tacticSeq : command => liftTermElabM do
 
 /-- `same_conditions but N ..`: each condition that `same_if` declares here is asked of every call of its definition, by a `same_calls` that proved at least one. One that is not is named, and is
 red; so is an exception that has its calls after all, or no condition. -/
-elab "same_conditions" ex:("but " ident+)? : command => liftTermElabM do
+syntax "same_conditions" ("but " ident+)? : command
+elab_rules : command | `(command| same_conditions $[but $ex*]?) => liftTermElabM do
   let env ← getEnv
-  let out ← match ex with
-    | some x => x.raw[1].getArgs.mapM fun f => named ⟨f⟩
-    | none => pure #[]
+  let out ← (ex.getD #[]).mapM fun f => named f
   let asked (d : String) : Bool := env.constants.map₂.toList.any fun (c, ci) => ci matches .thmInfo _ && match c with
     | .num (.str (.str `Calls x) _) _ => x == d
     | _ => false
