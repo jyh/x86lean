@@ -25,22 +25,77 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 123 sets, read by 7 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 167 | 167 | 0 | 79,422 |
 | x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
-| processors alone | 4,698 | 1,519 | 3,179 | 258,043 |
-| **nothing of these** | 0 | 0 | 0 | 0 |
+| processors alone | 4,642 | 1,519 | 3,123 | 258,029 |
+| **nothing of these** | 56 | 0 | 56 | 14 |
 
-**One of the two alone** holds 5,990 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,934 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
-None.
+- `vdivpd` `m,x,x`, EVEX, 0 in the corpus
+- `vdivpd` `m,y,y`, EVEX, 0 in the corpus
+- `vdivpd` `m,z,z`, EVEX, 0 in the corpus
+- `vdivpd` `x,x,x`, EVEX, 0 in the corpus
+- `vdivpd` `y,y,y`, EVEX, 0 in the corpus
+- `vdivpd` `z,z,z`, EVEX, 0 in the corpus
+- `vdivpd` `{rd-sae},z,z,z`, EVEX, 0 in the corpus
+- `vdivpd` `{rd-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vdivpd` `{rn-sae},z,z,z`, EVEX, 1 in the corpus
+- `vdivpd` `{rn-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vdivpd` `{rn-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vdivpd` `{ru-sae},z,z,z`, EVEX, 0 in the corpus
+- `vdivpd` `{ru-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vdivpd` `{rz-sae},z,z,z`, EVEX, 0 in the corpus
+- `vdivps` `m,x,x`, EVEX, 0 in the corpus
+- `vdivps` `m,y,y`, EVEX, 0 in the corpus
+- `vdivps` `m,z,z`, EVEX, 0 in the corpus
+- `vdivps` `x,x,x`, EVEX, 0 in the corpus
+- `vdivps` `y,y,y`, EVEX, 0 in the corpus
+- `vdivps` `z,z,z`, EVEX, 0 in the corpus
+- `vdivps` `{rd-sae},z,z,z`, EVEX, 0 in the corpus
+- `vdivps` `{rd-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vdivps` `{rn-sae},z,z,z`, EVEX, 2 in the corpus
+- `vdivps` `{rn-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vdivps` `{rn-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vdivps` `{ru-sae},z,z,z`, EVEX, 0 in the corpus
+- `vdivps` `{rz-sae},z,z,z`, EVEX, 0 in the corpus
+- `vdivps` `{rz-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vscalefpd` `m,x,x`, EVEX, 0 in the corpus
+- `vscalefpd` `m,y,y`, EVEX, 0 in the corpus
+- `vscalefpd` `m,z,z`, EVEX, 0 in the corpus
+- `vscalefpd` `x,x,x`, EVEX, 0 in the corpus
+- `vscalefpd` `y,y,y`, EVEX, 0 in the corpus
+- `vscalefpd` `z,z,z`, EVEX, 0 in the corpus
+- `vscalefpd` `{rd-sae},z,z,z`, EVEX, 0 in the corpus
+- `vscalefpd` `{rd-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vscalefpd` `{rn-sae},z,z,z`, EVEX, 6 in the corpus
+- `vscalefpd` `{rn-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vscalefpd` `{rn-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vscalefpd` `{ru-sae},z,z,z`, EVEX, 0 in the corpus
+- `vscalefpd` `{ru-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vscalefpd` `{rz-sae},z,z,z`, EVEX, 0 in the corpus
+- `vscalefps` `m,x,x`, EVEX, 0 in the corpus
+- `vscalefps` `m,y,y`, EVEX, 0 in the corpus
+- `vscalefps` `m,z,z`, EVEX, 0 in the corpus
+- `vscalefps` `x,x,x`, EVEX, 0 in the corpus
+- `vscalefps` `y,y,y`, EVEX, 0 in the corpus
+- `vscalefps` `z,z,z`, EVEX, 0 in the corpus
+- `vscalefps` `{rd-sae},z,z,z`, EVEX, 0 in the corpus
+- `vscalefps` `{rn-sae},z,z,z`, EVEX, 5 in the corpus
+- `vscalefps` `{rn-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vscalefps` `{rn-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vscalefps` `{ru-sae},z,z,z`, EVEX, 0 in the corpus
+- `vscalefps` `{ru-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vscalefps` `{rz-sae},z,z,z`, EVEX, 0 in the corpus
+- `vscalefps` `{rz-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
 
 ## Forms that one vendor's processors have read
 
@@ -51,8 +106,8 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 | rows | lines | in the corpus |
 |---:|---:|---:|
 | 1 | 492 | 152 |
-| 2 to 5 | 2,090 | 513 |
-| 6 to 20 | 1,858 | 804 |
+| 2 to 5 | 2,062 | 513 |
+| 6 to 20 | 1,830 | 800 |
 | more | 249 | 150 |
 
 9 lines more are held by a set whose rows are written in C.
@@ -116,7 +171,7 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-544 lines: 10 that stand on both, 534 that stand on processors alone.
+600 lines: 10 that stand on both, 534 that stand on processors alone, 56 that stand on nothing.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md

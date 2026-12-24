@@ -50639,3 +50639,16 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - **P1:** every statement holds of the model as it stands. One that fails is an error of the model, or of my reading of the manual, and is reported as such.
 - **P2:** with each of the 138 moved, the statement that is meant for it fails, but for the polarity of PCMPxSTRx (1 of them), which waits for processor rows.
 - **P3:** no file of the model changes, and the module stays under 400,000 ku.
+
+**READ (12-23, on this box).** **P1 HELD:** all 27 theorems hold of the model as it stands, on the standard axioms alone (`propext`, `Quot.sound`, and `Classical.choice` in three). So no gap of D713 hid a wrong answer. **P2 HELD, and past its exception:** with each of the 138 moved, a statement fails, the polarity of PCMPxSTRx too (imm8 0x90 beside 0x10). The nine closed statements were run as they are; of the others, which speak of every state, the drive ran an instance each (`Tests/NumbersInst.lean` on the lab branch, 13 of them). **P3:** no file of the model changed; its ku waits for the full CI.
+
+**One instance was wrong before it was right.** I had written that VRNDSCALEPD takes 1.25 to 1.5 at scale 1. It is a tie, and it goes to 1.0, as at scale 0; the control said so. With 1.5, which is exact at scale 1 and goes to 2 at scale 0, the two scales come apart.
+
+**What it leaves:** these are rules of the manual, said by hand. A processor has not been asked for VZEROALL's other thirteen registers, for the reserved bits of the four immediates, or for the SNaN's payload bit in these four functions.
+
+## D717 — Row 462 (O4): two lanes of VSCALEFPD's near row told nothing (12-23, paris z121)
+**The finding** (gemini, beside its read of line 245). D709's row `sd_vscalefpd_z_2_1_3_near` has eight lanes that were to tell a shift of 2048 or more from one past every range. In lanes 2 and 6 (a denormal of 2^48 units and more, by 2050; the greatest denormal, by 2048.5) the result is infinity either way. The row saw its gap by the other six.
+
+**Now** lane 2 holds a denormal under 2^47 units and lane 6 the least denormal, by 2048.5, which asks the floor too. The self-test asks each lane by itself: red on lanes 2 and 6 before, green now. The set has one new reading to get from each vendor.
+
+**Beside it:** `harvest_readings.py` had refused the whole leg of an Intel Xeon 8573C, whose brand is in capitals, and its message blamed the draw. It knows a vendor in any case now, and says which of the two it means. The page counts eight processors.

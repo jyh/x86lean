@@ -170,7 +170,8 @@ def head_of(log):
 
 
 def vendor(processor):
-    return "AMD" if processor.startswith("AMD ") else "Intel" if processor.startswith("Intel(R)") else None
+    p = processor.upper()                       # some processors give their brand in capitals
+    return "AMD" if p.startswith("AMD ") else "Intel" if p.startswith("INTEL(R)") else None
 
 
 def load(path=None):
@@ -281,7 +282,7 @@ def harvest(runs, got):
             continue
         for steps, proc, draw, less in out:
             if draw != 0 or not proc or not vendor(proc):
-                skipped["a leg with draw %s on %s" % (draw, proc)] += 1
+                skipped["a leg with draw %s on %s%s" % (draw, proc, "" if draw else ": the shipped rows, and a processor of no vendor that this knows")] += 1
                 continue
             for b in sorted(less & set(sets)):
                 skipped["%s on %s, which passed over a row" % (b, proc)] += 1
@@ -410,6 +411,8 @@ def selftest():
     say(refuses(lambda: sets_of(yaml.safe_dump(late), True), "other_probe, new_probe (no step runs it)"), "an older workflow is refused for every other set that has no place")
     lin = "2026-12-23T20:40:02.99Z draw 0\n2026-12-23T20:40:03.05Z \x1b[36;1m  grep -m1 'model name' /proc/cpuinfo\x1b[0m\n2026-12-23T20:40:03.12Z model name\t: AMD EPYC 9V74 80-Core Processor  \n"
     mac = "2026-12-23T20:38:16.07Z draw 7\n2026-12-23T20:38:16.09Z Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz\n"
+    say([vendor(x) for x in ("INTEL(R) XEON(R) PLATINUM 8573C", "Intel(R) Xeon(R) 6975P-C", "AMD EPYC 9V45 96-Core Processor", "Hygon C86 7285")] == ["Intel", "Intel", "AMD", None],
+        "a brand in capitals has its vendor (the Xeon 8573C's leg was refused on 12-23, and the message blamed its draw)")
     say(head_of(lin) == ("AMD EPYC 9V74 80-Core Processor", 0) and head_of(mac) == ("Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz", 7) and head_of("nothing") == (None, None), "the processor and the draw are read from the log's head, on both systems")
     say([vendor(x) for x in ("AMD EPYC", "Intel(R) Xeon(R)", "VirtualApple", "")] == ["AMD", "Intel", None, None], "a processor of neither vendor has no vendor")
     a, b = ("a_probe", "0" * 16, "AMD EPYC 1"), ("a_probe", "1" * 16, "Intel(R) 2")
