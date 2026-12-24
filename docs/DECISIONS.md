@@ -49696,7 +49696,7 @@ Each new plant was green before. And one thing more, that the full CI of the sta
 
 ## D705 — Row 451 (O4, O8): the cost gates' questions that need no Lean are asked at once, not behind hours of it (12-23, paris z118)
 **What was found.** The steps of the last 1,000 CI runs were read from the forge.
-- `kernel-cost-selftest` was red 89 times in its self-test. 83 of the logs are still there: 52 were red only in arms that profile nothing. There are 42 such arms. They take 9 seconds, and they stood behind 46 minutes of Lean.
+- `kernel-cost-selftest` was red 89 times in its self-test. 83 of the logs are still there: 52 were red only in arms that profile nothing. There are 42 such arms. They take half a minute on a fresh machine, and they stood behind 46 minutes of Lean.
 - `kernel-delta` had eleven steps that need no reading of its shards: six self-tests of the tools, the ledger, the gap, the registry, the band and the budget. They were red 92 times. Until D474 such a red came about six minutes after the start of the run. D474 put the job behind its shards and left the steps in it. From 12-06 to 12-20 nine runs were red there after 3.3 to 6.6 hours, and in each the verdict that the hours were for was skipped, because a red step stops the job.
 
 **The decision.** A job `cost-gate-selftests` that waits for nothing has these steps, the two of `ku-delta` (scripts/delta_accept.py), and `kernel_cost.py --selftest-static`, the 42 arms. Each step runs whatever its neighbours said. The two judges `need` the job and end with a step that is red if it was not green, so a green judge still says that its tools were driven. Their verdict comes first and is not hidden. `kernel-cost-selftest` still runs every arm; `--scratch`, two hours old, is one of the 42 and is gone again.
@@ -49707,5 +49707,7 @@ Each new plant was green before. And one thing more, that the full CI of the sta
 - P1: on this tree the job is green, in less than ten minutes.
 - P2: with two planted faults, a temporary directory without its prefix and a line in scripts/delta_accept.txt that does not parse, the first step and the last are red and every step between them has run.
 - P3: a judge that needs the planted job runs its first step and is red in its last; one that needs the green job is green.
+
+**READ (12-23, run 51478669859): P1, P2 and P3 HELD.** The job is green in 6 min 17 s. With the two faults its first step is red 55 s after the job began, the last one too, and all between them ran. One step more was red than was named here: the self-test of scripts/delta_accept.py reads the shipped file as well. The judge behind the planted job gave its verdict and is red in its last step; the other one is green. More than half of the time is the drift gate's self-test, 3 to 3.5 minutes.
 
 **What it does not do.** The measured halves of the three slow self-tests (`kernel-cost-selftest`'s nine arms, the two `-redfirst` jobs) need Lean and stay where they are. Check 19 does not read a job that waits for a judge in its turn.
