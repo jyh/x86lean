@@ -124,11 +124,16 @@ field costs every record proof); it is a v0.x non-goal until something needs it.
 
 `Cpu.mxcsr` holds the SSE control/status register. The landed floating-point forms OR the sticky
 exception flags they raise into it (`Cpu.withSimd`), and the differential compares each flag.
-**Two things are assumed, not modelled:**
+**Two things are assumed, not modelled, and the second point belongs to the first:**
 - **Every exception is masked.** An instruction that would raise an UNMASKED exception refuses
-  (`byDesign`) instead of delivering `#XM`. x86isa halts there too, so the two agree on the refusal,
-  and no pre-state unmasks one, so the refusal path is never compared. For underflow the processors have
+  (`byDesign`) instead of delivering `#XM`: no handler is modelled, and no MXCSR at the trap. x86isa halts
+  there too. The differential compares that refusal in 24 cases, a signalling NaN with IE alone unmasked at
+  24 scalar and packed arithmetic forms (D730), and for no other exception. For underflow the processors have
   been asked: a tiny result traps, an exact one too (`hwprobe/tiny_probe.c`, D657; the model since D658).
+- **A flag that is already set beside a clear mask stops nothing here,** as the SDM says (Vol. 2A, LDMXCSR):
+  only an exception that the instruction itself raises does. ⛔ x86isa differs: it stops there at ADD, SUB, MUL,
+  DIV, SQRT, CVTSS2SD and CVTSD2SS with an exact result (D735, D736), so no case of the differential can ask it. Eleven
+  rows of `hwprobe/mk_rows.py`, the ones named `_pending003f`, put it to the processors.
 - **DAZ and FTZ are clear.** A SIMD floating-point form refuses (`byDesign`) when either bit is set,
   because no flush rule is modelled (D432). Two families do not refuse. VFPCLASS reads DAZ and obeys it
   (D588). The approximate reciprocals RCPPS, RCPSS, RSQRTPS and RSQRTSS, with the packed forms' VEX twins, read
@@ -144,8 +149,9 @@ pre-state index meets all four modes. Tininess is detected AFTER rounding, the r
 processors below follow.
 
 The pre-states vary RC and preset the sticky bits (never OE: x86isa reads a preset OE as a
-conversion's overflow, D266 §4); the masks stay set and DAZ/FZ stay clear. A reader may rely on the
-flags a form raises under those conditions, and on nothing about an unmasked exception or about DAZ/FZ.
+conversion's overflow, D266 §4); the masks stay set but for D730's 24 cases, and DAZ/FZ stay clear. A reader may
+rely on the flags a form raises under those conditions; of an unmasked exception, on the refusal at those 24 cases
+and on what the two points above name; and on nothing about DAZ/FZ.
 
 ## Memory is TOTAL: no access here page-faults (written down at Z2-3b, D579)
 

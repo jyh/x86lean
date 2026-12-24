@@ -217,6 +217,11 @@ NEW = set(APART)       # rows that no older family counts; the next six are olde
 _D710 = ["cvtsd2si_top/nearest", "cvtsd2si_top/up", "cvtsd2si_bottom/down", "cvtsd2si_two31", "cvtsd2siq_two63", "cvtss2si_two31"]
 APART.update({n: "d710_cvt2si_edge_pins" for n in _D710})
 PINNED.update({n: _R for n in _D710})
+# D736: six flags set beside six clear masks, at the three scalar forms beside D735's packed ones that x86isa refuses there.
+_D736 = {"%s_pending003f" % m: "d736_pending_scalar_pins" for m in ("sqrtsd", "cvtss2sd", "cvtsd2ss")}
+APART.update(_D736)
+PINNED.update({n: _X for n in _D736})
+NEW |= set(_D736)
 
 # B6b (D293): SQRTS?. x86isa differs on the 6 negative sources (its indefinite has no sign bit, D287 s4); the rest is
 # hwprobe/sqrt_reach.py's output, the rows whose PATH (with a denormal source, RC where inexact, and a preset flag) no
@@ -257,9 +262,11 @@ _B7_X = ["cvtpd2ps_sticky1fbf"]
 _B7_R = ["cvtpd2ps_tiny/nearest", "cvtpd2ps_tiny/down", "cvtpd2ps_mix/up", "cvtpd2ps_tiny/up", "cvtpd2ps_mix/zero", "cvtpd2ps_tiny/zero", "cvtpd2ps_loud@0", "cvtpd2ps_loud@1", "cvtpd2ps_den@1"]
 PPENDING: set[str] = {"p_sqrtps"}
 # D735: six flags set beside six clear masks, over exact lanes. x86isa refuses there (it asks the sticky bit), as it does at D294's preset OE.
+# A theorem of their own (D736), as APART's rows have: the eight b5 theorems have been read by a non-author for the paper, and stay the statements that were read.
 _D735_X = ["%s_pending003f" % m for m in ("mulps", "mulpd", "addps", "addpd", "subps", "subpd", "divps", "divpd")]
 PPINNED = {n: _X for n in _B5_X}
 PPINNED.update({n: _X for n in _D735_X})
+PAPART = {n: "d735_pending_pins" for n in _D735_X}
 PPINNED.update({n: _R for n in _B5_R})
 PPINNED.update({n: _X for n in _B7_X})
 PPINNED.update({n: _R for n in _B7_R})
@@ -427,6 +434,13 @@ FAMILIES = [
      ["(fun (dbl, wide, mx, a, r, fl) =>",
       "  let t := step ⟨.vcvt2si dbl wide .rax .x0, if wide then 5 else 4⟩ (b0Pre mx a 0)",
       "  b0Agrees t mx fl t.regs.rax r)"]) for thm in ("d709_cvt2si_minnorm_pins", "d710_cvt2si_edge_pins")],
+    ("d736_pending_scalar_pins", lambda fn: False,                          # their rows are APART's
+     "Op × BitVec 32 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 32",
+     lambda fn, mx, a, b, want, mask, fl: ({"p_sqrtsd": ".vsqrt .q .x1 .x0", "p_cvtss2sd": ".vcvtss2sd .x1 .x0", "p_cvtsd2ss": ".vcvtsd2ss .x1 .x0"}[fn],
+                                           hx(mx, 4), hx(a, 16), hx(b, 16), hx(want, 16), hx(fl, 2)),
+     ["(fun (op, mx, a, b, r, fl) =>",
+      "  let t := step ⟨op, 4⟩ (b0Pre mx a b)",
+      "  b0Agrees t mx fl ((t.getXmm .x1).setWidth 64) r)"]),
     ("b6b_sqrtsd_pins", lambda fn: fn == "p_sqrtsd",
      "BitVec 32 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 32",
      lambda fn, mx, a, b, want, mask, fl: (hx(mx, 4), hx(a, 16), hx(b, 16), hx(want, 16), hx(fl, 2)),
@@ -462,8 +476,13 @@ PFAMILIES.append(("b7_cvtpd2ps_pins", "p_cvtpd2ps",
                   ["(fun (mx, a, b, r, fl) =>",
                    "  let t := step ⟨.vcvtpd2ps .x0 .x1, 4⟩ (b5Pre mx a b)",
                    "  b5Agrees t mx fl (t.getXmm .x0) r)"]))
+# D735's rows, at the eight forms of B5: the operation and the format stand in the row.
+PFAMILIES.append(("d735_pending_pins", None,
+                  ["(fun (op, dbl, mx, a, b, r, fl) =>",
+                   "  let t := step ⟨.vparith op dbl .x0 .x1, if dbl then 4 else 3⟩ (b5Pre mx a b)",
+                   "  b5Agrees t mx fl (t.getXmm .x0) r)"]))
 # The families whose `decide` needs more than the elaborator's default recursion depth, and how much.
-RECDEPTH = {"b6b_sqrtsd_pins": 8000, "b6b_sqrtss_pins": 8000}
+RECDEPTH = {"b6b_sqrtsd_pins": 8000, "b6b_sqrtss_pins": 8000, "d736_pending_scalar_pins": 8000}
 PTY = "BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32"
 
 
@@ -493,7 +512,8 @@ def block():
     prs = prows()
     pused = 0
     for thm, fname, check in PFAMILIES:
-        allf = [r for r in prs if r[1] == fname]
+        own = fname is None
+        allf = [r for r in prs if (PAPART.get(r[0]) == thm if own else r[1] == fname and r[0] not in PAPART)]
         pused += len(allf)
         fam = [r for r in allf if r[0] in PPINNED]
         if not fam:
@@ -501,9 +521,10 @@ def block():
         lines += ["", "theorem %s :" % thm, "  ([  -- %d of hwprobe's %d rows" % (len(fam), len(allf))]
         for i, (n, fn, mx, A, B, want, f) in enumerate(fam):
             sep = "," if i + 1 < len(fam) else ""
-            lines.append("    (%s, %s, %s, %s, %s)%s  -- %s · %s" % (hx(mx, 4), hx(A, 32), hx(B, 32), hx(want, 32),
-                                                                 hx(f, 2), sep, n, PPINNED[n]))
-        lines.append("  ] : List (%s)).all" % PTY)
+            what = ".%s, %s, " % (fn[2:5], _PBYTES[fn[5:]][0]) if own else ""
+            lines.append("    (%s%s, %s, %s, %s, %s)%s  -- %s · %s" % (what, hx(mx, 4), hx(A, 32), hx(B, 32), hx(want, 32),
+                                                                   hx(f, 2), sep, n, PPINNED[n]))
+        lines.append("  ] : List (%s%s)).all" % ("VArithOp × Bool × " if own else "", PTY))
         lines += ["    " + c for c in check]
         lines[-1] += " = true := by decide"
     ppend = sum(1 for r in prs if r[1] in PPENDING)

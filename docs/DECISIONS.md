@@ -51105,8 +51105,8 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **x86isa was asked by hand first,** 84 cases and then 54, for two states that no case has: an exception unmasked where the step RUNS.
 - **IE alone unmasked, and a quiet NaN:** x86isa runs ADD, SUB, MUL, DIV and SQRT, and stops at MIN and MAX, which raise IE of any NaN, as the manual says.
-- **All six flags set beside six clear masks, and an exact result: x86isa STOPS** at ADD, SUB, MUL, DIV and SQRT, and runs MIN and MAX. The manual (Vol. 2A, LDMXCSR) says that a flag set by software beside a clear mask raises nothing until an instruction causes that exception itself. x86isa puts the new flags into MXCSR and then asks MXCSR's sticky bit against the mask, so an old flag counts as a new one. With one flag at a time, over nine forms, it stops at 21 of 54. D294 had met the same at a preset OE. The three files where it stands are the same bytes at upstream's head today.
-- So this state is no case for the differential. The processors are asked: eight rows more in `hwprobe/mk_rows.py`, all pinned. The model's side has `withSimd_zero` at every state, and `a_clear_mask_alone_runs` at these two.
+- **All six flags set beside six clear masks, and an exact result: x86isa STOPS** at ADD, SUB, MUL, DIV and SQRT, and runs MIN and MAX. The manual (Vol. 2A, LDMXCSR) says that a flag set by software beside a clear mask raises nothing until an instruction causes that exception itself. x86isa puts the new flags into MXCSR and then asks MXCSR's sticky bit against the mask, so an old flag counts as a new one. With one flag at a time, over nine forms, it stops at 21 of 54: ADDSS and MULPS at each of the six, SQRTSD at IE, DE and PE, CVTSS2SD and CVTSD2SS at OE, UE and PE (*the places are named since D736*). D294 had met the same at a preset OE. The three files where it stands are the same bytes at upstream's head today.
+- So this state is no case for the differential. The processors are asked: eight rows more in `hwprobe/mk_rows.py`, all pinned. The model's side has `withSimd_zero` at every state with DAZ and FTZ clear (*this said "at every state" until D736*), and `a_clear_mask_alone_runs` at these two.
 
 **Not done here:** the first state as cases of the differential (24 forms), so that `check_sse_arith.py` has a clear mask over which a case runs. It moves the vectors, so it goes with the next record.
 
@@ -51115,3 +51115,23 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P2:** an AMD and an Intel processor read all 28 new rows as wanted: 4 of BEXTR, 16 of RORX, 8 with flags pending. No probe ends by SIGFPE.
 - **P3:** with PSLLW's count cut to 63 bits in a copy, `count_with_bit_63` is red; it was green over 0x8000.
 - **P4:** the emission is record 71's, byte for byte, because no vector and no state moves.
+
+**READ (12-24), but for P2.**
+- **P1 HELD** at fe216610: 200 jobs, no error; the axiom gate is clean over 14,789 and 11,285 declarations. Beside `count_with_bit_63` and the pins the one new theorem is `a_clear_mask_alone_runs`.
+- **P3 HELD** on a hosted machine (run 51584912467, job p3), and that job is RED, because my control was not clean: over X86.Semantics alone eight other theorems of Tests/Numbers.lean miss an import, in all three arms alike. Beyond those eight, nothing is red today; with the count cut to 63 bits, `count_with_bit_63` alone; and with the old word 0x8000 over the cut model, nothing.
+
+## D736 — gemini's five findings on D735 (O4, O114): the eight rows with flags pending get a theorem of their own, three scalar forms are asked too, and the trust page had two copies of the corrected sentence; SEALED before the build and the probe (12-24, paris z137)
+**From gemini's read of D735** (0 high, 1 medium, 4 low), each read at today's tree and found so.
+1. **MEDIUM: TRUSTBASE.md still said "no pre-state unmasks one, so the refusal path is never compared"** and "the masks stay set". State.lean had been mended and its copies not looked for. Since D730 24 cases compare the refusal. The page has a point more: a flag already set beside a clear mask stops nothing here, and x86isa stops. The search for the old sentence, over the text with its line ends removed, finds it now in dated records alone (record 27, D266), where it was true.
+2. **LOW:** hwprobe/mk_rows.py's "every row runs with all exceptions MASKED" excepts the eleven rows, by their name. D735's `withSimd_zero` has its hypothesis, DAZ and FTZ clear. D735 names where the 21 of 54 are. The docstring of `bsf_dest_defined_at_nonzero_source` says what the statement says, and what it does not.
+3. **The eight `_pending003f` rows stand in `d735_pending_pins`,** as D709's four stand apart, and for that reason: the eight b5 theorems have been read by a non-author for the paper. They are byte for byte D692's again, so their records hold. It is the truer place too: an old flag that stops the step is a fourth departure of x86isa, beside the three that the b5 rows were chosen for.
+4. **Three rows more, `d736_pending_scalar_pins`:** SQRTSD, CVTSS2SD and CVTSD2SS at 0x003F with an exact result. x86isa was asked them by hand first: it refuses all three, and runs all three over the same flags with the masks set (0x1FBF). There its two conversions still answer an infinity, D266's preset OE.
+
+**PREDICTIONS:**
+- **P1:** the tree builds with no error; `git diff f4bef5cf -- Tests/Anchors.lean` is the two new theorems and nothing else.
+- **P2:** an AMD and an Intel processor read all 31 rows of D735 and D736 as wanted: 4 of BEXTR, 16 of RORX, 11 with flags pending. No probe ends by SIGFPE.
+- **P3:** the prose gate is green with no record added.
+
+**READ (12-24), but for P2.**
+- **P1 HELD, at the second build.** The first was red at `d736_pending_scalar_pins`: a square root needs the deeper recursion limit that D293 gave the two SQRT families, and the generator gives it now. Then 200 jobs, no error, and `git diff f4bef5cf -- Tests/Anchors.lean` is 27 lines more and none less: the two theorems. The axiom gate is clean over 14,789 and 11,289 declarations.
+- **P3 HELD:** `check_prose_lean.py` gives 0 findings; .prose-lean-reads is untouched.

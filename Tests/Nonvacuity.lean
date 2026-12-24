@@ -303,8 +303,9 @@ theorem rdrand_clears_five_flags :
     (step ⟨.env (.rdrand .d .rax), 3⟩ { s0 {} with flags := ⟨true, true, true, true, true, true, true⟩ }).flags
       = ⟨false, false, false, false, false, false, true⟩ := by decide
 
-/-- At a source that is not zero the destination is the same under both oracles: the scan's
-answer.  Until D346 a zero source left it undefined, and this was the other half of that. -/
+/-- At a source that is not zero, 0x120, the destination is the same under both oracles.  Until D346 a zero source
+left it undefined, and this was the other half of that.  WHAT it is, this does not say (a BSF that writes nothing
+passes): the differential's vectors ask that. -/
 theorem bsf_dest_defined_at_nonzero_source :
     (step ⟨.bitcnt .bsf .q .rax (.reg .rcx), 4⟩ (s0 { rax := 0xDEAD, rcx := 0x120 })).regs.get .rax
       = (step ⟨.bitcnt .bsf .q .rax (.reg .rcx), 4⟩ (s1 { rax := 0xDEAD, rcx := 0x120 })).regs.get .rax := by

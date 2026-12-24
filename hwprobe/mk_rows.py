@@ -6,7 +6,8 @@ rules, IEEE 754 rounding via ref_mul.py), never from ACL2 x86isa and never from 
 job is to say whether a PROCESSOR agrees with these rules, because sub-group B pins some rows against the
 SDM where the reference model disagrees (D265, D266).
 
-MXCSR sticky bits: IE=1 DE=2 ZE=4 OE=8 UE=16 PE=32. Every row runs with all exceptions MASKED.
+MXCSR sticky bits: IE=1 DE=2 ZE=4 OE=8 UE=16 PE=32. Every row runs with all exceptions MASKED, but for the eleven whose
+name ends in `_pending003f` (D735, D736): all six masks clear, all six flags set, and a result that raises nothing.
 
 Two rules below are HYPOTHESES the rows exist to test, and each is named where it is used:
   TINY-AFTER   underflow tininess is detected AFTER rounding (x86isa does this; ref_mul.py's own path
@@ -540,6 +541,7 @@ def build():
                 add("%s_%s_sticky%04x" % (nm, name, mx), fn, mx, a, CAN, keep | v, (1 << 64) - 1, f)
     build_b6()
     near_b6()
+    pending()
 
 
 def build_b6():
@@ -619,6 +621,15 @@ def near_b6():
         for width, q in ((32, ""), (64, "q")):
             v, f = cvt2si(fmt, width, 2, 1 << fmt[1])
             add("cvt%s2si%s_minnorm/up" % (src, q), "p_cvt%s2si%s" % (src, q), 0x5F80, 1 << fmt[1], 0, v, (1 << 64) - 1, f)
+
+
+def pending():
+    """D736 (gemini on D735): D735's packed question of the three scalar forms that x86isa refuses there too: six flags set beside six clear masks, over an exact
+    result. A processor that raised #XM would end the probe by SIGFPE."""
+    CAN, S4, D4 = 0x5A5AC3C3 << 32, 0x40800000, 0x4010000000000000
+    for name, a, b, (v, f), keep in ("sqrtsd", D4, CAN, fsqrt(F64, 0, D4), 0), ("cvtss2sd", S4, 0, cvtss2sd(S4), 0), ("cvtsd2ss", D4, CAN, cvtsd2ss(0, D4), CAN):
+        assert f == 0
+        add(name + "_pending003f", "p_" + name, 0x003F, a, b, keep | v, (1 << 64) - 1, f)
 
 
 def build_b7():
