@@ -40,7 +40,8 @@ CLEAN = "nothing wrong with this line"
 # marks that a reader of `git log` has put between two messages, here or in a sibling; a message can hold any of them
 # (one at a time: two marks in one message can undo each other)
 MARKS = ("@@PATHCOMMIT@@", "@@JASCOMMIT@@", "@@GATESCAN@@", "\x1e", "\x1f")
-BASE = {"paths": "private_paths_history_baseline.tsv", "infra": "infra_names_history_baseline.tsv", "tree": "infra_names_baseline.tsv"}
+BASE = {"paths": "private_paths_history_baseline.tsv", "infra": "infra_names_history_baseline.tsv", "tree": "infra_names_baseline.tsv",
+        "subject": "subject_debt_baseline.tsv"}
 
 
 def gate(tree, name):
@@ -73,6 +74,8 @@ class Words:
         assert not any(g.scan([("f", "\n".join((CLEAN, *MARKS)))]) for g in (paths, trailers, infra))
         subject = gate(tree, "check_pr_descriptions.py")
         self.lane = next(w for w in subject.lane_words() if subject.subject_scan([("f", f"for {w} only", "body")]))
+        self.title = f"docs: for {self.lane} only"
+        self.subject_key = lambda sha: subject.subject_key(sha, self.title)
         self.infra, self.line_sha, self.keyed = infra, paths.line_sha, hasattr(paths, "history_key")
         self.path_key = (lambda sha: paths.history_key(sha, "leak.txt", "at " + self.path)) if self.keyed else (lambda sha: (sha[:12], self.what))
         self.secret = sorted(filter(None, (self.path, self.key, host, self.name, self.key.lower(), self.lane, self.pointer)), key=len, reverse=True)
@@ -286,6 +289,75 @@ def accepted_name_then_another(r):
 
 def clean_accepted_path(r): s = r.add("leak.txt", "at " + r.w.path); r.drop("leak.txt"); r.accept("paths", *r.w.path_key(s))
 def clean_accepted_name(r): s = r.add("leak.txt", f"the box {r.w.name} ran it"); r.drop("leak.txt"); r.accept("infra", s[:12], "leak.txt", "1")
+
+
+# the list of accepted SUBJECTS, which the hook's third arm reads (row 482; saltbench #648): a row accepts a subject in a commit that origin has
+SUBJECT_RED = "the subject gate RED"
+def titled(r): s = r.add("leak.txt", CLEAN, r.w.title); r.drop("leak.txt"); return s
+def row_of(r, s): r.accept("subject", *r.w.subject_key(s))
+
+
+def asked(r, *more):
+    """The exit of the subject gate over the whole branch, by itself, as CI asks it."""
+    return subprocess.run([sys.executable, "scripts/check_pr_descriptions.py", "--range", r.A + "..HEAD", *more], cwd=r.W, env=ENV, capture_output=True).returncode
+
+
+def in_history(r, *wants, on="main", another=False):
+    """A subject on origin's branch `on`: the exit without its row, then with it."""
+    r.branch("f"); s = titled(r); another and titled(r); r.publish("HEAD:" + on); r.g("fetch", "-q", "origin"); got = [asked(r)]; row_of(r, s); got.append(asked(r))
+    return Alone([] if got == list(wants) else [f"exit {got}, not {list(wants)}"])
+
+
+def alone_accepted_subject(r): return in_history(r, 1, 0)
+def alone_accepted_subject_then_another(r): return in_history(r, 1, 1, another=True)
+def alone_accepted_subject_that_its_own_branch_has(r): return in_history(r, 1, 1, on="f")
+def accepted_subject_of_its_own_push(r): s = titled(r); row_of(r, s); return s, ("origin", "HEAD:main"), SUBJECT_RED
+def accepted_subject_in_a_row_that_the_push_brings(r): s = titled(r); row_of(r, s); r.g("add", "-f", "scripts/" + BASE["subject"]); r.commit(); return s, ("origin", "HEAD:main"), SUBJECT_RED
+
+
+def alone_accepted_subject_with_the_word_in_its_body(r):
+    """The row accepts the subject of a public commit, and never its body."""
+    s = r.add("a.txt", msg=f"{r.w.title}\n\nand for {r.w.lane} again"); r.publish("HEAD:main"); r.g("fetch", "-q", "origin"); row_of(r, s); rc = asked(r)
+    return Alone([] if rc == 1 else [f"exit {rc}, not 1"])
+
+
+def alone_accepted_subject_by_the_named_default_branch(r):
+    """CI names the default branch: main has the commit here, and no other name makes it public."""
+    s = titled(r); r.publish("HEAD:main"); r.g("push", "-q", "--no-verify", "origin", r.A + ":refs/heads/master"); r.g("fetch", "-q", "origin"); row_of(r, s)
+    return Alone(f"--default {n}: exit {rc}, not {want}" for n, want in (("main", 0), ("master", 1), ("gone", 1)) if (rc := asked(r, "--default", n)) != want)
+
+
+def alone_tips_that_are_no_commits(r):
+    """The caller's file of tips goes to git as arguments: a line that is an option is a gate that could not look."""
+    r.add("a.txt"); f = os.path.join(r.W, "tips"); wrong = []
+    for text, want in (("^" + r.A, 0), ("", 0), ("^" + r.A + "\n--all", 1), ("--all", 1)):
+        with open(f, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text + "\n")
+        got = asked(r, "--public", f); wrong += [] if got == want else [f"exit {got}, not {want}, for {text[-5:]!r}"]
+    return Alone(wrong)
+
+
+# origin has the listed commit on another branch, so the push reads it again. While origin can be asked, the row accepts it; when origin
+# is out of reach and the push goes elsewhere, this clone's copy of origin's refs says so alone, and no row accepts anything
+def another_branch_has(r): s = titled(r); r.publish("HEAD:elsewhere"); row_of(r, s); return s
+def clean_accepted_subject_that_another_branch_has(r): another_branch_has(r)
+
+
+def out_of_reach(r):
+    """From here on r.O is another remote, and origin's address leads nowhere."""
+    second = os.path.join(os.path.dirname(r.O), "second.git"); git("init", "-q", "--bare", second)
+    r.g("remote", "add", "second", second); r.g("remote", "set-url", "origin", os.path.join(os.path.dirname(r.O), "nowhere.git")); r.O = second
+
+
+def accepted_subject_while_origin_is_out_of_reach(r): s = another_branch_has(r); out_of_reach(r); return s, ("second", "HEAD:main"), SUBJECT_RED
+def clean_push_while_origin_is_out_of_reach(r): r.add("a.txt"); out_of_reach(r); return None, ("second", "HEAD:main")
+
+
+# two refs in one push: each is read, whichever comes first, and the clean one does not go out alone
+def two_refs(r, *order): r.branch("ok"); r.add("ok.txt"); r.main(); s = r.add("leak.txt", "at " + r.w.path); return s, ("origin", *order)
+def tip_path_before_a_clean_ref(r): return two_refs(r, "main", "ok")
+def tip_path_behind_a_clean_ref(r): return two_refs(r, "ok", "main")
+def clean_two_refs(r): r.branch("ok"); r.add("ok.txt"); r.main(); r.add("m.txt"); return None, ("origin", "main", "ok")
 
 
 # accepted in the TREE: a line of one file, byte for byte, or a file's name; taken out and put back it is no new occurrence
