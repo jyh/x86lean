@@ -50409,7 +50409,7 @@ A moved model that neither sees is read by a person and gets one of three names:
 - **P4 HELD in its number, MISSED in its order:** 18 gaps. Of the 90 the ties come first (25), not the working widths (7).
 - **P5 HELD:** nothing that sees a moved model shows the model of today to be wrong.
 
-**CORRECTED (D712, the same evening):** 88 the same function and 20 gaps in 15 places. Two stood under "the same function": PCMPESTRI with a length above 16, and what a rotate by 0 takes from the undefined-bit oracle. Two non-author reads found both.
+**CORRECTED (D712, the same evening):** 88 the same function and 20 gaps in 15 places. Two stood under "the same function": PCMPESTRI with a length above 16, and what a rotate by 0 takes from the undefined-bit oracle. Two non-author reads found both. A third read (line 244) took the nine rows of the classes "theorem" and "sweep": two of the six that a theorem was said to hold are the same function. They are VRNDSCALE's two branches at scale 0; `rndscaleLane_zero` proves the lane equal, and no theorem fails when the branch is moved. So: **90 the same function, 4 held by a theorem, 3 by the sweep, 20 gaps.**
 
 **The gaps.** At each the model is right as far as anybody has looked, and no pin and no case would say so if it were not:
 1. FMA, the product one binary place above the addend; and an exact sum of -1 unit.
