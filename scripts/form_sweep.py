@@ -261,7 +261,8 @@ def evex_name(mn):
 
 def shipped(c):
     """The C text without the branches that only a plant compiles (D699): `#ifdef PLANT...`, `#if defined(PLANT...)`, and the `#else` of `#ifndef PLANT...` and of
-    `#if !defined(PLANT...)` (D703). Another condition keeps all its branches."""
+    `#if !defined(PLANT...)` (D703). ⛔ Those shapes and no more: another condition that names a plant is refused (line 225), for a guess kept the plant's
+    branch and dropped the real one. A condition that names no plant keeps all its branches, and a comment on its line is no part of it."""
     out, stack = [], []                                       # for each open condition: is this branch read, and has the shipped one been met
     for ln in c.split("\n"):
         m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)", ln)
@@ -271,8 +272,11 @@ def shipped(c):
             stack.pop()
         else:
             done = stack.pop()[1] if m[1] in ("elif", "else") else False
-            plant = "PLANT" in m[2]
-            ships = plant and (m[1] == "ifndef" or re.match(r"\s*!\s*defined\b", m[2]) is not None)
+            cond = re.sub(r"/\*.*?\*/|//.*", " ", m[2]).strip()
+            plant = "PLANT" in cond
+            if plant and not re.fullmatch(r"PLANT\w*" if m[1] in ("ifdef", "ifndef") else r"!?\s*defined\s*\(\s*PLANT\w*\s*\)", cond):
+                raise SystemExit("⛔ form_sweep REFUSES: a condition on a plant in a shape that is not read, so neither branch is known to ship: " + ln.strip())
+            ships = plant and (m[1] == "ifndef" or cond.startswith("!"))
             stack.append((not done and (ships or not plant), done or ships))
     return "\n".join(out)
 
@@ -654,6 +658,16 @@ def selftest():
         probe_forms([("mk_y_rows.py", 0, '  {"ud", ud_at, 6, {0x62, 0xe1, 0x7c, 0xcc, 0x29, 0x0b}},\n')], [f], src, dead)
         say(src == {("vaddps", "y,y,y", False): {("x_ops.S", "v_ok")}, ("nopl", "m", False): {("x_ops.S", "w_nopl")}} and dead == {("x_ops.S", "vg_z"), ("x_ops.S", "z_aps"), ("mk_y_rows.py", "ud")},
             "bytes that are no instruction give no form, not even the one that objdump reads inside or after them, and a bare NOP is a plant (%s; %s)" % (src, sorted(dead)))
+    kept = lambda cond: shipped("%s\nA\n#else\nB\n#endif" % cond).split()
+    say([kept(x) for x in ("#ifdef PLANT_A", "#ifndef PLANT", "#if defined(PLANT)", "#if !defined(PLANT_X)  // the real one", "#ifdef FOO /* not PLANT */", "#if FOO && BAR")] == [["B"], ["A"], ["B"], ["A"], ["A", "B"], ["A", "B"]], "the branch that ships is kept, and a comment is no condition (line 225)")
+
+    def refused(cond):
+        try:
+            kept(cond)
+        except SystemExit as e:
+            return "a condition on a plant" in str(e)
+        return False
+    say(all(map(refused, ("#if defined(FOO) && !defined(PLANT)", "#if !defined(FOO) && defined(PLANT)", "#if PLANT"))), "a condition on a plant in another shape is refused, not guessed (line 225)")
     t0 = 'ROW(t0_int3,   "int3",                         "nop")\nROW(t0_ud1_r,  ".byte 0x0f, 0xb9, 0xc8",       "nop")\n#ifdef PLANT\nROW(t0_pause, "pause", "nop")\n#else\nROW(t0_ud1_mb, ".byte 0x0f, 0xb9, 0x03", "nop")\n#endif\n#if defined(PLANT_X)\nROW(t0_cli, "cli", "nop")\n#elif defined(PLANT_Y)\nROW(t0_sti, "sti", "nop")\n#endif\n#ifndef PLANT\nROW(t0_cpuid, "cpuid", "nop")\n#endif\n#if __GNUC__\nROW(t0_rdtsc, "rdtsc", "nop")\n#endif\n'
     got = {k: sorted(v) for k, v in probe_forms([("t0_probe.c", 0, t0)], [])[0].items()}
     say(got == {"int3": [""], "ud1l": ["m,r32", "r32,r32"], "cpuid": [""], "rdtsc": [""]}, "a row is read whatever stands between its words, and one that only a plant compiles is not (%s)" % got)

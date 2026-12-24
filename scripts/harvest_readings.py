@@ -47,6 +47,8 @@ HEAD = "set\trows\tprocessor\trun\tcommit\tdate"
 # Sets whose rows are written by hand, with the files that hold them (beside the .S file of the gcc line): no generator writes a header for these.
 BY_HAND = {**{t + "_probe": (t + "_probe.c",) for t in ("mmx87", "align", "cet", "hlt", "t0", "t1", "t2")},
            **{t + "_mm_probe": (t + "_mm_probe.c", t + "_mm_rows.h") for t in ("packss", "pmaddwd")}}
+# What a control's name adds to its set's: a run that must fail, or that asks the set's rows in another way. Any other program that no set has is refused (line 225).
+CONTROLS = re.compile(r"(?:[b-f]_)?plant|plantnew|p?badop|pplant|hi|p?mem|stray|wk|zxb?|op|e0|et|nt(?:415|436)?")
 _LOOP = re.compile(r"\$\{\w+:\+[^}]*\}")                 # `${v:+_$v}`: the plants of a loop, whose empty value is the set itself
 _HEADER = re.compile(r"python3 (mk_\w*rows\.py)((?: --(?:set-[\w-]+|cu))*) > (\w*rows\w*)\.h")
 _RUN = re.compile(r"(?:^|[\s;&|(!])\./(\w+)((?:[ \t]+[^\s>;|&)]+)*)[ \t]*(?=$|[>;|&)\n])", re.M)
@@ -84,7 +86,7 @@ def sets_of(text, old=False):
                 nm = str(st.get("name"))
                 if nm not in out[b]["steps"]:
                     out[b]["steps"].append(nm)
-            elif b.endswith("probe"):
+            elif not any(b.startswith(s + "_") and CONTROLS.fullmatch(b[len(s) + 1:]) for s in out):
                 left.add(b)
     out = {b: d for b, d in out.items() if d["steps"] or not (old and b in BY_HAND)}
     lost = sorted(left) + sorted("%s (no step runs it)" % b for b, d in out.items() if not d["steps"])
@@ -369,6 +371,9 @@ def selftest():
     doc["jobs"]["referee"]["steps"][-1] = {"name": "x", "run": "python3 mk_new_rows.py > new_rows.h"}
     say(refuses(lambda: sets_of(yaml.safe_dump(doc)), "new_probe (no step runs it)"), "rows that no step runs are refused by name")
     say(refuses(lambda: sets_of("jobs: {referee: {steps: []}}"), "not to be placed"), "a workflow with no set is refused")
+    odd = yaml.safe_load(real)
+    odd["jobs"]["referee"]["steps"].append({"name": "x", "run": "python3 mk_aes_rows.py --cv > aes_rows.h\ngcc -O1 -o aes_probe_cv aes_probe.c aes_ops.S\n./aes_probe_cv\n"})
+    say(refuses(lambda: sets_of(yaml.safe_dump(odd)), "aes_probe_cv"), "a program that is no set and no control of one is refused, whatever its name ends in (line 225)")
     two = {"jobs": {"referee": {"steps": [
         {"name": "rows", "run": "for v in '' plant; do\n  python3 mk_a_rows.py ${v:+--$v} > a_rows${v:+_$v}.h\n  gcc -O1 -o a_probe${v:+_$v} a_probe.c a_ops.S\ndone\npython3 mk_a_rows.py --set-b > a_rows_b.h\npython3 mk_a_rows.py --set-b --plant > a_rows_b_plant.h"},
         {"name": "guard", "run": "./a_probe --cpuid > c.out; rc=$?"}, {"name": "controls", "run": "./a_probe_plant > p.out; rc=$?"},

@@ -316,6 +316,8 @@ def scratch_producers(scripts_dir=None, sources=None):
     if sources is None:
         sources = {os.path.basename(p): open(p, encoding="utf-8").read()
                    for p in sorted(glob.glob(os.path.join(scripts_dir, "*.py")))}
+        sources.update({"hwprobe/" + os.path.basename(p): open(p, encoding="utf-8").read()             # line 225: they run beside the others and leave the same
+                        for p in sorted(glob.glob(os.path.join(scripts_dir, "..", "hwprobe", "*.py")))})
     scratch_default = _scratch_default_prefix(scripts_dir)
     rows, files_excluded = [], 0
     for name in sorted(sources):
@@ -423,7 +425,7 @@ def scratch_arm(scripts_dir=None):
     offenders += [f"{f}:{ln} mktemp ({'template ' + repr(t) if t else 'NO TEMPLATE — tmp.XXXX'})"
                   for f, ln, t in sh_rows if not (t and TMP_PREFIX in t)]
     return (bool(rows) and not offenders and not stale,
-            f"all {len(rows)} temp-directory calls in scripts/*.py and {len(sh_rows)} shell "
+            f"all {len(rows)} temp-directory calls in scripts/*.py and hwprobe/*.py and {len(sh_rows)} shell "
             f"`mktemp` produce {TMP_PREFIX!r}, or are declared impersonation fixtures "
             f"({len(FOREIGN_FIXTURES)}) / ported-verbatim files ({len(PORTED_VERBATIM)}); "
             f"{files_excluded} temp-FILE calls counted and not checked (no cwd lives in a file)"
@@ -2063,6 +2065,8 @@ def conditions_selftest():
                 + ("" if _nb_ok else f" — {_nb_got}")))
 
     out.append(scratch_arm())
+    _hw = [r["file"] for r in scratch_producers()[0] if r["file"].startswith("hwprobe/")]
+    out.append((len(_hw) > 9, f"the temporary directories of hwprobe/*.py are asked too, {len(_hw)} calls (line 225)"))
 
     # ⭐⭐⭐ ARM 3f — QUEUE ITEM 10 ITSELF: an orphan in a WORKTREE, which is what a
     # killed timing job actually leaves, must be reported as MINE. Under the old

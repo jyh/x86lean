@@ -658,7 +658,7 @@ def check_jobs_are_sealed(flows, want):
     on any other job (reader-gemini, line 216). So the whole of each job has a hash in scripts/ci_jobs.txt, the order of its steps in it, and an edit is
     made in two files or is red.
     ⛔ NOT READ: what the edit does. The hash says that somebody wrote it again, and the reader of that commit reads the job's diff. A comment
-    of YAML is in no hash (one inside a `run:` is), nor is a setting at GitHub."""
+    of YAML on a line of its own is in no hash (one behind a key or inside a `run:` is), nor is a setting at GitHub."""
     try:
         import yaml                                                                                                 # noqa: F401
     except ImportError:
@@ -1331,11 +1331,19 @@ def _skip_seam_selftest():
     def uncalled(src):
         top = ast.parse(src).body
         made = {n.name for n in top if isinstance(n, ast.FunctionDef) and n.name.startswith("check_")}
-        return sorted(made - {n.value.func.id for n in top if isinstance(n, ast.AugAssign) and getattr(n.target, "id", "") == "bad"      # the call and nothing round it
+        ends = next((i for i, n in enumerate(top) if isinstance(n, ast.If) and getattr(n.test, "id", "") == "bad"), 0)                     # `if bad:`, where the gate ends
+        reset = [i for i, n in enumerate(top) if isinstance(n, ast.Assign) and any(getattr(x, "id", "") == "bad" for x in n.targets)]       # the one `bad = []`, before the first call
+        if len(reset) != 1:
+            return sorted(made)
+        return sorted(made - {n.value.func.id for n in top[reset[0]:ends] if isinstance(n, ast.AugAssign) and isinstance(n.op, ast.Add) and getattr(n.target, "id", "") == "bad"      # the call and nothing round it
                               and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)})
     own = open(os.path.abspath(__file__), encoding="utf-8").read()
     arm("CONTROL: the gate itself calls each check that this file has", own, False, check=uncalled)
     arm("PLANT: a call whose findings are cut off is no call", own.replace("bad += check_jobs_are_sealed(FLOWS, sealed_jobs())\n", "bad += check_jobs_are_sealed(FLOWS, sealed_jobs())[:0]\n"), True, "check_jobs_are_sealed", check=uncalled)
+    seals = "bad += check_jobs_are_sealed(FLOWS, sealed_jobs())\n"
+    for what, src in (("after the gate has ended", own.replace(seals, "") + seals), ("whose findings are taken off and not put on", own.replace(seals, seals.replace("+=", "-="))),
+                      ("whose findings are thrown away behind it", own.replace(seals, seals + "bad = []\n"))):
+        arm(f"PLANT: a call {what} is no call (line 225)", src, True, "check_jobs_are_sealed", check=uncalled)
     for c in sorted({n.name for n in ast.parse(own).body if isinstance(n, ast.FunctionDef) and n.name.startswith("check_")}):
         arm(f"⛔ PLANT: the gate without its call of {c} is caught", re.sub(r"(?m)^bad \+= %s\(" % c, "bad += list(", own), True, c, check=uncalled)
 

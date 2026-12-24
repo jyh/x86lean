@@ -261,6 +261,8 @@ def rule(fn, kind, e, shape, y1, y2, y3, rax, f, mx, mem, off, lane=lane_rule, t
         else:
             sw = 64 if kind in ("tsd2si", "sd2ss") else 32
             r, fl = lane(kind, rc, src_bits(e, shape, y2, mem, off, sw), width=64 if W else 32)
+            if tw in TRUNC_MOVED and kind in ("tsd2si", "tss2si"):
+                r, fl = moved_truncation(sw, 64 if W else 32, src_bits(e, shape, y2, mem, off, sw), tw, r, fl)
         if wrax:
             if tw == "w0-as-64" and W == 0:
                 r2, _f2 = lane(kind, rc, src_bits(e, shape, y2, mem, off, 64 if kind == "tsd2si" else 32), width=64)
@@ -307,6 +309,25 @@ def rule(fn, kind, e, shape, y1, y2, y3, rax, f, mx, mem, off, lane=lane_rule, t
     return w3 & M256, rax, mx | fl, f
 
 
+# D707: the two limits of a truncation that shifts the significand in a 64-bit word. The rule above rounds an exact number and has neither, so a move of the rule shows
+# nothing of them (gemini, line 225): these two are a model's own function with one of its limits off by one.
+TRUNC_MOVED = ("shift-wraps", "shift-late")
+
+
+def moved_truncation(sw, width, x, tw, r, fl):
+    """The truncation of `x` by such a function: right (`r`, `fl`) but where its moved limit is asked."""
+    ew, mw = (11, 52) if sw == 64 else (8, 23)
+    k = ((x >> mw) & ((1 << ew) - 1)) - ((1 << (ew - 1)) - 1)              # the exponent
+    sig = (x & ((1 << mw) - 1)) | 1 << mw
+    if tw == "shift-wraps" and width == 64 and k == 64:                    # taken as in range: the 64-bit word has lost the top bit
+        n = (sig << (k - mw)) & M64
+    elif tw == "shift-late" and k == mw - 1:                               # one bit of a fraction taken for no fraction: not shifted out, and no PE
+        n = sig
+    else:
+        return r, fl
+    return (-n if x >> (sw - 1) else n) & ((1 << width) - 1), 0
+
+
 def _saturate(kind, rc, x, r):
     w = 64 if kind == "tpd2dq" else 32
     fv = _float(w, x)
@@ -329,7 +350,9 @@ WRONG = [("(a) cvtps2dq truncating (RC ignored)", "ps2dq-truncates"),
          ("(j) a VEX scalar's 127:w from DEST, not SRC1", "upper-from-dest"),
          ("(k) VEX.W1 cvtsi2s* read as int32", "w1-as-int32"),
          ("(l) VEX.W0 cvtt*2si written as 64 bits", "w0-as-64"),
-         ("(m) only lane 0's flags reach MXCSR", "lane0-flags")]
+         ("(m) only lane 0's flags reach MXCSR", "lane0-flags"),
+         ("(n) a truncation to 64 bits that takes 2^64 as in range", "shift-wraps"),
+         ("(o) a truncation that keeps a fraction of one bit as an integer's", "shift-late")]
 
 
 # ── THE ROWS ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -395,6 +418,13 @@ def textbook_check(fn, kind, e, shape, y1, y2, y3, rax, f, mx, mem, off):
     return bad
 
 
+def near():
+    """D707: the sources at which a truncation's own limits are asked, at VEX.W1, register form. In order: 2^64; an exponent one below the significand's length, the last
+    bit set (a fraction of one bit); the greatest below 2^63; -2^63; the next below it. The first two were in no row, no theorem and no case (gemini, line 225)."""
+    return [("x_vcvttsd2si_w1", (0x43f0000000000000, 0x4320000000000001, 0x43dfffffffffffff, 0xc3e0000000000000, 0xc3e0000000000001)),
+            ("x_vcvttss2si_w1", (0x5f800000, 0x4a800001, 0x5effffff, 0xdf000000, 0xdf000001))]
+
+
 def build():
     ROWS.clear()
     for k, (fn, _mn, kind, e, shape, _bs) in enumerate(OPS):
@@ -441,6 +471,15 @@ def build():
                     name, x, tuple("%x" % v for v in r), tuple("%x" % v for v in t)))
             ROWS.append((name, fn, kind, e, shape, y1, y2, y3, rax, f, mx, mem, off)
                         + rule(fn, kind, e, shape, y1, y2, y3, rax, f, mx, mem, off))
+    for fn, xs in near():                                                  # after every older row, from streams of their own
+        kind, e, shape = next((o[2], o[3], o[4]) for o in OPS if o[0] == fn)
+        sw, rng = 64 if kind == "tsd2si" else 32, random.Random("near_" + fn)
+        for i, x in enumerate(xs):
+            y1, y2, y3, mem = (rng.getrandbits(256) for _ in range(4))
+            a = (kind, e, shape, y1, y2 >> sw << sw | x, y3, RAX_IN, ARITH if i % 2 else 0, MX | (i % 4) << 13, mem, 0)
+            if textbook_check(fn, *a):
+                raise SystemExit("mk_cvt_rows: ⛔ row %s_near%d: the rule and the textbook disagree" % (fn[2:], i))
+            ROWS.append(("%s_near%d" % (fn[2:], i), fn) + a + rule(fn, *a))
 
 
 def disagreements(tweak):
@@ -547,7 +586,9 @@ def selftest():
     say(len(CLANG) == len(OPS) == 53 and not bad,
         "the SDM derivation gives clang's bytes for all %d functions%s" % (len(OPS), (": %s" % bad[:5]) if bad else ""))
     build()
-    say(len(ROWS) == sum(16 if o[3] == "vexs" else 8 for o in OPS), "%d rows over %d functions" % (len(ROWS), len(OPS)))
+    say(len(ROWS) == sum(16 if o[3] == "vexs" else 8 for o in OPS) + 10, "%d rows over %d functions, 10 of them near rows" % (len(ROWS), len(OPS)))
+    for tw, i in (("shift-wraps", 0), ("shift-late", 1)):
+        say(sorted(disagreements(tw)) == ["vcvttsd2si_w1_near%d" % i, "vcvttss2si_w1_near%d" % i], "%s is refused by its two near rows and by no other (D707)" % tw)
     nchk = 0
     for r in ROWS:
         rc = (r[10] >> 13) & 3

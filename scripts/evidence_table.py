@@ -117,10 +117,10 @@ def placed(sources, sets):
 
 
 def compiled(c):
-    """The C of a probe written by hand, as the run that is no plant has it (D703): no comment, no branch of a plant, no `extern` line and no DECL. A name that is
+    """The C of a probe written by hand, as the run that is no plant has it (D703): no comment, no branch of a plant, no function that is only declared, no `extern` line and no DECL. A name that is
     left stands where a row is made or run. ⛔ A row that is made and never run is not told from one that is."""
     c = F.shipped(re.sub(r"/\*.*?\*/|//[^\n]*", " ", c, flags=re.S))
-    return re.sub(r"\bextern\b[^;{]*;|\bDECL\w*\([^)]*\)", " ", c)
+    return re.sub(r"\bextern\b[^;{]*;|\bDECL\w*\([^)]*\)|(?m:^)[ \t]*(?!(?:return|else|goto|case)\b)[A-Za-z_]\w*(?:[ \t*]+\w+)*[ \t*]+\w+[ \t]*\([^;{}()]*\)[ \t]*;", " ", c)
 
 
 def run_by(at, per, cs):
@@ -232,13 +232,13 @@ def page(ls, nsets, nproc, refused=0):
     seldom = [x for x in ls if kind(x) == "processors alone" and "+" not in x[7]]
     bare = [x for x in ls if x[4] == ""]
     untold = [x for x in ls if x[5] and not x[9]]
-    part = [x for x in ls if "cases*" in x[10]]
+    part = [x for x in ls if {"cases*", "stops*"} & set(x[10].split("+"))]
     still = collections.Counter(kind(x) for x in ls if x[10] in ("", "mask", "mask*"))
-    halts = [x for x in ls if "stops" in x[10]]
+    halts = [x for x in ls if "stops" in x[10].split("+")]
     alone = [x for x in ls if x[10] in ("mask", "mask*")]
     line = {x[:3]: x for x in ls}
     twin = lambda x: line.get((x[0], re.sub(r"\{%k\d?\}|\{z\}", "", x[1]), x[2]))
-    lone = [x for x in alone if not (twin(x) and re.search(r"\brows\b", twin(x)[10]))]
+    lone = [x for x in alone if not (twin(x) and "rows" in twin(x)[10].split("+"))]
     b = ["# What holds the rule of each instruction form", "",
          "*Written by `scripts/evidence_table.py` (D691). Do not edit. The lines are in [EVIDENCE.tsv](EVIDENCE.tsv).*", "",
          "A person who asks why one rule of this model should be believed finds its line in the table: the instruction, the shape of its operands (AT&T order), and",
@@ -252,7 +252,7 @@ def page(ls, nsets, nproc, refused=0):
          "| `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |",
          "| `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |",
          "| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ. A case that stops is one of them, where the rules say that it stops | that each case was: see the `*` below; that the manual was read by another person |",
-         "| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows (for the first set, those of the third computation), over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689); and where a row file takes a rule from another one, some of its limits are held by that file's rows and not by these: the model makes both with one function (D704) |",
+         "| `limits` | where each limit of the rule (a last count, a bound, a tie) was moved by a step to see whether a test fails: `cases`, the rules of the third computation over the vectors' cases (D681, D683); `rows`, the rules that make the set's rows (for the first set, those of the third computation), over the rows (LIMITS.tsv names the notes) | that a test saw every move: the others were read by a person, and a second reader found gaps among them (D689); and where a row file takes a rule from another one, some of its limits are held by that file's rows and not by these, where the model has one function under both (D704, which names the four conversions of which that was not so) |",
          "| | `mask`: the merge under a mask alone was moved, for the set compares a masked run with the same run unmasked | the limits of the instruction's own rule |",
          "| | `stops`: every case of the form's vectors stops, and that was computed; no case has a result | that a result was asked: for a form that can run, none was |",
          "| | a word with a `*` is so of some and not of each: a case of the form's vectors has no third result, or a set beside was not asked | which: THIRD.tsv and LIMITS.tsv say it |", "",
@@ -275,7 +275,7 @@ def page(ls, nsets, nproc, refused=0):
           "## Forms whose every case stops", "", "That it stops was computed a third time. For INT3, UD2 and a LOCK that the instruction refuses, that is the whole rule; a form that can run has had no result asked of its vectors.", "",
           *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in halts] or ["None."]), "",
           "## Forms whose limits nobody moved", "", "%s lines: %s." % (f"{sum(still.values()):,}", ", ".join("%s that stand on %s" % (f"{still[k]:,}", k) for k in kinds if still[k]) or "none"),
-          "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them."
+          "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under \"Forms that x86isa was asked, and that were not computed a third time\", or nothing holds them."
           + (" %s of them say `mask`: how the result is merged was moved, and not how it is made. For %s of these the same form without the mask has a line that says `rows`, so what "
              "is merged is asked there; %s." % (f"{len(alone):,}", f"{len(alone) - len(lone):,}", "not so for " + ", ".join(map(name, lone)) if lone else "there is no other") if alone else ""), "",
           "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), ""]
@@ -427,6 +427,10 @@ def selftest():
     masked = page([(*x[:10], "mask") if x[10] == "rows" else x for x in ls], 2, 2)
     say("1 of them say `mask`" in masked and "say `mask`" not in m and "\n%d lines: " % (sum(x[10] == "" for x in ls) + 1) in masked, "a line that says `mask` alone is one whose own limits nobody moved")
     say("## Forms whose every case stops\n\nThat" in m and "- `addq` `r64,r64`, VEX or legacy, 6 in the corpus" in page([(*x[:10], "stops") if x[10] == "cases*" else x for x in ls], 2, 2).split("every case stops")[1].split("\n## ")[0], "the page names the forms of which every case stops")
+    some = page([(*x[:10], "stops*") if x[10] == "cases*" else x for x in ls], 2, 2)
+    say("\n1 forms more have vectors of which some" in some and "`addq` `r64,r64`" not in some.split("every case stops")[1].split("\n## ")[0], "a form whose cases stop where they were computed, and some were not, is one of the partial ones and not one of which every case stops (line 225)")
+    say("not so for `vaddps`" in page([own["vaddps", "z,z,z{%k}{z}"], (*own["vaddps", "z,z,z"][:10], "rows*")], 2, 2), "a twin that says `rows*` was asked in a part, and does not stand for the masked form (line 225)")
+    say(compiled("static void x_foo(void);\nint x_bar(int a,\n  int b);\nvoid go(void) { x_baz(1); return; }\n").split() == "void go(void) { x_baz(1); return; }".split(), "a function that is declared and not run is no row, with `extern` or without (line 225)")
     say(not re.search(r"\n\n\|[^\n]*\n(?!\|--)", m), "no table of the page is cut in two by an empty line")
     say("- `lock addq` `r64,m`, VEX or legacy, 0 in the corpus" in m.split("computed a third time\n")[1].split("\n## ")[0], "the page names a form that has vectors and no third result")
     T = write_third({"int": "one\t90\t1\t0\n", "sse": "two\t5\t0\t2\n"}, "one: addq %rax, %rbx\ntwo: addsd %xmm1, %xmm0\nthree: aesenc %xmm1, %xmm0\nfour:\n", "7", "ab" * 20, (9, 98))

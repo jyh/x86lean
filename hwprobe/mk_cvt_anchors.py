@@ -6,7 +6,7 @@ mk_cvt_rows.py (mk_cmp_anchors.py's machinery, with the row's RAX carried in and
 write it).  A conversion writes no arithmetic flag, so each row's expected flags are its loaded ones.
 
 The rows the referee runs on a processor (`cvt_probe.c` against `cvt_rows.h`) are the rows `Tests/AnchorsCvt.lean`
-checks the model against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL 512 rows are
+checks the model against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL 522 rows are
 pinned: x86isa refuses every one of these 53 functions' forms but legacy CVTPD2PS and the CVTPS2PD register form
 (D436 §1), so these pins and the processor are their only check.
 
@@ -148,7 +148,7 @@ def selftest():
         ("a row's expected YMM3 is changed", bool(compare(text.replace(row, planted), want))),
         ("a row is dropped", bool(compare(text.replace(row + "\n", ""), want))),
         ("the END marker is lost", bool(compare(text.replace(END, "  --"), want))),
-        ("every row is pinned: %d of mk_cvt_rows.py's %d" % (len(rows), len(M.ROWS)), len(rows) == len(M.ROWS) == 512),
+        ("every row is pinned: %d of mk_cvt_rows.py's %d" % (len(rows), len(M.ROWS)), len(rows) == len(M.ROWS) == 522),
         ("every function is a theorem: %d of 53" % sum(l.startswith("theorem d436_") for l in want),
          sum(l.startswith("theorem d436_") for l in want) == 53),
         ("the eight GPR functions step a GPR form (%d)" % len(gpr), len(gpr) == 8),

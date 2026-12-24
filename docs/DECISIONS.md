@@ -50296,7 +50296,7 @@ D684 and D686 moved each limit in the file that holds it and asked that file's r
 Every limit in a function of another file that a build runs, moved by one step, one at a time; the rows of the taking file built again. 3,009 pairs of a move and a file: 468 change a wanted value, 1,601 stop the build (its two derivations disagree, or a table is read past its end), 940 change nothing.
 - The 940 are 405 different moves in 96 functions. They were read by function, and the ones that are no rounding one by one. 22 of the functions choose operands or registers. Many moves say the same thing in another way (`x > 255` beside `x >= 255`, where both give 255).
 - The others are true limits that these rows do not reach: a tie in `cvtps2pd`'s set, VPALIGNR's 32 in the set of the shuffles from memory, two compared numbers that stand next to each other.
-- **No gap, for the model makes both instructions with one function,** and the other file's rows, or x86isa's cases, hold it. Read in the model's text: `vbinApply` (the integer operations, at each encoding), `vshiftLane`, `valignrApply`, `vdpbusdLane`, `CvtKind.lane`, `cmpLane` (the compare into a mask asks it too), `cmpPredHolds`, `ffma`, `getexpLane`, `getmantLane`, `roundLane`, `scalefLane`, and `SoftFloat.roundPack` under all that rounds.
+- **No gap where the model has one function under both instructions** (corrected on 12-23, line 225, below: this said that it always has, and for the truncating conversions it has not): the other file's rows, or x86isa's cases, hold it. Read in the model's text: `vbinApply` (the integer operations, at each encoding), `vshiftLane`, `valignrApply`, `vdpbusdLane`, `CvtKind.lane`, `cmpLane` (the compare into a mask asks it too), `cmpPredHolds`, `ffma`, `getexpLane`, `getmantLane`, `roundLane`, `scalefLane`, and `SoftFloat.roundPack` under all that rounds.
 
 ⛔ WRONG IF one of those instructions gets a function of its own in the model: then its own rows must reach the limit. Nothing gates that.
 
@@ -50307,6 +50307,15 @@ Every limit in a function of another file that a build runs, moved by one step, 
 - The stop's own limit had arms at 0 and 8 past a multiple of 16; at 1 and 15 too now, and gemini's three moves are red.
 - `mask` takes the `*` as `rows` does; a word in LIMITS.tsv that is not known is refused; a leg that timed out is named with its step.
 - The 390 lines without a mask that said `rows+mask` were gone with D703.
+
+### 4. The read of this note and of D703 (12-23, line 225: reader-gemini's page, 0 HIGH, 3 MEDIUM, 4 LOW, 1 NOTE; gemini's score, one MEDIUM of its own, not on the page, and the page's three as LOWs)
+- **MEDIUM, one real gap (gemini).** CVTTSD2SI, CVTTSS2SI, CVTTPS2DQ and CVTTPD2DQ, at each encoding, are made by `truncToInt` and `truncFlags`. mk_cvt_rows.py takes their rule from the function of CVTSD2SI, which the model makes with `cvtToInt`; the list above has only `CvtKind.lane`, which calls both. Two limits of the truncating pair, moved by one step IN THE MODEL, are seen by no row, no theorem and no case. The model is right at each; the witness is missing. D707 brings it.
+- **"One function" is not so of four more** (the page): VSCALEF, the EVEX minimum and maximum, VRCP14 with VRSQRT14, and the EVEX moves of a doubleword have a function or an arm of their own. No limit is lost there. What was moved and not seen stands in a leaf that both call (`fmin`, `fmax`, `preFlags`, `rcpCanon`, `rsqrtCanon`, `roundPack`; the first five were not in the list), or makes an operand, or lies where VRCP14 stops; and of the EVEX moves no move was unseen.
+- The 416 lines that say `mask` alone have each a twin that says `rows`: by the page and by gemini, apart.
+- **The page of evidence:** a form that says `stops*` is one of the partial ones (it would have stood among those of which every case stops), and a twin that says `rows*` is no twin that was asked. No line is either today. "The section above" pointed at the wrong section, and names it now.
+- **The reader of C:** a condition on a plant in a shape that was not read kept the plant's branch and dropped the real one. Four shapes are read, and another one is refused. No file has another one.
+- A program of the probe's workflow that is no set and no control of one is refused by name. A function that is declared and not run is no row. Check 18's arm that each check is called asks now that the call stands before the end of the gate, that it adds, and that nothing throws the findings away behind it. The question about temporary directories reads hwprobe/*.py too.
+- Ten new arms, each red on the code before.
 
 ## D705 — Row 451 (O4, O8): the cost gates' questions that need no Lean are asked at once, not behind hours of it (12-23, paris z118)
 **What was found.** The steps of the last 1,000 CI runs were read from the forge.
@@ -50341,3 +50350,20 @@ Every limit in a function of another file that a build runs, moved by one step, 
 - **P2:** with D696's `offenders` and the new line, the self-test fails at one order of the clean twin and the one with the axiom, with 2 declarations where 1 is right.
 - **P3:** with a walk that follows a name to one constant alone, the self-test fails at one order of `UsesAxiom` and `UsesClean`, where the gate says CLEAN, and at no arm before.
 - **P4:** over this tree both calls are CLEAN with D696's counts, 14,769 and 10,976, and the whole gate takes at most 5 s more. WRONG IF a twin in Lean's library brings an axiom.
+
+**READ so far (12-23, run 51479898714).** **P1 HELD:** every arm is as wanted. **P2 HELD:** at `TwinClean TwinAxiom` the old rule says 2 declarations and blames the clean one. P3 and P4 wait for their legs.
+
+## D707 — Row 452 (O4): the truncating conversions have a function of their own in the model, and nothing asked two of its limits; SEALED before the probe and the build (12-23, paris z118)
+**The gap** (gemini, line 225; D704 §4). CVTTSD2SI, CVTTSS2SI, CVTTPS2DQ and CVTTPD2DQ, at each encoding, are `truncToInt` and `truncFlags` in the model: the significand shifted in a 64-bit word. Two of its limits were in no row, no theorem and no case of the differential:
+1. `w ≤ k`, where the shift stops being one of range. One step off, 2^64 gives 0 and no flag at a 64-bit destination: the word has lost the bit. The answer is 0x8000000000000000 and IE. One state of the differential stands at that exponent, and the moved rule is right there by luck.
+2. `f.mw ≤ k`, where there is no fraction left to shift out. One step off, a fraction of one bit counts as an integer's: 2^22 + 1/2 gives 0x800001 for 0x400000, and no PE.
+
+The model is right at both. The drives of D683, D684 and D704 could not see them: they move the rule that makes the rows, which rounds an exact number and has neither limit. **So a limit of the model that the rows' rule does not have is asked by no such drive.** Which other functions of the model are like this one was not asked here; it is row 453.
+
+**The cure.** Ten rows more in set AI, for VCVTTSD2SI and VCVTTSS2SI to a 64-bit register: the two limits in both formats, and three sources at the ends of the range, which stood in `designed` for this form and were never drawn: the greatest below 2^63, -2^63, and the next below it. The 512 older rows are the same. Each limit, one step off, is a wrong rule of the self-test, refused by its two rows and by no other.
+
+**Sealed:**
+- **P1:** every processor that the probe draws reads the 522 rows as wanted. WRONG IF one differs: then the model is wrong, not the row.
+- **P2:** `Tests/AnchorsCvt.lean` elaborates by `decide`; no file of the model changes.
+- **P3:** with either limit moved IN THE MODEL (value and flags), the module of today is refused at the pins of the two functions and at no other, and with the pins of yesterday the model and every test module are built. WRONG IF one of yesterday's is refused: then there was no gap, or a smaller one.
+- **P4, the K:** `Tests.AnchorsCvt` in ku by 0.5 to 2 %. A register row of a scalar form, not the module's mean row: D693 took the price of another kind of row, and missed.
