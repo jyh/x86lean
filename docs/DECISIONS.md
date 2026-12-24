@@ -51434,11 +51434,13 @@ ASKED every rc 0 errors 0
 ```
 `same_every` reads the list `lab/same-every.txt` and names a row that has no theorem. `same_axioms` names a theorem that rests on more than the three.
 
-**P1c OF D742 IS WRONG FOR LINE 973** (`mmxApply`, the operand's top bit turned). Its rule LOW-HALF says that the low 64 bits of a lanewise result read the low 64 of the operands. `haddw` is not lanewise: its low half holds sums from the HIGH half of the first operand. At `haddw` and two operands of 0 the two functions differ (`mmx_haddw`, by `decide`). Both callers halt at every kind that `mmxTaken` does not have, and `haddw` is one of those. So the row is a theorem under `k.mmxTaken = true`, and `same_calls` proves that both calls keep it. In D741's table 253 rows are the same definition now and 27 are so under a condition; `lab/rules.py` has the row under a rule of its own.
+**P1c OF D742 IS WRONG FOR LINE 973** (`mmxApply`, the operand's top bit turned). Its rule LOW-HALF says that the low 64 bits of a lanewise result read the low 64 of the operands. `haddw` is not lanewise: its low half holds sums from the HIGH half of the first operand. At `haddw` and two operands of 0 the two functions differ (`mmx_haddw`, by `decide`). It is the first kind met and not the only one: `haddd`, `haddsw`, `unpckhq` and `unpckhpd` differ at two operands of 0 too, and `shufb` and `permilps` where the control picks byte 15 or dword 3 (`lab/SameSeven.lean`, each by `decide`; found by gemini's reading). Both callers halt at every kind that `mmxTaken` does not have, and it has none of the seven. So the row is a theorem under `k.mmxTaken = true`, and `same_calls` proves that both calls keep it. In D741's table 253 rows are the same definition now and 27 are so under a condition; `lab/rules.py` has the row under a rule of its own.
 
 **Why the second look of D742 did not find it.** It went through the 80 rows whose definition has a free number, format or integer, and left the 185 others alone. `mmxApply` takes a kind from a finite list, so its rows were among the 185. The proof of the row stopped at that one kind, and that is how it was found; no reader had seen it.
 
-**How the rows were found.** A climb: at the changed number first, then at one application around it after another, and at each place a short list of lemmas. 121 rows close at the first application, 75 at the second, 12 at the third, 7 at the fourth, one each at the fifth and the sixth, one at the whole body (line 969), and 22 at a `let` around it: 240.
+**How the rows were found.** A climb: at the changed number first, then at one application around it after another, and at each place a short list of lemmas. 121 rows close at the first application, 75 at the second, 12 at the third, 7 at the fourth, one each at the fifth and the sixth, one at the whole body (line 973; this build numbers it 969), and 22 at a `let` around it: 240.
+
+**Four of the 239 say less than "the moved definition = the definition".** `vpermilAux` (line 1323, both ways) and `vpermdAux` (line 5965, both ways) call themselves, so what is asked is the body, with the calls of itself as they stand. The rest is an induction on the fuel, which is said here and not by the kernel, as in D727.
 
 **The one file was red before it was green** (run 51639008301: 218 of the 240). Each of the 22 had been proved in an earlier run and none was false. 18 of them (rule SHL-OUT, run 51617099953) were missing from the notes the file was made from, so it looked for them again, with a list of lemmas that ends at its first timeout. Four others were asked by a later version of the list than the one that had proved them. **So "all 240 are theorems", as the fleet was told at 10:08, stood on several runs added up and not on one file.** It stands on one now.
 
@@ -51450,4 +51452,6 @@ ASKED every rc 0 errors 0
 
 **SEALED, in the place of P1c:** none. ***P2b*** stands for its 26.
 
-**What it does not say.** Nothing of the 77. The theorems are about the model: that a changed number does not change it there. Whether the model is right is the other gates' question. No `.lean` file of the stack moved.
+**What it does not say.** Nothing of the 77. The theorems are about the model: that a changed number does not change it there. Whether the model is right is the other gates' question. No `.lean` file of the stack moved. The theorems were asked of the lab branch's `X86/`, which is older than the stack's: with the comments taken out the two differ in `Coverage.lean` and `Serialize.lean` alone, and none of the 240 is declared there (gemini's comparison, 12-24).
+
+**Read** by gemini at dab7c518 (12-24): 0 HIGH, 0 MEDIUM, 4 LOW and a note, all taken above and in `lab/rules.py`.
