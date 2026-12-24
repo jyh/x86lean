@@ -147,11 +147,21 @@ partial def up (e : Expr) : Nat :=
   | .app .. => match (#[e.getAppFn] ++ e.getAppArgs).find? hasHole with | some x => 1 + up x | none => 0
   | _ => 0
 
-/-- The place where the question is put: none is the number itself, `whole` the whole body, `up k` the k-th application around it. -/
+/-- As `up`, and a `let` whose value has the number in it counts too. -/
+partial def upL (e : Expr) : Nat :=
+  if isHole e then 0 else match e with
+  | .mdata _ e | .proj _ _ e => upL e
+  | .lam _ _ b _ => upL b
+  | .letE _ _ v b _ => if hasHole v then 1 + upL v else upL b
+  | .app .. => match (#[e.getAppFn] ++ e.getAppArgs).find? hasHole with | some x => 1 + upL x | none => 0
+  | _ => 0
+
+/-- The place where the question is put: none is the number itself, `whole` the whole body, `up k` the k-th application around it, `lets k` the `let` that is the k-th node around it. -/
 def placed (at? : Option Name) (e : Expr) : MetaM Bool := do
   let some c := at? | return false
   if c == `whole then return true
   if let .num `up k := c then return e.isApp && up e == k
+  if let .num `lets k := c then return e.isLet && upL e == k
   let hit (x : Expr) : MetaM Bool := do
     let some n := x.getAppFn.constName? | return false
     if !x.isApp then return false
@@ -241,11 +251,13 @@ elab "same_climb " f:str k:num c:("if_called")? " by " tac:tacticSeq : command =
     all := all + 1
     let mut told := s!"OPEN\t{n}\t{b}"
     let mut ok := false
-    for h in [0:k.getNat + 1] do
+    for h in [0:k.getNat + 1 + 6] do
+      let lets := h > k.getNat
+      let j := if lets then h - k.getNat else h
       let last ← IO.mkRef ""
       let st ← saveState
       let r ← tryCatchRuntimeEx (withCurrHeartbeats do
-        let r ← sameRow n (b == "out") (if h == 0 then none else some (.num `up h)) c.isSome tac (fun p => do last.set (toString (← ppExpr p)))
+        let r ← sameRow n (b == "out") (if h == 0 then none else some (.num (if lets then `lets else `up) j)) c.isSome tac (fun p => do last.set (toString (← ppExpr p)))
         return some r) (fun ex => do
         let m := ((← ex.toMessageData.toString).takeWhile (· != '\n')).toString
         let env ← getEnv
@@ -253,9 +265,10 @@ elab "same_climb " f:str k:num c:("if_called")? " by " tac:tacticSeq : command =
         if (← last.get) == "" then last.set s!"NOT ASKED {m}"
         return none)
       if let some r := r then
-        IO.println s!"SAME\t{n}\t{b}\tat {h}\t{r}"; ok := true; break
+        IO.println s!"SAME\t{n}\t{b}\tat {if lets then "let " else ""}{j}\t{r}"; ok := true; break
+      if lets && (← last.get).startsWith "NOT ASKED" then continue
       let t := " ".intercalate ((((← last.get).split Char.isWhitespace).toList.map (·.toString)).filter (· ≠ ""))
-      told := told ++ s!"\n  @{h} {(t.take 900).toString}"
+      told := told ++ s!"\n  @{if lets then "let" else ""}{j} {(t.take 1500).toString}"
     if ok then good := good + 1 else IO.println told
   IO.println s!"CLIMB\t{all} rows, {good} proved"
 
