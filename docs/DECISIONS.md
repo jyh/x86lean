@@ -51222,3 +51222,31 @@ The self-test has 120 arms. The prediction stands as written, for the full CI at
 **Not read:** a bracket that stands further off than directly behind its number, which today none does; and whether a part is the right note's. The sum says nothing of two parts that are wrong by as much in opposite directions.
 
 No `.lean` file moved.
+
+## D741 — Row 478 (O4, O114): the 331 moved models that stood in the drive, each under one rule read from the source; 50 of them are not the same definition, and 49 sentences of D713's table name another reason (12-24, paris z143 and z144)
+**The question.** Of D713's 708 rows filed as "the same function", 377 are theorems (D727) and 331 answered otherwise at a read in the drive and never ended otherwise (D725). Before a theorem is asked of them, what would it say? So each was read at its definition, and at the callers where the definition alone does not hold it. No Lean ran. **Nothing here is a proof, and one person read it.**
+
+**The table** is `lab/RULES-2026-12-24.tsv` on the lab branch `paris/r474-same-theorems`, made by `lab/rules.py`: 52 rules, and each of the 331 rows stands under exactly one, or the script is red.
+
+| what the rule says | rows |
+|---|---|
+| the definition itself is the same function | 265 |
+| it is, under a condition on its arguments that every caller keeps | 15 |
+| **the definition's value moves, and each caller cuts the difference** | **50** |
+| another function (line 3951, one more): 28 significands, inside the instruction's bound, as D713 has it at line 257 | 1 |
+
+**What follows for the theorems.** The program of D727 proves `the moved definition = the definition`. Of the 50 that is false, so they want another statement, about each call in its place. 15 of the 265 want a lemma on `roundPack` first: that more working bits round the same.
+
+**49 sentences name another reason than the source has, and their rows stay.** The largest group is "one lane or step more than the register has: it is shifted out". It is so for 22 of its 54 rows. For 19 of the others the number is a divisor or a dividend and the quotient does not move; for 8 the step more reads a lane above the source, which is 0. Two others: at line 1437 nothing is cut, eight terms each turn bit 63 and 8 * 2^63 is 0; at line 1963 the bit is turned in both sides of an equality. The table marks all 49.
+
+**Settled by numbers,** in the script:
+- **The divided constants** (lines 1653, 1705, 3899, 3951). A numerator one more gives another quotient only at a divisor of the new number, and one less only at a divisor of the old one. From the factors: no significand in range divides 2^47 + 1 or 2^158 + 1, and none of the open range divides 2^47 or 2^105. One divides 2^72 + 1, 14384033, and the root of its quotient does not move. The same rule gives 28 divisors of 2^105 + 1, the 28 of line 257, which were found another way.
+- **The start value of a draw** (line 287) stands above the bits that are drawn. Its three callers write as many bits as they draw.
+- **The product of IMUL** (line 379), taken wider: the low half is the same, and the write of its size cuts the high half.
+
+**SEALED for the theorems, before one is asked:**
+- **P1:** all 265 hold at every argument. WRONG IF the kernel refuses one because it is false: then its rule is wrong, and so may others under the same rule be.
+- **P2:** all 15 hold under a condition, and every call of those definitions keeps it.
+- **P3:** for each of the 50 there is an argument at which the moved definition gives another value. WRONG IF one of them is the same function after all.
+
+**What it does not say:** that a rule is true of its rows. The script checks that each row is counted once, and the arithmetic of the rules that are finite or are about numbers. No `.lean` file moved.
