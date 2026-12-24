@@ -1008,7 +1008,7 @@ macro "every3" : tactic => `(tactic| first
   | (refine fold_more _ _ _ (fun b => ?_); exact or_gone0 _ _ (by decide))
   | (cases_fin <;> with_reducible rfl)
   | (simp only [numNat.In, numNat.Out]; omega))
-/-- `every3` as the run had it that proved the four rows which name it: the later list gives up at another lemma first -/
+/-- an earlier `every3`, for the four rows that name it: the later list stops at another lemma first -/
 macro "every3a" : tactic => `(tactic| first
   | with_reducible rfl
   | with_reducible exact in_low _ (by decide) | with_reducible exact out_low _ (by decide)
