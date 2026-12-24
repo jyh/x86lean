@@ -50745,7 +50745,7 @@ The model is right at all three.
 - **P2:** each of the two moved numbers is seen by near pins, the 8 by three and the 16 by three, and by no older pin.
 - **P3:** an AMD and an Intel with AVX-512 read the six rows as wanted.
 
-**READ so far (12-23).** **P1 and P2 HELD:** in the lab copy, with 561 pins true and nothing moved, each of the two numbers is seen by its three near pins and by no other; before the rows, by none of three. P3, half: an Intel Xeon 6973P-C (run 51523126878) read the six rows as wanted. Run 51523130824 drew an AMD EPYC 7763, which has no AVX-512; an AMD that has it is owed.
+**READ so far (12-23).** **P1 and P2 HELD:** in the lab copy, with 561 pins true and nothing moved, each of the two numbers is seen by its three near pins and by no other; before the rows, by none of three. **P3 HELD:** an Intel Xeon 6973P-C (run 51523126878), an Intel Xeon 6975P-C (51529344690) and an AMD EPYC 9V45 (51529341091) read the six rows as wanted. (Run 51523130824 drew an AMD EPYC 7763, which has no AVX-512.)
 
 ## D722 — Line 258 (O4): two more of D713's reasons were wrong and both were open gaps; 14 near rows in two sets, SEALED before anything elaborates (12-23, paris z124)
 **The reads** (reader-gemini's page on `Tests/Numbers.lean`, D713 and D716 at 9059ce8f; gemini's score of it, with a drive and a reading of its own). The model is right at every place that they name.
@@ -50779,7 +50779,7 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 - **P3:** an AMD and an Intel with AVX-512 read the 14 rows as wanted.
 - **P4:** the two modules together grow by 700,000 to 1,400,000 ku (47,514,025 and 10,117,520 are registered).
 
-**READ so far (12-23).** **P1 HELD:** the three modules build, no error. **P2 HELD, as sealed:** in the lab copy, with 315 pins true and nothing moved, 3633 is seen by the eight functions with a near row and by no other of the 48 that read it; 4489 by the six of 18, and 3719 by the three from memory of 6. P3 waits for the probe, P4 for a full CI.
+**READ so far (12-23).** **P1 HELD:** the three modules build, no error. **P2 HELD, as sealed:** in the lab copy, with 315 pins true and nothing moved, 3633 is seen by the eight functions with a near row and by no other of the 48 that read it; 4489 by the six of 18, and 3719 by the three from memory of 6. **P3 HELD:** an AMD EPYC 9V45 (run 51529341091) and an Intel Xeon 6975P-C (51529344690) read the 14 rows as wanted; every leg of both runs is green. P4 waits for a full CI.
 
 ## D723 — Rows 469 and 466 (O4): the leak check compares every field of the state, with a plant for each part; SEALED before anything elaborates (12-23, paris z125)
 **The question.** The leak check runs a step under two opposite oracles and asks that the two runs agree wherever the model does not declare a bit undefined. D720 found that it does not compare three fields of the state (`kmask`, `fsBase`, `gsBase`), and that of its nine parts one has a plant, the cursor.
