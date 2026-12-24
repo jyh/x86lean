@@ -50504,3 +50504,5 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 - **P3:** the 205,179 old cases are record 69's bytes.
 - **P4:** the drive's site 33 out is seen by the case of the two shifts and by nothing else.
 - **P5:** the table's theorems elaborate: 1,755 vectors in 625 runs over 253 rows; no row of the coverage table is new.
+
+**READ before the run (12-23), from the build and the emission on this box.** **P5 HELD.** **P1's count is MISSED, by 32:** `cmovneq` reads a flag, so it runs the 32 states of D651 beside the 93, and the new cases are **590**, 205,769 in all. The rest of P1 stands as sealed, with that number.
