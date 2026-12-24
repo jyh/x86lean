@@ -328,7 +328,7 @@ elab "same_calls " f:ident " by " tac:tacticSeq : command => liftTermElabM do
   if open' > 0 then throwError "{open'} call(s) of {d} open"
   if n == 0 then throwError "no call of {d}: the name is wrong, or nothing reaches it"
 
-/-- `same_conditions but N ..`: each condition that `same_if` declares here is asked of every call of its definition, by a `same_calls` that proved at least one. One that is not is named, and is
+/-- `same_conditions but N ..`: each condition that `same_if` declares here is asked of every call of its definition, by a `same_calls` with at least one call. One that is not is named, and is
 red; so is an exception that has its calls after all, or no condition. -/
 syntax "same_conditions" ("but " ident+)? : command
 elab_rules : command | `(command| same_conditions $[but $ex*]?) => liftTermElabM do
