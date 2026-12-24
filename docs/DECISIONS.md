@@ -50696,3 +50696,22 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 **Beside them, found by running each command of CI's build here:** `sqrtps_m`, one of record 70's six vectors, had no line in the list of `claimed_forms.py`, so that gate was red from f2dbdbfb on, the commit that brought the vector. It has one now. That gate's own self-test plants its faults in README.md itself, and puts it back; a gate that reads README.md beside it reads the plant. CI runs them one after another. Whoever runs them side by side runs that one alone.
 
 **Left, for the next change of a file of `X86/`,** which rebuilds every module: `docs/COVERAGE.md` gives `sqrtps` the shape `x,x` alone, and the model has `x,m` (the only VEX or legacy memory form of the 906 rows that is not said); and the comment above the rotate (D714).
+
+## D720 — Row 464 (O4): the `undefined` column, moved like the rest of the model, and its leak check with each part taken out; SEALED before anything is built or run (12-23, paris z123)
+**The question.** The column says where the model does not commit. The comparator excuses a difference there, so a wrong column hides a wrong answer. D708 and D713 moved what `step` reaches, and the column's own definitions are not among that. D713 also asked only whether the state after the step differs: a moved number that changes which bits are DRAWN, and no bit of that case, was filed as "seen by nothing".
+
+**Three sets are asked:**
+- **A, the column's own numbers.** What `undefinedFlags`, `undefinedRegs` and `undefinedLeaked` reach and `step` does not: 34 definitions, 29 numbers and comparisons in 10 of them, **58 moved models**, made as in D708 and D713 (`lab/CountUnd.lean` on the lab branch). Seven of the 29 only write a number out as text (`hexPad`, `hex64`, `hex8`, `renderWindow`, `partName`). Held out: the fuel of `hexPad.go`, and the place of each register in its type.
+- **B, the leak check without one of its parts.** `undefinedLeakedBy` is a conjunction of **nine** comparisons. Each is taken out by itself: 9 models.
+- **C, the 1,239 moved models of D713 that no pin and no case saw,** whatever reason they were given: does the drawn set of flags and registers differ at any case, does the leak check fire, or does the sweep of the column's conditions fail?
+
+**What sees a moved model here:** a pin; a case where the record differs, or where the leak check fires; the sweep; a gate of `scripts/`. A change of the names alone, at a case where x86isa is not asked, is no referee and is counted by itself.
+
+**Not asked:** the comparator and the sweep in `Main.lean`, which are tools with their own red arms; the wording of the table's column, which the sweep reads; a leak into memory outside the watched windows.
+
+**Sealed:**
+- **P1, the control:** with nothing moved every pin is true, each record and each name is as the model has it, and nothing leaks. WRONG IF not: then nothing below counts.
+- **P2, set A:** 45 to 52 of the 58 are seen, 6 to 9 are the same function, 1 to 4 are gaps. The name of a register drawn whole (`partName`, the 64) is among the gaps.
+- **P3, set B:** two of the nine are seen, the cursor (D226's plant) and the MMX registers (`check_mmx_format.py` reads the text). The other seven can be taken out and everything stays green.
+- **P4, set C:** 1 to 10 of the 1,239 change the drawn set, and at most 3 of those stand under "the same function".
+- **P5:** nothing that sees a moved model shows the column of today to be wrong.
