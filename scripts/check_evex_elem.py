@@ -603,9 +603,9 @@ def xed_entries(text):
     (`k` alone where they have two); or `-` (no opmask)."""
     out = []
     for b in re.findall(r"^\{\n(.*?)^\}", text, re.M | re.S):
-        if not re.search(r"^EXTENSION\s*:\s*AVX512EVEX\s*$", b, re.M):
+        if not re.search(r"^EXTENSION[ \t]*:[ \t]*AVX512EVEX[ \t]*$", b, re.M):
             continue
-        names = re.findall(r"^ICLASS\s*:\s*(\S+)", b, re.M)
+        names = re.findall(r"^ICLASS[ \t]*:[ \t]*(\S+)", b, re.M)
         if len(names) != 1:
             raise Refused(f"an EVEX entry of XED with {len(names)} ICLASS lines: {b.strip()[:80]!r}")
         name = names[0].lower()
@@ -664,7 +664,7 @@ def load_xed(path=XED_EXTRACT):
         if not line.startswith("#") and line.strip():
             f = line.rstrip("\n").split("\t")
             ws = f[-1].split(" ")
-            if len(f) != 2 or not re.fullmatch(r"[a-z0-9]+", f[0]) or not all(XED_ANSWER.fullmatch(w) for w in ws) or ws != sorted(set(ws)):
+            if len(f) != 2 or not re.fullmatch(r"[a-z0-9_]+", f[0]) or not all(XED_ANSWER.fullmatch(w) for w in ws) or ws != sorted(set(ws)):
                 raise Refused(f"{os.path.relpath(path, ROOT)}: a line that is not a mnemonic, one tab and its answers: {line[:80]!r}")
             if f[0] in ents:
                 raise Refused(f"{os.path.relpath(path, ROOT)}: two lines for {f[0]}")
@@ -773,7 +773,8 @@ def gate():
     else:
         print(f"✅ A9 SET BR: hwprobe/evexbcst_widths.py equals the table's broadcast column for all {len(cw)} mnemonics")
 
-    reds, same, kdst = a10_check(rows, load_xed())
+    xed = load_xed()
+    reds, same, kdst = a10_check(rows, xed)
     if not same:
         raise Refused("A10 compared no mnemonic")
     if reds:
@@ -784,8 +785,9 @@ def gate():
     else:
         print(f"✅ A10 XED: the opmask's element width of all {len(same)} mnemonics is that of the destination in XED's tables, or of the sources where the result is a mask")
     print(f"   A10 sets aside the `noForm` of {sum(map(len, NOFORM_BESIDE.values()))} values of the syntax that no instruction spells, beside a form of the same name: {' · '.join(f'{m} ({", ".join(v)})' for m, v in sorted(NOFORM_BESIDE.items()))}")
-    if kdst:
-        print(f"   A10 reads {len(kdst)} at their sources' width, for their EVEX form writes a mask register (the model refuses that arm): {' '.join(kdst)}")
+    writes_k = {m for m, x in xed.items() if all(a[0] == "k" for a in x)}
+    print(f"   A10 asks {len(kdst)} of the {len(writes_k)} mnemonics whose EVEX form writes a mask register, at their sources' width (the model refuses that arm of the table): {' '.join(kdst)}")
+    print(f"   ⛔ NOT ASKED: {len(writes_k - {r[0] for r in rows})} of them, which the table does not have; nothing here holds their widths to XED: {' '.join(sorted(writes_k - {r[0] for r in rows}))}")
 
     listing = listing_path()
     if listing:
@@ -942,6 +944,8 @@ def selftest():
                        ("a destination that is read alone, of the length `wrd`", ent("VPADDB", [z.replace("REG0=ZMM_R3():w:zu8", "MEM0:r:wrd:u8")])),
                        ("a compare whose source has no type", ent("VPCMPEQB", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_N3():r"])),
                        ("an entry without ICLASS", ent("VPADDB", [z]).replace("ICLASS:      VPADDB\n", "")),
+                       ("an entry with two ICLASS lines", ent("VPADDB", [z]).replace("ICLASS:      VPADDB\n", "ICLASS:      VPADDB\nICLASS:      VPADDW\n")),
+                       ("an ICLASS line with no name", ent("VPADDB", [z]).replace("ICLASS:      VPADDB\n", "ICLASS:\n")),
                        ("an operand line with no operand", ent("VPADDB", [""])),
                        ("an operand line without a pattern", ent("VPADDB", [z]).replace("PATTERN:    EVV\n", ""))):
         try:
@@ -961,7 +965,7 @@ def selftest():
                         ("a form with no opmask beside the width (D719)", [("vpaddb", "8", "-"), ("vpaddb", "-", "-")], X), ("a form refused beside the width", [("vpaddb", "8", "-"), ("vpaddb", "noForm", "noForm")], X),
                         ("XED has a form with no opmask beside the width", [("vpaddb", "8", "-")], {"vpaddb": {"8", "-"}}), ("XED has a mask register beside the width", [("vpaddb", "8", "-")], {"vpaddb": {"8", "k"}})):
         arm(f"A10 plant: {what} reds", bool(a10(rs, x)[0]))
-    # D719, and by the value since D739: the twelve rows of the two mnemonics as Lean prints them, `bcast` and `bcastm` at both flags and `bcastg`, at .b and .w.
+    # D719, and by the value since D739: the ten rows of the two mnemonics as Lean prints them, `bcast` and `bcastm` at both flags and `bcastg`, at .b and .w.
     N, bv = {"b": "8", "w": "16"}, lambda c, sz, form: ("vpbroadcast" + sz, N[sz] if form else "noForm", "-" if form else "noForm", f"X86.EvexOp.{c} (X86.Size.{sz}) (X86.EvexLen.l512) (X86.ZReg.lo (X86.XmmReg.x0))")
     B = [bv(c, sz, c[-4:] != "true") for sz in "bw" for c in ("bcast false", "bcast true", "bcastm false", "bcastm true", "bcastg")]
     BX, at = {"vpbroadcastb": {"8"}, "vpbroadcastw": {"16"}}, lambda i, r: B[:i] + [r] + B[i + 1:]
@@ -982,6 +986,12 @@ def selftest():
         arm("A10 the extract: one line a mnemonic over the tables, and only their EVEX entries", [x for x in text.split("\n") if x and x[0] != "#"] == ["vpaddb\t16 8", "vpsadbw\t-"] and "c-isa" not in text and "a-isa.xed.txt " in text)
         put("x.tsv", text)
         arm("A10 the file reads back as the entries that made it", load_xed(os.path.join(td, "x.tsv")) == {"vpaddb": {"16", "8"}, "vpsadbw": {"-"}})
+        stated = re.search(r"\((\d+) mnemonics\)$", next(x for x in open(XED_EXTRACT, encoding="utf-8") if x.startswith("# columns")).rstrip())
+        try:
+            n = len(load_xed())
+        except Refused as e:
+            n = str(e)
+        arm(f"A10 the committed extract is read, with as many mnemonics as it says ({n})", stated is not None and n == int(stated[1]))
         put("two.tsv", text + "vpaddb\t8\n")
         put("none.tsv", "# columns\n")
         for i, bad in enumerate(("vpaddb 8", "vpaddb\t8\t16", "vpaddb\t", "vpaddb\t8  16", "vpaddb\t24", "vpaddb\tzmm", "VPADDB\t8", "vpaddb\t8 8", "  # a note", "vpaddb\tk24")):

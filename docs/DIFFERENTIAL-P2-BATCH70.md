@@ -37,7 +37,7 @@ declared values: 3384 declared differences, both sides as computed; 10197 values
 sse arithmetic: 217913 values and flags computed over 30039 cases of 290 vectors (606 more computed to stop, and they do; 442 where x86isa is computed to differ); findings 0
 integer cases: 16011661 fields computed over 167778 cases of 1741 vectors, 507123 of them moved by the instruction; 3502 more cases stop; 95027 undefined fields and 171 drawn low parts, the same as the model's; findings 0
 ```
-**By vector:** `docs/THIRD.tsv` names another run, 51507026065, on a throwaway commit (21feaad0): d7fc1f82's tree with its four workflows taken away, and one workflow and two scripts of its own. It was made to list this computation vector by vector. Its rows hold 204,451 of the
+**By vector:** `docs/THIRD.tsv`, as it stood at 4b5c16b1 (it is record 71's since 80c5475b), names another run, 51507026065, on a throwaway commit (21feaad0): d7fc1f82's tree with its four workflows taken away, and one workflow and two scripts of its own. It was made to list this computation vector by vector. Its rows hold 204,451 of the
 205,769 cases. The other 1,318 belong to the 14 vectors that neither checker reads (`-` in its second column: CPUID, the draws, MXCSR's load and store, POPFQ, the interrupt flag, RDTSC, UD1), whose
 zeros say that nothing was counted there, and not that nothing is missing.
 

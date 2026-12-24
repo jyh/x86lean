@@ -51197,6 +51197,13 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **With it:** record 70 names RDTSC among its 14 vectors that no checker reads. D720 and D721 say where the lab stands at the forge. D738 has the right number of headers, and says that the parts in their brackets are compared with nothing.
 
+**READ (12-24, gemini: 1 high, 1 low, four notes), and mended, before the full CI could say it:**
+- ⛔ **HIGH: the gate refused its own file.** The stricter reader of point 3 asked each name for letters and digits, and the committed extract has the line `vpextrw_c5`, XED's name for one form. So the gate ended with REFUSED before it compared anything, and the prediction above was false at that commit. The self-test was green, 117 arms, because each of them reads a file that it writes itself. The underscore is let in, and an arm reads the committed file and asks for as many mnemonics as its own header states, 527: with the old pattern that arm alone is red.
+- **LOW: "the compares are asked" is true of eight.** XED has 33 mnemonics whose EVEX form writes a mask register, and the table that this gate asks has eight of them, VPCMPEQ and VPCMPGT at four widths, whose arm there the model refuses. The model's own compares are `KCmp`'s. They are 21 of the other 25, and processors read their rows (sets BX, CE and CG); nothing holds their widths to XED. The last four are scalar, VCMPSD, VCMPSS, VFPCLASSSD and VFPCLASSSS, and the model has no such form. The gate prints the count and names the 25.
+- **Notes:** an entry with two `ICLASS` lines had no arm. An `ICLASS` line with no name took the first word of the next line; each field ends with its line now. Both are refused, by an arm each. The twelve tables of XED, by the changed reader, give the committed file byte for byte again.
+
+The self-test has 120 arms. The prediction stands as written, for the full CI at the commit that has this paragraph.
+
 ## D740 — Row 501 (O4, O114): the parts in the brackets of a module's header are added up and compared (12-24, paris z142)
 **From gemini's read of D738** (low 2). `The 312 rows below (260 of D438, four of D712, 48 of D718)`: the 312 was compared with the rows, and the three parts with nothing. The next set that grows makes the 312 red, and whoever corrects it can leave the parts behind.
 
