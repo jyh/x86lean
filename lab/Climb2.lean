@@ -224,18 +224,23 @@ theorem sqrtpd_more (rc : Nat) (b : BitVec 128) : (List.range (numNat.In 2)).fol
 theorem cvt_more (k : CvtKind) (rc : Nat) (b : BitVec 128) : (List.range (if (k.widens || k.narrows) = true then 2 else numNat.In 4)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
     let p := k.lane rc ((b >>> ((if k.narrows then 64 else 32) * i)).setWidth 64)
     (acc.1 ||| (((p.1.setWidth (if k.widens then 64 else 32)).setWidth 128) <<< ((if k.widens then 64 else 32) * i)), acc.2 ||| p.2)) (0, 0) = cvtpkAll k rc b := by
-  cases k <;> first
-    | rfl
-    | exact lane_more (CvtKind.lane .dq2ps rc) b rfl (by decide)
-    | exact lane_more (CvtKind.lane .ps2dq rc) b rfl (by decide)
-    | exact lane_more (CvtKind.lane .tps2dq rc) b rfl (by decide)
+  cases k
+  case dq2ps => exact lane_more (CvtKind.lane .dq2ps rc) b rfl (by decide)
+  case ps2dq => exact lane_more (CvtKind.lane .ps2dq rc) b rfl (by decide)
+  case tps2dq => exact lane_more (CvtKind.lane .tps2dq rc) b rfl (by decide)
+  all_goals rfl
 /-- HADDPS: a fifth step writes above the register, and its flags are the third step's again. -/
+theorem hadd_gen (g : Nat → BitVec 128) (h : Nat → BitVec 32) (z : g 4 = 0#128) (e : h 4 = h 2) : (List.range 5).foldl (fun (acc : BitVec 128 × BitVec 32) i => (acc.1 ||| g i, acc.2 ||| h i)) (0, 0) = (List.range 4).foldl (fun (acc : BitVec 128 × BitVec 32) i => (acc.1 ||| g i, acc.2 ||| h i)) (0, 0) := by
+  simp only [show List.range 5 = [0, 1, 2, 3, 4] from rfl, show List.range 4 = [0, 1, 2, 3] from rfl, List.foldl_cons, List.foldl_nil, z, e]
+  exact Prod.ext (by simp) (or_or_again _ _ _)
+def haddP (rc : Nat) (a b : BitVec 128) (i : Nat) : BitVec 64 × BitVec 32 :=
+  varithCall .add SoftFloat.binary32 rc (((if i < 2 then a else b) >>> (32 * (2 * (i % 2)))).setWidth 64) (((if i < 2 then a else b) >>> (32 * (2 * (i % 2) + 1))).setWidth 64)
 theorem hadd_more (rc : Nat) (a b : BitVec 128) : (List.range (numNat.In 4)).foldl (fun (acc : BitVec 128 × BitVec 32) i =>
     let v := if i < 2 then a else b
     let j := 2 * (i % 2)
     let p := varithCall .add SoftFloat.binary32 rc ((v >>> (32 * j)).setWidth 64) ((v >>> (32 * (j + 1))).setWidth 64)
     (acc.1 ||| (((p.1.setWidth 32).setWidth 128) <<< (32 * i)), acc.2 ||| p.2)) (0, 0) = vhaddpsAll rc a b :=
-  Prod.ext (or_gone0 _ _ (by decide)) (or_or_again _ _ _)
+  hadd_gen (fun i => (((haddP rc a b i).1.setWidth 32).setWidth 128) <<< (32 * i)) (fun i => (haddP rc a b i).2) (shl_gone0 _ (by decide)) (congrArg Prod.snd (by unfold haddP; simp only [show ¬ (4 : Nat) < 2 by decide, show ¬ (2 : Nat) < 2 by decide, if_false, Nat.reduceMod]))
 theorem msk_more (v : BitVec 128) : (List.range (128 / numNat.Out 8)).foldl (fun acc i => acc ||| (((v >>> (8 * i + (8 - 1))) &&& 1).setWidth 64 <<< i)) (0 : BitVec 64) = pmovmskbLane v := by
   have z : ∀ i, 16 ≤ i → ∀ c : BitVec 64, c ||| (((v >>> (8 * i + (8 - 1))) &&& 1).setWidth 64 <<< i) = c := fun i h c => by
     rw [show v >>> (8 * i + (8 - 1)) = 0#128 from BitVec.eq_of_getLsbD_eq fun j _ => by rw [BitVec.getLsbD_ushiftRight, BitVec.getLsbD_of_ge _ _ (by omega)]; simp]; simp
@@ -275,7 +280,7 @@ theorem out_mod8 {w : Nat} (a : BitVec w) (h : 3 < w) : (numTop.Out a).toNat % 8
 /-- DEFAULT: 256 entries, and an index of 8 bits. -/
 theorem sbox_any (b : BitVec 8) (d e : BitVec 8) : aesSbox.getD b.toNat d = aesSbox.getD b.toNat e := by
   have h : b.toNat < aesSbox.length := by rw [show aesSbox.length = 256 from rfl]; exact b.isLt
-  rw [List.getD_eq_getElem _ _ h, List.getD_eq_getElem _ _ h]
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]; rfl
 /-- BIT-ABOVE: one step more finds the default itself. -/
 theorem find_more (p : Nat → Bool) (n : Nat) : ((List.range (n + 1)).find? p).getD n = ((List.range n).find? p).getD n := by
   rw [List.range_succ, List.find?_append]
@@ -327,9 +332,18 @@ theorem msk_low (f : Nat → Val) : ∀ n, ((List.range n).foldl (fun acc i => a
     rw [msk_low f n, shl_low (out_low (n := 32) (f n) (by decide))]
 theorem setd_msk (s : Cpu) (r : GPR) (f : Nat → Val) (n : Nat) : s.setReg .d r ((List.range n).foldl (fun acc i => acc ||| numTop.Out (f i) <<< i) 0) = s.setReg .d r ((List.range n).foldl (fun acc i => acc ||| f i <<< i) 0) := setd_low s r (msk_low f n)
 /-- SHIFT-WIDTH: a count of the whole width leaves 0 either way. -/
+theorem mask_hi (sz : Size) (j : Fin 64) : sz.bits ≤ j.val → sz.mask.getLsbD j.val = false := by revert j; cases sz <;> decide
 theorem kshl_width (sz : Size) (v : Val) (i : Nat) : (if i ≤ sz.bits - numNat.Out 1 then Value.trunc sz (v <<< i) else 0) = if i ≤ sz.bits - 1 then Value.trunc sz (v <<< i) else 0 := by
   by_cases h : i = sz.bits
-  · subst h; cases sz <;> (apply BitVec.eq_of_getLsbD_eq; intro j hj; simp only [numNat.Out, Size.bits, Value.trunc, Size.mask]; simp; try omega)
+  · have z : Value.trunc sz (v <<< i) = 0 := by
+      subst h
+      apply BitVec.eq_of_getLsbD_eq; intro j hj
+      show ((v <<< sz.bits) &&& sz.mask).getLsbD j = (0#64).getLsbD j
+      rw [BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_zero]
+      by_cases c : j < sz.bits
+      · simp [c]
+      · rw [mask_hi sz ⟨j, hj⟩ (by show sz.bits ≤ j; omega), Bool.and_false]
+    rw [z]; simp
   · by_cases k : i ≤ sz.bits - 1
     · rw [if_pos k, if_pos (by simp only [numNat.Out]; omega)]
     · rw [if_neg k, if_neg (by simp only [numNat.Out]; omega)]
@@ -343,15 +357,13 @@ theorem usat_limit {w : Nat} (t : Nat) (x : BitVec w) : (if 2 ^ t - numNat.In 1 
     · rw [if_pos k, if_pos (by simp only [numNat.In]; omega)]
     · rw [if_neg k, if_neg (by simp only [numNat.In]; omega)]
 /-- LOW-ZERO: the significand is shifted by 21 at least. -/
-theorem low_zero (m : BitVec 64) (c : Nat) : m <<< (52 - (31 - c)) &&& ((1 <<< 52) - numBv.In 1) = m <<< (52 - (31 - c)) &&& ((1 <<< 52) - 1) := by
+theorem low_zero (m : BitVec 64) (c : Nat) : m <<< (52 - (31 - c)) &&& (((1 <<< 52 : Nat) : BitVec 64) - numBv.In 1) = m <<< (52 - (31 - c)) &&& (((1 <<< 52 : Nat) : BitVec 64) - 1) := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [BitVec.getLsbD_and, BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft]
+  rw [show (((1 <<< 52 : Nat) : BitVec 64) - 1) = (((1 <<< 52 : Nat) : BitVec 64) - numBv.In 1) ||| 1#64 by decide, BitVec.getLsbD_and, BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft]
   by_cases h : i = 0
   · subst h; have : 0 < 52 - (31 - c) := by omega
     simp [this]
-  · congr 1
-    have a : ((1 <<< 52) - 1 : BitVec 64) = ((1 <<< 52) - numBv.In 1) ||| 1#64 := by decide
-    rw [a, BitVec.getLsbD_or, show (1#64).getLsbD i = false by simp [BitVec.getLsbD_ofNat]; omega]; simp
+  · rw [(by decide : ∀ i : Fin 64, i.val ≠ 0 → (1#64).getLsbD i.val = false) ⟨i, hi⟩ h, Bool.or_false]
 /-- ABOVE-COUNT: a compression of doublewords or quadwords reads 16 mask bits at most. -/
 theorem compress_same (w n : Nat) (m m' : BitVec 64) (z : Bool) (o v : BitVec 512) (h : ∀ j, j < n → m.getLsbD j = m'.getLsbD j) : compressBits w n m z o v = compressBits w n m' z o v := by
   unfold compressBits
@@ -387,8 +399,9 @@ theorem out_add (x : BitVec 64) : numTop.Out x = x + 0x8000000000000000#64 := by
     apply Nat.eq_of_testBit_eq; intro i
     rw [Nat.testBit_two_pow_mul_add _ r, Nat.testBit_xor, Nat.testBit_two_pow, Nat.testBit_mod_two_pow, Nat.testBit_xor, Nat.testBit_div_two_pow]
     by_cases c : i < 63
-    · simp [c]; omega
-    · simp [c, show 63 + (i - 63) = i by omega, show (Nat.testBit 1 (i - 63)) = decide (63 = i) by rw [show (1 : Nat) = 2 ^ 0 from rfl, Nat.testBit_two_pow]; simp; omega]
+    · have d : ¬ 63 = i := by omega
+      simp [c, d]
+    · simp [c, show i - 63 + 63 = i by omega, show (Nat.testBit 1 (i - 63)) = decide (63 = i) by rw [show (1 : Nat) = 2 ^ 0 from rfl, Nat.testBit_two_pow]; simp; omega]
   show x.toNat ^^^ 2 ^ 63 = (x.toNat + 2 ^ 63) % 2 ^ 64
   rw [y]
   have two : x.toNat / 2 ^ 63 = 0 ∨ x.toNat / 2 ^ 63 = 1 := by omega
@@ -400,6 +413,557 @@ theorem eight_out (g : Nat → BitVec 64) : (List.range 8).foldl (fun acc i => a
   calc _ = (0 + g 0 + g 1 + g 2 + g 3 + g 4 + g 5 + g 6 + g 7) + (c + c + c + c + c + c + c + c) := by ac_rfl
     _ = _ := by rw [z, BitVec.add_zero]
 run_cmd IO.println "MARK EveryRest.body"
+/-! ## Batch four -/
+/-! ### WIDER: a read that is wider than the lanes want -/
+theorem shl8_low {W k : Nat} {a b : BitVec W} (h : a.setWidth (8 * k) = b.setWidth (8 * k)) : (a <<< 8).setWidth (8 * (k + 1)) = (b <<< 8).setWidth (8 * (k + 1)) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  rw [BitVec.getLsbD_setWidth, BitVec.getLsbD_setWidth, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_shiftLeft]
+  by_cases c : i < 8
+  · simp [c]
+  · have e := congrArg (fun z => z.getLsbD (i - 8)) h
+    have l : i - 8 < 8 * k := by omega
+    simp only [BitVec.getLsbD_setWidth, l, decide_true, Bool.true_and] at e
+    rw [e]
+theorem readN_low (m : Mem) : ∀ (k n : Nat) (a : BitVec 64), k ≤ n → (m.readN a n).setWidth (8 * k) = (m.readN a k).setWidth (8 * k)
+  | 0, _, _, _ => by apply BitVec.eq_of_getLsbD_eq; intro i hi; omega
+  | k + 1, 0, _, h => by omega
+  | k + 1, n + 1, a, h => by
+    show (((m.readN (a + 1) n) <<< 8) ||| (m.read a).setWidth 64).setWidth (8 * (k + 1)) = (((m.readN (a + 1) k) <<< 8) ||| (m.read a).setWidth 64).setWidth (8 * (k + 1))
+    rw [BitVec.setWidth_or, BitVec.setWidth_or, shl8_low (readN_low m k n (a + 1) (by omega))]
+theorem read128_low (s : Cpu) (a : BitVec 64) : (s.readMem128 a).setWidth 64 = s.readMem .q a := by
+  show ((((s.readMem .q (a + 8)).setWidth 128) <<< 64) ||| ((s.readMem .q a).setWidth 128)).setWidth 64 = _
+  rw [BitVec.setWidth_or, shl_low_gone _ (by decide), BitVec.setWidth_setWidth_of_le _ (by decide)]; simp
+theorem read128_le (s : Cpu) (a : BitVec 64) (sz : Size) : (s.readMem128 a).setWidth (8 * sz.bytes) = ((s.readMem sz a).setWidth 128).setWidth (8 * sz.bytes) := by
+  have h : (s.readMem .q a).setWidth (8 * sz.bytes) = (s.readMem sz a).setWidth (8 * sz.bytes) := readN_low s.mem sz.bytes 8 a (by cases sz <;> decide)
+  have w : 8 * sz.bytes ≤ 64 := by cases sz <;> decide
+  rw [BitVec.setWidth_setWidth_of_le _ (by omega), ← h, ← read128_low, BitVec.setWidth_setWidth_of_le _ w]
+theorem vpmovx_low (sx : Bool) (f t m : Nat) {x y : BitVec 128} (e : x.setWidth m = y.setWidth m) (h : ∀ n, n * t < 128 → n * f + f ≤ m) :
+    ∀ n, (vpmovxAux sx f t x n).setWidth 128 = (vpmovxAux sx f t y n).setWidth 128
+  | 0 => rfl
+  | n + 1 => by
+    show (vpmovxAux sx f t x n ||| ((if sx then (x.extractLsb' (n * f) f).signExtend t else (x.extractLsb' (n * f) f).setWidth t : BitVec t).setWidth 256) <<< (n * t)).setWidth 128
+      = (vpmovxAux sx f t y n ||| ((if sx then (y.extractLsb' (n * f) f).signExtend t else (y.extractLsb' (n * f) f).setWidth t : BitVec t).setWidth 256) <<< (n * t)).setWidth 128
+    rw [BitVec.setWidth_or, BitVec.setWidth_or, vpmovx_low sx f t m e h n]
+    by_cases c : n * t < 128
+    · rw [ext_same e (h n c)]
+    · rw [shl_low_gone _ (by omega), shl_low_gone _ (by omega)]
+theorem vpmovx_all (sx : Bool) (f t m : Nat) {x y : BitVec 128} (e : x.setWidth m = y.setWidth m) :
+    ∀ n, (∀ i, i < n → i * f + f ≤ m) → vpmovxAux sx f t x n = vpmovxAux sx f t y n
+  | 0, _ => rfl
+  | n + 1, h => by
+    show (vpmovxAux sx f t x n ||| ((if sx then (x.extractLsb' (n * f) f).signExtend t else (x.extractLsb' (n * f) f).setWidth t : BitVec t).setWidth 256) <<< (n * t))
+      = (vpmovxAux sx f t y n ||| ((if sx then (y.extractLsb' (n * f) f).signExtend t else (y.extractLsb' (n * f) f).setWidth t : BitVec t).setWidth 256) <<< (n * t))
+    rw [vpmovx_all sx f t m e n (fun i hi => h i (by omega)), ext_same e (h n (by omega))]
+theorem pmovx_out (sx : Bool) (k : PmovKind) (s : Cpu) (a : BitVec 64) :
+    (vpmovxApply sx k (pmovxRead s a (numNat.Out 128 * k.fromBits / k.toBits))).setWidth 128 = (vpmovxApply sx k (pmovxRead s a (128 * k.fromBits / k.toBits))).setWidth 128 := by
+  cases k
+  case bw => exact vpmovx_low sx 8 16 64 (read128_le s a .q) (fun n h => by omega) _
+  case bd => exact vpmovx_low sx 8 32 32 (read128_le s a .d) (fun n h => by omega) _
+  case bq => exact vpmovx_low sx 8 64 16 (read128_le s a .w) (fun n h => by omega) _
+  case wd => exact vpmovx_low sx 16 32 64 (read128_le s a .q) (fun n h => by omega) _
+  case wq => exact vpmovx_low sx 16 64 32 (read128_le s a .d) (fun n h => by omega) _
+  case dq => exact vpmovx_low sx 32 64 64 (read128_le s a .q) (fun n h => by omega) _
+theorem pmovx_out256 (sx : Bool) (k : PmovKind) (s : Cpu) (a : BitVec 64) :
+    vpmovxApply sx k (pmovxRead s a (numNat.Out 256 * k.fromBits / k.toBits)) = vpmovxApply sx k (pmovxRead s a (256 * k.fromBits / k.toBits)) := by
+  cases k
+  case bw => rfl
+  case bd => exact vpmovx_all sx 8 32 64 (read128_le s a .q) 8 (fun i h => by omega)
+  case bq => exact vpmovx_all sx 8 64 32 (read128_le s a .d) 4 (fun i h => by omega)
+  case wd => rfl
+  case wq => exact vpmovx_all sx 16 64 64 (read128_le s a .q) 4 (fun i h => by omega)
+  case dq => rfl
+/-! ### TWO-BRANCHES: at scale 0 the two roundings are one function -/
+/-- The body of either, with the one test in which they differ as an argument. -/
+def scaleBody (neg : Bool) (mode : Nat) (x : BitVec 64) (odd : Nat → Nat → Bool) : BitVec 64 × BitVec 32 :=
+  let v := x.toNat % 2 ^ 64
+  let e := v / 2 ^ 52 % 2048
+  let f := v % 2 ^ 52
+  let mag := v % 2 ^ 63
+  let sgn := if neg then 2 ^ 63 else 0
+  if e == 2047 then
+    if f != 0 && f / 2 ^ 51 == 0 then (BitVec.ofNat 64 (v + 2 ^ 51), 1) else (BitVec.ofNat 64 v, 0)
+  else if mag == 0 || e ≥ 1023 + 52 then (BitVec.ofNat 64 v, 0)
+  else if e < 1023 then
+    let up := match mode with
+      | 0 => e == 1023 - 1 && f != 0
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + (if up then 1023 * 2 ^ 52 else 0)), 0x20)
+  else
+    let k := 52 - (e - 1023)
+    let fr := mag % 2 ^ k
+    if fr == 0 then (BitVec.ofNat 64 v, 0) else
+    let tr := mag - fr
+    let half := 2 ^ (k - 1)
+    let up := match mode with
+      | 0 => fr > half || (fr == half && odd k tr)
+      | 1 => neg
+      | 2 => !neg
+      | _ => false
+    (BitVec.ofNat 64 (sgn + tr + (if up then 2 ^ k else 0)), 0x20)
+theorem scale_is (mode : Nat) (x : BitVec 64) : rndscaleLane true 0 mode x = scaleBody (x.toNat % 2 ^ 64 / 2 ^ 63 == 1) mode x (fun k tr => k == 52 || tr / 2 ^ k % 2 == 1) := rfl
+theorem round_is (mode : Nat) (x : BitVec 64) : roundLane true mode x = scaleBody (x.toNat % 2 ^ 64 / 2 ^ 63 % 2 == 1) mode x (fun k tr => tr / 2 ^ k % 2 == 1) := rfl
+theorem scale_same (neg : Bool) (mode : Nat) (x : BitVec 64) (f g : Nat → Nat → Bool)
+    (H : ∀ k tr, k = 52 - (x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 - 1023) → tr = x.toNat % 2 ^ 64 % 2 ^ 63 - x.toNat % 2 ^ 64 % 2 ^ 63 % 2 ^ k → ¬ x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 < 1023 → f k tr = g k tr) :
+    scaleBody neg mode x f = scaleBody neg mode x g := by
+  unfold scaleBody; dsimp only
+  by_cases c : x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 < 1023
+  · simp only [c, if_true]
+  · rw [H _ _ rfl rfl c]
+theorem odd_one (v k tr : Nat) (hv : v < 2 ^ 64) (a : k = 52 - (v / 2 ^ 52 % 2048 - 1023)) (b : tr = v % 2 ^ 63 - v % 2 ^ 63 % 2 ^ k) (c : ¬ v / 2 ^ 52 % 2048 < 1023) :
+    (k == 52 || tr / 2 ^ k % 2 == 1) = (tr / 2 ^ k % 2 == 1) := by
+  by_cases h : k = 52
+  · have t : tr / 2 ^ k % 2 = 1 := by subst h; simp only [Nat.reducePow] at *; omega
+    rw [t]; simp
+  · simp [h]
+theorem rnd_zero (mode : Nat) (x : BitVec 64) : rndscaleLane true 0 mode x = roundLane true mode x := by
+  have n : (x.toNat % 2 ^ 64 / 2 ^ 63 == 1) = (x.toNat % 2 ^ 64 / 2 ^ 63 % 2 == 1) := by
+    rw [Nat.mod_eq_of_lt (show x.toNat % 2 ^ 64 / 2 ^ 63 < 2 by omega)]
+  rw [scale_is, round_is, n]
+  exact scale_same _ _ _ _ _ fun k tr a b c => odd_one _ k tr (Nat.mod_lt _ (by decide)) a b c
+theorem rndscale_elem (n t mode : Nat) (v : BitVec 512) (h : t / 16 = 0) : (elemVec 64 n fun j => rndscaleLane true (t / 16) mode (elemAt 64 v j)) = rndscaleVec n mode v := by
+  rw [h, show (fun j => rndscaleLane true 0 mode (elemAt 64 v j)) = fun j => roundLane true mode ((v >>> (64 * j)).setWidth 64) from funext fun j => rnd_zero mode _]
+  unfold elemVec rndscaleVec; simp only [BitVec.setWidth_eq]
+theorem ite_branch {α : Type} (n : Nat) (a b : α) (h : n / 16 = 0 → a = b) : (if n / numNat.Out 16 = 0 then a else b) = if n / 16 = 0 then a else b := by
+  by_cases k : n / 16 = 0
+  · rw [h k]; simp
+  · rw [if_neg k, if_neg (by simp only [numNat.Out]; omega)]
+/-! ### SET-BIT: the bit that is gained is set already -/
+theorem set_bit (ew mw : Nat) : ((1 <<< (ew + mw) : Nat) : BitVec 64) ||| (((numNat.In 1 <<< ew - 1) <<< mw : Nat) : BitVec 64)
+    = ((1 <<< (ew + mw) : Nat) : BitVec 64) ||| (((1 <<< ew - 1) <<< mw : Nat) : BitVec 64) := by
+  show BitVec.ofNat 64 (1 <<< (ew + mw)) ||| BitVec.ofNat 64 ((2 <<< ew - 1) <<< mw) = BitVec.ofNat 64 (1 <<< (ew + mw)) ||| BitVec.ofNat 64 ((1 <<< ew - 1) <<< mw)
+  rw [show (2 <<< ew : Nat) = 2 ^ (ew + 1) by rw [Nat.shiftLeft_eq, Nat.pow_succ, Nat.mul_comm], Nat.one_shiftLeft, Nat.one_shiftLeft]
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_ofNat, Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one, Nat.testBit_two_pow]
+  rw [Bool.eq_iff_iff]; simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]; omega
+/-! ### SHIFT-WIDTH, to the right -/
+theorem kshr_width (sz : Size) (v : Val) (i : Nat) : (if i ≤ sz.bits - numNat.Out 1 then Value.trunc sz v >>> i else 0) = if i ≤ sz.bits - 1 then Value.trunc sz v >>> i else 0 := by
+  by_cases h : i = sz.bits
+  · have z : Value.trunc sz v >>> i = 0 := by
+      subst h
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+      have a : (Value.trunc sz v).toNat ≤ sz.mask.toNat := by show (v &&& sz.mask).toNat ≤ _; rw [BitVec.toNat_and]; exact Nat.and_le_right
+      have b : sz.mask.toNat < 2 ^ sz.bits := by cases sz <;> decide
+      rw [Nat.div_eq_of_lt (Nat.lt_of_le_of_lt a b)]; rfl
+    rw [z]; simp
+  · by_cases k : i ≤ sz.bits - 1
+    · rw [if_pos k, if_pos (by simp only [numNat.Out]; omega)]
+    · rw [if_neg k, if_neg (by simp only [numNat.Out]; omega)]
+/-! ### ARITH: where the first estimate is 2^53 exactly -/
+theorem ite_else {α : Type} {c : Prop} [Decidable c] {t a b : α} (h : ¬ c → a = b) : (if c then t else a) = if c then t else b := by
+  by_cases k : c
+  · rw [if_pos k, if_pos k]
+  · rw [if_neg k, if_neg k, h k]
+theorem m2_64 (x : Nat) : 4503599627370496 ≤ Bound14.rsqrtM2_64 x ∧ Bound14.rsqrtM2_64 x < 18014398509481984 := by
+  unfold Bound14.rsqrtM2_64 Bound14.mant64 Bound14.frac64; constructor <;> split <;> omega
+theorem m2_even (x : Nat) (h : Bound14.bexp64 x % 2 = 0) : 9007199254740992 ≤ Bound14.rsqrtM2_64 x := by
+  unfold Bound14.rsqrtM2_64 Bound14.mant64; rw [if_pos h]; omega
+theorem q0_le (x : Nat) : Bound14.rsqrtQ0_64 x ≤ 9007199254740992 := (Bound14.rsqrt14_core64 _ (m2_64 x).1 (m2_64 x).2).2.1
+theorem q0_odd (x : Nat) (h : ¬ Bound14.rsqrtQ0_64 x < 9007199254740992) : Bound14.bexp64 x % 2 = 1 := by
+  apply Decidable.byContradiction; intro c
+  have s := (Bound.bsqrt_spec (365375409332725729550921208179070754913983135744 / Bound14.rsqrtM2_64 x)).1
+  have d : 365375409332725729550921208179070754913983135744 / Bound14.rsqrtM2_64 x ≤ 365375409332725729550921208179070754913983135744 / 9007199254740992 := Nat.div_le_div_left (m2_even x (by omega)) (by decide)
+  exact absurd (Nat.le_trans (Nat.mul_le_mul (Nat.le_of_not_lt h) (Nat.le_of_not_lt h)) (Nat.le_trans s d)) (by decide)
+theorem ar3853 (x : Nat) (h : ¬ Bound14.rsqrtQ0_64 x < 9007199254740992) : (Bound14.bexp64 x + numNat.In 1) / 2 = (Bound14.bexp64 x + 1) / 2 := by
+  have := q0_odd x h; simp only [numNat.In]; omega
+theorem ar3861 (x : Nat) : Bound14.rsqrtQ0_64 x / numNat.In 2 - 4503599627370496 = Bound14.rsqrtQ0_64 x / 2 - 4503599627370496 := by
+  have := q0_le x; simp only [numNat.In]; omega
+theorem ar3863 (x : Nat) : Bound14.rsqrtQ0_64 x / 2 - numNat.In 4503599627370496 = Bound14.rsqrtQ0_64 x / 2 - 4503599627370496 := by
+  have := q0_le x; simp only [numNat.In]; omega
+run_cmd IO.println "MARK EveryFour.body"
+/-! ## DIV-NONE and DIV-ROOT: a quotient that would move needs a divisor that is not there -/
+/-! ### the divisors of 2^k -/
+theorem dvd_two_pow : ∀ (k m : Nat), m ∣ 2 ^ k → ∃ j, m = 2 ^ j
+  | 0, m, h => ⟨0, Nat.eq_one_of_dvd_one h⟩
+  | k + 1, m, h => by
+    by_cases e : m % 2 = 0
+    · obtain ⟨c, hc⟩ : ∃ c, m = 2 * c := ⟨m / 2, by omega⟩
+      have h2 : 2 * c ∣ 2 * 2 ^ k := by rw [← hc, ← Nat.pow_succ']; exact h
+      obtain ⟨j, hj⟩ := dvd_two_pow k c (Nat.dvd_of_mul_dvd_mul_left (by decide) h2)
+      exact ⟨j + 1, by rw [hc, hj, Nat.pow_succ']⟩
+    · have g : Nat.gcd m 2 = 1 := by rw [Nat.gcd_comm, Nat.gcd_rec, show m % 2 = 1 by omega, Nat.gcd_one_left]
+      have h' : m ∣ 2 ^ k * 2 := by rw [← Nat.pow_succ]; exact h
+      exact dvd_two_pow k m (Nat.Coprime.dvd_of_dvd_mul_right (show Nat.Coprime m 2 from g) h')
+theorem pow_gap (j a : Nat) (h1 : 2 ^ a < 2 ^ j) (h2 : 2 ^ j < 2 ^ (a + 1)) : False := by
+  have := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1 h1
+  have := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1 h2
+  omega
+theorem rcp_out (x : Nat) (h : ¬ Bound.frac x = 0) : numNat.Out 140737488355328 / Bound.mant x = 140737488355328 / Bound.mant x := by
+  refine (Nat.succ_div_of_not_dvd (a := 140737488355327) (b := Bound.mant x) ?_).symm
+  intro d
+  obtain ⟨j, hj⟩ := dvd_two_pow 47 (Bound.mant x) d
+  have b : 8388608 < Bound.mant x ∧ Bound.mant x < 16777216 := by unfold Bound.mant Bound.frac; unfold Bound.frac at h; omega
+  exact pow_gap j 23 (by rw [← hj]; exact b.1) (by rw [← hj]; exact b.2)
+theorem rcp64_out (x : Nat) (h : ¬ Bound14.frac64 x = 0) : numNat.Out 40564819207303340847894502572032 / Bound14.mant64 x = 40564819207303340847894502572032 / Bound14.mant64 x := by
+  refine (Nat.succ_div_of_not_dvd (a := 40564819207303340847894502572031) (b := Bound14.mant64 x) ?_).symm
+  intro d
+  obtain ⟨j, hj⟩ := dvd_two_pow 105 (Bound14.mant64 x) d
+  have b : 4503599627370496 < Bound14.mant64 x ∧ Bound14.mant64 x < 9007199254740992 := by unfold Bound14.mant64 Bound14.frac64; unfold Bound14.frac64 at h; omega
+  exact pow_gap j 52 (by rw [← hj]; exact b.1) (by rw [← hj]; exact b.2)
+/-! ### squares: a prime that stands once is stripped -/
+theorem strip (q r K : Nat) (q0 : 0 < q) (hq : ∀ d, d < q + 1 → d ∣ q → d = 1 ∨ d = q) (h : r * r ∣ q * K) (hK : ¬ q ∣ K) : r * r ∣ K := by
+  rcases hq (Nat.gcd r q) (Nat.lt_succ_of_le (Nat.le_of_dvd q0 (Nat.gcd_dvd_right r q))) (Nat.gcd_dvd_right r q) with g | g
+  · have c : Nat.Coprime r q := g
+    exact (Nat.Coprime.mul_left c c).dvd_of_dvd_mul_left h
+  · have d : q ∣ r := by have := Nat.gcd_dvd_left r q; rwa [g] at this
+    exact absurd (Nat.dvd_of_mul_dvd_mul_left q0 (Nat.dvd_trans (Nat.mul_dvd_mul d d) h)) hK
+theorem root_step (n M : Nat) (h : ∀ r, r * r * M ≠ n + 1) : Bound.bsqrt ((n + 1) / M) = Bound.bsqrt (n / M) := by
+  by_cases d : M ∣ n + 1
+  · have e : (n + 1) / M = n / M + 1 := Nat.succ_div_of_dvd d
+    have t : (n + 1) / M * M = n + 1 := Nat.div_mul_cancel d
+    have a := Bound.bsqrt_spec ((n + 1) / M)
+    have b := Bound.bsqrt_spec (n / M)
+    have k : Bound.bsqrt ((n + 1) / M) * Bound.bsqrt ((n + 1) / M) ≠ (n + 1) / M := fun q => h _ (by rw [q, t])
+    have a1 : Bound.bsqrt ((n + 1) / M) * Bound.bsqrt ((n + 1) / M) ≤ n / M := by have := a.1; omega
+    have a2 : n / M < (Bound.bsqrt ((n + 1) / M) + 1) * (Bound.bsqrt ((n + 1) / M) + 1) := by have := a.2; omega
+    exact Nat.le_antisymm (root_le_of a1 b.2) (root_le_of b.1 a2)
+  · rw [Nat.succ_div_of_not_dvd d]
+/-- 2^72 + 1 = 97 · 257 · 577 · 673 · 487824887233, each once: a square in it is below 2^39. -/
+theorem no_root_72 (r M : Nat) (hM : M < 33554432) : r * r * M ≠ 4722366482869645213697 := by
+  intro e
+  have h : r * r ∣ 97 * 48684190545047888801 := ⟨M, (by decide : 97 * 48684190545047888801 = 4722366482869645213697).trans e.symm⟩
+  have h1 : r * r ∣ 257 * 189432648035205793 := strip 97 r _ (by decide) (by decide +kernel) h (by decide +kernel)
+  have h2 : r * r ∣ 577 * 328306149107809 := strip 257 r _ (by decide) (by decide +kernel) h1 (by decide +kernel)
+  have h3 : r * r ∣ 673 * 487824887233 := strip 577 r _ (by decide) (by decide +kernel) h2 (by decide +kernel)
+  have h4 : r * r ∣ 487824887233 := strip 673 r _ (by decide) (by decide +kernel) h3 (by decide +kernel)
+  have l := Nat.mul_le_mul (Nat.le_of_dvd (by decide) h4) (Nat.le_of_lt hM)
+  rw [e] at l; exact absurd l (by decide)
+theorem root72 (x : Nat) : Bound.bsqrt (numNat.In 4722366482869645213696 / Bound.rsqrtM2 x) = Bound.bsqrt (4722366482869645213696 / Bound.rsqrtM2 x) :=
+  root_step 4722366482869645213696 _ fun r => no_root_72 r _ (by unfold Bound.rsqrtM2 Bound.mant Bound.frac; split <;> omega)
+/-! ### 2^158 + 1 = (2^79 - 2^40 + 1)(2^79 + 2^40 + 1), and a divisor of the first is 1 or at least 2^40: 3^(2^39 - 1) has the order 2^40 there -/
+theorem pigeon : ∀ (n : Nat) (f : Nat → Nat), (∀ i, i ≤ n → f i < n) → ∃ i j, i < j ∧ j ≤ n ∧ f i = f j
+  | 0, f, h => absurd (h 0 (Nat.le_refl 0)) (Nat.not_lt_zero _)
+  | n + 1, f, h => by
+    by_cases c : ∃ i, i ≤ n ∧ f i = f (n + 1)
+    · obtain ⟨i, hi, e⟩ := c
+      exact ⟨i, n + 1, by omega, Nat.le_refl _, e⟩
+    · have a : ∀ i, i ≤ n → f i ≠ f (n + 1) := fun i hi e => c ⟨i, hi, e⟩
+      have l := h (n + 1) (Nat.le_refl _)
+      obtain ⟨i, j, hij, hj, e⟩ := pigeon n (fun i => if f i < f (n + 1) then f i else f i - 1) (fun i hi => by
+        have u := h i (by omega); have v := a i hi
+        show (if f i < f (n + 1) then f i else f i - 1) < n
+        split <;> omega)
+      refine ⟨i, j, hij, by omega, ?_⟩
+      have u := a i (by omega); have v := a j hj
+      have e : (if f i < f (n + 1) then f i else f i - 1) = (if f j < f (n + 1) then f j else f j - 1) := e
+      split at e <;> split at e <;> omega
+theorem neg_sq (g : Nat) (hg : 2 < g) : (g - 1) * (g - 1) % g = 1 := by
+  obtain ⟨h, rfl⟩ : ∃ h, g = h + 3 := ⟨g - 3, by omega⟩
+  have e : (h + 3 - 1) * (h + 3 - 1) = (h + 3) * (h + 1) + 1 := by
+    show (h + 2) * (h + 2) = _
+    simp only [Nat.mul_add, Nat.add_mul]; omega
+  rw [e, Nat.mul_add_mod]; exact Nat.mod_eq_of_lt (by omega)
+theorem neg_odd (g : Nat) (hg : 2 < g) (k : Nat) : (g - 1) ^ (2 * k + 1) % g = g - 1 := by
+  induction k with
+  | zero => rw [show 2 * 0 + 1 = 1 from rfl, Nat.pow_one]; exact Nat.mod_eq_of_lt (by omega)
+  | succ k ih =>
+    rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 1 + 1 by omega, Nat.pow_succ, Nat.pow_succ, Nat.mul_assoc, Nat.mul_mod, ih, neg_sq g hg, Nat.mul_one]
+    exact Nat.mod_eq_of_lt (by omega)
+theorem two_ord (g : Nat) (hg : 2 < g) (t : Nat) : ∀ b d : Nat, b ^ 2 ^ t % g = g - 1 → b ^ d % g = 1 → 2 ^ (t + 1) ∣ d := by
+  induction t with
+  | zero =>
+    intro b d h e
+    have h : b % g = g - 1 := by rwa [Nat.pow_zero, Nat.pow_one] at h
+    apply Nat.dvd_of_mod_eq_zero; show d % 2 = 0
+    apply Decidable.byContradiction; intro c
+    have a := neg_odd g hg (d / 2)
+    rw [show 2 * (d / 2) + 1 = d by omega, ← h, ← Nat.pow_mod, e] at a; omega
+  | succ t ih =>
+    intro b d h e
+    have par : d % 2 = 0 := by
+      apply Decidable.byContradiction; intro c
+      have a := neg_odd g hg (d / 2)
+      rw [show 2 * (d / 2) + 1 = d by omega, ← h, ← Nat.pow_mod, ← Nat.pow_mul, Nat.mul_comm, Nat.pow_mul, Nat.pow_mod, e, Nat.one_pow, h, Nat.mod_eq_of_lt (show 1 < g by omega)] at a; omega
+    obtain ⟨k, hk⟩ : ∃ k, d = 2 * k := ⟨d / 2, by omega⟩
+    have i := ih (b ^ 2) k (by rw [← Nat.pow_mul, ← Nat.pow_succ']; exact h) (by rw [← Nat.pow_mul, ← hk]; exact e)
+    rw [hk, show 2 ^ (t + 1 + 1) = 2 * 2 ^ (t + 1) from Nat.pow_succ']
+    exact Nat.mul_dvd_mul_left 2 i
+/-- An element of order 2^(t+1): a modulus is at least that large. -/
+theorem ord_big (g b t N : Nat) (hN : N = 2 ^ (t + 1)) (hg : 2 < g) (h : b ^ 2 ^ t % g = g - 1) : N ≤ g := by
+  apply Decidable.byContradiction; intro c
+  have one : b ^ N % g = 1 := by
+    rw [hN, show 2 ^ (t + 1) = 2 ^ t * 2 from Nat.pow_succ, Nat.pow_mul, Nat.pow_mod, h, Nat.pow_two]; exact neg_sq g hg
+  obtain ⟨i, j, hij, hj, e⟩ := pigeon g (fun i => b ^ i % g) (fun i _ => Nat.mod_lt _ (by omega))
+  have e : b ^ i % g = b ^ j % g := e
+  have e1 : b ^ (N - i) * b ^ i % g = 1 := by rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]; exact one
+  have e2 : b ^ (N - i) * b ^ j % g = b ^ (j - i) % g := by
+    rw [← Nat.pow_add, show N - i + j = N + (j - i) by omega, Nat.pow_add, Nat.mul_mod, one, Nat.one_mul, Nat.mod_mod]
+  have k : b ^ (j - i) % g = 1 := by rw [← e2, Nat.mul_mod, ← e, ← Nat.mul_mod]; exact e1
+  have d := two_ord g hg t b (j - i) h k
+  rw [← hN] at d
+  have := Nat.le_of_dvd (by omega) d
+  omega
+theorem pow39 (A b c1 c2 c3 e : Nat) (he : e = 8192 * 8192 * 8192) (h1 : b ^ 8192 % A = c1) (h2 : c1 ^ 8192 % A = c2) (h3 : c2 ^ 8192 % A = c3) : b ^ e % A = c3 := by
+  have k : ∀ x c, x % A = c → x ^ 8192 % A = c ^ 8192 % A := by intro x c h; rw [Nat.pow_mod, h]
+  rw [he, Nat.pow_mul, Nat.pow_mul, k _ _ ((k _ _ h1).trans h2)]; exact h3
+theorem big_div (g : Nat) (hg : 2 < g) (d : g ∣ 604462909806215075725313) : 1099511627776 ≤ g := by
+  obtain ⟨e, he⟩ : ∃ e : Nat, e = 2 ^ 39 := ⟨_, rfl⟩
+  have p := pow39 604462909806215075725313 112348099665735256961457 410064837255349081123625 267046984608426302564032 604462909806215075725312 e (by rw [he]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  have a : 112348099665735256961457 ^ e % 604462909806215075725313 % g = 112348099665735256961457 ^ e % g := Nat.mod_mod_of_dvd _ d
+  rw [p] at a
+  refine ord_big g 112348099665735256961457 39 _ (by decide) hg ?_
+  rw [← he, ← a]
+  obtain ⟨c, hc⟩ := d
+  have q : 604462909806215075725312 = g * (c - 1) + (g - 1) := by
+    cases c with
+    | zero => rw [Nat.mul_zero] at hc; omega
+    | succ c => rw [Nat.mul_succ] at hc; show _ = g * c + (g - 1); omega
+  rw [q, Nat.mul_add_mod]; exact Nat.mod_eq_of_lt (by omega)
+theorem no_root_158 (r M : Nat) (hM : M < 18014398509481984) : r * r * M ≠ 365375409332725729550921208179070754913983135745 := by
+  intro e
+  have h : r * r ∣ 604462909806215075725313 * 604462909808414098980865 := ⟨M, (by decide : 604462909806215075725313 * 604462909808414098980865 = 365375409332725729550921208179070754913983135745).trans e.symm⟩
+  have cop : Nat.Coprime 604462909806215075725313 604462909808414098980865 := by show Nat.gcd _ _ = 1; decide +kernel
+  have g1 : Nat.gcd r 604462909806215075725313 = 1 := by
+    apply Decidable.byContradiction; intro c
+    have dA := Nat.gcd_dvd_right r 604462909806215075725313
+    have dr := Nat.gcd_dvd_left r 604462909806215075725313
+    generalize Nat.gcd r 604462909806215075725313 = g at c dA dr
+    have g0 : g ≠ 0 := fun z => by rw [z] at dA; exact absurd (Nat.eq_zero_of_zero_dvd dA) (by decide)
+    have g2 : g ≠ 2 := fun z => by rw [z] at dA; exact absurd dA (by decide +kernel)
+    have big := big_div g (by omega) dA
+    have cg : Nat.Coprime g 604462909808414098980865 := Nat.Coprime.coprime_dvd_left dA cop
+    have s : g * g ∣ 604462909806215075725313 := (Nat.Coprime.mul_left cg cg).dvd_of_dvd_mul_right (Nat.dvd_trans (Nat.mul_dvd_mul dr dr) h)
+    exact absurd (Nat.le_trans (Nat.mul_le_mul big big) (Nat.le_of_dvd (by decide) s)) (by decide)
+  have c : Nat.Coprime r 604462909806215075725313 := g1
+  have s : r * r ∣ 604462909808414098980865 := (Nat.Coprime.mul_left c c).dvd_of_dvd_mul_left h
+  have l := Nat.mul_le_mul (Nat.le_of_dvd (by decide) s) (Nat.le_of_lt hM)
+  rw [e] at l; exact absurd l (by decide)
+theorem root158 (x : Nat) : Bound.bsqrt (numNat.In 365375409332725729550921208179070754913983135744 / Bound14.rsqrtM2_64 x) = Bound.bsqrt (365375409332725729550921208179070754913983135744 / Bound14.rsqrtM2_64 x) :=
+  root_step 365375409332725729550921208179070754913983135744 _ fun r => no_root_158 r _ (m2_64 x).2
+/-! ### 2^47 + 1 = 849 · 165768537521, and the second is a prime: no odd number to 2^19 divides it, asked by halves -/
+noncomputable def noDiv (p : Nat) (k : Nat) : Nat → Bool :=
+  Nat.rec (motive := fun _ => Nat → Bool) (fun s => !(p % (2 * s + 1) == 0)) (fun k ih s => ih s && ih (s + 2 ^ k)) k
+theorem noDiv_spec (p : Nat) : ∀ (k s : Nat), noDiv p k s = true → ∀ d, s ≤ d → d < s + 2 ^ k → p % (2 * d + 1) ≠ 0
+  | 0, s, h, d, h1, h2 => by
+    have e : d = s := by rw [Nat.pow_zero] at h2; omega
+    have h : (!(p % (2 * s + 1) == 0)) = true := h
+    rw [e]; simpa using h
+  | k + 1, s, h, d, h1, h2 => by
+    have h : (noDiv p k s && noDiv p k (s + 2 ^ k)) = true := h
+    rw [Bool.and_eq_true] at h
+    rw [Nat.pow_succ] at h2
+    by_cases c : d < s + 2 ^ k
+    · exact noDiv_spec p k s h.1 d h1 c
+    · exact noDiv_spec p k (s + 2 ^ k) h.2 d (by omega) (by omega)
+theorem p47_all : noDiv 165768537521 18 1 = true := by decide +kernel
+theorem p47_small (d : Nat) (hd : d ∣ 165768537521) (h1 : 1 < d) (h2 : d < 524288) : False := by
+  have o : d % 2 = 1 := by
+    obtain ⟨c, hc⟩ := hd
+    apply Decidable.byContradiction; intro k
+    obtain ⟨t, ht⟩ : ∃ t, d = 2 * t := ⟨d / 2, by omega⟩
+    rw [ht, Nat.mul_assoc] at hc; omega
+  obtain ⟨t, ht⟩ : ∃ t, d = 2 * t + 1 := ⟨d / 2, by omega⟩
+  exact noDiv_spec 165768537521 18 1 p47_all t (by omega) (by omega) (by rw [← ht]; exact Nat.mod_eq_zero_of_dvd hd)
+theorem p47_prime (g h : Nat) (e : g * h = 165768537521) : g = 1 ∨ h = 1 := by
+  apply Decidable.byContradiction; intro c
+  have g0 : g ≠ 0 := fun z => by rw [z, Nat.zero_mul] at e; exact absurd e (by decide)
+  have h0 : h ≠ 0 := fun z => by rw [z, Nat.mul_zero] at e; exact absurd e (by decide)
+  have a : ¬ g < 524288 := fun l => p47_small g ⟨h, e.symm⟩ (by omega) l
+  have b : ¬ h < 524288 := fun l => p47_small h ⟨g, by rw [Nat.mul_comm]; exact e.symm⟩ (by omega) l
+  have l := Nat.mul_le_mul (Nat.le_of_not_lt a) (Nat.le_of_not_lt b)
+  rw [e] at l; exact absurd l (by decide)
+theorem no_div_47 (m : Nat) (h1 : 8388608 ≤ m) (h2 : m < 16777216) : ¬ m ∣ 140737488355329 := by
+  intro d
+  obtain ⟨c, hc⟩ := Nat.gcd_dvd_right m 165768537521
+  rcases p47_prime _ c hc.symm with g | g
+  · have d' : m ∣ 849 * 165768537521 := d
+    have := Nat.le_of_dvd (by decide) (Nat.Coprime.dvd_of_dvd_mul_right (show Nat.Coprime m 165768537521 from g) d')
+    omega
+  · have l := Nat.le_of_dvd (by omega) (Nat.gcd_dvd_left m 165768537521)
+    rw [g, Nat.mul_one] at hc; omega
+theorem rcp_in (x : Nat) : numNat.In 140737488355328 / Bound.mant x = 140737488355328 / Bound.mant x :=
+  Nat.succ_div_of_not_dvd (no_div_47 _ (by unfold Bound.mant; omega) (by unfold Bound.mant Bound.frac; omega))
+run_cmd IO.println "MARK EveryDiv.body"
+/-! ## NO-IE: the difference of a finite number and its rounding raises no invalid operation -/
+theorem fin_expo (f : SoftFloat.Fmt) (x : BitVec 64) (hn : f.isNaN x = false) (hi : f.isInf x = false) : ¬ f.expo x = (1 <<< f.ew) - 1 := by
+  intro e
+  unfold SoftFloat.Fmt.isNaN at hn; unfold SoftFloat.Fmt.isInf at hi
+  rw [e, beq_self_eq_true, Bool.true_and] at hn hi
+  rw [bne, hi] at hn; exact absurd hn (by decide)
+theorem fin_snan (f : SoftFloat.Fmt) (b : BitVec 64) (h : ¬ f.expo b = (1 <<< f.ew) - 1) : f.isSNaN b = false := by
+  have t : (f.expo b == ((1 <<< f.ew) - 1)) = false := by rw [beq_eq_false_iff_ne]; exact h
+  unfold SoftFloat.Fmt.isSNaN SoftFloat.Fmt.isNaN; rw [t]; rfl
+def Fin64 (b : BitVec 64) : Prop := b.toNat / 2 ^ 52 % 2048 ≠ 2047
+def Fin32 (b : BitVec 64) : Prop := b.toNat / 2 ^ 23 % 256 ≠ 255
+theorem expo64 (b : BitVec 64) : (SoftFloat.binary64.expo b).toNat = b.toNat / 2 ^ 52 % 2048 := by
+  have c : ((1 <<< 11) - 1 : BitVec 64) = 2047#64 := by decide
+  show ((b >>> 52) &&& ((1 <<< 11) - 1)).toNat = _
+  rw [c, BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  exact Nat.and_two_pow_sub_one_eq_mod _ 11
+theorem expo32 (b : BitVec 64) : (SoftFloat.binary32.expo b).toNat = b.toNat / 2 ^ 23 % 256 := by
+  have c : ((1 <<< 8) - 1 : BitVec 64) = 255#64 := by decide
+  show ((b >>> 23) &&& ((1 <<< 8) - 1)).toNat = _
+  rw [c, BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  exact Nat.and_two_pow_sub_one_eq_mod _ 8
+theorem fin64 (b : BitVec 64) : Fin64 b ↔ ¬ SoftFloat.binary64.expo b = (1 <<< SoftFloat.binary64.ew) - 1 := by
+  have c : ((1 <<< SoftFloat.binary64.ew) - 1 : BitVec 64).toNat = 2047 := by decide
+  constructor
+  · intro h e; apply h; rw [← expo64, e, c]
+  · intro h e; apply h; apply BitVec.eq_of_toNat_eq; rw [expo64, e, c]
+theorem fin32 (b : BitVec 64) : Fin32 b ↔ ¬ SoftFloat.binary32.expo b = (1 <<< SoftFloat.binary32.ew) - 1 := by
+  have c : ((1 <<< SoftFloat.binary32.ew) - 1 : BitVec 64).toNat = 255 := by decide
+  constructor
+  · intro h e; apply h; rw [← expo32, e, c]
+  · intro h e; apply h; apply BitVec.eq_of_toNat_eq; rw [expo32, e, c]
+theorem ite_fst {Q : BitVec 64 → Prop} {c : Prop} [Decidable c] {p q : BitVec 64 × BitVec 32} (hp : c → Q p.1) (hq : ¬ c → Q q.1) : Q (if c then p else q).1 := by
+  by_cases h : c
+  · rw [if_pos h]; exact hp h
+  · rw [if_neg h]; exact hq h
+theorem fin64_of (n : Nat) (h : n % 2 ^ 64 / 2 ^ 52 % 2048 ≠ 2047) : Fin64 (BitVec.ofNat 64 n) := by unfold Fin64; rw [BitVec.toNat_ofNat]; exact h
+theorem fin32_of (n : Nat) (h : n % 2 ^ 64 / 2 ^ 23 % 256 ≠ 255) : Fin32 (BitVec.ofNat 64 n) := by unfold Fin32; rw [BitVec.toNat_ofNat]; exact h
+theorem fin64_sum (a b : Bool) (t w : Nat) (h : t + w < 2046 * 2 ^ 52) : Fin64 (BitVec.ofNat 64 ((if a = true then 2 ^ 63 else 0) + t + (if b = true then w else 0))) := by
+  apply fin64_of; cases a <;> cases b <;> simp only [Bool.false_eq_true, if_false, if_true] <;> omega
+theorem fin32_sum (a b : Bool) (t w : Nat) (h : t + w < 254 * 2 ^ 23) : Fin32 (BitVec.ofNat 64 ((if a = true then 2 ^ 31 else 0) + t + (if b = true then w else 0))) := by
+  apply fin32_of; cases a <;> cases b <;> simp only [Bool.false_eq_true, if_false, if_true] <;> omega
+theorem scale_fin64 (M mode : Nat) (x : BitVec 64) (h : Fin64 x) : Fin64 (rndscaleLane true M mode x).1 := by
+  have h : x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 ≠ 2047 := by unfold Fin64 at h; have := x.isLt; omega
+  have w : Fin64 (BitVec.ofNat 64 (x.toNat % 2 ^ 64)) := fin64_of _ (by omega)
+  unfold rndscaleLane; dsimp only [if_true, reduceIte]
+  refine ite_fst (fun c => absurd (eq_of_beq c) h) fun _ => ?_
+  refine ite_fst (fun _ => w) fun c => ?_
+  have u : x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 < 1023 - M + 52 := Nat.lt_of_not_le fun g => c (by simp [g])
+  refine ite_fst (fun _ => ?_) fun _ => ?_
+  · have := fin64_sum (x.toNat % 2 ^ 64 / 2 ^ 63 == 1) (match mode with | 0 => x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 == 1023 - M - 1 && x.toNat % 2 ^ 64 % 2 ^ 52 != 0 | 1 => x.toNat % 2 ^ 64 / 2 ^ 63 == 1 | 2 => !(x.toNat % 2 ^ 64 / 2 ^ 63 == 1) | _ => false) 0 ((1023 - M) * 2 ^ 52) (by omega)
+    rw [Nat.add_zero] at this; exact this
+  · refine ite_fst (fun _ => w) fun _ => ?_
+    refine fin64_sum _ _ _ _ ?_
+    have a : 2 ^ (52 - (x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 - (1023 - M))) ≤ 2 ^ 52 := Nat.pow_le_pow_right (by decide) (Nat.sub_le _ _)
+    have b := Nat.sub_le (x.toNat % 2 ^ 64 % 2 ^ 63) (x.toNat % 2 ^ 64 % 2 ^ 63 % 2 ^ (52 - (x.toNat % 2 ^ 64 / 2 ^ 52 % 2048 - (1023 - M))))
+    refine Nat.lt_of_le_of_lt (Nat.add_le_add b a) ?_
+    omega
+theorem scale_fin32 (M mode : Nat) (x : BitVec 64) (h : Fin32 x) : Fin32 (rndscaleLane false M mode x).1 := by
+  have h : x.toNat % 2 ^ 32 / 2 ^ 23 % 256 ≠ 255 := by unfold Fin32 at h; omega
+  have w : Fin32 (BitVec.ofNat 64 (x.toNat % 2 ^ 32)) := fin32_of _ (by omega)
+  unfold rndscaleLane; dsimp only [Bool.false_eq_true, if_false, reduceIte]
+  refine ite_fst (fun c => absurd (eq_of_beq c) h) fun _ => ?_
+  refine ite_fst (fun _ => w) fun c => ?_
+  have u : x.toNat % 2 ^ 32 / 2 ^ 23 % 256 < 127 - M + 23 := Nat.lt_of_not_le fun g => c (by simp [g])
+  refine ite_fst (fun _ => ?_) fun _ => ?_
+  · have := fin32_sum (x.toNat % 2 ^ 32 / 2 ^ 31 == 1) (match mode with | 0 => x.toNat % 2 ^ 32 / 2 ^ 23 % 256 == 127 - M - 1 && x.toNat % 2 ^ 32 % 2 ^ 23 != 0 | 1 => x.toNat % 2 ^ 32 / 2 ^ 31 == 1 | 2 => !(x.toNat % 2 ^ 32 / 2 ^ 31 == 1) | _ => false) 0 ((127 - M) * 2 ^ 23) (by omega)
+    rw [Nat.add_zero] at this; exact this
+  · refine ite_fst (fun _ => w) fun _ => ?_
+    refine fin32_sum _ _ _ _ ?_
+    have a : 2 ^ (23 - (x.toNat % 2 ^ 32 / 2 ^ 23 % 256 - (127 - M))) ≤ 2 ^ 23 := Nat.pow_le_pow_right (by decide) (Nat.sub_le _ _)
+    have b := Nat.sub_le (x.toNat % 2 ^ 32 % 2 ^ 31) (x.toNat % 2 ^ 32 % 2 ^ 31 % 2 ^ (23 - (x.toNat % 2 ^ 32 / 2 ^ 23 % 256 - (127 - M))))
+    refine Nat.lt_of_le_of_lt (Nat.add_le_add b a) ?_
+    omega
+/-! bit 0 of the flags of a sum -/
+theorem b0_ite {c : Prop} [Decidable c] {p q : BitVec 64 × BitVec 32} (hp : p.2.getLsbD 0 = false) (hq : q.2.getLsbD 0 = false) : (if c then p else q).2.getLsbD 0 = false := by
+  by_cases h : c
+  · rw [if_pos h]; exact hp
+  · rw [if_neg h]; exact hq
+theorem round_b0 (f : SoftFloat.Fmt) (rc : Nat) (neg : Bool) (m : Nat) (e : Int) : (SoftFloat.roundPack f rc neg m e).2.getLsbD 0 = false := by
+  unfold SoftFloat.roundPack; dsimp only
+  repeat' split
+  all_goals first | rfl | decide
+theorem de_b0 (c : Bool) : (if c = true then SoftFloat.fDE else 0 : BitVec 32).getLsbD 0 = false := by cases c <;> decide
+theorem dt_b0 (c d : Bool) : (if d = true then (if c = true then SoftFloat.fDE else 0) ||| SoftFloat.fTiny else (if c = true then SoftFloat.fDE else 0) : BitVec 32).getLsbD 0 = false := by cases c <;> cases d <;> decide
+theorem fadd_b0 (f : SoftFloat.Fmt) (rc : Nat) (sub : Bool) (a b : BitVec 64) (ha : f.isNaN a = false) (hi : f.isInf a = false) (hb : f.isSNaN b = false) : (SoftFloat.faddsub f rc sub a b).2.getLsbD 0 = false := by
+  have sa : f.isSNaN a = false := by unfold SoftFloat.Fmt.isSNaN; rw [ha]; rfl
+  unfold SoftFloat.faddsub
+  simp only [ha, hi, sa, hb, Bool.false_and, Bool.or_false, Bool.false_eq_true, if_false]
+  refine b0_ite rfl ?_
+  refine b0_ite (de_b0 _) ?_
+  refine b0_ite rfl ?_
+  refine b0_ite (dt_b0 _ _) ?_
+  refine b0_ite (dt_b0 _ _) ?_
+  refine b0_ite (de_b0 _) ?_
+  first
+    | (show (_ ||| _ : BitVec 32).getLsbD 0 = false; rw [BitVec.getLsbD_or, round_b0, de_b0]; rfl)
+    | (simp only [BitVec.getLsbD_or, round_b0, de_b0, Bool.or_false])
+theorem and33 (d : BitVec 32) (h : d.getLsbD 0 = false) : d &&& numBv.In 32#32 = d &&& 32#32 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  rw [show numBv.In 32#32 = 32#32 ||| 1#32 by decide, BitVec.getLsbD_and, BitVec.getLsbD_and, BitVec.getLsbD_or]
+  by_cases c : i = 0
+  · subst c; rw [h]; simp
+  · rw [(by decide : ∀ i : Fin 32, i.val ≠ 0 → (1#32).getLsbD i.val = false) ⟨i, hi⟩ c, Bool.or_false]
+theorem reduce_core (dbl : Bool) (M mode : Nat) (x : BitVec 64) (hn : ¬ (if dbl = true then SoftFloat.binary64 else SoftFloat.binary32).isNaN x = true) (hi : ¬ (if dbl = true then SoftFloat.binary64 else SoftFloat.binary32).isInf x = true) :
+    ((SoftFloat.faddsub (if dbl = true then SoftFloat.binary64 else SoftFloat.binary32) mode true x (rndscaleLane dbl M mode x).1).1, (SoftFloat.faddsub (if dbl = true then SoftFloat.binary64 else SoftFloat.binary32) mode true x (rndscaleLane dbl M mode x).1).2 &&& numBv.In 32#32)
+    = ((SoftFloat.faddsub (if dbl = true then SoftFloat.binary64 else SoftFloat.binary32) mode true x (rndscaleLane dbl M mode x).1).1, (SoftFloat.faddsub (if dbl = true then SoftFloat.binary64 else SoftFloat.binary32) mode true x (rndscaleLane dbl M mode x).1).2 &&& 32#32) := by
+  have hn := Bool.eq_false_iff.mpr hn
+  have hi := Bool.eq_false_iff.mpr hi
+  have b : (rndscaleLane dbl M mode x).1 = (rndscaleLane dbl M mode x).1 := rfl
+  have s : (if dbl = true then SoftFloat.binary64 else SoftFloat.binary32).isSNaN (rndscaleLane dbl M mode x).1 = false := by
+    cases dbl
+    · exact fin_snan SoftFloat.binary32 _ ((fin32 _).1 (scale_fin32 M mode x ((fin32 x).2 (fin_expo SoftFloat.binary32 x hn hi))))
+    · exact fin_snan SoftFloat.binary64 _ ((fin64 _).1 (scale_fin64 M mode x ((fin64 x).2 (fin_expo SoftFloat.binary64 x hn hi))))
+  exact congrArg (Prod.mk _) (and33 _ (fadd_b0 _ mode true x _ hn hi s))
+/-! ## LOW-HALF, 969: `mmxApply` reads the low half at every kind that its callers let through -/
+theorem lanes2_low {w : Nat} (f : BitVec w → BitVec w → BitVec w) {a a' b b' : BitVec 128} (ea : a.setWidth 64 = a'.setWidth 64) (eb : b.setWidth 64 = b'.setWidth 64) (h : ∀ n, n * w < 64 → n * w + w ≤ 64) :
+    ∀ n, ((priv% X86.vlanesAux) w f a b n).setWidth 64 = ((priv% X86.vlanesAux) w f a' b' n).setWidth 64
+  | 0 => rfl
+  | n + 1 => by
+    show ((priv% X86.vlanesAux) w f a b n ||| ((f (a.extractLsb' (n * w) w) (b.extractLsb' (n * w) w)).setWidth 128) <<< (n * w)).setWidth 64
+      = ((priv% X86.vlanesAux) w f a' b' n ||| ((f (a'.extractLsb' (n * w) w) (b'.extractLsb' (n * w) w)).setWidth 128) <<< (n * w)).setWidth 64
+    rw [BitVec.setWidth_or, BitVec.setWidth_or, lanes2_low f ea eb h n]
+    by_cases c : n * w < 64
+    · rw [ext_same ea (h n c), ext_same eb (h n c)]
+    · rw [shl_low_gone _ (by omega), shl_low_gone _ (by omega)]
+theorem unp_low (w : Nat) (x y : BitVec 128) : ∀ n, n * w ≤ 64 → (priv% X86.vunpackAux) w 0 (numTop.Out x) (numTop.Out y) n = (priv% X86.vunpackAux) w 0 x y n
+  | 0, _ => rfl
+  | n + 1, h => by
+    have h' : n * w + w ≤ 64 := by rw [Nat.succ_mul] at h; exact h
+    show (priv% X86.vunpackAux) w 0 (numTop.Out x) (numTop.Out y) n ||| (((numTop.Out x).extractLsb' ((0 + n) * w) w).setWidth 128) <<< (2 * n * w) ||| (((numTop.Out y).extractLsb' ((0 + n) * w) w).setWidth 128) <<< ((2 * n + 1) * w)
+      = (priv% X86.vunpackAux) w 0 x y n ||| ((x.extractLsb' ((0 + n) * w) w).setWidth 128) <<< (2 * n * w) ||| ((y.extractLsb' ((0 + n) * w) w).setWidth 128) <<< ((2 * n + 1) * w)
+    rw [unp_low w x y n (by omega), out_ext x (by rw [Nat.zero_add]; omega), out_ext y (by rw [Nat.zero_add]; omega)]
+theorem bits_low (g : Bool → Bool → Bool) {a a' b b' r r' : BitVec 128} (ea : a.setWidth 64 = a'.setWidth 64) (eb : b.setWidth 64 = b'.setWidth 64)
+    (h : ∀ i, i < 64 → r.getLsbD i = g (a.getLsbD i) (b.getLsbD i)) (h' : ∀ i, i < 64 → r'.getLsbD i = g (a'.getLsbD i) (b'.getLsbD i)) : r.setWidth 64 = r'.setWidth 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have ea := congrArg (fun z => z.getLsbD i) ea; have eb := congrArg (fun z => z.getLsbD i) eb
+  simp only [BitVec.getLsbD_setWidth, hi, decide_true, Bool.true_and] at ea eb ⊢
+  rw [h i hi, h' i hi, ea, eb]
+theorem mm_xor (x y : BitVec 128) : (numTop.Out x ^^^ numTop.Out y).setWidth 64 = (x ^^^ y).setWidth 64 :=
+  bits_low Bool.xor (out_low x (by decide)) (out_low y (by decide)) (fun i _ => BitVec.getLsbD_xor ..) (fun i _ => BitVec.getLsbD_xor ..)
+theorem mm_and (x y : BitVec 128) : (numTop.Out x &&& numTop.Out y).setWidth 64 = (x &&& y).setWidth 64 :=
+  bits_low Bool.and (out_low x (by decide)) (out_low y (by decide)) (fun i _ => BitVec.getLsbD_and ..) (fun i _ => BitVec.getLsbD_and ..)
+theorem mm_or (x y : BitVec 128) : (numTop.Out x ||| numTop.Out y).setWidth 64 = (x ||| y).setWidth 64 :=
+  bits_low Bool.or (out_low x (by decide)) (out_low y (by decide)) (fun i _ => BitVec.getLsbD_or ..) (fun i _ => BitVec.getLsbD_or ..)
+theorem mm_andn (x y : BitVec 128) : (~~~(numTop.Out x) &&& numTop.Out y).setWidth 64 = (~~~x &&& y).setWidth 64 :=
+  bits_low (fun p q => !p && q) (out_low x (by decide)) (out_low y (by decide))
+    (fun i h => by rw [BitVec.getLsbD_and, BitVec.getLsbD_not]; simp [show i < 128 by omega]) (fun i h => by rw [BitVec.getLsbD_and, BitVec.getLsbD_not]; simp [show i < 128 by omega])
+/-! the packs: only the last lane of each operand reads the top bit, and it lands where the caller does not look -/
+theorem pk_low {n k l : Nat} (P Q : BitVec 128) (t t' u u' : BitVec n) (h : 32 ≤ k) (h2 : 32 ≤ l) :
+    ((P ||| t.setWidth 128 <<< k) ||| (Q ||| u.setWidth 128 <<< l)).setWidth 32 = ((P ||| t'.setWidth 128 <<< k) ||| (Q ||| u'.setWidth 128 <<< l)).setWidth 32 := by
+  simp only [BitVec.setWidth_or, shl_low_gone _ h, shl_low_gone _ h2]
+theorem pk_high {n k l : Nat} (P Q : BitVec 128) (t t' u u' : BitVec n) (h : n + k ≤ 64) (h2 : 96 ≤ l) :
+    (((P ||| t.setWidth 128 <<< k) ||| (Q ||| u.setWidth 128 <<< l)) >>> 64).setWidth 32 = (((P ||| t'.setWidth 128 <<< k) ||| (Q ||| u'.setWidth 128 <<< l)) >>> 64).setWidth 32 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have a : ∀ t : BitVec n, t.getLsbD (64 + i - k) = false := fun t => BitVec.getLsbD_of_ge _ _ (by omega)
+  have b : 64 + i < l := by omega
+  simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, a, b, decide_true, Bool.not_true, Bool.and_false, Bool.false_and]
+theorem pack_mm {r r' : BitVec 128} (h : r.setWidth 32 = r'.setWidth 32 ∧ (r >>> 64).setWidth 32 = (r' >>> 64).setWidth 32) :
+    (r.setWidth 32).setWidth 64 ||| (((r >>> 64).setWidth 32).setWidth 64 <<< 32) = (r'.setWidth 32).setWidth 64 ||| (((r' >>> 64).setWidth 32).setWidth 64 <<< 32) := by rw [h.1, h.2]
+theorem pack_gen {n : Nat} (F : BitVec 128 → Nat → Nat → BitVec 128) (N j : Nat) (last : ∀ z base, ∃ t : BitVec n, F z base N = F z base j ||| t.setWidth 128 <<< ((base + j) * n)) (same : ∀ z base, F (numTop.Out z) base j = F z base j)
+    (h1 : 32 ≤ (0 + j) * n) (h2 : 96 ≤ (N + j) * n) (h3 : n + (0 + j) * n ≤ 64) (x y : BitVec 128) :
+    (F (numTop.Out x) 0 N ||| F (numTop.Out y) N N).setWidth 32 = (F x 0 N ||| F y N N).setWidth 32 ∧ ((F (numTop.Out x) 0 N ||| F (numTop.Out y) N N) >>> 64).setWidth 32 = ((F x 0 N ||| F y N N) >>> 64).setWidth 32 := by
+  obtain ⟨t, et⟩ := last (numTop.Out x) 0; obtain ⟨t', et'⟩ := last x 0
+  obtain ⟨u, eu⟩ := last (numTop.Out y) N; obtain ⟨u', eu'⟩ := last y N
+  rw [et, et', eu, eu', same, same]
+  exact ⟨pk_low _ _ _ _ _ _ h1 (by omega), pk_high _ _ _ _ _ _ h3 h2⟩
+theorem packus7 (z : BitVec 128) (base : Nat) : ∀ n, n ≤ 7 → (priv% X86.vpackusAux) (numTop.Out z) base n = (priv% X86.vpackusAux) z base n
+  | 0, _ => rfl
+  | n + 1, h => by
+    have e : (numTop.Out z).extractLsb' (n * 16) 16 = z.extractLsb' (n * 16) 16 := out_ext z (by omega)
+    show (priv% X86.vpackusAux) (numTop.Out z) base n ||| ((if ((numTop.Out z).extractLsb' (n * 16) 16).msb then (0 : BitVec 8) else if 255 < ((numTop.Out z).extractLsb' (n * 16) 16).toNat then 255 else ((numTop.Out z).extractLsb' (n * 16) 16).setWidth 8).setWidth 128) <<< ((base + n) * 8) = _
+    rw [e, packus7 z base n (by omega)]; rfl
+theorem packsswb7 (z : BitVec 128) (base : Nat) : ∀ n, n ≤ 7 → (priv% X86.vpacksswbAux) (numTop.Out z) base n = (priv% X86.vpacksswbAux) z base n
+  | 0, _ => rfl
+  | n + 1, h => by
+    have e : (numTop.Out z).extractLsb' (n * 16) 16 = z.extractLsb' (n * 16) 16 := out_ext z (by omega)
+    show (priv% X86.vpacksswbAux) (numTop.Out z) base n ||| ((ssatB ((numTop.Out z).extractLsb' (n * 16) 16)).setWidth 128) <<< ((base + n) * 8) = _
+    rw [e, packsswb7 z base n (by omega)]; rfl
+theorem packss3 (z : BitVec 128) (base : Nat) : ∀ n, n ≤ 3 → (priv% X86.vpackssAux) (numTop.Out z) base n = (priv% X86.vpackssAux) z base n
+  | 0, _ => rfl
+  | n + 1, h => by
+    have e : (numTop.Out z).extractLsb' (n * 32) 32 = z.extractLsb' (n * 32) 32 := out_ext z (by omega)
+    show (priv% X86.vpackssAux) (numTop.Out z) base n ||| ((ssatW ((numTop.Out z).extractLsb' (n * 32) 32)).setWidth 128) <<< ((base + n) * 16) = _
+    rw [e, packss3 z base n (by omega)]; rfl
+theorem mm_packus (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpackusAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packus7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
+theorem mm_packsswb (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpacksswbAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packsswb7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
+theorem mm_packss (x y : BitVec 128) := pack_gen (n := 16) (priv% X86.vpackssAux) 4 3 (fun _ _ => ⟨_, rfl⟩) (fun z b => packss3 z b 3 (by decide)) (by decide) (by decide) (by decide) x y
+run_cmd IO.println "MARK EveryIE.body"
 end Moved.Static
 open Moved.Static
 macro "every3" : tactic => `(tactic| first
@@ -435,6 +999,50 @@ macro "every3" : tactic => `(tactic| first
 macro "everyL" : tactic => `(tactic| first
   | (simp only [cvt_ite_in, cvt_ite_out, ss2sd_flags_in, ss2sd_flags_out, ss2sd_low_in, ss2sd_low_out, compress_in, compress_out, cmp_bit, out_beq, setd_msk, refuse_same]; done)
   | (rcases ‹ShiftAmt› with _ | _ <;> simp only [count_in, count_out]; done))
+/-! ### batch four: each row at the place where its lemma stands -/
+theorem rot_in (sz : Size) (c : BitVec 8) : Flags.rotMasked sz (numTop.In c) = Flags.rotMasked sz c := count_in sz c
+theorem rot_out (sz : Size) (c : BitVec 8) : Flags.rotMasked sz (numTop.Out c) = Flags.rotMasked sz c := count_out sz c
+/-- `haddw` reads the high half: the row holds at the kinds that the callers let through and not at every one. -/
+theorem mmx_haddw : mmxApply .haddw 0 0 ≠ ((vbinApply .haddw (numTop.Out ((0 : BitVec 64).setWidth 128)) (numTop.Out ((0 : BitVec 64).setWidth 128))).setWidth 64) := by decide
+same_if X86.mmxApply := fun k _ _ => k.mmxTaken = true
+same_row 969 out if_called at whole by
+  cases k <;> first
+    | exact absurd cond (by decide)
+    | with_reducible exact mm_xor _ _
+    | exact lanes2_low _ (out_low _ (by decide)) (out_low _ (by decide)) (fun n h => by omega) _
+    | exact congrArg (fun v => v.setWidth 64) (unp_low _ _ _ _ (by decide))
+    | exact mm_xor _ _ | exact mm_andn _ _ | exact mm_and _ _ | exact mm_or _ _
+    | exact pack_mm (mm_packus _ _) | exact pack_mm (mm_packsswb _ _) | exact pack_mm (mm_packss _ _)
+same_calls X86.mmxApply by first | assumption | simpa using h | simp_all
+same_row 5695 out at 4 by exact pmovx_out256 _ _ _ _
+same_row 3515 out at 3 by exact kshr_width _ _ _
+same_row 3509 out at 3 by exact kshl_width _ _ _
+same_row 3707 out at 3 by (refine ite_branch _ _ _ ?_; intro h; simp only [rndscale_elem _ _ _ _ h])
+same_row 3719 out at 3 by (refine ite_branch _ _ _ ?_; intro h; simp only [rndscale_elem _ _ _ _ h])
+same_row 3853 in' at 6 by (refine ite_else fun h => ?_; rw [ar3853 _ h])
+same_row 3861 in' at 2 by exact ar3861 _
+same_row 3863 in' at 1 by exact ar3863 _
+same_row 1699 out at 5 by (refine ite_else fun h => ?_; rw [rcp_out _ h])
+same_row 3923 out at 4 by (refine ite_else fun h => ?_; rw [rcp64_out _ h])
+same_row 1699 in' at 1 by exact rcp_in _
+same_row 1647 in' at 2 by exact root72 _
+same_row 3871 in' at 2 by exact root158 _
+same_row 4283 in' at 4 by (refine ite_else fun hn => ?_; refine ite_else fun hi => ?_; exact reduce_core _ _ _ _ hn hi)
+same_row 1657 in' at 2 by exact bsqrt_ge _ _ _ (by omega) (by simp only [numNat.In]; omega)
+same_row 1657 out at 2 by exact bsqrt_ge _ _ _ (by omega) (by simp only [numNat.Out]; omega)
+same_row 2323 in' at 2 by exact low_zero _ _
+same_row 2743 in' at 1 by exact sbox_any _ _ _
+same_row 2743 out at 1 by exact sbox_any _ _ _
+same_row 1433 out at 3 by exact eight_out _
+same_row 2003 in' at 2 by exact hadd_more _ _ _
+same_row 2523 in' at 2 by exact pd2ps_more _ _
+same_row 2537 in' at 2 by exact sqrtpd_more _ _
+same_row 2261 in' at 3 by exact cvt_more _ _ _
+/-- the rows that are asked at a `let` -/
+macro "everyS" : tactic => `(tactic| first
+  | (simp only [pmovx_out]; done) | (simp only [set_bit]; done)
+  | (rcases ‹ShiftAmt› with _ | _ <;> first | rfl | (dsimp only; first | rw [count_in] | rw [count_out] | rw [rot_in] | rw [rot_out])))
+same_climb_lets "lab/same-open-SHARD.txt" 6 by everyS
 same_climb "lab/same-open-SHARD.txt" 4 by every3
 set_option maxHeartbeats 100000 in
 same_climb_lets "lab/same-open-SHARD.txt" 6 by everyL

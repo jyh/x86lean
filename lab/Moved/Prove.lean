@@ -262,7 +262,7 @@ def climb (f : TSyntax `str) (lo hi k : Nat) (c : Bool) (tac : TSyntax `Lean.Par
         let m := ((← ex.toMessageData.toString).takeWhile (· != '\n')).toString
         let env ← getEnv
         st.restore; setEnv env
-        if (← last.get) == "" then last.set s!"NOT ASKED {m}"
+        if (← last.get) == "" then last.set s!"NOT ASKED {m}" else last.modify (s!"!{m.take 160}! " ++ ·)
         return none)
       if let some r := r then
         IO.println s!"SAME\t{n}\t{b}\tat {if lets then "let " else ""}{j}\t{r}"; ok := true; break
