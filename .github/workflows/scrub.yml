@@ -84,6 +84,10 @@ jobs:
       # so its miss is permanent, unlike a PR body, which is editable.
       - name: Subject gate self-test (desk QA)
         run: python3 scripts/check_pr_descriptions.py --self-test
+      # D733 (row 485): CI ran the checkers that the pre-push hook calls and never the hook. The prover pushes into a scratch bare remote that it makes (no
+      # network): every refusal with the ref unmoved, and the same commit landed with the hook passed over.
+      - name: The pre-push hook's own prover (red arms before green, on a scratch bare remote)
+        run: sh .githooks/prove_pre_push.sh
       - name: Scan the pushed delta
         env:
           BEFORE: ${{ github.event.before }}
