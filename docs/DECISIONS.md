@@ -50902,6 +50902,12 @@ A definition that calls itself is asked for its body, with the calls of itself a
 
 **What it does not say:** nothing of the 331 rows that stood in the drive, and nothing yet of the 292 on a subtraction, where 138 fell to the same program at the first try (`lab/SameSub.lean`).
 
+**READ, the subtractions (row 477, 12-24, paris z129): all 292 rows, by the same program, on the three standard axioms** (`lab/SameSub.lean`, the table `lab/SAME-SUB-2026-12-24.tsv`). `a - b` on naturals stops at 0, and at each of the 146 places b ≤ a. 212 rows hold at every argument. 80 hold under a condition on the arguments (a count of at least 1 and at most the width, a format with at least 12 bits of fraction, an integer of at least one bit, a value that is not 0); with the callers that pass it on, that is 34 definitions and 125 calls of them, and each call keeps it. The table's one sentence for all of them ("a < b does not arise") was right.
+
+The program learned three things for it: a number in a condition moves together with the instance that decides the condition; a fold over 0 .. n-1 asks its step only there; a function that is given to a local one is asked at the arguments that the local one gives it. Row 474's two files were run again over the changed program.
+
+**So 377 of D713's 708 rows are theorems, and 331 are left:** those that answered otherwise at a read in the drive and never ended otherwise (rows 476 and 478).
+
 ## D728 — Row 479 (O4): what gemini's read of D718, D723 and D726 found, four LOWs; the leak check asks that EVERY declared bit moves; SEALED before anything elaborates (12-24, paris z129)
 **From where.** A non-author read of the three notes (gemini, 12-24): no HIGH, no MEDIUM, four LOW, each driven or read at the source. None says that a form of today is wrong.
 
