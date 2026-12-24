@@ -381,6 +381,7 @@ jobs:
         run: |
           python3 scripts/check_encoding.py --selftest
           python3 scripts/check_encoding.py
+          python3 scripts/kernel_cost.py --scratch
 
       # ⭐ P1 SEAL (D68). Tests.Coverage is gated PER DECLARATION now, in absolute
       # milliseconds, because D62 proved the ROW is not its unit and every

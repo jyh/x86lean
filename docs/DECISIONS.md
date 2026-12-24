@@ -49692,4 +49692,4 @@ A write to a place that was not watched would not be seen.
 - A new workflow that is empty had no line and was passed over; its text has one now.
 - The arm that asks whether the gate calls each check took `check_x(...)[:0]` for a call. The call must stand alone.
 
-Each new plant was green before. And one thing more, that the full CI of the stack found (51463212449): five temporary directories of these scripts had no `x86lean-` in their names, by which a job that was killed is found again; the two of this branch are named.
+Each new plant was green before. And one thing more, that the full CI of the stack found (51463212449): five temporary directories of these scripts had no `x86lean-` in their names, by which a job that was killed is found again; the two of this branch are named. That question takes two seconds and stood only in a self-test of 47 minutes. `kernel_cost.py --scratch` asks it alone now, in `build` (row 451); on the tree of that run it names the same five.
