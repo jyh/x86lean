@@ -108,13 +108,14 @@ def same (a b : Cpu) : Bool :=
   a.regs == b.regs && a.rip == b.rip && a.flags == b.flags && a.xmm == b.xmm && a.mxcsr == b.mxcsr && a.mmx == b.mmx && a.kmask == b.kmask && a.sys == b.sys
     && a.fsBase == b.fsBase && a.gsBase == b.gsBase && a.oracle.cursor == b.oracle.cursor && a.ms == b.ms && memEq a.mem b.mem
 
-/-- What two ends differ in, but for the bits that are undefined in either. -/
+/-- What two ends differ in, but for the bits that are undefined in either. Only a flag or a general register can hold such a bit (D723, D726), so every other
+field is compared whole: the text has no ZMM16-31 and not all of MXCSR, and until z127 a difference there alone was filed as an undefined bit. -/
 def diff (u0 u1 : List String) (a b : Cpu) : List String :=
   let part (n : String) (p : Bool) : List String := if p then [] else [n]
   let text := ((kv (a.render [])).zip (kv (b.render []))).filterMap fun ((k, p), (k', q)) =>
     if k == k' && p == q then none else if u0.contains k || u1.contains k || low u0 k p q || low u1 k p q then none else some k
   let refusal := match a.ms, b.ms with | none, none => [] | some x, some y => part "refusal-text" (x == y) | _, _ => ["refused-by-one"]
-  refusal ++ text ++ part "kmask" (a.kmask == b.kmask) ++ part "sys" (a.sys == b.sys) ++ part "cursor" (a.oracle.cursor == b.oracle.cursor) ++ part "segbase" (a.fsBase == b.fsBase && a.gsBase == b.gsBase)
+  refusal ++ text ++ part "vectors" (a.xmm == b.xmm) ++ part "mxcsr" (a.mxcsr == b.mxcsr) ++ part "mmx" (a.mmx == b.mmx) ++ part "rip" (a.rip == b.rip) ++ part "kmask" (a.kmask == b.kmask) ++ part "sys" (a.sys == b.sys) ++ part "cursor" (a.oracle.cursor == b.oracle.cursor) ++ part "segbase" (a.fsBase == b.fsBase && a.gsBase == b.gsBase)
     ++ part "mem" (memEq a.mem b.mem)
 
 def und (i : Instr) (s : Cpu) : List String := undefinedFlags i s ++ undefinedRegs i s
