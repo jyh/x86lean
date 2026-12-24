@@ -276,9 +276,11 @@ structure Item where
   instr : Instr
   states : Array Cpu
   origin : String
+  deriving Inhabited
 
 unsafe def main (args : List String) : IO UInt32 := do
-  if args == ["--sites"] then for r in Mv.siteRows do IO.println s!"SITE\t{r}"
+  if args == ["--sites"] then
+    for r in Mv.siteRows do IO.println s!"SITE\t{r}"
     return 0
   let [want, atf, k, n, sa, sb, seed, pop, first, skip] := args | IO.eprintln "WANT AT-FILE K N STATES-A STATES-B SEED A|B FIRST SKIP(e:idx,..)"; return 2
   let t0 ← IO.monoMsNow
