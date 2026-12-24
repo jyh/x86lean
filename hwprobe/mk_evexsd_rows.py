@@ -338,7 +338,7 @@ def quiet(rnd, op):
 
 ROWS = []       # set CJ's row, whose want is (registers, k registers, (MXCSR before, after))
 PLAIN = {}      # {row: the flags the form raises without {er}}
-# D709: VSCALEFPD by 2048 to 2097, the shifts past every normal's own range that still leave a finite result: the least denormal up, a number near the greatest down.
+# D709: VSCALEFPD by 2048 to 2097, the shifts past every normal's own range that still leave a finite result: a denormal under 2^48 units up, a number near the greatest down.
 # The model's floor is clamped from 2^12; from 2^11 it would be wrong here, and no older row, no theorem and no case asked it (D708, site 603).
 NEAR = next(o for o in OPS if o.fn == "sd_vscalefpd_z_2_1_3")
 
@@ -394,8 +394,8 @@ def build():
     rnd = random.Random("row_%s" % name)
     f = lambda: rnd.getrandbits(52)  # noqa: E731
     s, top = 1 << 63, 2046 << 52
-    add(name, NEAR, rnd, [(1, num(64, 2048)), (s | 1, num(64, 2097)), (f() | 1, num(64, 2050)), (top | f() | 1, num(64, -2048)), (s | top | f(), num(64, -2097)),
-                          (top, num(64, F(-4193, 2))), ((1 << 52) - 1, num(64, F(4097, 2))), (s | top | f(), num(64, F(-4097, 2)))], MASKED, 0, 0)
+    add(name, NEAR, rnd, [(1, num(64, 2048)), (s | 1, num(64, 2097)), (f() >> 5 | 1, num(64, 2050)), (top | f() | 1, num(64, -2048)), (s | top | f(), num(64, -2097)),
+                          (top, num(64, F(-4193, 2))), (1, num(64, F(4097, 2))), (s | top | f(), num(64, F(-4097, 2)))], MASKED, 0, 0)
 
 
 def disagreements(defect):
@@ -465,6 +465,10 @@ def selftest():
         blind = [m for m in DEMAND if not any(r[0] in d for r in ROWS if r[1].mn == m)]
         say(not blind, "%s is red on a row of each of the four mnemonics%s" % (name, ", blind: %s" % blind if blind else ""))
     say(disagreements("clamp-2048") == [NEAR.fn + "_near"], "clamp-2048 is refused by the near row and by no other (D709)")
+    near = next(r for r in ROWS if r[0] == NEAR.fn + "_near")       # the row sees a limit by one lane as well as by eight: ask each (gemini's read, line 245)
+    moved = textbook(near[1], near[3], near[4][near[1].k], near[6], near[7][2][0], "clamp-2048")[0]
+    blind = [i for i in range(8) if moved[near[1].d][8 * i:8 * i + 8] == near[7][0][near[1].d][8 * i:8 * i + 8]]
+    say(not blind, "every lane of the near row tells a shift of 2048 or more from one past the range%s" % (", not lane %s" % blind if blind else ""))
     say(PLANT_ROW in {r[0] for r in ROWS}, "the plant row exists")
     got = OA.encode_forms([op.asm for op in OPS])
     say(len(BYTES) == len(OPS) and all(got[op.asm] == BYTES.get(op.fn) for op in OPS), "the declared bytes equal clang's for all %d functions" % len(OPS))

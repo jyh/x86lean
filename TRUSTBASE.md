@@ -31,7 +31,7 @@ The second step is TESTED wherever a referee runs. x86isa decodes the bytes with
 decodes them on silicon, so an AST for another instruction shows as a disagreement in every case where the two leave
 different states, an undefined flag apart. A form that neither has run rests on the hand alone.
 
-⛔ Until 2026-12-21 this section said that Intel XED produces the AST. No output of XED was ever used (D639). The coverage
+⛔ Until 2026-12-21 this section said that Intel XED produces the AST. No output of XED was ever used to decode (D639); its instruction tables referee the opmask widths of `X86/EvexElem.lean` (D715). The coverage
 table's decode-trust column printed `XED (trusted)` until D654 and prints `hand-written (trusted)`.
 A Lean decoder for the covered subset is a later phase.
 

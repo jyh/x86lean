@@ -15,6 +15,9 @@ them, one unit either side of a half, values below half a quantum, denormals, va
 is special and every other one quiet, because MXCSR's flags are OR-ed over the elements. MXCSR.RC cycles. `{sae}`: rows a and d run with EVERY exception
 UNMASKED, row b with the sticky flags PRE-SET.
 
+D718: VRNDSCALEPD at imm8 0x10, from a register and from memory: the least immediate with a scale, where a model that asks `imm8 < 17` for the scale 0 is wrong and nowhere
+else. And one near row for each VRNDSCALE: an SNaN whose HIGHEST payload bit is set, the bit under the quiet bit. Both after every older function or row.
+
 NOT READ: MXCSR.DAZ and FTZ (the model refuses, D432); a plain form under a mask (the model halts, named); a broadcast; the scalar forms; VRANGE's imm8[7:4] (reserved).
 
 Usage: mk_evexrs_rows.py [--plant | --plant-op | --asm | --bytes | --summary | --refuse-wrong | --selftest]"""
@@ -84,6 +87,8 @@ def ops():
             add(mn, ln, imm)
         for ln, imm in mems:
             add(mn, ln, imm, mem=True)
+    add("vrndscalepd", 512, 0x10)
+    add("vrndscalepd", 512, 0x10, mem=True)
     return out
 
 
@@ -172,8 +177,10 @@ def tb_scale(kind, w, imm, rc, v, defect=None):
         m = 0
     if defect == "scale-off":
         m += 1
+    if defect == "scale-at-16" and kind == "rnd" and w == 64 and imm == 16:
+        m = 0
     if is_nan(w, v):
-        if defect == "snan-kept":
+        if defect == "snan-kept" or defect == "quiet-bit-low" and kind == "rnd" and v >> (FMT[w][1] - 2) & 1:
             return v, 0
         return quiet_nan(w, v), IE if is_snan(w, v) else 0
     de = DE if defect == "de" and is_den(w, v) else 0
@@ -350,7 +357,8 @@ WRONG = [("scale-ignored", "imm8[7:4] ignored"), ("scale-off", "the scale one mo
          ("flags-low", "the flags of the low half only"), ("sae-flags", "{sae} writing the flags"), ("sae-faults", "{sae} taking an unmasked #XM"),
          ("no-mask", "the write mask ignored"), ("high-bits", "the mask's bits at and above len/w read"), ("half-width", "a mask bit for half an element"),
          ("zero-as-merge", "{z} read as merge"), ("merge-as-zero", "merge read as {z}"), ("alias-src1", "SRC1 in 16-31 read from 0-15"),
-         ("alias-src", "the source in 16-31 read from 0-15"), ("alias-dst", "the destination in 16-31 written to 0-15"), ("keep-upper", "bits 511:len kept")]
+         ("alias-src", "the source in 16-31 read from 0-15"), ("alias-dst", "the destination in 16-31 written to 0-15"), ("keep-upper", "bits 511:len kept"),
+         ("scale-at-16", "round pd: imm8 0x10 taken as the scale 0 (D718)"), ("quiet-bit-low", "round: a NaN quiet by the bit UNDER it too (D718)")]
 
 
 # ── THE SOURCES ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -405,6 +413,7 @@ PLAIN = {}      # {row: the flags the form raises without {sae}}
 # D709: VRANGE by the signed order (imm8[1] = 0) over magnitudes one apart, in both orders and at both signs. The pairs above have them in one order alone, the one
 # in which a compare that is one off gives the same answer (D708, sites 611 and 613).
 NEAR = [o for o in OPS if o.fn in ("rs_vrangeps_z_05_r", "rs_vrangepd_z_05_r")]
+SNAN = [o for o in OPS if o.fn in ("rs_vrndscalepd_z_34_r", "rs_vrndscaleps_z_34_r")]        # D718: an SNaN with its highest payload bit set
 
 
 def add(name, op, rnd, ps, mx, rc, off):
@@ -459,6 +468,11 @@ def build():
         for j in range(n):
             x = rnd.randint(1, (1 << ew) - 3) << mw | rnd.getrandbits(mw)
             ps.append(((x, x + 1), (s | x + 1, s | x), (x + 1, x), (s | x, s | x + 1))[j % 4])
+        add(name, op, rnd, ps, MASKED, 0, 0)
+    for op in SNAN:
+        (ew, mw, _b), name = FMT[op.w], op.fn + "_near"
+        rnd = random.Random("row_%s" % name)
+        ps = [(0, (j >> 1 & 1) << (op.w - 1) | ((1 << ew) - 1) << mw | 1 << (mw - 2) | (rnd.getrandbits(mw - 2) if j > 3 else 0)) if j % 2 else quiet(rnd, op) for j in range(op.ln // op.w)]
         add(name, op, rnd, ps, MASKED, 0, 0)
 
 
@@ -526,6 +540,9 @@ def selftest():
         d = disagreements(name)
         say(d, "%s (%s) disagrees on %d of %d rows, first %s" % (name, what, len(d), len(ROWS), d[0] if d else "-"))
     say(len(NEAR) == 2 and disagreements("lt-one-lower") == [o.fn + "_near" for o in NEAR], "lt-one-lower is refused by the two near rows and by no other (D709)")
+    say(len(SNAN) == 2 and disagreements("quiet-bit-low") == [o.fn + "_near" for o in SNAN], "quiet-bit-low is refused by the two near rows and by no other (D718)")
+    got = disagreements("scale-at-16")
+    say(got and {n.rsplit("_", 1)[0] for n in got} == {"rs_vrndscalepd_z_10_r", "rs_vrndscalepd_z_10_m"}, "scale-at-16 is refused by rows of both functions at 0x10 and by no other (%s)" % " ".join(got))
     say(PLANT_ROW in {r[0] for r in ROWS}, "the plant row exists")
     got = OA.encode_forms([op.asm for op in OPS])
     say(len(BYTES) == len(OPS) and all(got[op.asm] == BYTES.get(op.fn) for op in OPS), "the declared bytes equal clang's for all %d functions" % len(OPS))

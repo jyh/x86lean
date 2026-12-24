@@ -51,14 +51,22 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    extract is re-derived and must be byte-equal.  Absent (a CI runner), the committed extract is
                    used and that is printed.
 
-⚠️ WHAT THIS GATE DOES NOT CLAIM.  The mask WIDTH has no second origin here: x86isa's classes do not say whether a
-form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity; a wrong
-mask width is invisible to every arm, and its referee is Z2's silicon sets.  A5 sees a broadcast WIDTH only where
+  A10 XED          the MASK column against Intel XED's instruction tables (extracted to `docs/xed-evex-mask.tsv`, D715), per
+                   mnemonic, as SETS: an entry that reads an opmask selects elements of its destination's type, and that
+                   type is written in the entry (`REG0=ZMM_R3():w:zu8`).  RED: a width that XED's entries lack, or the
+                   reverse; a mnemonic that XED lacks; a `noForm` mnemonic that XED has.  EXCLUDED, printed: a mnemonic
+                   whose every entry writes a mask register (the EVEX compares), for no element of a vector is selected.
+
+⚠️ WHAT THIS GATE DOES NOT CLAIM.  Until D715 the mask WIDTH had no second origin here: x86isa's classes do not say whether a
+form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity.  D713 found that
+158 of the 220 widths of the table are read by no pin, so a wrong one was invisible wherever the form takes no broadcast; A10 is their referee, and Z2's silicon
+sets are the second one for the forms that they ask.  A5 sees a broadcast WIDTH only where
 EVEX.W is W0 or W1.  The rows are the SDM's, read by hand (D555), and both other origins are TABLES (x86isa's
 catalogue, LLVM's): none of this is a processor's reading, which Z4-B's silicon set supplies.
 
 Usage:
-    check_evex_elem.py              the gate (A1-A9)
+    check_evex_elem.py              the gate (A1-A10)
+    check_evex_elem.py --extract-xed DIR SHA    write docs/xed-evex-mask.tsv from XED's `*-isa.xed.txt` files in DIR, taken at commit SHA
     check_evex_elem.py --extract    re-derive docs/x86isa-evex.tsv from the listing
     check_evex_elem.py --selftest   every arm against a plant that must red it, and a control that must not
 Exit codes: 0 ok · 1 red · 2 refused (an input is missing or unreadable; never a verdict).
@@ -72,6 +80,7 @@ sys.path.insert(0, HERE)
 TABLE = os.path.join(ROOT, "X86", "EvexElem.lean")
 SYNTAX = [os.path.join(ROOT, "X86", "Syntax.lean"), os.path.join(ROOT, "X86", "Basic.lean")]
 EXTRACT = os.path.join(ROOT, "docs", "x86isa-evex.tsv")
+XED_EXTRACT = os.path.join(ROOT, "docs", "xed-evex-mask.tsv")
 LISTING_REL = os.path.join("books", "projects", "x86isa", "machine", "inst-listing.lisp")
 
 # Types an `EvexOp` argument reaches that NO ROW READS: the table is a function of the arm and its kinds only.
@@ -567,6 +576,97 @@ def derive_extract(listing):
     return "\n".join(head + lines) + "\n"
 
 
+# ── A10 ────────────────────────────────────────────────────────────────────────────────────────────────
+XED_TYPE = re.compile(r"(?:^|:)z?[iufbx]+(\d+)(?=:|$)")
+XED_MASK = re.compile(r"=MASK(?:1|NOT0)\(\):rw?:mskw")
+
+
+def xed_entries(text):
+    """[(mnemonic, what its opmask selects)] of one XED table: an element width, `k` (the destination is a mask register) or `-` (no opmask)."""
+    out = []
+    for b in re.findall(r"^\{\n(.*?)^\}", text, re.M | re.S):
+        if not re.search(r"^EXTENSION\s*:\s*AVX512EVEX\s*$", b, re.M):
+            continue
+        name = re.search(r"^ICLASS\s*:\s*(\S+)", b, re.M).group(1).lower()
+        pats, ops = re.findall(r"^PATTERN\s*:(.*)$", b, re.M), re.findall(r"^OPERANDS\s*:(.*)$", b, re.M)
+        if not ops or len(pats) != len(ops):
+            raise Refused(f"XED entry {name}: {len(pats)} patterns and {len(ops)} operand lines")
+        for o in ops:
+            if not XED_MASK.search(o):
+                if "mskw" in o and "MASK_NOT0" in o:
+                    raise Refused(f"XED entry {name}: an opmask in another spelling: {o.strip()[:120]}")
+                out.append((name, "-"))
+                continue
+            dst = o.split()[0]
+            if dst.startswith("REG0=MASK_R()"):
+                out.append((name, "k"))
+                continue
+            t = XED_TYPE.findall(dst)
+            if not t or ":w" not in dst and ":rw" not in dst:
+                raise Refused(f"XED entry {name}: no element type read off its destination: {o.strip()[:120]}")
+            out.append((name, t[-1]))
+    return out
+
+
+def derive_xed(d, sha):
+    import glob
+    import hashlib
+    ents, src = collections.defaultdict(set), []
+    for f in sorted(glob.glob(os.path.join(d, "*-isa.xed.txt"))):
+        raw = open(f, "rb").read()
+        es = xed_entries(raw.decode("utf-8"))
+        if es:
+            src.append(f"{os.path.basename(f)} {hashlib.sha256(raw).hexdigest()[:16]}")
+        for m, w in es:
+            ents[m].add(w)
+    if not ents:
+        raise Refused(f"no EVEX entry in {d}")
+    head = ["# What the opmask of each EVEX mnemonic selects, by Intel XED's instruction tables, derived by `scripts/check_evex_elem.py --extract-xed` (D715). Do not edit.",
+            f"# source: github.com/intelxed/xed {sha} datafiles/; sha256/16 of each file: {' · '.join(src)}",
+            "# licence: Apache-2.0 (PROVENANCE.md); facts, one line a mnemonic",
+            f"# columns: mnemonic, its entries' answers: the width of an element of the destination, `k` for a destination that is a mask register, `-` for an entry without an opmask  ({len(ents)} mnemonics)"]
+    return "\n".join(head + [f"{m}\t{' '.join(sorted(ents[m]))}" for m in sorted(ents)]) + "\n"
+
+
+def load_xed(path=XED_EXTRACT):
+    if not os.path.isfile(path):
+        raise Refused(f"{os.path.relpath(path, ROOT)} is missing (derive it with --extract-xed)")
+    ents = {}
+    for line in open(path, encoding="utf-8"):
+        if not line.startswith("#") and line.strip():
+            m, ws = line.rstrip("\n").split("\t")
+            ents[m] = set(ws.split(" "))
+    if not ents:
+        raise Refused(f"{os.path.relpath(path, ROOT)} has no entries — refusing, not reading zero")
+    return ents
+
+
+def a10_check(rows, ents):
+    """(reds, mnemonics compared, those whose every XED entry writes a mask register) of the emitted rows' MASK column."""
+    table = collections.defaultdict(set)
+    for r in rows:
+        table[r[0]].add(r[1])
+    reds, same, kdst = [], [], []
+    for m in sorted(table):
+        t, x = table[m], ents.get(m)
+        if t == {"noForm"}:
+            if x:
+                reds.append((m, "no EVEX form", sorted(x)))
+            continue
+        if x is None:
+            reds.append((m, sorted(t), "XED has no such mnemonic"))
+            continue
+        if x == {"k"}:
+            kdst.append(m)
+            continue
+        tw, xw = {w for w in t if w.isdigit()}, {w for w in x if w.isdigit()}
+        if tw != xw:
+            reds.append((m, sorted(t), sorted(x)))
+        else:
+            same.append(m)
+    return reds, same, kdst
+
+
 # ── the gate ───────────────────────────────────────────────────────────────────────────────────────────
 def gate():
     red = False
@@ -630,6 +730,19 @@ def gate():
         print(f"⛔ A9 SET BR: {len(bad9)} committed broadcast width(s) differ from the table: {bad9}")
     else:
         print(f"✅ A9 SET BR: hwprobe/evexbcst_widths.py equals the table's broadcast column for all {len(cw)} mnemonics")
+
+    reds, same, kdst = a10_check(rows, load_xed())
+    if not same:
+        raise Refused("A10 compared no mnemonic")
+    if reds:
+        red = True
+        print(f"⛔ A10 XED: {len(reds)} mnemonic(s) whose opmask selects at another width by XED's tables (mnemonic, the table's, XED's):")
+        for x in reds:
+            print(f"     {x[0]}: {x[1]} · {x[2]}")
+    else:
+        print(f"✅ A10 XED: the opmask's element width of all {len(same)} mnemonics is that of the destination in XED's tables")
+    if kdst:
+        print(f"   EXCLUDED from A10: {len(kdst)} whose EVEX form writes a mask register (the model refuses that arm): {' '.join(kdst)}")
 
     listing = listing_path()
     if listing:
@@ -760,6 +873,32 @@ def selftest():
             arm(f"A8 plant: {name} is REFUSED", False)
         except Refused:
             arm(f"A8 plant: {name} is REFUSED", True)
+
+    ent = lambda name, ops, ext="AVX512EVEX": "{\nICLASS:      %s\nEXTENSION:   %s\n" % (name, ext) + "".join("PATTERN:    EVV\nOPERANDS:    %s\n" % o for o in ops) + "}\n"
+    z = "REG0=ZMM_R3():w:zu8 REG1=MASK1():r:mskw:TXT=ZEROSTR REG2=ZMM_N3():r:zu8 MEM0:r:zd:u8"
+    for what, text, want in (
+            ("a masked form selects at its destination's type", ent("VPADDB", [z]), [("vpaddb", "8")]),
+            ("a pack selects at the narrow type that it writes", ent("VPACKSSDW", ["REG0=XMM_R3():w:dq:i16 REG1=MASK1():r:mskw:TXT=ZEROSTR REG2=XMM_N3():r:dq:i32"]), [("vpackssdw", "16")]),
+            ("a store's destination is memory", ent("VEXTRACTI32X4", ["MEM0:w:dq:u32 REG0=MASK1():r:mskw REG1=ZMM_R3():r:zu32 IMM0:r:b"]), [("vextracti32x4", "32")]),
+            ("a gather's opmask is read and written", ent("VPGATHERQQ", ["REG0=ZMM_R3():w:zu64 REG1=MASKNOT0():rw:mskw MEM0:r:q:u64"]), [("vpgatherqq", "64")]),
+            ("a compare writes a mask register", ent("VPCMPEQB", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_N3():r:zu8"]), [("vpcmpeqb", "k")]),
+            ("a form without an opmask", ent("VPSADBW", ["REG0=ZMM_R3():w:zu16 REG1=ZMM_N3():r:zu8"]), [("vpsadbw", "-")]),
+            ("a VEX entry is not read", ent("VPADDB", [z], "AVX2"), [])):
+        arm(f"A10 {what}", xed_entries(text) == want)
+    for what, text in (("a destination with no type", ent("VPADDB", ["REG0=ZMM_R3():w REG1=MASK1():r:mskw"])),
+                       ("an operand line without a pattern", ent("VPADDB", [z]).replace("PATTERN:    EVV\n", ""))):
+        try:
+            xed_entries(text)
+            arm(f"A10 plant: {what} is REFUSED", False)
+        except Refused:
+            arm(f"A10 plant: {what} is REFUSED", True)
+    X = {"vpaddb": {"8"}, "vpackssdw": {"16"}, "vpcmpeqb": {"k"}, "vpsadbw": {"-"}, "vpslldq": {"-"}}
+    T = [("vpaddb", "8", "-"), ("vpackssdw", "16", "32"), ("vpcmpeqb", "8", "-"), ("vpsadbw", "-", "-"), ("vpsignb", "noForm", "noForm")]
+    arm("A10 control: equal, the compare set aside, a kind without a form passed", a10_check(T, X) == ([], ["vpackssdw", "vpaddb", "vpsadbw"], ["vpcmpeqb"]))
+    for what, rs, x in (("a width one more", [("vpaddb", "9", "-")], X), ("the source's width for the destination's", [("vpackssdw", "32", "32")], X),
+                        ("an opmask on a form that takes none", [("vpsadbw", "64", "-")], X), ("no opmask on a form that takes one", [("vpaddb", "-", "-")], X),
+                        ("a mnemonic that XED lacks", [("vpnew", "8", "-")], X), ("no form, and XED has one", [("vpaddb", "noForm", "noForm")], X)):
+        arm(f"A10 plant: {what} reds", bool(a10_check(rs, x)[0]))
 
     # ⭐ Row 280 (D575): A4's population is what the census credits at AVX-512, derived (`demand_census.evex_credits`), so a
     # credit table added to the census is in A4's population or in its exclusions by construction, never in neither.
@@ -894,8 +1033,12 @@ def main(argv):
             open(EXTRACT, "w", encoding="utf-8").write(derive_extract(listing))
             print(f"wrote {os.path.relpath(EXTRACT, ROOT)} from {listing}")
             return 0
+        if argv[1:2] == ["--extract-xed"] and len(argv) == 4 and re.fullmatch(r"[0-9a-f]{40}", argv[3]):
+            open(XED_EXTRACT, "w", encoding="utf-8").write(derive_xed(argv[2], argv[3]))
+            print(f"wrote {os.path.relpath(XED_EXTRACT, ROOT)}")
+            return 0
         if argv[1:]:
-            raise Refused(f"unknown arguments {argv[1:]!r} (expected none, --extract or --selftest)")
+            raise Refused(f"unknown arguments {argv[1:]!r} (expected none, --extract, --extract-xed DIR SHA or --selftest)")
         return gate()
     except Refused as e:
         print(f"⛔ REFUSED (not a verdict): {e}")

@@ -2,6 +2,7 @@ import X86
 /-! D716 (row 461): the numbers of the model that no pin, no case and no gate asked (D713), each held by the manual's rule, said without the model's own number.
 
 Where a rule can be said over every input it is said so. The last section has values, worked out by hand from the manual.
+A lab copy of the model with one number moved at a time fails each of them: 138 of 138 (`paris/r458-moved-numbers`, Tests/NumbersInst.lean).
 LANE. Personal lane, public sources only: Intel SDM Vol. 2 (each instruction's own page) and FIPS 197. -/
 namespace X86.Tests.Numbers
 open X86

@@ -50409,7 +50409,7 @@ A moved model that neither sees is read by a person and gets one of three names:
 - **P4 HELD in its number, MISSED in its order:** 18 gaps. Of the 90 the ties come first (25), not the working widths (7).
 - **P5 HELD:** nothing that sees a moved model shows the model of today to be wrong.
 
-**CORRECTED (D712, the same evening):** 88 the same function and 20 gaps in 15 places. Two stood under "the same function": PCMPESTRI with a length above 16, and what a rotate by 0 takes from the undefined-bit oracle. Two non-author reads found both.
+**CORRECTED (D712, the same evening):** 88 the same function and 20 gaps in 15 places. Two stood under "the same function": PCMPESTRI with a length above 16, and what a rotate by 0 takes from the undefined-bit oracle. Two non-author reads found both. A third read (line 244) took the nine rows of the classes "theorem" and "sweep": two of the six that a theorem was said to hold are the same function. They are VRNDSCALE's two branches at scale 0; `rndscaleLane_zero` proves the lane equal, and no theorem fails when the branch is moved. So: **90 the same function, 4 held by a theorem, 3 by the sweep, 20 gaps.**
 
 **The gaps.** At each the model is right as far as anybody has looked, and no pin and no case would say so if it were not:
 1. FMA, the product one binary place above the addend; and an exact sum of -1 unit.
@@ -50480,6 +50480,8 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 
 **Changed after that reading:** the four rows of CVTSD2SI and CVTSS2SI stand in a theorem of their own, `d709_cvt2si_minnorm_pins`, and no longer in the four b6a theorems. Those four are cited in the paper and were read by a non-author; one row more would have made each another statement and voided the read. They are byte for byte as before. The rows are the same.
 
+**P1 HELD (12-23).** Set by set, every row as wanted on an AMD EPYC 9V45 (run 51503558223), an Intel Xeon 8573C (51504237806, its Linux leg) and an Intel Xeon 6975P-C (51504248488); an AMD EPYC 9V74 read them the hour before. hwprobe/READINGS.tsv has the runs that have ended whole.
+
 ## D710 — Row 455 (O4): five small cures from the read of D707, and the six measured rows that a class of the reach tool had hidden (12-23, paris z120)
 1. **`cvt2si_reach.py` has a class for a source that is out of range by less than two.** Until today such a source and one far out of range were one class, so a row at the limit was called carried by a vector that says nothing of the limit. The read named one row, `cvtsd2si_bottom/down`; the class lists **six**: cvtsd2si_top/nearest, _top/up, _bottom/down and _two31, cvtsd2siq_two63, cvtss2si_two31. Each was measured from the start and pinned by nothing. They stand in `d710_cvt2si_edge_pins`, a theorem of their own (D709's reason). D708 had this limit under "seen by a case alone" (site 411): two designed states of the differential hold it.
 2. **`moved_truncation`** (the self-test of D707) asks the size of what is left when the top bit is lost, as the model does, and it moves CVTTPS2DQ and CVTTPD2DQ too. Both wrong rules are refused by the same two rows as before: no packed row has a fraction of one bit. The model has one function for all of them, so its limit is asked.
@@ -50510,6 +50512,8 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 **READ before the run (12-23), from the build and the emission on this box.** **P5 HELD.** **P1's count is MISSED, by 32:** `cmovneq` reads a flag, so it runs the 32 states of D651 beside the 93, and the new cases are **590**, 205,769 in all. The rest of P1 stands as sealed, with that number.
 **P4 HELD** (`runcases --vec`, lab branch): of 1,136 cases that read site 33, the 186 of the two new shifts see it one step out, and none of the 950 older ones. With D709's 17, each of the 18 gaps of D708 is seen.
 
+**READ, the run (12-23, record 70, run 51502397328): P1 and P2 HELD, P3 HELD.** 205,769 cases, 0 unexplained, 0 missing; none of the 590 new cases stops. 3,384 declared differences, 93 of them new, and no listed state failed to diverge. The 205,179 old cases are record 69's bytes, in both files. The three checkers: 0 findings.
+
 ## D712 — Row 457 (O4): two gaps more of D708, which I had filed as "the same function"; four rows and two theorems, SEALED before the build and the probe (12-23, paris z120)
 **The finding** (reader-gemini, line 240, HIGH-1; a non-author read of the 90 reasons of class `same`). `pcmpExplicitLen` ends in `min 16 |v|`. One step out on its first limit it is `min 17 |v|`, and every length above 16 becomes 17. The 17th byte of a register reads 0, so PCMPESTRI then matches a 0 byte of its second operand: IntRes2, ECX, CF and OF change. D708 called the row a tie, "both branches give the same value". That is true of a comparison that chooses between two equal values, and I had put a `min` with a constant among them.
 
@@ -50530,4 +50534,147 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 
 **READ so far (12-23):** **P2 HELD.** **P3 HELD, as sealed:** with nothing moved 1,195 pins of twelve modules are true; 297 in is seen by the two PCMPESTRI pins alone, 9 out by cursor_rotate_zero_spends_nothing alone. **Each of the 20 gaps is seen now.** P1 waits for the probe.
 
+**P1 HELD (12-23):** the 264 rows of set AM as wanted on both vendors (runs 51503558223 and 51504248488). With it all 123 sets are read by both, as their rows stand at this commit.
+
 **D711 and D712, two debts paid on this box (12-23).** The census is taken again with the six vectors. `check_declared_values.py --selftest` drew every vector's made records from one stream, so a new rule gave each later vector other states, and one of them never differed: 11 of 28 arms. Each vector has a stream of its own now, and is drawn until its two sides have differed once (600 states at the most): 28 of 28, a rule put in front moves none of the 3,040 other records, and a rule that never differs is still found. Owed to record 70: docs/THIRD.tsv, docs/FORM-COVERAGE.md, docs/EVIDENCE.*, README.md.
+
+## D713 — Row 458 (O4): every number of the model that no comparison reads, moved IN THE MODEL; the count and the predictions, SEALED before a pin or a case is asked (12-23, paris z121)
+**The question.** D708 moved comparisons, and named what it did not ask: a shift count, a mask, an arm of a `match` on a number, a subtraction of naturals that stops at 0. A wrong shift count is as wrong as a wrong limit. Does anything of ours say so?
+
+**The design is D708's:** a second copy of each definition, made from the definition as it was elaborated, with one switch that is set at run time. Four kinds of number are moved:
+
+| kind | what is moved | `in` | `out` | numbers |
+|---|---|---|---|---|
+| `lit` | a literal | one more | one less | 2,265 |
+| `width` | a literal that is the width of a result | the top bit is lost | the top bit is turned | 613 |
+| `sub` | `a - b` on naturals, where a < b | answers b - a | answers 1 | 146 |
+| `match` | the subject of a match on a number | one more | one less | 29 |
+
+**The count** (branch `paris/r458-moved-numbers`, `lab/CountNum.lean`): **3,053** numbers in 393 definitions that `step` reaches. All are type correct, and the 507 copies compile. 252 moved models are the same function by construction and are not counted: a natural 0 made one less (109), and the top bit of a widening (143), which is 0. That leaves **5,854 moved models**.
+
+**What it does not ask:**
+- a literal that stands alone in a comparison, a `min` or a `max`: D708 did;
+- 46 places that the count names: 35 matches on the fuel of a definition that calls itself, and numbers that a type depends on;
+- the width of an operand where it is an implicit argument;
+- the place of a constructor in its type, which the compiler writes;
+- the `undefined` column, which `step` does not reach.
+
+**Seen** is D708's word: a pin is false in the moved model, or a case of the differential differs at a field that is neither undefined nor declared. The drive stops at the first that sees it, so it does not say how many do. A moved model that never ends, or ends the process, is a class of its own.
+
+**Sealed:**
+- **P1, the control:** with nothing moved every pin is true and each of the 205,769 cases is as the model has it. WRONG IF one is not: then nothing below counts.
+- **P2, a table that is known to be read:** of the 256 numbers of the AES S-box at least 240 are seen, each both ways. WRONG under 240.
+- **P3:** of the 5,854, 400 to 900 are seen by nothing. WRONG outside that.
+- **P4:** of the 292 moved subtractions, more than half are seen by nothing, and for most of those no pin and no case has a < b at all.
+- **P5:** when a person has read the ones that nothing sees, 30 to 150 are gaps; the rest are the same function in other words, or held by a theorem.
+- **P6:** nothing that sees a moved model shows the model of today to be wrong.
+
+**READ (12-23, on this box: twelve shards of pins, then the cases in seven parts; `lab/READ-NUM-2026-12-23.tsv` on the lab branch has every moved model with its reason).**
+
+**The count was 29 too high.** The visitor put a switch around the subject of each match and then walked into it, so the switch's own number was counted as one of the model's. Mended, it counts **3,024** numbers and **5,796** moved models by itself. The table leaves the 29 out, and so do the figures here.
+
+| | moved models |
+|---|---|
+| seen by a pin (one of them by a pin that never ends) | 4,227 |
+| seen by a case of the differential alone | 330 |
+| seen by neither: the same function in other words | 714 |
+| held by a gate that computes the value from another source | 352 |
+| held by a theorem over every input | 35 |
+| **a gap** | **138, of 18 kinds** |
+
+- **P1 HELD:** nothing moved, 9,194 pins true, and 205,769 cases as the model has them.
+- **P2 HELD:** 245 of the 256 numbers of the S-box, each both ways, all by pins.
+- **P3 MISSED, high:** 1,239 are seen by nothing, not 400 to 900.
+- **P4 HELD:** all 292 subtractions, and no pin and no case has a < b at any of them.
+- **P5 MISSED, high:** 138 gaps, and at least 132 more that had no referee when this was sealed: the opmask widths of the forms that take no broadcast. D715 found them in this drive and gave them to a gate. (Where a form broadcasts, one number is both widths, and LLVM's assembler already held it.)
+- **P6 HELD:** nothing that sees a moved model shows the model of today to be wrong.
+
+**The gaps,** each with what nobody asks:
+1. VZEROALL (84 of the 138): its pins read registers 1 to 3. It clears 16, in three parts each, and x86isa refuses it.
+2. The AES S-box (22): 11 entries that no row looks up.
+3. MPSADBW (7): imm8 at 7 or with a reserved bit set, at both lengths.
+4. PCMPxSTRx (5): a polarity where format and aggregation are 0; the reserved bit 7; the refusal of bit 6.
+5. An SNaN whose highest payload bit is set (4): VROUND, VRNDSCALE, VGETEXP, VGETMANT.
+6. An address one byte past the boundary (4), at 16, 32 and 64.
+7. One or two each: how many oracle bits RDTSC and its kin take; VRNDSCALEPD at imm8 0x10; ADC where the sum with the carry is exactly 2^n - 1; BEXTR with a control bit above 15; VPBROADCASTM of an even mask; VPCONFLICTD from memory with a conflict at the top; XGETBV with bit 31 of ECX alone; an unmasked IE alone; a shift count with bit 63 alone above the width; tininess where the rounding carries.
+
+They get theorems where the rule can be said over every input, and rows where a processor should say it (row 461).
+
+**What the drive got wrong on its way:**
+- A fixed limit of twenty minutes for the control ended seven processes on a loaded box, with no answer taken. The control now says that it goes on, and the cases are shared out among the processes, so that each is controlled once: six minutes, not twenty.
+- `--vec` with a name that no vector has ran a control over 0 cases, and green. It is refused now.
+
+## D714 — Row 459 (O4): the rotate gets the theorems that the shift has (12-23, paris z121)
+**The finding** (reader-gemini, line 246, MEDIUM). D712's two theorems on a rotate's use of the undefined-bit oracle are examples: ROL, 64 bits, one register, the counts 2 and 64. Of the seven edges that the read was asked for (0; 8 on a byte; 16 on a word; 9 and 17 through the carry; 32; 64) they reach one. The shift has `step_shift_reg_zero` and `step_shift_reg_nonzero` over every width, count and live state; the rotate had no theorem in `X86/`. The model was right at each edge, by the read's own table.
+
+**Now**, in `X86/Theorems.lean`:
+- `step_rot_reg_zero` and `step_rot_reg_nonzero`: the whole state after a rotate of a register by an immediate, as an equation, over all four operations, all widths and all counts.
+- `step_rot_oracle`: over every destination that carries no LOCK, and both forms of the count (an immediate or CL), the oracle is untouched when the masked count is 0 and one bit further when it is not.
+
+So a count of 1, where OF is defined, is covered too: the bit is spent there as well. The README's count of constructors with a `step` theorem goes from 89 to 90, and of equations from 47 to 48.
+
+**Left as it is:** a comment above the rotate in `X86/Semantics.lean` still says that the cursor is a function of the instruction stream alone. D213 corrected that sentence elsewhere. A change there rebuilds every module, so it goes with the next change of that file.
+
+## D715 — Row 460 (O4): the opmask's element widths get a referee, Intel XED's tables (12-23, paris z121)
+**The finding** (D713's drive, the pins). `EvexOp.elem` says for each EVEX form at which element width an opmask selects: 8 bits for VPSUBUSB, 16 for VPACKSSDW. `stepEvexMask` answers every masked form with it. The table holds 220 widths, typed by hand from the manual, and 158 of them are read by no pin: those forms were never asked under a mask. Where a form broadcasts, one number is both widths and the broadcast column's referees see it; 66 of the 158 belong to forms that do not. The gate of the table said so itself: "a wrong mask width is invisible to every arm". Its broadcast column had two referees, x86isa's catalogue and LLVM's assembler; the mask column had none but the processor sets, which ask the forms that the corpus uses.
+
+**Now.** Each entry of XED's instruction tables names the type of its destination's elements and says whether the form reads an opmask. `check_evex_elem.py --extract-xed` takes one line a mnemonic out of them (`docs/xed-evex-mask.tsv`, 527 mnemonics, from intelxed/xed at 65b44abb), and arm A10 compares the two as sets, by mnemonic.
+
+**Read:** all 316 mnemonics agree. So no answer of the model was wrong, and a wrong one is red now. Each of the 1,232 emitted widths moved by one, up and down: 1,200 are refused. The other 32 belong to eight compares (VPCMPEQB and its kin). Their EVEX forms write a mask register, and the model refuses those arms before the width is read.
+
+**What it does not say.** XED is a table too, as LLVM's and x86isa's are. A processor has read the masked forms of the sets that ask them, and no others.
+
+## D716 — Row 461 (O4): the 138 gaps of D713, by rule and not by row where a rule can be said; SEALED before anything elaborates (12-23, paris z121)
+**One new module, `Tests/Numbers.lean`.** Each statement is the manual's rule (or FIPS 197's), written without the model's own number:
+- the S-box: each entry is the affine map of the inverse in GF(2^8), with the product computed in the module;
+- VZEROALL: each of the 16 registers reads 0 at all 512 bits after it, and ZMM16 to 31 are kept, from every state;
+- MPSADBW and VMPSADBW: imm8 and its low bits (three, or six at 256 bits) step alike;
+- PCMPxSTRx: bit 7 of imm8 is ignored, and the refused bytes are named by their bits, over all 256;
+- BEXTR: the control and its low 16 bits give the same value; ADC: CF is a sum of 2^n or more;
+- an address is aligned if its remainder by 16, 32 or 64 is 0; RDTSC's registers take 32 oracle bits each; XGETBV with ECX above 1 stops;
+- VRNDSCALEPD at every imm8 is one rule at the scale imm8[7:4]; VPCONFLICTD from memory reads 4, 8 or 16 elements;
+- by value: an SNaN with its highest payload bit set in the four functions, VPBROADCASTM of an even mask, each exception alone unmasked, a count with bit 63 alone above the width, and tininess where the rounding carries.
+
+**Sealed:**
+- **P1:** every statement holds of the model as it stands. One that fails is an error of the model, or of my reading of the manual, and is reported as such.
+- **P2:** with each of the 138 moved, the statement that is meant for it fails, but for the polarity of PCMPxSTRx (1 of them), which waits for processor rows.
+- **P3:** no file of the model changes, and the module stays under 400,000 ku.
+
+**READ (12-23, on this box).** **P1 HELD:** all 27 theorems hold of the model as it stands, on the standard axioms alone (`propext`, `Quot.sound`, and `Classical.choice` in three). So no gap of D713 hid a wrong answer. **P2 HELD, and past its exception:** with each of the 138 moved, a statement fails, the polarity of PCMPxSTRx too (imm8 0x90 beside 0x10). The nine closed statements were run as they are; of the others, which speak of every state, the drive ran an instance each (`Tests/NumbersInst.lean` on the lab branch, 13 of them). **P3:** no file of the model changed; its ku waits for the full CI.
+
+**One instance was wrong before it was right.** I had written that VRNDSCALEPD takes 1.25 to 1.5 at scale 1. It is a tie, and it goes to 1.0, as at scale 0; the control said so. With 1.5, which is exact at scale 1 and goes to 2 at scale 0, the two scales come apart.
+
+**What it leaves:** these are rules of the manual, said by hand. A processor has not been asked for VZEROALL's other thirteen registers, for the reserved bits of the four immediates, or for the SNaN's payload bit in these four functions.
+
+## D717 — Row 462 (O4): two lanes of VSCALEFPD's near row told nothing (12-23, paris z121)
+**The finding** (gemini, beside its read of line 245). D709's row `sd_vscalefpd_z_2_1_3_near` has eight lanes that were to tell a shift of 2048 or more from one past every range. In lanes 2 and 6 (a denormal of 2^48 units and more, by 2050; the greatest denormal, by 2048.5) the result is infinity either way. The row saw its gap by the other six.
+
+**Now** lane 2 holds a denormal under 2^47 units and lane 6 the least denormal, by 2048.5, which asks the floor too. The self-test asks each lane by itself: red on lanes 2 and 6 before, green now. The set has one new reading to get from each vendor.
+
+**Beside it:** `harvest_readings.py` had refused the whole leg of an Intel Xeon 8573C, whose brand is in capitals, and its message blamed the draw. It knows a vendor in any case now, and says which of the two it means. The page counts eight processors.
+
+## D718 — Row 463 (O4): a processor for what D716 says by hand; 91 rows more in five sets and one new set, SEALED before the probe and the build (12-23, paris z122)
+**The question.** D716 closed the 138 gaps of D713 with rules of the manual, said by hand. A rule that I read wrongly would be wrong in the theorem and in the model alike. So each of them that a processor can answer is asked of one.
+
+**Five sets get rows,** all after their older rows, which stay as they were, byte for byte:
+
+| set | rows more | what they ask |
+|---|---|---|
+| AN (`tail`) | 24 | MPSADBW and VMPSADBW with a selector of 7 (imm8 0x07, 0x3f), and with the reserved bits of imm8 set (0xfa, 0xfd, 0xd6) |
+| AN | 5 | ROUNDSD, ROUNDPD, VROUNDPD, VROUNDPS and VROUNDSS on an SNaN whose highest payload bit is set, the bit under the quiet bit |
+| AM (`pcmp`) | 48 | PCMPxSTRx with a negative polarity over unsigned bytes and equal any (0x10, 0x30), and with imm8[7] set (0x90, 0x9a, 0x82, 0x80) |
+| CN (`evexrs`) | 10 | VRNDSCALEPD at imm8 0x10 from a register and from memory; the same SNaN for VRNDSCALEPS and VRNDSCALEPD |
+| CD (`evexsae`), CF (`evexmm`) | 2 and 2 | the same SNaN for VGETEXP and for VGETMANT, both formats |
+
+**The wrong rules are D713's own moved numbers:** imm8 modulo 9 and modulo 7, divided by 9 and by 17, bits 7:4 modulo 5, the quiet bit read one place too low, the scale 0 at imm8 0x10. Twelve of them over the five sets, and a thirteenth, imm8[7] read as imm8[6]. The self-test of each set wants each of them refused by the new rows and by no older one, and all thirteen are. So no older row of these sets could have told.
+
+**One new set, CV** (`zall_probe.c`, by hand, for no set's frame holds every register):
+- VZEROALL with all sixteen YMM registers loaded and read back, and where AVX-512 is on all 32 ZMM registers: 0 to 15 are zero to bit 511, and 16 to 31 are as they were. Set AK1 reads three registers to bit 255.
+- XGETBV with ECX 2, 40000000H, 80000000H and FFFFFFFFH: a fault at the instruction, nothing written.
+- Its judge is asked in each run: each 128-bit part of each register is spoilt by itself, and the judge must say 1 each time (32 parts, or 128).
+
+**Sealed:**
+- **P1:** every processor that the forge draws reads every row of the five sets and of set CV as wanted. The doubtful ones are the reserved bits: the manual says "reserved" of imm8[7] in PCMPxSTRx, and does not say that a processor ignores it. A row that disagrees there is a finding about the manual's word, and the theorem `pcmpstr_ignores_bit_7` would then say more than the hardware does.
+- **P2:** the five modules elaborate by `decide`, and no file of the model changes.
+- **P3:** of the 18 moved numbers of D713 that these rows were made for (sites 137, 1847, 1953, 1955, 1957, 1959, 3733, 3745, 4011, 4163, 4361, 5715, 5719 and 5721), 17 are seen by a new pin. The one that is not: 1959 one less, which loses the refusal of imm8[6]. No row can ask that, for a processor runs what the model refuses; `pcmpstr_refuses` holds it.
+- **P4:** the five modules together grow by 1,000,000 to 2,500,000 ku.

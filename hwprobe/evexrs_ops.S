@@ -1348,3 +1348,15 @@ AT(rs_vrangepd_x_09_m_at)
         vrangepd $9, (%rbx), %xmm17, %xmm2                      /* 62 f3 f5 00 50 13 09 */
         POST
 
+FN(rs_vrndscalepd_z_10_r)
+        PRE
+AT(rs_vrndscalepd_z_10_r_at)
+        vrndscalepd $16, %zmm19, %zmm18                         /* 62 a3 fd 48 09 d3 10 */
+        POST
+
+FN(rs_vrndscalepd_z_10_m)
+        PRE
+AT(rs_vrndscalepd_z_10_m_at)
+        vrndscalepd $16, (%rbx), %zmm2                          /* 62 f3 fd 48 09 13 10 */
+        POST
+

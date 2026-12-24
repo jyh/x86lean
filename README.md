@@ -49,9 +49,9 @@ in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards; what an instruction reads from
 outside that state (a clock, a random source) is drawn from an oracle that the
 state carries. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **89 of the 173**
+total function `step`. Theorems in `X86/` apply `step` to **90 of the 173**
 constructors of the instruction syntax `Op`, each for at least one form: they
-state the whole post-state as an equation for 47, so what those forms do not
+state the whole post-state as an equation for 48, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; the case in which
 the step halts, with its reason and nothing else changed, for 15; and for 2 only
 that the step equals another form's, with no post-state stated. One of those 2
@@ -93,7 +93,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   and top, the vector registers to 512 bits, MXCSR, the opmask registers, a
   byte-addressed memory, and the undefined-bit oracle. Single-threaded, one
   instruction at a time.
-- **Instructions.** 253 mnemonics in 1749 differentially tested forms, covering
+- **Instructions.** 253 mnemonics in 1755 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are derived from K's
   instruction files, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (among them `movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -133,11 +133,11 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
 - **Validation.** The differentially tested forms counted above are run
-  against ACL2 x86isa on 178209 generated cases
+  against ACL2 x86isa on 178799 generated cases
   with zero unexplained disagreements. A disagreement is one field of one case
   (a register, a flag, RIP, a memory window). Two classes are explained:
   disagreements inside SDM-undefined regions, recorded as such per form; and
-  2189 disagreements on a defined value, declared by vector and field, each with
+  2282 disagreements on a defined value, declared by vector and field, each with
   the independent source that agrees with this model (the SDM's text, a
   processor, or another public model). Agreement is evidence
   gathered by execution, never a theorem about the other model.
@@ -193,8 +193,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   hand and its bytes come from clang, so "these bytes mean this instruction" is trusted, not
   proved. It is tested wherever a referee runs, because x86isa and a processor
   each decode the bytes themselves. A Lean decoder for the covered subset is a
-  later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No
-  output of XED was ever used.)*
+  later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No output of XED was ever used to decode; its tables referee one table of the model, D715.)*
 - **Rows of the roster with no differential evidence, with the reason** — 21 of 525, and
   **nothing on that list is merely undone**:
   - 19 rows the oracle does not implement (the BMI group and `movnti`), so no
@@ -389,7 +388,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 69 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 70 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding or is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`). The roster stands at
 **504 of the 525 rows** in [`p1/roster.tsv`](p1/roster.tsv) — which are 355 of
@@ -399,7 +398,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1749 vectors · 91 pre-states · 178209 cases · 0 unexplained · 2189 declared oracle divergences · 0 oracle leaks
+1755 vectors · 91 pre-states · 178799 cases · 0 unexplained · 2282 declared oracle divergences · 0 oracle leaks
 ```
 
 Every vector meets every pre-state, and some vectors have further cases of their

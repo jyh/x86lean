@@ -136,3 +136,4 @@ import Tests.AnchorsBitstr
 import Tests.AnchorsStops
 import Tests.FlagsKept
 import Tests.TheoremsUsed
+import Tests.Numbers

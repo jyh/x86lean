@@ -112,3 +112,39 @@ FN(x_estri00_m)
 AT(x_estri00_m_at)
         pcmpestri $0x00, (%rbx), %xmm1      /* 66 0f 3a 61 0b 00 */
         POST
+
+FN(x_istri10_r)
+        PRE
+AT(x_istri10_r_at)
+        pcmpistri $0x10, %xmm2, %xmm1       /* 66 0f 3a 63 ca 10 */
+        POST
+
+FN(x_istri30_r)
+        PRE
+AT(x_istri30_r_at)
+        pcmpistri $0x30, %xmm2, %xmm1       /* 66 0f 3a 63 ca 30 */
+        POST
+
+FN(x_istri90_r)
+        PRE
+AT(x_istri90_r_at)
+        pcmpistri $0x90, %xmm2, %xmm1       /* 66 0f 3a 63 ca 90 */
+        POST
+
+FN(x_istri9a_r)
+        PRE
+AT(x_istri9a_r_at)
+        pcmpistri $0x9a, %xmm2, %xmm1       /* 66 0f 3a 63 ca 9a */
+        POST
+
+FN(x_istrm82_r)
+        PRE
+AT(x_istrm82_r_at)
+        pcmpistrm $0x82, %xmm2, %xmm1       /* 66 0f 3a 62 ca 82 */
+        POST
+
+FN(x_estri80_r)
+        PRE
+AT(x_estri80_r_at)
+        pcmpestri $0x80, %xmm2, %xmm1       /* 66 0f 3a 61 ca 80 */
+        POST

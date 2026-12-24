@@ -2517,6 +2517,38 @@ jobs:
           test -z "$un"
           test "$(grep -c '^OK' t2.out)" = $want
 
+      # ⭐ D718 (row 463), SET CV: VZEROALL with every vector register loaded and read back (set AK1 reads three of sixteen), and XGETBV with ECX above 1,
+      # #GP(0). The 32 ZMM registers are read where AVX-512 is on; a leg without it prints SKIP and has not read the set (harvest_readings.py). Each run
+      # spoils every 128-bit part of every register by itself and refuses if its own judge passes one over.
+      - name: VZEROALL over every register, and XGETBV above 1 (set CV); build the probe
+        working-directory: hwprobe
+        run: gcc -O1 -Wall -Wextra -o zall_probe zall_probe.c
+
+      - name: Set CV control (VZEROUPPER and a NOP in the instructions' places red every row)
+        working-directory: hwprobe
+        run: |
+          ./zall_probe --cpuid
+          set +e
+          ./zall_probe --plant > zall_plant.out; prc=$?
+          set -e
+          grep -v '^  ' zall_plant.out
+          want=10; if grep -q '^SKIP vzeroall_z:' zall_plant.out; then want=8; fi
+          echo "zall plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' zall_plant.out) (want $want)"
+          test "$prc" = 1
+          test "$(grep -c '^DIFF' zall_plant.out)" = $want
+
+      - name: Set CV referee (VZEROALL over every register, XGETBV above 1)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./zall_probe > zall.out; rc=$?
+          set -e
+          cat zall.out
+          want=10; if grep -q '^SKIP vzeroall_z:' zall.out; then want=8; fi
+          echo "zall probe rc=$rc (want 0) · OK $(grep -c '^OK' zall.out) (want $want)"
+          test "$rc" = 0
+          test "$(grep -c '^OK' zall.out)" = $want
+
       # D657 (row 394), SET CT: a tiny result with MXCSR.UM clear, exact or not; 28 rows, six of them for AVX-512 (UNREAD without it). The probe judges
       # the rule, seven wrong rules and a NOP on ONE reading, and its exit code holds all of them: 1 a row disagrees, 4 a control is not exact.
       - name: Tiny results with underflow unmasked (set CT), the rule, seven wrong rules and a NOP
