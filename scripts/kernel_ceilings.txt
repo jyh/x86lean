@@ -883,3 +883,6 @@ Tests.TheoremsUsed 447 @on runner-pool
 X86.Sys 50 @on runner-pool
 # D716: run 51516485538 read this unit twice at 9059ce8f, on two runners (2970 in kernel-cost-selftest, 2950 in kernel-delta); the larger pass x 3
 Tests.Numbers 8910 @on runner-pool
+# D723 to D728 (rows 469, 473 and 479): the NEW unit's runner-pool ceiling, from CI run 51540510129 (a dispatch at 488edb3a), 2105.0 ms on runnervmee2he x 3, the line its kernel-delta verdict printed. D728 made it
+# a tenth larger after that reading (540,800 ku for 491,219).
+Tests.LeakParts 6315 @on runner-pool
