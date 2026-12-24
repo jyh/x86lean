@@ -304,7 +304,7 @@ site	way	module	definition	kind	number	pins	cases	class	why
 329	out	Value	Value.bextr	lit	256 in BitVec.toNat ctl % 256	4	0	seen	Bmi.w1c_bextrl_rm_pins
 331	in	Value	Value.bextr	lit	256 in BitVec.toNat ctl / 256	4	0	seen	Bmi.w1c_bextrl_rm_pins
 331	out	Value	Value.bextr	lit	256 in BitVec.toNat ctl / 256	4	0	seen	Bmi.w1c_bextrl_rm_pins
-333	in	Value	Value.bextr	lit	256 in BitVec.toNat ctl / 256 % 256	4	0	GAP	BEXTR: a control with bits above 15 and a short length
+333	in	Value	Value.bextr	lit	256 in BitVec.toNat ctl / 256 % 256	4	0	GAP	BEXTR: a control whose length byte differs modulo 257, such as 0x10804 (corrected 12-24: the older rows have a control with ones above bit 15, and its six bytes of 0xFF cancel modulo 257)
 333	out	Value	Value.bextr	lit	256 in BitVec.toNat ctl / 256 % 256	4	0	seen	Bmi.w1c_bextrl_rm_pins
 335	in	Value	Value.bextr	lit	1 in 1 <<< len	4	0	seen	Bmi.w1c_bextrl_rm_pins
 335	out	Value	Value.bextr	lit	1 in 1 <<< len	4	0	seen	Bmi.w1c_bextrl_rm_pins
