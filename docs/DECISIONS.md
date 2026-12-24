@@ -50391,3 +50391,40 @@ A moved model that neither sees is read by a person and gets one of three names:
 - **P3:** of the 728, 50 to 120 are seen by nothing. WRONG outside that.
 - **P4:** of those, 5 to 25 are gaps; the most of the rest are the same function in other words, first the working widths of `faddsub`, `ffma` and `shiftOut`.
 - **P5:** no pin and no case that sees a moved model shows the model of today to be wrong. A gap's rows can still do that, on a processor.
+
+**READ (12-23, runs 51487089156 and 51491711870 at the forge, two shards here; `lab/READ-2026-12-23.tsv` at 3f5d6839 on the lab branch has all 728 with a reason each).** The pins are 9,133 theorems of 132 modules; 537 more are over every input and are no pins.
+
+| | moved models |
+|---|---|
+| seen by a pin | 577 |
+| seen by a case of the differential alone | 34 |
+| seen by neither: the same function in other words | 90 |
+| held by a theorem over every input | 6 |
+| seen by the sweep of the `undefined` column, which the seal did not name | 3 |
+| **a gap** | **18, in 13 places** |
+
+- **P1 HELD:** nothing moved, 9,133 pins true, 205,179 cases as the model has them.
+- **P2 HELD at the four sites that it means, and miscounted:** each is seen by the two pins and no other, by no pin of yesterday and no case. `truncFlags` reads `f.mw ≤ k` in two places, so there are five; the fifth is the same function.
+- **P3 HELD, near its edge:** 117.
+- **P4 HELD in its number, MISSED in its order:** 18 gaps. Of the 90 the ties come first (25), not the working widths (7).
+- **P5 HELD:** nothing that sees a moved model shows the model of today to be wrong.
+
+**The gaps.** At each the model is right as far as anybody has looked, and no pin and no case would say so if it were not:
+1. FMA, the product one binary place above the addend; and an exact sum of -1 unit.
+2. VSCALEFPD by 2048 to 2097 (found by a non-author read on the same day, without this drive).
+3. VRANGE, two magnitudes that differ by one; PHMINPOSUW, a word one below the least so far.
+4. VPMOVB2M and its family, an element of 0x80..0 and one of 0x7F..F.
+5. VRCP14, the first denormal source and the first denormal result that the model refuses.
+6. RSQRTPS and RSQRTSS of +infinity.
+7. CVTSD2SI and CVTSS2SI of the smallest normal number.
+8. BEXTR at length 63; PALIGNR on MMX registers at 15; SHLD and SHRD on 16-bit memory at a count of 16.
+
+They get rows as in D707 (row 454).
+
+**What the drive got wrong on its way, and what now refuses it:**
+- One moved model never ends (`bsqrtGo`: its fuel is n + 1), and three shards waited for it. It is left out by name, and its answer is the same.
+- "No input of 34,868 differs" was no reason: not one of them stood at the limit. The switch now says on how many inputs the moved comparison answers otherwise at all. VSCALEFPD had been called the same function until then.
+- A statement over every address is decidable, by 2^64 steps: it is a pin only where the repository decides it.
+- A copy of a function outside the generator's list was the function itself, and its control was green. Such a copy is refused now.
+
+**Not asked,** beside the seal's list: `min` and `max` were moved outward only.
