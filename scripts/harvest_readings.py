@@ -48,7 +48,7 @@ HEAD = "set\trows\tprocessor\trun\tcommit\tdate"
 BY_HAND = {**{t + "_probe": (t + "_probe.c",) for t in ("mmx87", "align", "cet", "hlt", "t0", "t1", "t2")},
            **{t + "_mm_probe": (t + "_mm_probe.c", t + "_mm_rows.h") for t in ("packss", "pmaddwd")}}
 _LOOP = re.compile(r"\$\{\w+:\+[^}]*\}")                 # `${v:+_$v}`: the plants of a loop, whose empty value is the set itself
-_HEADER = re.compile(r"python3 (mk_\w*rows\.py)((?: --set-[\w-]+)*) > (\w*rows\w*)\.h")
+_HEADER = re.compile(r"python3 (mk_\w*rows\.py)((?: --(?:set-[\w-]+|cu))*) > (\w*rows\w*)\.h")
 _RUN = re.compile(r"(?:^|[\s;&|(!])\./(\w+)((?:[ \t]+[^\s>;|&)]+)*)[ \t]*(?=$|[>;|&)\n])", re.M)
 
 
@@ -62,7 +62,13 @@ def sets_of(text, old=False):
         for ln in _LOOP.sub("", str(st.get("run", ""))).split("\n"):
             m = _HEADER.fullmatch(" ".join(ln.split()))
             if m:
-                out[m.group(3).replace("rows", "probe")] = {"gen": m.group(1) + m.group(2), "asm": [], "steps": []}
+                b, gen = m.group(3).replace("rows", "probe"), m.group(1) + m.group(2)
+                if out.get(b, {"gen": gen})["gen"] != gen:       # a second set under the same header's name (D703): it is the program that this step makes
+                    own = re.findall(r"\b(?:gcc|cc|clang)\b[^\n]* -o (\w+)\b", str(st.get("run", "")))
+                    if len(own) != 1 or own[0] in out:
+                        raise SystemExit("⛔ harvest_readings REFUSES: `%s` writes over the rows of %s, and its step makes %s" % (gen, b, own or "no program"))
+                    b = own[0]
+                out[b] = {"gen": gen, "asm": [], "steps": []}
     for b in BY_HAND:
         out[b] = {"gen": None, "asm": [], "steps": []}
     for st in steps:
@@ -133,11 +139,11 @@ def rows_of(sets, top, memo=None, printed=None):
 
 
 def passed_over(log):
-    """The probes of which a step of this log passed over a row."""
+    """The probes of which a step of this log passed over a row. ⛔ A step that runs two probes does not say whose row it was: neither was read there."""
     out = set()
     for part in re.split(r"(?m)^(?=##\[group\]Run )", re.sub(r"(?m)^\S+Z ", "", log)):
         head, _, body = part.partition("##[endgroup]")
-        ln = re.search(r"(?m)^(?:SKIP|UNREAD) .*|^.*\bskipped [1-9].*", body)
+        ln = re.search(r"(?m)^(?:SKIP|UNREAD) .*|^.*\bskipped [1-9].*|^.*\b[1-9]\d* UNREAD\b.*", body)
         who = set(re.findall(r"\./(\w*probe\w*)", head))
         if ln and not who:
             raise SystemExit("⛔ harvest_readings REFUSES: a step passes over a row and names no probe: %r" % ln.group(0)[:90])
@@ -386,6 +392,12 @@ def selftest():
     say(passed_over(group("./a_probe > a.out", "ok 5") + group("./b_probe", "SKIP sha256msg1 SHA-NI absent by CPUID: not read on this processor") + group("./c_probe", "UNREAD rdtscp         the processor does not have it")
                     + group("./d_probe", "rows 32 (fault 26, run 6, measured 0, skipped 3) disagreements 0") + group("./e_probe", "rows 35 (skipped 0) disagreements 0", "nothing to SKIP here")) == {"b_probe", "c_probe", "d_probe"},
         "a step that passes over a row names its probe, in each of the three ways that a probe says it; a count of 0 is none")
+    say(passed_over(group("tail -1 t2.out; ./t2_probe", "t2-probe: 11 rows, 11 agree, 0 DIFF, 1 UNREAD; 9 more rdseedq")) == {"t2_probe"} == passed_over(group("./t2_probe", "UNREAD rdtscp x")) and not passed_over(group("./t2_probe", "t2-probe: 12 rows, 12 agree, 0 DIFF, 0 UNREAD")), "a count of rows unread says it alone, and a count of 0 is none")
+    cu = yaml.safe_load(yaml.safe_dump(two)); cu["jobs"]["referee"]["steps"] += [{"name": "cu", "run": "python3 mk_a_rows.py --cu > a_rows.h\ngcc -O1 -o a_probe_cu a_probe.c\n./a_probe_cu"}]
+    s3 = sets_of(yaml.safe_dump(cu))
+    say(s3["a_probe_cu"] == {"gen": "mk_a_rows.py --cu", "asm": [], "steps": ["cu"]} and s3["a_probe"] == s2["a_probe"] and sets["tiny_probe_cu"]["gen"] == "mk_tiny_rows.py --cu", "a second set under the same header's name is the program that its step makes")
+    cu["jobs"]["referee"]["steps"][-1]["run"] = "python3 mk_a_rows.py --cu > a_rows.h\n./a_probe"
+    say(refuses(lambda: sets_of(yaml.safe_dump(cu)), "writes over the rows of a_probe"), "rows written over another set's, with no program of their own, are refused")
     say(passed_over(group("echo 'UNREAD x' && ./a_probe", "ok")) == set() and refuses(lambda: passed_over(group("cat out", "SKIP x")), "names no probe"), "the words of a command are no row, and a row passed over by nobody is refused")
     late = yaml.safe_load(yaml.safe_dump(two)); gone = late["jobs"]["referee"]["steps"].pop()["name"]
     say(refuses(lambda: sets_of(yaml.safe_dump(late)), gone + " (no step runs it)") and gone not in sets_of(yaml.safe_dump(late), True) and len(sets_of(yaml.safe_dump(late), True)) == len(s2) - 1, "a set written by hand that no step runs is a fault today, and in an older workflow it was not written yet")

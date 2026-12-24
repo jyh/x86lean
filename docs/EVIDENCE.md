@@ -11,7 +11,7 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 | `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |
 | `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |
 | `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |
-| | a set with a `*` read a part of the rule alone: `align*`, whether the instruction stops at an address that is not aligned; `mmx87*`, the x87 tag word and TOP (for EMMS that is all of it) | the result |
+| | a set with a `*` read a part of the rule alone: `align*`, whether the instruction stops at an address that is not aligned; `evexkv*`, the masked run beside the processor's own unmasked one (a masked form is read, down to its twin's result); `evexkw*`, the masked run beside the processor's own unmasked one (a masked form is read, down to its twin's result); `evexlo*`, the same function on registers 0 to 15 and on 16 to 31, one beside the other; `mmx87*`, the x87 tag word and TOP (for EMMS that is all of it) | the result |
 | `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |
 | `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |
 | `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ. A case that stops is one of them, where the rules say that it stops | that each case was: see the `*` below; that the manual was read by another person |
@@ -24,7 +24,7 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 7 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 123 sets, read by 7 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
@@ -49,10 +49,10 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 | rows | lines | in the corpus |
 |---:|---:|---:|
-| 1 | 361 | 74 |
-| 2 to 5 | 2,177 | 568 |
-| 6 to 20 | 1,895 | 822 |
-| more | 256 | 155 |
+| 1 | 496 | 154 |
+| 2 to 5 | 2,086 | 511 |
+| 6 to 20 | 1,860 | 805 |
+| more | 247 | 149 |
 
 9 lines more are held by a set whose rows are written in C.
 A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
@@ -106,7 +106,7 @@ A row asks one state. A form with few rows shares its rule with others in most c
 ## Forms whose limits nobody moved
 
 547 lines: 10 that stand on both, 3 that stand on x86isa alone, 534 that stand on processors alone.
-Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made.
+Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md
 

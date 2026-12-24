@@ -50225,7 +50225,7 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 
 **Driven.** Three arms; six mutants of the rule, each red. With the two newest red runs taken, the page has a seventh processor, and no form is left that one vendor alone has read.
 
-⛔ **What it does not do.** The 27 red legs were not read one by one here: their steps were listed, and most are builds and listings of sets then being written. Each such leg that was a finding has its own note, or should have; this tool now names the next one.
+**The 27 runs with a red leg, read afterwards.** In three a processor disagreed with a row, and each has its note: SHA256MSG1 at an address that is not aligned (D459), the scale by a power of two (D597), and the x87 rows of 12-20 (their note is on the x87 branches, which this tree does not hold yet). In the others the red step is a build or a control of a set that was then being written, or an upload that GitHub did not take. Two of them are so old that the forge has no log any more; their red step is the build.
 
 ## D701 — Row 445, its end (O4): the hash of every job, so that no edit of a workflow alone stays green (12-23, paris z117)
 **What a reader found in D697** (reader-gemini, line 216: 0 HIGH, 3 MEDIUM, 3 LOW, 1 NOTE). Each is an edit of ci.yml alone that left all 17 checks green, and none stands in ci.yml:
@@ -50252,7 +50252,7 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 3. The page says what D686 said and it did not: a rule that a row file takes from another row file was moved over that file's rows, and nobody asked whether these rows see the move (gemini, scoring the same line). That is asked next.
 4. The page names the forms of whose cases some were computed and some were not (25), beside those with none (15).
 
-**What the page says after it:** of the 4,698 lines that stand on processors alone, 4,164 say `rows` and 416 say `mask` and nothing more. The model makes a masked result with the same function as the unmasked one, so most of the 416 share a rule that another line's rows hold; the page does not show which.
+**What the page says after it:** of the 4,698 lines that stand on processors alone, 4,164 say `rows` and 416 say `mask` and nothing more. Each of the 416 has an unmasked twin whose line says `rows` (D703 asks it, and the page says it).
 
 **D695's P3, scored: MISSED.** The seal said at least 4,400 `rows`. At D695's own tree it was 3,979, for sets with new rows were not read yet; at D693's it seemed 4,580; it is 4,164.
 
@@ -50261,3 +50261,14 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 **Predictions for a whole run against x86isa at this tree, sealed before it**
 - **P1:** the three checkers have no finding. `check_sse_arith.py` computes 606 cases to stop, 93, 93, 117, 117, 93 and 93 of the six vectors named `_unal`, and none of any other. WRONG IF a case stops for another reason, or an aligned one is refused.
 - **P2:** the list by vector is `docs/THIRD.tsv` to the byte but for its first line.
+
+**READ (12-23, run 51467508055, a hosted machine): P1 AND P2 HELD.** Three checkers, 0 findings over 205,179 cases. `check_sse_arith.py` computes 606 cases to stop: 93, 93, 117, 117, 93 and 93 of the six vectors, and none of another. The list by vector is `docs/THIRD.tsv` to the byte but for its first line, which names this run now.
+
+## D703 — Row 444 (O4): sets that compare a processor with itself, and six smaller faults of the evidence page (12-23, paris z117)
+**What was found** in D696 and D699 (reader-gemini, line 220; gemini scored it and made one finding wider: 1 MEDIUM, 6 LOW). Both looked for a line that names a set without a row, or a processor that passed over one, and found none.
+- **MEDIUM. Three sets have no wanted result of their own.** `evexkw` and `evexkv` compare a masked run with the processor's own unmasked one, `evexlo` a function on registers 0 to 15 with itself on 16 to 31. The page counted their rows for the unmasked forms too, on 524 lines, where they say nothing of the result. No line stood on them alone. And 416 masked lines stand on the first two alone: there the evidence is the merge, and the rest is on the unmasked twin's line, which the page did not say.
+- **LOW.** The C of the nine sets written by hand was read with its comments, its plants and its declarations, and a function's stem counted wherever the word stood. `#ifndef PLANT` kept the plant's branch. A count of rows UNREAD was read only beside the rows themselves. Two exemptions went by a function's bare name. And set CU was in no list: its rows are written over set CT's header, by a flag that the reader did not know.
+
+**The cures.** The three sets carry the `*` for a form that they do not read, and their rows are not counted there. The page asks each line that says `mask` alone for its twin without the mask: 416 of 416 have one that says `rows`. The C is read as the run that is no plant compiles it. Both exemptions by name are gone, for nothing needed them. A set whose rows are written over another's is the program that its own step makes, or it is refused. So there are 123 sets, all read by both vendors.
+
+⛔ **Not covered.** The three sets were found by the words of their headers (gemini); another of this kind with other words would be missed. A row in C that is made and never run counts as one that is. And three questions on `AxiomGate.lean` are right and wait for its next change: where two modules hold one name, the message of a red gate can blame the clean one, or name one axiom of two. The verdict is red all the same.

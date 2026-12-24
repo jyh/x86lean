@@ -244,7 +244,7 @@ def vector_forms(vecs, sources=None):
 def probe_texts():
     """[(source, the x86 functions' names and bytes)] of every probed operation a generator declares: `{"fn", fn_at, LEN, {bytes}}`, the line the silicon join reads."""
     import primitive_census as PC
-    names = list(dict.fromkeys(["mk_rows.py"] + [g for g, *_rest in PC.SILICON_PATHS] + MMX_SETS + sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "hwprobe", "mk_*_rows.py"))
+    names = list(dict.fromkeys(["mk_rows.py"] + [g for g, *_rest in PC.SILICON_PATHS] + MMX_SETS + ["mk_tiny_rows.py --cu"] + sorted(os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "hwprobe", "mk_*_rows.py"))
                                                                             if os.path.basename(f) not in {g.split()[0] for g, *_ in PC.SILICON_PATHS})))
 
     def one(g):
@@ -260,18 +260,20 @@ def evex_name(mn):
 
 
 def shipped(c):
-    """The C text without the branches that only a plant compiles (D699): `#ifdef PLANT...`, `#if defined(PLANT...)`. Another condition keeps both its branches."""
-    out, stack = [], []
+    """The C text without the branches that only a plant compiles (D699): `#ifdef PLANT...`, `#if defined(PLANT...)`, and the `#else` of `#ifndef PLANT...` and of
+    `#if !defined(PLANT...)` (D703). Another condition keeps all its branches."""
+    out, stack = [], []                                       # for each open condition: is this branch read, and has the shipped one been met
     for ln in c.split("\n"):
         m = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)", ln)
         if not m:
-            out += [ln] if all(stack) else []
-        elif m[1] in ("ifdef", "if", "ifndef"):
-            stack.append("PLANT" not in m[2] or m[1] == "ifndef")
+            out += [ln] if all(r for r, _done in stack) else []
         elif m[1] == "endif":
             stack.pop()
         else:
-            stack[-1] = "PLANT" not in m[2]
+            done = stack.pop()[1] if m[1] in ("elif", "else") else False
+            plant = "PLANT" in m[2]
+            ships = plant and (m[1] == "ifndef" or re.match(r"\s*!\s*defined\b", m[2]) is not None)
+            stack.append((not done and (ships or not plant), done or ships))
     return "\n".join(out)
 
 

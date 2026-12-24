@@ -30,9 +30,14 @@ THIRD, LIMITS = os.path.join(ROOT, "docs", "THIRD.tsv"), os.path.join(ROOT, "hwp
 HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors\tthird\tlimits"
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
-# The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, the forms of which that is all)}. They stand in the table
-# with a `*` and never count as the processors' half of the evidence.
-PART = {"align_probe": ("whether the instruction stops at an address that is not aligned", ()), "mmx87_probe": ("the x87 tag word and TOP", ("emms",))}
+# The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, is that all of this form's rule?, which those are)}. They
+# stand in the table with a `*` and never count as the processors' half of the evidence. ⛔ Three compare a processor with ITSELF (D703): the masked run with the
+# unmasked one, and a function with its own on other registers. There a masked form is read, and its unmasked twin is not.
+_OWN = "the masked run beside the processor's own unmasked one", lambda f: "{%k" in f[1], "a masked form is read, down to its twin's result"
+PART = {"align_probe": ("whether the instruction stops at an address that is not aligned", lambda f: False, ""),
+        "mmx87_probe": ("the x87 tag word and TOP", lambda f: f[0] == "emms", "for EMMS that is all of it"),
+        "evexkw_probe": _OWN, "evexkv_probe": _OWN,
+        "evexlo_probe": ("the same function on registers 0 to 15 and on 16 to 31, one beside the other", lambda f: False, "")}
 
 
 def corpus_forms(data, tab):
@@ -111,10 +116,17 @@ def placed(sources, sets):
     return out, lost
 
 
+def compiled(c):
+    """The C of a probe written by hand, as the run that is no plant has it (D703): no comment, no branch of a plant, no `extern` line and no DECL. A name that is
+    left stands where a row is made or run. ⛔ A row that is made and never run is not told from one that is."""
+    c = F.shipped(re.sub(r"/\*.*?\*/|//[^\n]*", " ", c, flags=re.S))
+    return re.sub(r"\bextern\b[^;{]*;|\bDECL\w*\([^)]*\)", " ", c)
+
+
 def run_by(at, per, cs):
     """(`at` with the functions that a row of the set runs and no other, how many credits went). Two sets can be built with one `.S` file, and a file can hold what
-    no row asks. `per` is {probe: {function: rows}}; a set that is not there is written by hand, and `cs` has its C text, which must name the function."""
-    named = lambda fn, c: re.search(r"\b(?:%s|%s)\b" % (re.escape(fn), re.escape(re.sub(r"^x_|_[ua]$", "", fn))), c)
+    no row asks. `per` is {probe: {function: rows}}; a set that is not there is written by hand, and `cs` has its C text, which must name the function, or its stem as the first word of a macro that makes a row (`F(addps, "0f 58 43 08")` is x_addps_u)."""
+    named = lambda fn, c: re.search(r"\b%s\b|\b[A-Z]\w*\(\s*%s\s*[,)]" % (re.escape(fn), re.escape(re.sub(r"^x_|_[ua]$", "", fn))), c)
     out, gone = {}, 0
     for f, d in at.items():
         out[f] = {}
@@ -177,7 +189,7 @@ def lines(corpus, vecs, probes, standing, tab, rows=None, cases=None, limits=Non
     out, rows, cases, limits = [], rows or {}, cases or {}, limits or {}
     for f in sorted(set(corpus) | set(vecs) | set(probes), key=lambda f: (f[0].split()[-1], f[0], f[1], f[2])):
         read = {b: standing.get(b, {}) for b in probes.get(f, ())}
-        some = sorted(b for b, ps in read.items() if ps and b in PART and f[0] not in PART[b][1])
+        some = sorted(b for b, ps in read.items() if ps and b in PART and not PART[b][1](f))
         held = [b for b, ps in read.items() if ps and b not in some]
         nrows = "%d%s" % (sum(rows[b].get(fn, 0) for b in held if b in rows for fn in probes[f][b]), "+" if any(b not in rows for b in held) else "") if held else "0"
         who = sorted({H.vendor(p) for b in held for p in read[b]})
@@ -218,7 +230,10 @@ def page(ls, nsets, nproc, refused=0):
     untold = [x for x in ls if x[5] and not x[9]]
     part = [x for x in ls if "cases*" in x[10]]
     still = collections.Counter(kind(x) for x in ls if x[10] in ("", "mask"))
-    merge = sum(x[10] == "mask" for x in ls)
+    alone = [x for x in ls if x[10] == "mask"]
+    line = {x[:3]: x for x in ls}
+    twin = lambda x: line.get((x[0], re.sub(r"\{%k\d?\}|\{z\}", "", x[1]), x[2]))
+    lone = [x for x in alone if not (twin(x) and re.search(r"\brows\b", twin(x)[10]))]
     b = ["# What holds the rule of each instruction form", "",
          "*Written by `scripts/evidence_table.py` (D691). Do not edit. The lines are in [EVIDENCE.tsv](EVIDENCE.tsv).*", "",
          "A person who asks why one rule of this model should be believed finds its line in the table: the instruction, the shape of its operands (AT&T order), and",
@@ -228,7 +243,7 @@ def page(ls, nsets, nproc, refused=0):
          "| `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |",
          "| `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |",
          "| `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |",
-         "| | a set with a `*` read a part of the rule alone: %s | the result |" % "; ".join("`%s*`, %s%s" % (b[:-6], w, " (for %s that is all of it)" % ", ".join(x.upper() for x in fs) if fs else "") for b, (w, fs) in sorted(PART.items())),
+         "| | a set with a `*` read a part of the rule alone: %s | the result |" % "; ".join("`%s*`, %s%s" % (b[:-6], w, " (%s)" % why if why else "") for b, (w, _all, why) in sorted(PART.items())),
          "| `rows` | how many rows of those sets run this form: one state and the wanted result each; `+` where a set beside them keeps its rows in C, uncounted | that the rows differ in what matters |",
          "| `vendors` | who made the processors that read them (READINGS.tsv has the processor, the run and the date) | what another processor does |",
          "| `third` | the cases of those vectors whose result was computed a third time, by rules written from the manual (THIRD.tsv, D674 and D675); the model's record and x86isa's both agreed with it, or x86isa was computed to differ. A case that stops is one of them, where the rules say that it stops | that each case was: see the `*` below; that the manual was read by another person |",
@@ -253,7 +268,8 @@ def page(ls, nsets, nproc, refused=0):
           "%d forms more have vectors of which some cases were computed a third time and some were not:" % len(part), "", *(["- %s, %s, %s cases computed, %s in the corpus" % (name(x), x[2], f"{x[9]:,}", f"{x[3]:,}") for x in part] or ["None."]), "",
           "## Forms whose limits nobody moved", "", "%s lines: %s." % (f"{sum(still.values()):,}", ", ".join("%s that stand on %s" % (f"{still[k]:,}", k) for k in kinds if still[k]) or "none"),
           "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors are of the section above, or nothing holds them."
-          + (" %s of them say `mask`: how the result is merged was moved, and not how it is made." % f"{merge:,}" if merge else ""), "",
+          + (" %s of them say `mask`: how the result is merged was moved, and not how it is made. For %s of these the same form without the mask has a line that says `rows`, so what "
+             "is merged is asked there; %s." % (f"{len(alone):,}", f"{len(alone) - len(lone):,}", "not so for " + ", ".join(map(name, lone)) if lone else "there is no other") if alone else ""), "",
           "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), ""]
     return "\n".join(b)
 
@@ -278,9 +294,11 @@ def derive():
             per[b], left = asked(g, out, {fn for d in at.values() for fn in d.get(b, ())} if sets[b]["asm"] else ())
             odd += ["%s: %d rows of no function" % (g, left)] if left or not per[b] else []
     cs = {b: "".join(open(os.path.join(ROOT, "hwprobe", x), encoding="utf-8").read() for x in H.BY_HAND.get(b, ())) for b in sets if b not in per}
+    cs = {b: compiled(c) for b, c in cs.items()}
     at, _gone = run_by(at, per, cs)
-    have, none = {(b, fn) for d in at.values() for b, fns in d.items() for fn in fns}, {fn for _src, fn in dead}
-    odd += ["%s: a row runs `%s`, and no form is read from it" % (b, fn) for b, d in sorted(per.items()) for fn, n in sorted(d.items()) if n and (b, fn) not in have and fn not in none and "nop" not in fn and fn != "ctrl"]     # a NOP is a plant, and mk_mmxmov_rows.py's `ctrl` is its rows with no instruction
+    have = {(b, fn) for d in at.values() for b, fns in d.items() for fn in fns}
+    none = {(b, fn) for b, d in sets.items() for src, fn in dead if src in [d["gen"], *d["asm"], *H.BY_HAND.get(b, ())]}
+    odd += ["%s: a row runs `%s`, and no form is read from it" % (b, fn) for b, d in sorted(per.items()) for fn, n in sorted(d.items()) if n and (b, fn) not in have | none and fn != "ctrl"]     # mk_mmxmov_rows.py's `ctrl` is its rows with no instruction
     odd += ["%s: no form is read from it" % b for b in sorted(set(sets) - {b for d in at.values() for b in d})]
     if odd:
         raise SystemExit("⛔ evidence_table REFUSES: %s" % "; ".join(odd))
@@ -289,7 +307,7 @@ def derive():
     ls = lines(corpus_forms(data, tab), vs, at, st, tab, per, done, {b: notes[d["gen"].split()[0]] for b, d in sets.items() if d["gen"]})
     if len(ls) < 1000 or sum(x[5] for x in ls) != len(vecs):
         raise SystemExit("⛔ evidence_table REFUSES: %d lines, %d of %d vectors placed" % (len(ls), sum(x[5] for x in ls), len(vecs)))
-    return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}), sum((b, fn) not in have and fn in none for b, d in per.items() for fn, n in d.items() if n))
+    return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}), sum((b, fn) in none - have for b, d in per.items() for fn, n in d.items() if n))
 
 
 def main(argv):
@@ -359,9 +377,20 @@ def selftest():
     two = {("vaes", "x,x,x", False): {"a_probe": {"e_vaes"}, "b_probe": {"e_vaes"}}, ("vclmul", "i,y,y,y", False): {"a_probe": {"e_cl_00", "e_cl_01"}, "b_probe": {"e_cl_00", "e_cl_01"}}, ("movaps", "m,x", False): {"c_probe": {"x_movaps_u"}}, ("plant", "", False): {"c_probe": {"x_bad"}}}
     say(run_by(two, {"a_probe": {"e_vaes": 3}, "b_probe": {"e_cl_01": 2, "e_cl_00": 0}}, {"c_probe": "  {F(movaps, 1)},"}) == ({("vaes", "x,x,x", False): {"a_probe": {"e_vaes"}}, ("vclmul", "i,y,y,y", False): {"b_probe": {"e_cl_01"}}, ("movaps", "m,x", False): {"c_probe": {"x_movaps_u"}}, ("plant", "", False): {}}, 3),
         "two sets built with one .S file have each its own rows' functions, and a function that nothing asks is no set's")
+    C = "extern void x_a(void), x_b(void); DECL(c) DECLR(d)\n/* x_e\n runs */ // x_f\n#ifdef PLANT_OP\n  R(g)\n#else\n  R(h)\n#endif\n#if defined(PLANT_X)\nR(i)\n#elif defined(PLANT_Y)\nR(j)\n#else\nR(k)\n#endif\n#ifndef PLANT\nR(l)\n#else\nR(m)\n#endif\n#ifdef __APPLE__\nR(n)\n#else\nR(o)\n#endif\n#if !defined(PLANT)\nR(p)\n#else\nR(q)\n#endif\n#ifndef PLANT_Z\nR(r)\n#elif defined(PLANT_W)\nR(s)\n#else\nR(t)\n#endif\nR(a)\n"
+    say(re.findall(r"R\((\w)\)|x_(\w)", compiled(C)) == [(x, "") for x in "hklnopra"] and "DECL" not in compiled(C), "in a probe written by hand a comment, a declaration and the branch of a plant name no row")
     say(placed({("q", "", False): {("new_ops.S", "w")}}, sets)[1] == ["new_ops.S"], "a source that is no set's is named, not passed over")
     say(placed({f: {("mmx87_probe.c", "emms")} for f in [("emms", "", False)]}, {"mmx87_probe": {"gen": None, "asm": [], "steps": ["x"]}})[0] == {("emms", "", False): {"mmx87_probe": {"emms"}}}, "a probe written by hand in C is its own set")
     amd, intel, v = "AMD EPYC 1", "Intel(R) 2", ("1", "a" * 12, "2026-12-23")
+    say(run_by({("pause", "", False): {"h": {"x_plant_pause"}}, ("ud2", "", False): {"h": {"x_count_u"}}, ("addps", "m,x", False): {"h": {"x_addps_u"}}}, {}, {"h": compiled("#ifdef PLANT\nR(plant_pause)\n#endif\nint count = 0;\nF(addps, 1)\n")})
+        == ({("pause", "", False): {}, ("ud2", "", False): {}, ("addps", "m,x", False): {"h": {"x_addps_u"}}}, 2), "a plant's function, and a stem that is a word of the C, are no row's; the stem in a row's macro is")
+    own = {x[:2]: x for x in lines({}, {}, {("vaddps", s, True): {"evexkw_probe": {"e"}, "evexlo_probe": {"e"}, **({"b_probe": {"e"}} if s == "z,z,z" else {})} for s in ("z,z,z", "z,z,z{%k}{z}")},
+                                    {p: {amd: v} for p in ("evexkw_probe", "evexlo_probe", "b_probe")}, tab, {p: {"e": 1} for p in ("evexkw_probe", "evexlo_probe", "b_probe")}, {},
+                                    {"evexkw_probe": "mask", "evexlo_probe": "none", "b_probe": "rows"})}
+    say([own["vaddps", s][6:8] + own["vaddps", s][10:] for s in ("z,z,z", "z,z,z{%k}{z}")] == [("b evexkw* evexlo*", "1", "rows"), ("evexkw evexlo*", "1", "mask")], "a run beside the processor's own is a part of the unmasked form's rule, and the masked form's down to its twin")
+    twins = page(list(own.values()), 2, 2)
+    say("For 1 of these the same form without the mask has a line that says `rows`" in twins and "there is no other" in twins and "not so for `vaddps` `z,z,z{%k}{z}`" in page([own["vaddps", "z,z,z{%k}{z}"]], 2, 2)
+        and "not so for `vaddps`" in page([own["vaddps", "z,z,z{%k}{z}"], (*own["vaddps", "z,z,z"][:10], "")], 2, 2), "the page asks each line that says `mask` alone for its twin, and names those that have none")
     full = {"a_probe": {amd: v, intel: v}, "b_probe": {amd: v}}
     per = {"a_probe": {"v": 7, "w": 2}, "b_probe": {"e": 1}}
     ls = lines(c, vs, at, full, tab, per, {"one": (91, True), "three": (0, False)}, {"b_probe": "rows"})
