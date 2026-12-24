@@ -50841,6 +50841,20 @@ The second half of BN's rows is the first item of row 467: from memory, no row h
 - **P4:** of the 292 rows on a subtraction, at least 270 are NEVER; of all 708, 330 to 500 are.
 - **P5:** no FOUND row shows the model of today to be wrong, when it is read against the manual.
 
+**READ, the first drive (12-24, z128): its control failed, so by the seal nothing of it counts for the 708.** 126,279 instructions, 11,545 of A at 60 states and 114,734 of B at 6. With nothing moved the copy ends as the model does at every state, and no pin is false. **P1 MISSED:** A finds its five of the six rows, and MOVQ mm, m64 is found by neither.
+
+**Why:** the form is in B (MOVD mm, m32 with its size changed) and was run at six states, one that the vector has and five made ones. In three of the five the base register had been given another value, so the load read bytes that the state does not hold, which are 0; in the other two the value drawn was 0. Asked at 200 made states, the top bit of the loaded value is 1 in 38. So six states miss a form like this about one time in three, and that is so for every load of B.
+
+(My first reason was another one, that a wider load reads zeros above the bytes held. The state holds eight bytes there, and both builds load the same six values: it was wrong here. It is true of a load of 64 bytes.)
+
+What the first drive had, said here and counted nowhere: 142 of the 144 gaps and 393 of the 400 seen rows found; of the 708 none found, 331 stood, 377 never answered otherwise, all 292 subtractions among them. And its class HIDDEN took a difference in ZMM16 to 31 alone for an undefined bit.
+
+**The second drive, SEALED before it runs.** Four things change: a made state keeps the general registers nine times in ten (it was two in three); it holds the whole 64-byte line of every byte that it held, and the line after it; B has 16 states an instruction and not 6; and two ends are compared whole in every field but the flags and the general registers, the only two that can hold an undefined bit (D723, D726). The instructions, the seed and A's 60 states stay.
+- **Q1:** as P1: A finds its five, B finds MOVQ mm, m64. WRONG IF one of the six is found by neither. (Asked of that one form before this was sealed, to see that the mend works: found, at the 13th and the 15th of its 16 states. So that half is no prediction.)
+- **Q2:** as P2: at least 125 of the 144 and at least 380 of the 400.
+- **Q3:** of the 708, 0 to 8 are found. (P3 said 10 to 45. The first drive says that this was too high, and I have seen it.)
+- **Q4:** no row that D727 proves to be the same function is found. The theorem and the drive are two referees, and they share the definition and nothing else.
+
 ## D726 — Row 473 (O4): the two parts of the leak check that the population theorem leaves out, said as theorems; SEALED before anything elaborates (12-23, paris z127)
 **The question.** `silent_check_fixes_the_state` (D723) says that a silent check makes the two runs one state but for the general registers, the flags, the memory and the oracle's bits. The registers and the memory have a part of the check each, and each has a plant. But the check compares **names** and **text** there: the names of the registers that differ, and the watched bytes written out as digits. That a silent check means equal registers and equal bytes is said by nothing. Two registers with one name, or two bytes with one text, would let a leak pass.
 
