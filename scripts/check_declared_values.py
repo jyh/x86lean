@@ -293,6 +293,7 @@ def rules():
     for v, s, d, w in (('sqrtps_x0_x1', 'xmm0', 'xmm1', 32), ('sqrtps_x0_x0', 'xmm0', 'xmm0', 32),
                        ('sqrtpd_x0_x1', 'xmm0', 'xmm1', 64), ('sqrtpd_x10_x13', 'xmm10', 'xmm13', 64)):
         R[v] = arith(d, w, False, lambda p, s=s, w=w: (lanes(p.r(s), w, 128),), root)
+    R['sqrtps_m'] = arith('xmm0', 32, False, lambda p: (lanes(p.load(p.r('rbx'), 16), 32, 128),), root)      # D711
     for op in ('bt', 'bts', 'btr', 'btc'):
         for c, w in (('w', 16), ('l', 32), ('q', 64)):
             R[f'{op}_mr_neg_{c}'] = bits(op, w, 'rdx', 0x10)

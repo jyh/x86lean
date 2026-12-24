@@ -897,7 +897,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D637 adds 5: `rdtsc`, `cpuid`, and `rdrand` of `%si`, `%esi` and `%rsi`.
 -- ⭐ D653 adds 10: a count from CL at the ten pairs of operation and width that had none. Runs, no new coverage ROW.
 -- ⭐ D677 adds 51: operands that are one register. Runs, no new coverage ROW.
-theorem vector_count_is_1749 : vectorCount = 1749 := by decide
+-- ⭐ D711 adds 6: forms whose one vector could not ask what the form does. Runs, no new coverage ROW.
+theorem vector_count_is_1755 : vectorCount = 1755 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.

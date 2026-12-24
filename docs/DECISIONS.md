@@ -50487,3 +50487,20 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 **Sealed:** `d710_cvt2si_edge_pins` elaborates by `decide`; the drive sees site 411 out by it and by no other pin; the axiom gate is CLEAN over both populations, and the seven new theorems (six of D709, one here) are among what it read.
 
 **READ (12-23):** the theorem elaborates; the drive sees 411 out by `d710_cvt2si_edge_pins` alone, and 407 in by D709's theorem alone.
+
+## D711 — Row 449 (O4): six vectors for forms whose one vector could not ask what the form does, the 18th gap of D708 among them; SEALED before the build and the run (12-23, paris z120)
+**The gaps.** Found by D695 (evidence, form by form), by a non-author read (line 222) and by D708:
+1. `movl m,r32` (324,640 uses in the corpus), `movb r8,m` (67,753) and `cmovneq m,r64` (345): the one vector of each goes through FS. New: `movl (%rbx), %eax` · `movb %al, (%rbx)` · `cmovneq (%rbx), %rax`.
+2. `sqrtps m128,xmm`: its one vector stands at an address that is not aligned, where the form stops, so no root from memory was ever asked. New: `sqrtps (%rbx), %xmm0`.
+3. SHLD and SHRD on 16-bit memory by exactly 16 (D708, site 33, out): 16 is the last count that is defined, and the last that the model answers. New: `shldw $16, %ax, (%rbx)` · `shrdw $16, %ax, (%rbx)`.
+
+**x86isa was asked by hand first,** without a build: 16 states of the two shifts (with a count of 5 as the control) and 16 of the other four. It answers each. The two shifts are the manual's rule on every one: the source word whole, CF the destination's bit 0 for SHLD and its bit 15 for SHRD.
+
+**One declared entry.** x86isa's indefinite has no sign (D292), and it meets SQRTPS from memory as it meets it from a register. The 16 bytes at RBX hold a negative lane in **every** one of the 93 states, so the entry names all 93, lane by lane: the other lanes are compared. A positive finite lane stands in 56 states, 69 lanes. Read off the stored cases before the run; the same script gives Main.lean's own list for `sqrtps_x0_x1`.
+
+**Sealed:**
+- **P1:** six vectors, 93 states each: 558 new cases, 205,737 in all; 0 unexplained, 0 missing, no stop. WRONG IF one is unexplained.
+- **P2:** 93 declared differences more, all of `sqrtps_m` in xmm0: 3,384 in the whole run. WRONG IF a listed state does not diverge.
+- **P3:** the 205,179 old cases are record 69's bytes.
+- **P4:** the drive's site 33 out is seen by the case of the two shifts and by nothing else.
+- **P5:** the table's theorems elaborate: 1,755 vectors in 625 runs over 253 rows; no row of the coverage table is new.
