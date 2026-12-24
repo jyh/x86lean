@@ -759,9 +759,12 @@ theorem packss3 (z : BitVec 128) (base : Nat) : ∀ n, n ≤ 3 → (priv% X86.vp
     have e : (numTop.Out z).extractLsb' (n * 32) 32 = z.extractLsb' (n * 32) 32 := out_ext z (by omega)
     show (priv% X86.vpackssAux) (numTop.Out z) base n ||| ((ssatW ((numTop.Out z).extractLsb' (n * 32) 32)).setWidth 128) <<< ((base + n) * 16) = _
     rw [e, packss3 z base n (by omega)]; rfl
-def mm_packus (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpackusAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packus7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
-def mm_packsswb (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpacksswbAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packsswb7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
-def mm_packss (x y : BitVec 128) := pack_gen (n := 16) (priv% X86.vpackssAux) 4 3 (fun _ _ => ⟨_, rfl⟩) (fun z b => packss3 z b 3 (by decide)) (by decide) (by decide) (by decide) x y
+theorem mm_packus (x y : BitVec 128) : (X86.vpackus (numTop.Out x) (numTop.Out y)).setWidth 32 = (X86.vpackus x y).setWidth 32 ∧ (X86.vpackus (numTop.Out x) (numTop.Out y) >>> 64).setWidth 32 = (X86.vpackus x y >>> 64).setWidth 32 := by
+  unfold X86.vpackus; exact pack_gen (n := 8) (priv% X86.vpackusAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packus7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
+theorem mm_packsswb (x y : BitVec 128) : (X86.vpacksswb (numTop.Out x) (numTop.Out y)).setWidth 32 = (X86.vpacksswb x y).setWidth 32 ∧ (X86.vpacksswb (numTop.Out x) (numTop.Out y) >>> 64).setWidth 32 = (X86.vpacksswb x y >>> 64).setWidth 32 := by
+  unfold X86.vpacksswb; exact pack_gen (n := 8) (priv% X86.vpacksswbAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packsswb7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
+theorem mm_packss (x y : BitVec 128) : (X86.vpackss (numTop.Out x) (numTop.Out y)).setWidth 32 = (X86.vpackss x y).setWidth 32 ∧ (X86.vpackss (numTop.Out x) (numTop.Out y) >>> 64).setWidth 32 = (X86.vpackss x y >>> 64).setWidth 32 := by
+  unfold X86.vpackss; exact pack_gen (n := 16) (priv% X86.vpackssAux) 4 3 (fun _ _ => ⟨_, rfl⟩) (fun z b => packss3 z b 3 (by decide)) (by decide) (by decide) (by decide) x y
 run_cmd IO.println "MARK EveryIE.body"
 end Moved.Static
 open Moved.Static
@@ -812,13 +815,15 @@ same_row 969 out if_called at whole by
   case unpckhw => exact mm_unp 16 _ _ (by decide)
   case unpckld => exact mm_unp 32 _ _ (by decide)
   case unpckhd => exact mm_unp 32 _ _ (by decide)
+  case packuswb => exact pack_mm (r := X86.vpackus _ _) (r' := X86.vpackus _ _) (mm_packus _ _)
+  case packsswb => exact pack_mm (r := X86.vpacksswb _ _) (r' := X86.vpacksswb _ _) (mm_packsswb _ _)
+  case packssdw => exact pack_mm (r := X86.vpackss _ _) (r' := X86.vpackss _ _) (mm_packss _ _)
   all_goals first
     | exact absurd cond (by decide)
     | with_reducible exact mm_xor _ _
     | exact lanes2_low _ (out_low _ (by decide)) (out_low _ (by decide)) (fun n h => by omega) _
     | exact congrArg (fun v => v.setWidth 64) (unp_low _ _ _ _ (by decide))
     | exact mm_xor _ _ | exact mm_andn _ _ | exact mm_and _ _ | exact mm_or _ _
-    | exact pack_mm (mm_packus _ _) | exact pack_mm (mm_packsswb _ _) | exact pack_mm (mm_packss _ _)
     | skip
 same_calls X86.mmxApply by first | assumption | simpa using h | simp_all
 same_row 4283 in' at 4 by (refine ite_else fun hn => ?_; refine ite_else fun hi => ?_; exact reduce_core _ _ _ _ hn hi)
