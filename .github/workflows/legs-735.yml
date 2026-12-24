@@ -1,0 +1,48 @@
+name: legs-735
+
+# D713 (row 458): each number of the model that no comparison reads, moved in a compiled copy of it, asked by the pins of every test module and by the cases of the differential. Never merged.
+on:
+  push:
+    branches: ['paris/legs-735']
+permissions:
+  contents: read
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: time lake build shard${{ matrix.k }} > build.txt 2>&1 || { grep -aE 'error' -A9 build.txt | cut -c1-400 | head -80; exit 1; }
+      - run: grep -aE 'theorems .* pins|sites [0-9]+' build.txt | cut -c1-300
+      - run: |
+          for j in 0 1 2 3; do python3 lab/drive.py o$j.txt 90 .lake/build/bin/shard${{ matrix.k }} --shard $j 4 --stop 1 & done; wait
+          grep -ahE '^(CONTROL|END|STOPPED|SKIPPED|PROCESS)' o?.txt | cut -c1-300; grep -avhE '^(CONTROL|END|STOPPED|SKIPPED|PROCESS|PINS|CASES)' o?.txt | sort | uniq -c | sort -rn | cut -c1-200 | head -5
+          test $(cat o?.txt | grep -c '^PROCESS rc 0') = 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'pins-${{ matrix.k }}', path: 'o?.txt', retention-days: 14 }
+  cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: { k: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: time lake build x86lean-diff runcases > build.txt 2>&1 || { grep -aE 'error' -A9 build.txt | cut -c1-400 | head -80; exit 1; }
+      - run: grep -aE 'theorems .* pins|sites [0-9]+' build.txt | cut -c1-300
+      - run: lake env .lake/build/bin/x86lean-diff declared declared.txt
+      - run: |
+          for j in 0 1 2 3; do python3 lab/drive.py o$j.txt 90 .lake/build/bin/runcases declared.txt --shard $((4 * ${{ matrix.k }} + j)) 16 --stop 1 & done; wait
+          grep -ahE '^(CONTROL|END|STOPPED|SKIPPED|PROCESS)' o?.txt | cut -c1-300; grep -avhE '^(CONTROL|END|STOPPED|SKIPPED|PROCESS|PINS|CASES)' o?.txt | sort | uniq -c | sort -rn | cut -c1-200 | head -5
+          test $(cat o?.txt | grep -c '^PROCESS rc 0') = 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'cases-${{ matrix.k }}', path: 'o?.txt', retention-days: 14 }
