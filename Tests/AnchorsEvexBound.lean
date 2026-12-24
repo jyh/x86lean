@@ -807,6 +807,37 @@ theorem d543_vrsqrt14ps_z_18_1_pins :
       let s := efPre z1 z2 z3 z17 z18 z19 f off .l512 mi mx
       efAgrees (step ⟨.evex (.pbound14 true false .l512 (.hi .x2) (.lo .x1)), 6⟩ s) s 6 .l512 (.hi .x2) off w wmx) = true := by decide
 
+theorem d709_halted_lane_pins :
+  ([  -- (RSQRT?, binary64?, the source): all 26 of hwprobe's sources in a region the model refuses
+    (false, false, 0x00200001),
+    (false, false, 0x007fffff),
+    (false, false, 0x80200001),
+    (false, false, 0x807fffff),
+    (false, false, 0x7e800001),
+    (false, false, 0xfe800001),
+    (false, false, 0x7f000000),
+    (false, false, 0x7f7fffff),
+    (false, false, 0xff7fffff),
+    (false, true, 0x0004000000000001),
+    (false, true, 0x000fffffffffffff),
+    (false, true, 0x8004000000000001),
+    (false, true, 0x800fffffffffffff),
+    (false, true, 0x7fd0000000000001),
+    (false, true, 0xffd0000000000001),
+    (false, true, 0x7fe0000000000000),
+    (false, true, 0x7fefffffffffffff),
+    (false, true, 0xffefffffffffffff),
+    (true, false, 0x00000001),
+    (true, false, 0x00200000),
+    (true, false, 0x00200001),
+    (true, false, 0x007fffff),
+    (true, true, 0x0000000000000001),
+    (true, true, 0x0004000000000000),
+    (true, true, 0x0004000000000001),
+    (true, true, 0x000fffffffffffff)
+  ] : List (Bool × Bool × Nat)).all
+    (fun (rsq, dbl, x) => (X86.Bound14.lane14 rsq dbl x).isNone) = true := by decide
+
 -- ⟦D543 SET-BQ PINS END⟧
 
 end X86.Tests.EvexBound

@@ -136,3 +136,8 @@ srcDir = "lab"
 name = "runund"
 root = "RunUnd"
 srcDir = "lab"
+
+[[lean_exe]]
+name = "shardnear"
+root = "ShardNear"
+srcDir = "lab"

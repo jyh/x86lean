@@ -17,7 +17,7 @@ and memory) and VCVTSI2SD/SS, VCVTSD2SS, VCVTSS2SD, VCVTTSD2SI/SS, against a pro
 
 ⚠️ THESE HAVE NO DIFFERENTIAL PARTNER but two: ACL2 x86isa refuses every packed int<->float conversion, every VEX form
 and every VEX scalar twin under both CR4 arms while it executes their legacy scalar twins in the same runs (D436 §1).
-Legacy CVTPD2PS is a landed differential form (D294) and the CVTPS2PD register form is part A's.  The 512 rows below —
+Legacy CVTPD2PS is a landed differential form (D294) and the CVTPS2PD register form is part A's.  The 522 rows below —
 run by `hwprobe/cvt_probe.c` on Intel and AMD processors, derived by `hwprobe/mk_cvt_rows.py` (the silicon-refereed
 scalar rules of `mk_rows.py`, held lane by lane to an exact-rational and IEEE textbook) — are their only check, and every
 row is pinned.

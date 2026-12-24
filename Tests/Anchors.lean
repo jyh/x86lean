@@ -3077,6 +3077,17 @@ theorem b6a_cvtss2siq_pins :
       let t := step ⟨.vcvt2si false true .rax .x0, 5⟩ (b0Pre mx a 0)
       b0Agrees t mx fl t.regs.rax r) = true := by decide
 
+theorem d709_cvt2si_minnorm_pins :
+  ([  -- 4 of hwprobe's 4 rows
+    (true, false, 0x5f80, 0x0010000000000000, 0x0000000000000001, 0x20),  -- cvtsd2si_minnorm/up · no vector stands at this limit
+    (true, true, 0x5f80, 0x0010000000000000, 0x0000000000000001, 0x20),  -- cvtsd2siq_minnorm/up · no vector stands at this limit
+    (false, false, 0x5f80, 0x0000000000800000, 0x0000000000000001, 0x20),  -- cvtss2si_minnorm/up · no vector stands at this limit
+    (false, true, 0x5f80, 0x0000000000800000, 0x0000000000000001, 0x20)  -- cvtss2siq_minnorm/up · no vector stands at this limit
+  ] : List (Bool × Bool × BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32)).all
+    (fun (dbl, wide, mx, a, r, fl) =>
+      let t := step ⟨.vcvt2si dbl wide .rax .x0, if wide then 5 else 4⟩ (b0Pre mx a 0)
+      b0Agrees t mx fl t.regs.rax r) = true := by decide
+
 -- `isqrtGo` recurses once per root bit, past the elaborator's default depth (D293).
 set_option maxRecDepth 8000 in
 theorem b6b_sqrtsd_pins :

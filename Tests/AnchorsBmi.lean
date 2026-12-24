@@ -151,7 +151,7 @@ theorem w1c_andnl_rm_pins :
       w1cAgrees t false 5 w0 w1 wf fm) = true := by decide
 
 theorem w1c_bextrq_rr_pins :
-  ([  -- all 44 of hwprobe's i_bextrq_rr rows · x86isa refuses bextr
+  ([  -- all 45 of hwprobe's i_bextrq_rr rows · x86isa refuses bextr
     (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000000000, 0x000, 0x0000000000000000, 0xc3c3c3c3c3c3c3c3, 0x040, 0x841),  -- bextrq_rr_ones_s0l0
     (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000000000, 0x8d5, 0x0000000000000000, 0xc3c3c3c3c3c3c3c3, 0x040, 0x841),  -- bextrq_rr_ones_s0l0_set
     (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000000800, 0x000, 0x00000000000000ff, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rr_ones_s0l8
@@ -195,14 +195,15 @@ theorem w1c_bextrq_rr_pins :
     (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0x0000000000001020, 0x000, 0x0000000000004567, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rr_pat_s32l16
     (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0x0000000000001020, 0x8d5, 0x0000000000004567, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rr_pat_s32l16_set
     (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0xffffffffffff0804, 0x000, 0x00000000000000de, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rr_pat_junk_s4l8
-    (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0xffffffffffff0804, 0x8d5, 0x00000000000000de, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841)  -- bextrq_rr_pat_junk_s4l8_set
+    (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0xffffffffffff0804, 0x8d5, 0x00000000000000de, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rr_pat_junk_s4l8_set
+    (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000003f00, 0x000, 0x7fffffffffffffff, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841)  -- bextrq_rr_ones_s0l63
   ] : List (BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64)).all
     (fun (a, b, d, f, w0, w1, wf, fm) =>
       let t := step ⟨.bextr .q .r8 (.reg .rcx) .rdx, 5⟩ (w1cPre a b d f)
       w1cAgrees t false 5 w0 w1 wf fm) = true := by decide
 
 theorem w1c_bextrq_rm_pins :
-  ([  -- all 44 of hwprobe's i_bextrq_rm rows · x86isa refuses bextr
+  ([  -- all 45 of hwprobe's i_bextrq_rm rows · x86isa refuses bextr
     (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000000000, 0x000, 0x0000000000000000, 0xc3c3c3c3c3c3c3c3, 0x040, 0x841),  -- bextrq_rm_ones_s0l0
     (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000000000, 0x8d5, 0x0000000000000000, 0xc3c3c3c3c3c3c3c3, 0x040, 0x841),  -- bextrq_rm_ones_s0l0_set
     (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000000800, 0x000, 0x00000000000000ff, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rm_ones_s0l8
@@ -246,7 +247,8 @@ theorem w1c_bextrq_rm_pins :
     (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0x0000000000001020, 0x000, 0x0000000000004567, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rm_pat_s32l16
     (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0x0000000000001020, 0x8d5, 0x0000000000004567, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rm_pat_s32l16_set
     (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0xffffffffffff0804, 0x000, 0x00000000000000de, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rm_pat_junk_s4l8
-    (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0xffffffffffff0804, 0x8d5, 0x00000000000000de, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841)  -- bextrq_rm_pat_junk_s4l8_set
+    (0xc3c3c3c3c3c3c3c3, 0x0123456789abcdef, 0xffffffffffff0804, 0x8d5, 0x00000000000000de, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841),  -- bextrq_rm_pat_junk_s4l8_set
+    (0xc3c3c3c3c3c3c3c3, 0xffffffffffffffff, 0x0000000000003f00, 0x000, 0x7fffffffffffffff, 0xc3c3c3c3c3c3c3c3, 0x000, 0x841)  -- bextrq_rm_ones_s0l63
   ] : List (BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64)).all
     (fun (a, b, d, f, w0, w1, wf, fm) =>
       let t := step ⟨.bextr .q .r8 (.mem { base := some .rbx }) .rdx, 5⟩ (w1cPre a b d f)
