@@ -10,8 +10,8 @@
    (d) D728: before a row of (1), the same loads and stores around a NOP, and each register must come back as it was seeded, or the run refuses. The wanted
    value of registers 0 to 15 is zero, so a load that is missing or too narrow agrees with it, and neither (a) nor (b) can tell.
    Exit 0: every row agrees. 1: a row disagrees. 2: the harness is unusable. `--cpuid` prints the processor line.
-   NOT READ: the general registers and the flags around VZEROALL (set AK1 has them), the opmask registers, XGETBV of ECX = 1, ring 0. The signal's number is
-   the OS's and is printed only. */
+   NOT READ: RSP at a fault; the general registers and the flags around VZEROALL (set AK1 has them), the opmask registers, XGETBV of ECX = 1, ring 0. The signal's number is
+   the OS's: an invalid opcode's is refused, any other is printed only. */
 #define _GNU_SOURCE
 #include <cpuid.h>
 #include <setjmp.h>
@@ -107,9 +107,10 @@ static int judge(const struct vio *v, int z, int print) {
 static int vector_row(int z, int s, void (*f)(void *)) {
   static struct vio v;
   uint64_t x = 0x9E3779B97F4A7C15ull * (uint64_t)(718 + 2 * s + z);
-  for (int i = 0; i < 32 * 64; i++) {                             /* xorshift64; no byte of a seed is 0, so no part is zero before the instruction */
+  for (int i = 0; i < 32 * 64; i++) {                             /* xorshift64; no byte of a seed is 0, so no part is zero before the instruction. Bit 0 of each
+                                                                     byte is 1 in seed 0 and 0 in seed 1, so that a fault which sets it is seen in one of them */
     x ^= x << 13; x ^= x >> 7; x ^= x << 17;
-    v.in[i / 64][i % 64] = (unsigned char)(x >> 56) | 1;
+    v.in[i / 64][i % 64] = (unsigned char)(s ? ((x >> 56) & 0xFE) | 2 : (x >> 56) | 1);
   }
   memset(v.out, 0xA5, sizeof v.out);
   (z ? zl_vzeroall_z_n : zl_vzeroall_y_n)(&v);
@@ -146,12 +147,13 @@ static int fault_row(uint64_t rcx, void (*f)(void *), const unsigned char *at) {
   in[4] = 0x202 | (rcx >> 63 ? ARITH : 0);
   int bad = 0, sig = sigsetjmp(jb, 1);
   if (!sig) { f(in); printf("DIFF xgetbv RCX=%016llx: no fault\n", (unsigned long long)rcx); return 1; }
+  if (sig == SIGILL) { bad = 1; printf("  the signal is an invalid opcode's, and #GP is wanted\n"); }
   if (got_rip != (uint64_t)(uintptr_t)at) { bad = 1; printf("  the fault is not at the instruction\n"); }
   for (int i = 0; i < 16; i++) {
     uint64_t m = i == 4 ? ARITH : ~0ull;
     if ((got[i] ^ in[i]) & m) { bad = 1; printf("  %s is %016llx, want %016llx\n", NM[i], (unsigned long long)got[i], (unsigned long long)in[i]); }
   }
-  printf("%s xgetbv RCX=%016llx: signal %d at the instruction, 15 registers and 6 flags unchanged\n", bad ? "DIFF" : "OK  ", (unsigned long long)rcx, sig);
+  printf("%s xgetbv RCX=%016llx: signal %d%s\n", bad ? "DIFF" : "OK  ", (unsigned long long)rcx, sig, bad ? "" : " at the instruction, 15 registers and 6 flags unchanged");
   return bad;
 }
 

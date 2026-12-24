@@ -50686,6 +50686,8 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 
 **READ, P4 (12-24, both ku shards of run 51540510129 at 488edb3a): MISSED low.** The five modules grow by 927,702 ku from the base of the stack to its top, 72,298 under the range; what other notes changed in them is in that figure too.
 
+**TWO NUMBERS SAID OUT (12-24, after a non-author read, line 262, that could not derive them):** the 18 moved numbers stand at 14 sites, for 137, 1959, 5715 and 5721 are moved both ways. The table has a 19th row there, 1953 one less, which it called "the same function" when this was sealed. And the 489 "pins" are what the lab's generator copies, each closed theorem of the five modules that reads a moved number: the 487 named `_pins`, `d596_every_credit_is_pinned` and `d586_table_is_the_kinds`.
+
 ## D719 — Row 465 (O4): what two reads found in A10 and in record 70 (12-23, paris z122)
 **The reads** (reader-gemini, lines 253 and 255; gemini scored them apart: no HIGH, no MEDIUM, six LOW). To the third question of D715 gemini answers yes: XED's destination type names what the opmask selects in each of the 527 mnemonics, 26 of them read one by one in the manual.
 
@@ -50701,6 +50703,13 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 **Beside them, found by running each command of CI's build here:** `sqrtps_m`, one of record 70's six vectors, had no line in the list of `claimed_forms.py`, so that gate was red from f2dbdbfb on, the commit that brought the vector. It has one now. That gate's own self-test plants its faults in README.md itself, and puts it back; a gate that reads README.md beside it reads the plant. CI runs them one after another. Whoever runs them side by side runs that one alone.
 
 **Left, for the next change of a file of `X86/`,** which rebuilds every module: `docs/COVERAGE.md` gives `sqrtps` the shape `x,x` alone, and the model has `x,m` (the only VEX or legacy memory form of the 906 rows that is not said); and the comment above the rotate (D714).
+
+**A non-author read of D718 and D719 (reader-gemini, line 262, 12-24): 0 HIGH, 4 MEDIUM, 5 LOW.** Three of the MEDIUM and one LOW are what `check_evex_elem.py` lets by or answers with a crash; they are row 475's. Taken here:
+- the two numbers of D718 that a reader could not derive are said out there;
+- the self-test of set AN asked that a wrong rule of D718 be refused by near rows alone, twelve of which are older. The note's claim, by D718's rows and no older one, was true at each of the six; the self-test asks it now, and no row moved;
+- set CV printed "unchanged" on a row that disagrees; it took an invalid opcode for #GP; and each byte of its seeds had bit 0 set, so a fault that sets it was not seen. Three cures. With UD2 in XGETBV's place each row disagrees, and says why;
+- the self-test of `claimed_forms.py` planted in docs/COVERAGE.md too, not in README.md alone (both in copies since D724);
+- record 70's page left POPFQ out of the 14 vectors that no checker reads, and called a throwaway commit's tree d7fc1f82's.
 
 ## D720 — Row 464 (O4): the `undefined` column, moved like the rest of the model, and its leak check with each part taken out; SEALED before anything is built or run (12-23, paris z123)
 **The question.** The column says where the model does not commit. The comparator excuses a difference there, so a wrong column hides a wrong answer. D708 and D713 moved what `step` reaches, and the column's own definitions are not among that. D713 also asked only whether the state after the step differs: a moved number that changes which bits are DRAWN, and no bit of that case, was filed as "seen by nothing".
@@ -50928,9 +50937,11 @@ The program learned three things for it: a number in a condition moves together 
 
 **RED FIRST (12-24):** over the check as it was, RDTSC with RAX's bits 31:16 cleared after the draw, and RDRAND of a whole register with its upper half cleared, are both silent.
 
-**READ so far (12-24).** The predictions were written before the build and committed after it. **P1 HELD:** `Tests.LeakParts`, `Tests.Nonvacuity` and `Tests.Numbers` elaborate, the theorem with its stronger statement; both plants make the check speak, and the control, all 32 bits drawn, is silent. P2 and P3 wait for the differential and for a ku reading.
+**READ so far (12-24).** The predictions were written before the build and committed after it. **P1 HELD:** `Tests.LeakParts`, `Tests.Nonvacuity` and `Tests.Numbers` elaborate, the theorem with its stronger statement; both plants make the check speak, and the control, all 32 bits drawn, is silent. **P2 HELD:** the records of the binary before the change and of the one after are the same 1,406,509,552 bytes, 205,769 cases, no leak in any. P3 waits for a ku reading.
 
-**LOW 4, taken after all (row 481, the same day).** In each run of set CV the same loads and stores stand around a NOP first, and every 128-bit part of every register must come back as it was seeded, or the run refuses. That asks more than gemini's count of the parts that are not zero, and it reads registers 16 to 31 too. **Red first,** the YMM rows under Rosetta: with the sixteen loads made XMM loads, and with register 7 cleared before the instruction, the probe as it was says 0 disagreements and 32 of 32; the new one refuses, with 16 and 30 of 32 parts loaded. The probe as it is: 32 of 32. The ZMM rows wait for a hosted processor of each vendor, and so does the set's line in the evidence.
+**A non-author read (gemini, 12-24, at b4406c10): nothing found.** The theorem says what this note claims, for each `n` that a form declares, and `rax.part` can be no declaration's name.
+
+**LOW 4, taken after all (row 481, the same day).** In each run of set CV the same loads and stores stand around a NOP first, and every 128-bit part of every register must come back as it was seeded, or the run refuses. That asks more than gemini's count of the parts that are not zero, and it reads registers 16 to 31 too. **Red first,** the YMM rows under Rosetta: with the sixteen loads made XMM loads, and with register 7 cleared before the instruction, the probe as it was says 0 disagreements and 32 of 32; the new one refuses, with 16 and 30 of 32 parts loaded. The probe as it is: 32 of 32. **READ on processors (12-24, at b4406c10):** an Intel Xeon 6975P-C (run 51553011212), an AMD EPYC 9V45 (51553082116) and a 9V74 (51553086636) each load 32 of 32 parts of the YMM rows and 128 of 128 of the ZMM rows, and read every row of the set as wanted; the plant is red in all ten. (The probe changed again after that, D719's last read, so the set holds nothing in the evidence until it is read once more.)
 
 ## D729 — Row 480 (O4): two opposite oracles are not every oracle; the leak check under oracles in which any two drawn bits differ; SEALED before anything elaborates (12-24, paris z129)
 **The question.** The leak check runs a step under the all-zero and the all-one oracle. A step that writes a register, a flag or the memory when two of the bits it drew DIFFER is silent there: in both runs they are equal. Gemini named it (D728, LOW 2), read the 73 draws of the step and found none that does it. That is a reading; this asks every case.

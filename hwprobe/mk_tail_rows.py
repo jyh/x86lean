@@ -502,9 +502,13 @@ def selftest():
     build()
     old = 24 * (len(OPS) - len(NEAR_OPS))
     say(len(ROWS) == len({r[0] for r in ROWS}) == old + len(near()), "%d rows over %d functions, %d of them near rows, names distinct" % (len(ROWS), len(OPS), len(near())))
+    # a D718 rule is asked of D718's rows alone: no row of D689 or D709 may refuse it, or that row could have told
+    before = tuple(op[0] + "_s" for op in NEAR_OPS[:2]) + ("x_vpcmpgtq256_near", "x_vpmaxsb256_near", "x_phminposuw_near", "x_vphminposuw_near")
+    early = {r[0] for r in ROWS[old:] if r[0].startswith(before)}
+    say(len(early) == 12, "12 near rows are older than D718's %d" % (len(ROWS) - old - len(early)))
     for label, d in LIMITS:
-        got = set(disagreements(d))
-        say(got and got <= {r[0] for r in ROWS[old:]}, "%s: the near rows alone refuse it (%s)" % (label, " ".join(sorted(got))))
+        got, may = set(disagreements(d)), {r[0] for r in ROWS[old:]} - (early if "(D718)" in label else set())
+        say(got and got <= may, "%s: %s near rows alone refuse it (%s)" % (label, "D718's" if "(D718)" in label else "the", " ".join(sorted(got))))
     for label, d in WRONG:
         n = len(disagreements(d))
         say(n > 0, "%s disagrees on %d rows" % (label, n))
