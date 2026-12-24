@@ -1,0 +1,41 @@
+name: legs-732
+
+# D708 (row 453): each comparison of the model moved one step in a compiled copy of it, asked by the pins of every test module and by the cases of the differential. Never merged.
+on:
+  push:
+    branches: ['paris/legs-732']
+permissions:
+  contents: read
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: time lake build shard${{ matrix.k }} > build.txt 2>&1 || { grep -aE 'error' -A9 build.txt | cut -c1-400 | head -80; exit 1; }
+      - run: grep -a 'theorems .* pins' build.txt | cut -c1-300
+      - run: |
+          for j in 0 1 2 3; do ( .lake/build/bin/shard${{ matrix.k }} --shard $j 4 --stop 6 > o$j.txt 2> e$j.txt; echo "PROCESS $j rc $?" >> o$j.txt ) & done; wait
+          cat o?.txt | grep -a -v '^CONTROL.pins' | cut -c1-420; grep -ah '^CONTROL.pins' o0.txt; cat e?.txt | sort | uniq -c | sort -rn | cut -c1-200 | head -5
+          test $(cat o?.txt | grep -c 'PROCESS . rc 0') = 4
+  cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: { k: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: time lake build x86lean-diff runcases > build.txt 2>&1 || { grep -aE 'error' -A9 build.txt | cut -c1-400 | head -80; exit 1; }
+      - run: lake env .lake/build/bin/x86lean-diff declared declared.txt
+      - run: |
+          for j in 0 1 2 3; do ( .lake/build/bin/runcases declared.txt --shard $((4 * ${{ matrix.k }} + j)) 16 --stop 3 > o$j.txt 2> e$j.txt; echo "PROCESS $j rc $?" >> o$j.txt ) & done; wait
+          cat o?.txt | cut -c1-420; cat e?.txt | sort | uniq -c | sort -rn | cut -c1-200 | head -5
+          test $(cat o?.txt | grep -c 'PROCESS . rc 0') = 4
