@@ -51094,7 +51094,7 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P3 HELD, at its lower edge:** of the 708, none is found. C read 11 of them otherwise, and all 11 had STOOD before.
 - **P4 HELD, at its lower edge:** of the 377 none has such a read. The one NEVER row that C reads is the seen one.
 
-**So the missing instructions cost D725 one row, and its answer on the 708 stands.** My worry above was wider than the thing: every constructor is run now, and 23 of the 24 definitions still have NEVER in each of their rows here. For those the drive does not say which it is, a number that is read and gives the same, or one that is not read: it writes down the first kind of read alone. `noted`, which the program has and does not print, would tell the two apart.
+**So the missing instructions cost D725 one row, and its answer on the 708 stands.** My worry above was wider than the thing: every constructor is run now, and 23 of the 24 definitions still have NEVER in each of their rows here. For those the drive does not say which it is, a number that is read and gives the same, or one that is not read: it writes down the first kind of read alone. `noted`, which the program has and does not print, would tell the two apart. (*It has: D747. 357 of the 377 rows are read and give the same; 20 are not read.*)
 
 ## D735 — Rows 489 and 493 (O4, O114): two dropped bits get a row, a test that could not fail is mended, and x86isa asks the sticky bit where the manual asks the instruction; SEALED before the build and the probe (12-24, paris z135)
 **From gemini's scores of lines 271 to 276.** Each finding was read at today's tree first.
@@ -51455,3 +51455,34 @@ ASKED every rc 0 errors 0
 **What it does not say.** Nothing of the 77. The theorems are about the model: that a changed number does not change it there. Whether the model is right is the other gates' question. No `.lean` file of the stack moved. The theorems were asked of the lab branch's `X86/`, which is older than the stack's: with the comments taken out the two differ in `Coverage.lean` and `Serialize.lean` alone, and none of the 240 is declared there (gemini's comparison, 12-24).
 
 **Read** by gemini at dab7c518 (12-24): 0 HIGH, 0 MEDIUM, 4 LOW and a note, all taken above and in `lab/rules.py`.
+
+## D747 — Row 491 (O4, O114): of the 377 rows that never answered otherwise in the drive of D725, 357 are read and give the same, and 20 are read by nothing; one of the ten unread numbers is a form that no evidence asks (12-24, paris z156 and z157)
+**The question** (D734, last paragraph): the drive wrote down only a read that would answer otherwise. For the rest it could not say whether the number is read and gives the same, or is not read.
+
+**The seal, as it was written at 10:12 before the build ended.** The drive again with nothing moved, over the same populations (A at 60 states, B at 16, C at 60, seed 472), and for each of the 1,252 rows the count of its reads and of those that would answer otherwise.
+- **P1, the control:** for each of the 1,252 rows the second count over A and B is the one of D725's second drive, to the run, and with nothing moved no case differs. WRONG under either, and nothing below counts.
+- **P2:** of the 377, 8 to 40 rows are not read by any run; the 8 of `EvexOp.mnemonic` are among them.
+- **P3:** of the 292 rows on a subtraction at most 12 are not read.
+- **P4:** of the 331 that STOOD none is unread.
+
+**READ (12-24, z157).** 692,700 cases of A, 1,835,744 of B and 5,880 of C, 63 minutes on six workers; every shard ended and none was stopped.
+- **P1 HELD:** 1,252 of 1,252, and 14,338,842 in all on both sides. No case differs.
+- **P2 HELD:** 20 rows, the 8 among them. **P3 HELD:** none of the 292. **P4 HELD:** none.
+- So 357 of the 377 are "read, the same". The fewest reads behind that word are 31 (`Bound14.rsqrt14Canon64`, four rows), the median 3,945. No row is read by C alone.
+
+**The 20 rows are ten numbers, and each was opened:**
+
+| definition | line | rows | why nothing reads it |
+|---|---|---:|---|
+| `EvexOp.mnemonic` | 3615 to 3621 | 8 | the displacement of an empty address, a placeholder in a call that gives a name; the name does not hold it |
+| `vshiftApply` | 943, 945 | 4 | the shift of 8-bit lanes; x86 has no such instruction |
+| `Cpu.segBase` | 565 | 2 | the base with no prefix; `Ea.addr` takes that case itself and calls the function for FS and GS alone |
+| `vbinFlags` | 6103 | 2 | the flags of a kind that is no minimum or maximum; its callers ask that first |
+| `bcastEvexView` | 3573 | 2 | a broadcast element of neither 32 nor 64 bits |
+| `EvexOp.keptOld` | 3613 | 2 | **a merge under a mask by a narrowing conversion FROM MEMORY; the same number for a register source (3611) is read** |
+
+**The last one is a gap in the evidence and not a dead arm.** The model gives a masked VCVTPD2PS, VCVTPD2DQ or VCVTTPD2DQ from memory a meaning, and no driven instruction is one. Nor is one in the stack's `Tests/` or `hwprobe/`, by a search of their text: the masked ones there have a register source. What a merge keeps is written once for both, so a fault there alone is unlikely, and nobody has asked. Row 509 asks it with the next probe.
+
+**A doubt that was checked and is wrong.** All 14 unread literals looked like a program that cannot see a literal, because the base with no prefix is needed at almost every access. The program reads 687 other rows on literals, and `Ea.addr` never calls the function without a prefix.
+
+**What it does not say.** "Read, the same" is of these instructions and these states; the theorems (D727, D741 to D746) say it of all. That a number is read by nothing is of this drive too, but for the arms above, whose reasons are in the source and were read by one person. The drive ran on the lab branch's `X86/`. No `.lean` file of the stack moved. The table is `lab/READ-OR-NOT-2026-12-24.tsv` on the lab branch.
