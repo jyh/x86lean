@@ -166,8 +166,8 @@ WRONG = [
     ("(w4) k0 read as k0's value, not as no write mask", "w4-k0-as-value"),
     ("(w5) VPMOVM2* or VPBROADCASTM* keeping DEST's bits at and above len", "w5-high-kept"),
     ("(w6) vpblendmd's element width read as bytes (a mask bit per byte)", "w6-d-as-bytes"),
-    ("(w7) VPBROADCASTM*'s field one bit short (D720: no row had that bit set)", "w7-field-short"),
-    ("(w8) VPBROADCASTM*'s field with bit 0 set whatever the mask holds (D720)", "w8-field-odd"),
+    ("(w7) VPBROADCASTM*'s field one bit short (D721: no row had that bit set)", "w7-field-short"),
+    ("(w8) VPBROADCASTM*'s field with bit 0 set whatever the mask holds (D721)", "w8-field-odd"),
 ]
 
 ROWS = []
@@ -198,7 +198,7 @@ def build():
         v = dict(seeds)
         v[dst] = textbook(op, seeds, kseed)
         ROWS.append((op[0], op, seeds, kseed, f, (v, list(kseed))))
-    for op in OPS:                                                  # D720: after every older row, the field's HIGHEST bit alone
+    for op in OPS:                                                  # D721: after every older row, the field's HIGHEST bit alone
         if op[1] != "pbcstm":
             continue
         near = random.Random("row_%s_near" % op[0])
@@ -454,7 +454,7 @@ def selftest():
         dis = disagreements(defect)
         arm(len(dis) > 0, "%s: refused on %d row(s), e.g. %s" % (label, len(dis), dis[0] if dis else "NONE"))
     arm(disagreements("w7-field-short") == [r[0] for r in near] == disagreements("w8-field-odd"),
-        "a field one bit short, and one with bit 0 always set, are refused by the six near rows and by no other (D720)")
+        "a field one bit short, and one with bit 0 always set, are refused by the six near rows and by no other (D721)")
     # a REACH arm, not a P3 wrong model: only silicon can refute a textbook that reads past VPBROADCASTM*'s field, and
     # it can do so only if every such row's source carries bits above the field (D574 §4's fourth WRONG IF)
     dis = disagreements("r-field-wide")

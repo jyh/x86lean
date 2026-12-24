@@ -10,15 +10,17 @@ The model's record must read what is computed. x86isa's must too, but where `che
     check_sse_arith.py --selftest        (no run is needed: the rows of hwprobe/mk_rows.py, which processors of two vendors have read)
 
 rc 0 every value as computed; 1 a finding; 2 nothing was judged. A case that stops is computed too (D702): a 16-byte operand in memory at an
-address that is no multiple of 16 (SDM Vol. 1, 11.4.1: #GP), and nothing else here. NOT ASKED: a field that these instructions do not write;
+address that is no multiple of 16 (SDM Vol. 1, 11.4.1: #GP), or an exception whose mask in MXCSR is clear (D730; 11.5.2: #XM), and nothing else here. NOT ASKED: a field that these instructions do not write;
 the VEX and EVEX forms, which are not in a differential's floating-point part.
 """
 import argparse, collections, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from check_declared_values import Fp, INDEF, MX, Pre, SAME, by_vector, hexw, whole_run, join, lanes, records, rounding, rules, sgn  # noqa: E402
+from check_declared_values import Fp, INDEF, MX, Pre, SAME, by_vector, hexw, whole_run, join, lanes, records, rules, sgn  # noqa: E402
 
 IE, DE, ZE, OE, UE, PE = (1 << i for i in range(6))
+TINY = 1 << 6           # no bit of MXCSR: a tiny result that is exact, which raises UE when UM is clear and nothing when it is set (SDM Vol. 1, 4.9.1.5)
+XM = '#XM'              # beside the fields of an instruction: does a flag that it raises have its mask clear?
 SIZE = {'s': 32, 'd': 64}
 
 
@@ -50,7 +52,7 @@ def fit(sign, num, exp, sticky, w, rc):
     if k >> (m + 1):
         k, q = k >> 1, q + 1
     e = q + bias + m if k >> m else 0
-    fl = PE * inexact | UE * (inexact and tiny)
+    fl = PE * inexact | (UE if inexact else TINY) * tiny
     if e > 2 * bias:
         away = rc == 0 or rc == 1 and sign or rc == 2 and not sign
         e, k, fl = 2 * bias + (1 if away else 0), 0 if away else (1 << m) - 1, OE | PE
@@ -219,8 +221,8 @@ def read(asm):
         return p.r(at[2]) + int(at[1] or '0', 0)
 
     def stops(p):
-        """An operand of 16 bytes in memory must stand at a multiple of 16; a shorter one may stand anywhere."""
-        return bool(at and (m and m[3] == 'p' or c and c[2] == 'pd') and ea(p) % 16)
+        """An operand of 16 bytes in memory must stand at a multiple of 16; a shorter one may stand anywhere. And an exception that is not masked stops the step."""
+        return bool(at and (m and m[3] == 'p' or c and c[2] == 'pd') and ea(p) % 16) or f(p)[XM]
 
     def out(p, lo, bits, fl):
         """xmm destination: `lo` in its low `bits`, the rest kept."""
@@ -273,6 +275,14 @@ def gpr(x):
     return REG.get(x) or (x[:-1] if re.match(r'r\d+d$', x) else x)
 
 
+def rounding(p):
+    """MXCSR.RC. DAZ and FTZ change values, and are not computed here; a clear mask changes none, for the step stops (`trap`)."""
+    c = int(p.f['mxcsr.ctl'], 16)
+    if c & 0x8040:
+        raise ValueError(f'MXCSR control {c:04x}: DAZ or FTZ, which this does not compute')
+    return c >> 13 & 3
+
+
 def any_of(rs):
     fl = 0
     for _, g in rs:
@@ -280,8 +290,13 @@ def any_of(rs):
     return fl
 
 
+def trap(p, fl):
+    """#XM (SDM Vol. 1, 11.5.2 and 11.5.3): an exception raised while its mask, bit 7 to 12 of MXCSR, is clear. Then no result is written and the step stops."""
+    return bool((fl & 0x3f | (UE if fl & TINY else 0)) & ~(int(p.f['mxcsr.ctl'], 16) >> 7))
+
+
 def sticky(p, fl):
-    return {'mxcsr.' + n: str(int(p.f['mxcsr.' + n] == '1' or fl >> i & 1)) for i, n in enumerate(MX)}
+    return {XM: trap(p, fl), **{'mxcsr.' + n: str(int(p.f['mxcsr.' + n] == '1' or fl >> i & 1)) for i, n in enumerate(MX)}}
 
 
 def judge(lean, oracle, ops):
@@ -305,6 +320,8 @@ def judge(lean, oracle, ops):
         n['per'][v, 'cases'] += 1
         wrong = known[v](p, length) if v in known else {}
         for f, w in ops[v](p).items():
+            if f == XM:
+                continue
             n['values'] += 1
             y = wrong.get(f, SAME)
             y = w if y == SAME else y[1]
@@ -370,6 +387,27 @@ def selftest():
             ('a shorter operand, and a register, run at any address', [stop(t, 0x1008, 0, 0) for t in ('addsd (%rbx), %xmm0', 'cvtps2pd (%rbx), %xmm0', 'addps %xmm1, %xmm0')], [ran] * 3),
             ('both refuse, and nothing says that it stops: a finding', [stop('addps (%rbx), %xmm0', 0x1000, 1, 1), stop('addsd (%rbx), %xmm0', 0x1008, 1, 1)], [(1, {})] * 2),
             ('one alone refuses, or both run where it stops: a finding', [stop('addps (%rbx), %xmm0', 0x1008, a, b) for a, b in ((0, 1), (1, 0), (0, 0))], [(1, {})] * 3)):
+        ok.append(got == want)
+        print(f"  {'ok ' if ok[-1] else 'RED'} {what}" + ('' if ok[-1] else f': {got}'))
+    # D730: an exception whose mask is clear. One bit of MXCSR's masks at a time; the operands in XMM0 (the destination) and XMM1.
+    def xm(text, ctl, x0, x1, model=1, isa=1):
+        q = {**p, 'xmm0': hexw(x0, 128), 'xmm1': hexw(x1, 128), 'mxcsr.ctl': hexw(ctl, 16)}
+        f = read(text)
+        end = lambda s: {**q, **f(Pre(q)), 'refused': str(int(s))}
+        bad, n = judge({'v/0': [4, dict(q), end(model)]}, {'v/0': [4, None, end(isa)]}, {'v': f})
+        return len(bad), dict(n['per'])
+    one, two, big, snan, qnan, den, least = 0x3FF << 52, 0x400 << 52, 0x7FE << 52, 0x7FF0000000000001, 0x7FF8 << 48, 1, 1 << 52
+    third, half = 0x3FD5555555555555, 0x3FE << 52
+    raise_ = {'IE': (0x80, 'addsd', one, snan), 'DE': (0x100, 'addsd', one, den), 'ZE': (0x200, 'divsd', one, 0), 'OE': (0x400, 'mulsd', big, two), 'UE': (0x800, 'mulsd', least, third),
+              'PE': (0x1000, 'mulsd', third, third)}
+    for what, got, want in (
+            ('each of the six exceptions stops the step when its own mask is clear', [xm(f'{o} %xmm1, %xmm0', 0x1f80 & ~b, x, y) for b, o, x, y in raise_.values()], [stopped] * 6),
+            ('IE, ZE and PE, which can be raised alone, run when every mask but their own is clear', [xm(f'{o} %xmm1, %xmm0', b, x, y, 0, 0) for k, (b, o, x, y) in raise_.items() if k in ('IE', 'ZE', 'PE')], [ran] * 3),
+            ('with the invalid mask clear, a quiet NaN runs', [xm('addsd %xmm1, %xmm0', 0x1f00, one, qnan, 0, 0)], [ran]),
+            ('an exact tiny product stops under a clear UM, and runs under a set one', [xm('mulsd %xmm1, %xmm0', 0x1780, least, half), xm('mulsd %xmm1, %xmm0', 0x1f80, least, half, 0, 0)], [stopped, ran]),
+            ('one lane of a packed form is enough, and a lane above a scalar is not read', [xm(f'{o} %xmm1, %xmm0', 0x1f00, one | one << 64, one | snan << 64, k, k) for o, k in (('addpd', 1), ('addsd', 0))], [stopped, ran]),
+            ('a compare and a conversion stop too', [xm(t, 0x1f00, one, snan) for t in ('comisd %xmm1, %xmm0', 'cvtsd2ss %xmm1, %xmm0', 'cvttsd2si %xmm1, %eax')], [stopped] * 3),
+            ('both run where it stops, or one alone does: a finding', [xm('addsd %xmm1, %xmm0', 0x1f00, one, snan, a, b) for a, b in ((0, 0), (0, 1), (1, 0))], [(1, {})] * 3)):
         ok.append(got == want)
         print(f"  {'ok ' if ok[-1] else 'RED'} {what}" + ('' if ok[-1] else f': {got}'))
     ok.append(whole_run(__file__, 'v', 'mulsd %xmm1, %xmm0', 4, p, post))

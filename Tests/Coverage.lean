@@ -898,7 +898,8 @@ def vectorCount : Nat := vectors.length
 -- ⭐ D653 adds 10: a count from CL at the ten pairs of operation and width that had none. Runs, no new coverage ROW.
 -- ⭐ D677 adds 51: operands that are one register. Runs, no new coverage ROW.
 -- ⭐ D711 adds 6: forms whose one vector could not ask what the form does. Runs, no new coverage ROW.
-theorem vector_count_is_1755 : vectorCount = 1755 := by decide
+-- ⭐ D730 adds 1: MOVQ mm, m64 as 0F 6E with REX.W, which no assembler writes. Runs, no new coverage ROW.
+theorem vector_count_is_1756 : vectorCount = 1756 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.

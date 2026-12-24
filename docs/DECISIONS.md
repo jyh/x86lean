@@ -50600,8 +50600,8 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 
 They get theorems where the rule can be said over every input, and rows where a processor should say it (row 461).
 
-**CORRECTED (D722, 12-23):** 708 the same function and 144 gaps, of 21 kinds; D721 had 711 and 141.
-**CORRECTED (D721, 12-23):** 711 the same function and 141 gaps, of 18 kinds still. Two non-author reads found three rows filed as "the same function" that are not.
+**CORRECTED (D722, 12-23):** 708 the same function and 144 gaps, of 24 kinds (this said 21 until D731); D721 had 711 and 141.
+**CORRECTED (D721, 12-23):** 711 the same function and 141 gaps, of 21 kinds (this said "18 kinds still" until D731). Two non-author reads found three rows filed as "the same function" that are not.
 
 **What the drive got wrong on its way:**
 - A fixed limit of twenty minutes for the control ended seven processes on a loaded box, with no answer taken. The control now says that it goes on, and the cases are shared out among the processes, so that each is controlled once: six minutes, not twenty.
@@ -50628,6 +50628,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 **What it does not say.** XED is a table too, as LLVM's and x86isa's are. A processor has read the masked forms of the sets that ask them, and no others.
 
 ## D716 — Row 461 (O4): the 138 gaps of D713, by rule and not by row where a rule can be said; SEALED before anything elaborates (12-23, paris z121)
+**CORRECTED (D731, 12-24):** where this says 138 gaps, D713's table had 141 with D721 and has 144 with D722. The theorems here are for 139 of them. The two of `stepKSel`'s field width are held by the six near rows of Tests/AnchorsKsel.lean (D721), and D722 says what holds its three.
 **One new module, `Tests/Numbers.lean`.** Each statement is the manual's rule (or FIPS 197's), written without the model's own number:
 - the S-box: each entry is the affine map of the inverse in GF(2^8), with the product computed in the module;
 - VZEROALL: each of the 16 registers reads 0 at all 512 bits after it, and ZMM16 to 31 are kept, from every state;
@@ -50657,6 +50658,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 **Beside it:** `harvest_readings.py` had refused the whole leg of an Intel Xeon 8573C, whose brand is in capitals, and its message blamed the draw. It knows a vendor in any case now, and says which of the two it means. The page counts eight processors.
 
 ## D718 — Row 463 (O4): a processor for what D716 says by hand; 91 rows more in five sets and one new set, SEALED before the probe and the build (12-23, paris z122)
+**CORRECTED (D731, 12-24):** where this says 138 gaps, D713's table has 144 since D722, of which D716's theorems hold 139.
 **The question.** D716 closed the 138 gaps of D713 with rules of the manual, said by hand. A rule that I read wrongly would be wrong in the theorem and in the model alike. So each of them that a processor can answer is asked of one.
 
 **Five sets get rows,** all after their older rows, which stay as they were, byte for byte:
@@ -50712,6 +50714,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - record 70's page left POPFQ out of the 14 vectors that no checker reads, and called a throwaway commit's tree d7fc1f82's.
 
 ## D720 — Row 464 (O4): the `undefined` column, moved like the rest of the model, and its leak check with each part taken out; SEALED before anything is built or run (12-23, paris z123)
+**CORRECTED (D731, 12-24):** the title says too much. The counts under A were read before the seal, by a program that needs the library built (`lab/CountUnd.lean`); the predictions were sealed before a pin or a case was asked. That program is on the lab's branch on the backup tier, and no branch at the forge has it.
 **The question.** The column says where the model does not commit. The comparator excuses a difference there, so a wrong column hides a wrong answer. D708 and D713 moved what `step` reaches, and the column's own definitions are not among that. D713 also asked only whether the state after the step differs: a moved number that changes which bits are DRAWN, and no bit of that case, was filed as "seen by nothing".
 
 **Three sets are asked:**
@@ -50750,6 +50753,7 @@ The model is right at all three.
 **Now** each of the six VPBROADCASTM functions has a near row after all older rows, whose mask has the highest bit of its field alone, with other bits above the field. The field is even too, which was one of D713's gaps. The self-test has two wrong rules more, a field one bit short and a field whose bit 0 is always set: each is refused by the six near rows and by no other. The 56 older rows are byte for byte as they were.
 
 **The table** (`lab/READ-NUM-2026-12-23.tsv`) is corrected for these three, and in the reasons of 17 more: RCP14 at 2^105 + 1 gives one unit more at 28 significands, inside the bound; the binary32 callers do pass bits above the lane, and the write cuts them off; two operands of VFPCLASS are not read at all. Of the 714, gemini did not drive about 25 helpers one by one, and 459 rows had one reader and not two.
+**CORRECTED (D731, 12-24):** the corrected table is on the lab's branch on the backup tier. The branch at the forge, `paris/r458-moved-numbers` at a0b6b6f8, has the table as it was before (714 and 138).
 
 **Sealed:**
 - **P1:** the six pins hold of the model as it stands (`Tests.AnchorsKsel`). Read before this was written: it elaborates, no error.
@@ -50961,6 +50965,11 @@ The program learned three things for it: a number in a condition moves together 
 - **P2:** each plant is seen in every case that draws two bits or more, and by the two opposite runs in none.
 - **P3:** the command takes less than twice the time that it takes now, measured on one box, one after the other.
 
+**READ (12-24, on this box).**
+- **P1 HELD:** no leak through a pair in the 24,556 cases that draw two bits or more. The most that one draws is 128, which is what the seven patterns part.
+- **P2 HELD:** each of the two plants, K7 and DF, is seen in 24,556 of 24,556, and by the two opposite runs in none. So the older check was blind there, as gemini said.
+- **P3 MISSED as it was sealed:** 415 s before, 1,239 s after, one after the other. The box was at a load of about 85 for the first and over 200 for the second, so I ran the old command again beside the new one: 966 s, with the same five lines. In processor time the old one takes 166 s and the new one 195 s, 1.17 times. A time by the clock says nothing on a box that others share; the next seal of this kind names processor time.
+
 ## D730 — Row 467 (O4): the last of D713's gaps get a referee that is not my reading: four states and one vector for the differential, two rows for the processors; SEALED before the build and the run (12-24, paris z129)
 **The gaps,** by D713's table (site, way): numbers of the model that moved by one in a copy, and that no pin, no case and no vector saw. Each has a theorem since D716, and a theorem says what I took the manual to say.
 1. **175 in**, the count of a packed shift by a register, cut to 63 bits: a count of 2^63 alone. One state more for the 34 packed shifts by a register or memory.
@@ -50989,3 +50998,11 @@ The program learned three things for it: a number in a condition moves together 
 **PREDICTIONS:**
 - **P1:** the self-test catches the arm in RAX, in `bsf_rr_d`, `bsf_rm_d`, `bsr_rr_d` and `bsr_rm_d` alone. Over all states of the emission that is 7 cases in each, 28 in all, counted in D728's records: ZF set, and the upper half of RAX not zero.
 - **P2:** no record moves by this decision, for nothing but comments, one printed sentence of docs/COVERAGE.md and the arm changes.
+
+**§2, line 265 (reader-gemini on D720 and D721, 12-24): 0 high, 1 medium, 5 low, each read at today's tree and found so.**
+- **MEDIUM, taken as a sentence:** D721 says that the table of moved numbers is corrected, and the lab's branch at the forge has it as it was. The corrected one is on the backup tier. D720 and D721 say so now. Bringing the lab to the forge is row 483.
+- **LOW 1:** four places of hwprobe/mk_ksel_rows.py said D720 for D721. The rows are the same bytes.
+- **LOW 2, and wider than it was found:** the number of rows of set BY in TRUSTBASE.md was the one before D721. Seventeen sets have their number of rows there, and I counted the rows of their generators. Six were behind: BX said 119 for 159, BY 56 for 62, CD 150 for 152, CF 640 for 642, CN 856 for 868, CO 368 for 369. Each is cured, the first four with the processors that hwprobe/READINGS.tsv has for the rows of today. No gate compares the two; that is row 484.
+- **LOW 3 and LOW 4:** "the 56 rows below" in Tests/AnchorsKsel.lean, and the 138 gaps in Tests/Numbers.lean, D716 and D718, are D713's figures from before D721.
+- **LOW 5:** D720's title said "before anything is built", and its counts had been read by a program that needs the library built.
+- **From gemini, who scored the page:** the kinds of gap are the different reasons in the table, 21 with D721 and 24 with D722, where D713's corrections said 18 and 21. And docs/EVIDENCE.md fell from 122 sets read by both vendors to 116 with D721, because the rows of six sets had changed, five with D718 and one with D721, and no processor had read the new ones when the page was written; neither D721 nor its commit said so. Since D722 all 124 are read.
