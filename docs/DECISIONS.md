@@ -50931,3 +50931,37 @@ The program learned three things for it: a number in a condition moves together 
 **READ so far (12-24).** The predictions were written before the build and committed after it. **P1 HELD:** `Tests.LeakParts`, `Tests.Nonvacuity` and `Tests.Numbers` elaborate, the theorem with its stronger statement; both plants make the check speak, and the control, all 32 bits drawn, is silent. P2 and P3 wait for the differential and for a ku reading.
 
 **LOW 4, taken after all (row 481, the same day).** In each run of set CV the same loads and stores stand around a NOP first, and every 128-bit part of every register must come back as it was seeded, or the run refuses. That asks more than gemini's count of the parts that are not zero, and it reads registers 16 to 31 too. **Red first,** the YMM rows under Rosetta: with the sixteen loads made XMM loads, and with register 7 cleared before the instruction, the probe as it was says 0 disagreements and 32 of 32; the new one refuses, with 16 and 30 of 32 parts loaded. The probe as it is: 32 of 32. The ZMM rows wait for a hosted processor of each vendor, and so does the set's line in the evidence.
+
+## D729 — Row 480 (O4): two opposite oracles are not every oracle; the leak check under oracles in which any two drawn bits differ; SEALED before anything elaborates (12-24, paris z129)
+**The question.** The leak check runs a step under the all-zero and the all-one oracle. A step that writes a register, a flag or the memory when two of the bits it drew DIFFER is silent there: in both runs they are equal. Gemini named it (D728, LOW 2), read the 73 draws of the step and found none that does it. That is a reading; this asks every case.
+
+**How.** Seven oracles more, and the complement of each: bit `n` of the k-th is bit `k` of the number `n`. Two different numbers under 128 differ in one of seven bits, so with the two old runs any two drawn bits take all four values. The most that a case draws is 128 bits (CPUID, by its declaration), and the command refuses more. Each run is judged by the ONE check of `X86/Serialize.lean`: the run under all-one is replaced by the run under the mixed oracle, a declared part keeping its all-one bits, since it may hold any there. A flag that the two opposite runs leave alone must stay where it was too.
+
+**The plants:** the step, and K7 (or DF) written when the first and the last bit that it drew differ.
+
+**What it does not ask:** three drawn bits together, and a pair of registers' worth of declared bits (which of its bits a declared part holds is nobody's claim).
+
+**Where.** `x86lean-diff undefined-column`, over the cases of the emission. No record changes, and nothing that the kernel reads.
+
+**PREDICTIONS:**
+- **P1:** no case leaks through a pair.
+- **P2:** each plant is seen in every case that draws two bits or more, and by the two opposite runs in none.
+- **P3:** the command takes less than twice the time that it takes now, measured on one box, one after the other.
+
+## D730 — Row 467 (O4): the last of D713's gaps get a referee that is not my reading: four states and one vector for the differential, two rows for the processors; SEALED before the build and the run (12-24, paris z129)
+**The gaps,** by D713's table (site, way): numbers of the model that moved by one in a copy, and that no pin, no case and no vector saw. Each has a theorem since D716, and a theorem says what I took the manual to say.
+1. **175 in**, the count of a packed shift by a register, cut to 63 bits: a count of 2^63 alone. One state more for the 34 packed shifts by a register or memory.
+2. **341 in**, ADC's carry: a sum WITH the carry of exactly 2^n - 1, which leaves CF clear. One state for the 28 forms of ADC: 0x5A.. in RAX, 0xA5..A4 in RCX and at RBX, CF set. At a register or memory pair the sum is all ones at each of the four widths; at an immediate form it is a case like another.
+3. **2085 in**, a tiny product whose rounding carries into the next power of two and is tiny all the same: 2^-127 (1 - 2^-46), and 2^-1023 (1 - 2^-104) at binary64. UE is set; with one more in the carry's exponent it is not. One state for the 24 forms of scalar and packed arithmetic on registers.
+4. **3499 out**, the mask of the six exceptions without its lowest bit: a signalling NaN with IE alone unmasked, so #XM and no result. One state for the same 24.
+5. **131**, MOVQ mm, m64 in its REX.W 0F 6E form, that no assembler writes and `step` takes. One vector, `mmx_movq_ld_w`.
+6. **333 in**, BEXTR's length, cut to a byte by 257 and not by 256. The older rows have a control with ones above bit 15 (0xFFFFFFFFFFFF0804), and it can not tell: six bytes of 0xFF cancel modulo 257, and the length is 8 both ways. A control of 0x10804 gives 8 and 7. x86isa refuses BEXTR, so the processors are asked: a row more at each of its four functions in `hwprobe/mk_int_rows.py`, after all older ones. (D713's table says "a control with bits above 15 and a short length"; that is a control which the older rows had.)
+
+**x86isa was asked by hand first,** without a build: 51 cases, and 2 more for item 3. It answers each of 1 to 5 as the manual's rule does. **The control of item 1 was worth its place:** I had put a pattern into the count's upper quadword, and there x86isa answers a count of 1 with zero, because it reads all 128 bits (D108); every "right" answer of that asking was right for the wrong reason. Asked again with the upper half 0, the count of 1 shifts by one and the count of 2^63 clears, at each of the eight.
+
+**PREDICTIONS:**
+- **P1:** 34 + 28 + 24 + 24 new cases and the new vector's own; 0 unexplained, 0 missing.
+- **P2:** no declared difference more.
+- **P3:** the 205,769 old cases are record 70's bytes.
+- **P4:** in the lab copy with one number moved, 175 in, 341 in, 2085 in, 3499 out and 131 are each seen by a new case, and by no older one.
+- **P5:** an AMD and an Intel processor read the four new BEXTR rows as wanted; the wrong rule "length modulo 257" is refused by them and by no older row.
