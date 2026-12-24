@@ -51226,16 +51226,16 @@ No `.lean` file moved.
 ## D741 — Row 478 (O4, O114): the 331 moved models that stood in the drive, each under one rule read from the source; 50 of them are not the same definition, and 49 sentences of D713's table name another reason (12-24, paris z143 and z144)
 **The question.** Of D713's 708 rows filed as "the same function", 377 are theorems (D727) and 331 answered otherwise at a read in the drive and never ended otherwise (D725). Before a theorem is asked of them, what would it say? So each was read at its definition, and at the callers where the definition alone does not hold it. No Lean ran. **Nothing here is a proof, and one person read it.**
 
-**The table** is `lab/RULES-2026-12-24.tsv` on the lab branch `paris/r474-same-theorems`, made by `lab/rules.py`: 52 rules, and each of the 331 rows stands under exactly one, or the script is red.
+**The table** is `lab/RULES-2026-12-24.tsv` on the lab branch `paris/r474-same-theorems`, made by `lab/rules.py`: 54 rules (52 until D742), and each of the 331 rows stands under exactly one, or the script is red.
 
 | what the rule says | rows |
 |---|---|
-| the definition itself is the same function | 265 |
-| it is, under a condition on its arguments that every caller keeps | 15 |
+| the definition itself is the same function | 254 (265 until D742) |
+| it is, under a condition on its arguments that every caller keeps | 26 (15 until D742) |
 | **the definition's value moves, and each caller cuts the difference** | **50** |
 | another function (line 3951, one more): 28 significands, inside the instruction's bound, as D713 has it at line 257 | 1 |
 
-**What follows for the theorems.** The program of D727 proves `the moved definition = the definition`. Of the 50 that is false, so they want another statement, about each call in its place. 15 of the 265 want a lemma on `roundPack` first: that more working bits round the same.
+**What follows for the theorems.** The program of D727 proves `the moved definition = the definition`. Of the 50 that is false, so they want another statement, about each call in its place. 14 of the 254 want a lemma on `roundPack` first: that more working bits round the same (15 until D742, which has the lemma as a statement).
 
 **49 sentences name another reason than the source has, and their rows stay.** The largest group is "one lane or step more than the register has: it is shifted out". It is so for 22 of its 54 rows. For 19 of the others the number is a divisor or a dividend and the quotient does not move; for 8 the step more reads a lane above the source, which is 0. Two others: at line 1437 nothing is cut, eight terms each turn bit 63 and 8 * 2^63 is 0; at line 1963 the bit is turned in both sides of an equality. The table marks all 49.
 
@@ -51245,8 +51245,58 @@ No `.lean` file moved.
 - **The product of IMUL** (line 379), taken wider: the low half is the same, and the write of its size cuts the high half.
 
 **SEALED for the theorems, before one is asked:**
-- **P1:** all 265 hold at every argument. WRONG IF the kernel refuses one because it is false: then its rule is wrong, and so may others under the same rule be.
+- **P1:** all 265 hold at every argument. WRONG IF the kernel refuses one because it is false: then its rule is wrong, and so may others under the same rule be. ***WRONG for 11 rows, found by numbers before a theorem was asked: D742.***
 - **P2:** all 15 hold under a condition, and every call of those definitions keeps it.
 - **P3:** for each of the 50 there is an argument at which the moved definition gives another value. WRONG IF one of them is the same function after all.
 
 **What it does not say:** that a rule is true of its rows. The script checks that each row is counted once, and the arithmetic of the rules that are finite or are about numbers. No `.lean` file moved.
+
+## D742 — Row 504 (a) (O4, O114): the lemma on `roundPack` as a statement, its condition exact at every small format; and P1 of D741 is WRONG for 11 of its 265 rows (12-24, paris z145)
+**The question.** 15 rows of D741 were said to want one lemma: that more working bits round the same. What does it say exactly, does it cover the 15, and is it true? No Lean ran (the disk hold). **Nothing here is a proof.** The definitions were mirrored twice, in C at every format of up to 6 bits of exponent and 5 of fraction, and in Python at binary32 and binary64. The Python mirror was held to the machine's own addition, division and fused multiply-add of doubles, to nearest: 5,098,849 answers, none different.
+
+**The statement** (text; it has not been elaborated). For a format `f`, a mode `rc`, a sign, and naturals `m`, `d`, `j`:
+```
+theorem roundPack_scale  (hm : 0 < m) :
+    roundPack f rc neg (m * 2 ^ j) (e - j) = roundPack f rc neg m e
+theorem roundPack_sticky (h0 : 0 < d) (h1 : d < 2 ^ j)
+    (hc : f.mw + 1 ≤ Nat.log2 m ∨ e < -(bias f : Int) - f.mw ∨ (e = -(bias f : Int) - f.mw ∧ m + 1 < 2 ^ (f.mw + 1))) :
+    roundPack f rc neg (m * 2 ^ j + d) (e - j) = roundPack f rc neg (2 * m + 1) (e - 1)
+theorem roundPack_tie :
+    roundPack f rc neg (8 * 2 ^ f.mw - 2) e = roundPack f rc neg (8 * 2 ^ f.mw - 1) e
+theorem shiftOut_class   (h0 : 0 < d) (h1 : d < 2 ^ j) (hz : 1 ≤ z) :
+    let x := shiftOut (m * 2 ^ j + d) (z + j)
+    x.1 = m >>> z.toNat ∧ x.2.1 ≠ 0 ∧ x.2.1 ≠ x.2.2 ∧ (x.2.2 < x.2.1 ↔ m.testBit (z.toNat - 1))
+```
+In words: between `m` and `m + 1` units there is no number of the format and no midpoint, so every value strictly between them rounds the same, value and flags. The fourth is what the second rests on: what `roundPack` reads of such a value does not depend on `d` or `j`. It was asked at 136,800 values.
+
+**The condition is exact.** Under it, 204,583,680 comparisons and none red. Outside it the answer moves with `d` in each case but those that overflow in every mode, and 6 at an exponent of one bit. What it keeps out is one binade: an `m` of too few bits, whose upper neighbour may carry into the first normal number, where "tiny after rounding" turns.
+
+**The third was not foreseen.** A stand-in of two units (lines 2211, 2215, 4827, 4835, one more) under a subtraction from the power of two itself, `8 * 2^mw - 2`, is a midpoint and not between two. It rounds the same because the tie goes to the even neighbour, the power of two. The second theorem does not say it.
+
+**How each row follows:**
+
+| rows | what is rounded | by |
+|---|---|---|
+| 2041 in, 2043 in and out | a quotient `q` of at least `mw + 3` bits and its sticky bit | scale where the division is exact, else sticky at `m = q` |
+| 2207 in and out, 4823 in and out | the larger term, 4 times it or one less, `mw + 2` bits at least | sticky |
+| 4831 in, 4833 in and out | the same with the addend, which may be a denormal | sticky, by the second arm of its condition |
+| 2211 in, 2215 in, 4827 in, 4835 in | twice the larger term, or one less | sticky; the tie at the power of two |
+
+At the small formats all 14 are the same function at every pair and triple of finite operands that is not a zero, up to 11 bits for two and 8 for three (13,538,184 cases a row at the least), and at binary32 and binary64 on cases made at the edges. The moves that a pin had seen (2041 out, 2211 out, 4827 out, 4831 out) are seen here too.
+
+**P1 OF D741 IS WRONG FOR 11 ROWS.** They were filed as the same function at every argument, and the definition has an argument, the format or a width, at which they are not:
+
+| rows | the same only where | outside it, for one |
+|---|---|---|
+| 2365 in, 2367, 2407 in, 2409, 2431 in, 2433 (nine; `truncFlags`, `truncToInt`, `cvtToInt`) | `w ≤ bias f` | binary64 at `w` = 1025 (`truncFlags`, `cvtToInt`); 5 bits of exponent and 4 of fraction at `w` = 64 (`truncToInt`) |
+| 2441 in (`cvtToInt`) | an exponent of 3 bits at least | an exponent of 2 bits and a fraction of 4 |
+| 4589 in (`dnLane`) | `t ≤ f` | 1 bit to 2 |
+
+The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own words and stood under "every argument" all the same. 2441 stood under the lemma on `roundPack`, which `cvtToInt` does not call: it rounds by `shiftOut` and `roundsUp`. All 11 are under a condition now, 26 where there were 15, and 254 are left. The calls keep it: `truncToInt`, `truncFlags` and `cvtToInt` are given binary32 or binary64 and 32 or 64, and a down-convert narrows. **How the rest were looked at:** 80 of the 265 stand on a definition with a free number, format or integer; these 11 came from them. The other 69 were gone through by number and rule, the source opened again for five of their definitions, and the 13 of the two `Bound` files asked by numbers or held by D741's factors. The 185 others, on definitions with no such argument, were not looked at again.
+
+**SEALED, in the place of P1 and P2:**
+- **P1b:** the four theorems hold as they stand, and by them the 14 rows at every format. WRONG IF one wants another side condition.
+- **P1c:** the 254 hold at every argument.
+- **P2b:** the 26 hold under a condition, the 11 under the ones above, and every call keeps it.
+
+**On the lab branch** `paris/r474-same-theorems`: `lab/sticky.c`, `lab/sticky_real.py`, `lab/cond.py`, and the corrected `lab/rules.py` with its table (a8d9d983). No `.lean` file moved.
