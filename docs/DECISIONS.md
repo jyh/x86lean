@@ -50477,3 +50477,11 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 **READ so far (12-23).** **P2 HELD:** the ten modules elaborate by `decide` on this box, and no file of the model changed. **P3 HELD, as sealed:** 1,095 pins true with nothing moved; each of the 17 is seen by its own pins and by no other; site 33 by none.
 
 **Changed after that reading:** the four rows of CVTSD2SI and CVTSS2SI stand in a theorem of their own, `d709_cvt2si_minnorm_pins`, and no longer in the four b6a theorems. Those four are cited in the paper and were read by a non-author; one row more would have made each another statement and voided the read. They are byte for byte as before. The rows are the same.
+
+## D710 — Row 455 (O4): five small cures from the read of D707, and the six measured rows that a class of the reach tool had hidden (12-23, paris z120)
+1. **`cvt2si_reach.py` has a class for a source that is out of range by less than two.** Until today such a source and one far out of range were one class, so a row at the limit was called carried by a vector that says nothing of the limit. The read named one row, `cvtsd2si_bottom/down`; the class lists **six**: cvtsd2si_top/nearest, _top/up, _bottom/down and _two31, cvtsd2siq_two63, cvtss2si_two31. Each was measured from the start and pinned by nothing. They stand in `d710_cvt2si_edge_pins`, a theorem of their own (D709's reason). D708 had this limit under "seen by a case alone" (site 411): two designed states of the differential hold it.
+2. **`moved_truncation`** (the self-test of D707) asks the size of what is left when the top bit is lost, as the model does, and it moves CVTTPS2DQ and CVTTPD2DQ too. Both wrong rules are refused by the same two rows as before: no packed row has a fraction of one bit. The model has one function for all of them, so its limit is asked.
+3. **`AxiomGate.walk` names each axiom once.** A constant that is both scanned and used was named twice. No verdict changes.
+4. **`cost-gate-selftests` and Lean:** asked by running its commands with a `lake` and a `lean` that only say that they were called.
+
+**Sealed:** `d710_cvt2si_edge_pins` elaborates by `decide`; the drive sees site 411 out by it and by no other pin; the axiom gate is CLEAN over both populations, and the seven new theorems (six of D709, one here) are among what it read.

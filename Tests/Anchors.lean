@@ -3088,6 +3088,19 @@ theorem d709_cvt2si_minnorm_pins :
       let t := step ⟨.vcvt2si dbl wide .rax .x0, if wide then 5 else 4⟩ (b0Pre mx a 0)
       b0Agrees t mx fl t.regs.rax r) = true := by decide
 
+theorem d710_cvt2si_edge_pins :
+  ([  -- 6 of hwprobe's 6 rows
+    (true, false, 0x1f80, 0x41dfffffffe00000, 0x0000000080000000, 0x01),  -- cvtsd2si_top/nearest · no vector reaches
+    (true, false, 0x5f80, 0x41dfffffffe00000, 0x0000000080000000, 0x01),  -- cvtsd2si_top/up · no vector reaches
+    (true, false, 0x3f80, 0xc1e0000000100000, 0x0000000080000000, 0x01),  -- cvtsd2si_bottom/down · no vector reaches
+    (true, false, 0x1f80, 0x41e0000000000000, 0x0000000080000000, 0x01),  -- cvtsd2si_two31 · no vector reaches
+    (true, true, 0x1f80, 0x43e0000000000000, 0x8000000000000000, 0x01),  -- cvtsd2siq_two63 · no vector reaches
+    (false, false, 0x1f80, 0x000000004f000000, 0x0000000080000000, 0x01)  -- cvtss2si_two31 · no vector reaches
+  ] : List (Bool × Bool × BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32)).all
+    (fun (dbl, wide, mx, a, r, fl) =>
+      let t := step ⟨.vcvt2si dbl wide .rax .x0, if wide then 5 else 4⟩ (b0Pre mx a 0)
+      b0Agrees t mx fl t.regs.rax r) = true := by decide
+
 -- `isqrtGo` recurses once per root bit, past the elaborator's default depth (D293).
 set_option maxRecDepth 8000 in
 theorem b6b_sqrtsd_pins :

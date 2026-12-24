@@ -57,7 +57,7 @@ def twins (env : Environment) : Std.HashMap Name (Array ConstantInfo) := Id.run 
       if let some cs := out[c.name]? then out := out.insert c.name (cs.push c)
   return out
 
-/-- The axioms that the constants `cs` depend on, all of them together, in one walk of everything they reach (D625). Each of `cs` is read as it is given and not
+/-- The axioms that the constants `cs` depend on, each once, all of them together, in one walk of everything they reach (D625). Each of `cs` is read as it is given and not
 looked up by its name. ⚠️ A constant names what it uses, and a name does not say which of two files was meant: a name in `tw` is followed into each of them (D706), so
 a declaration that rests on the clean one of two is reported with the other's axiom. That errs to the red side. -/
 def walk (env : Environment) (tw : Std.HashMap Name (Array ConstantInfo)) (cs : Array ConstantInfo) : Array Name := Id.run do
@@ -68,7 +68,7 @@ def walk (env : Environment) (tw : Std.HashMap Name (Array ConstantInfo)) (cs : 
   let mut seen : Std.HashSet Name := {}
   let mut axs : Array Name := #[]
   for c in cs do
-    if c matches .axiomInfo _ then axs := axs.push c.name
+    if c matches .axiomInfo _ then unless axs.contains c.name do axs := axs.push c.name
     todo := todo ++ uses c
   while h : todo.size > 0 do
     let n := todo[todo.size - 1]
@@ -76,7 +76,7 @@ def walk (env : Environment) (tw : Std.HashMap Name (Array ConstantInfo)) (cs : 
     if seen.contains n then continue
     seen := seen.insert n
     for c in (tw[n]?).getD (env.constants.find? n).toArray do
-      if c matches .axiomInfo _ then axs := axs.push n
+      if c matches .axiomInfo _ then unless axs.contains n do axs := axs.push n
       todo := todo ++ uses c
   return axs
 

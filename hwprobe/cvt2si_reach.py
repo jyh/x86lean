@@ -9,10 +9,12 @@ meets at 5/2 or 7/2. A row's class is
     (the path, the sign, and the RC where the path is inexact)
 with the path one of
     nan · inf · zero · exact · toward (inexact, rounded toward zero) · away (inexact, rounded away from zero)
-    · tie (exactly half-way, whichever way it went) · range (a NaN-free value whose ROUNDED result is out of range)
+    · tie (exactly half-way, whichever way it went) · edge (a NaN-free value whose ROUNDED result is out of range by less
+      than two) · range (one that is further out)
 so a row is REACHED iff some vector of the same form (same format, same destination width) presents a source of
 the same path, sign and, where it matters, RC. ⚠️ `tie` is its own path because the tie-breaking rule is what it
-asks; `away` at nearest is the half of D289 §2's gap that is not a tie.
+asks; `away` at nearest is the half of D289 §2's gap that is not a tie. ⚠️ `edge` is its own path since D710: a source far
+out of range says nothing of the limit, and `cvtsd2si_bottom/down`, the one row at it, was called carried by such a source.
 
     python3 hwprobe/cvt2si_reach.py              the table and the totals
     python3 hwprobe/cvt2si_reach.py --pinned     just the pinned names
@@ -67,7 +69,8 @@ def klass(fmt, width, rc, a):
     v = M.R.value(fmt, x)
     r, f = M.cvt2si(fmt, width, rc, x)
     if f & M.IE:
-        return ("range", neg, rc)
+        lim = 1 << (width - 1)
+        return ("edge" if (-v if neg else v) < lim + 2 else "range", neg, rc)
     lo = v.numerator // v.denominator
     if lo == v:
         return ("exact", neg, None)

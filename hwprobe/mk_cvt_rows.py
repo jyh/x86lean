@@ -282,6 +282,8 @@ def rule(fn, kind, e, shape, y1, y2, y3, rax, f, mx, mem, off, lane=lane_rule, t
     if tw == "dq2pd-high" and kind == "dq2pd" and e != "vex256" and shape == "r":
         s = (y2 >> 64) & ((1 << 64) - 1)
     res = [lane(k2, rc, x) for x in lanes(s, sw, n)]
+    if tw in TRUNC_MOVED and kind in ("tps2dq", "tpd2dq"):                 # the same function of the model, lane by lane (D710)
+        res = [moved_truncation(sw, 32, x, tw, r, x2) for x, (r, x2) in zip(lanes(s, sw, n), res)]
     if tw == "saturates" and kind in ("ps2dq", "tps2dq", "tpd2dq"):
         res = [(_saturate(k2, rc, x, r), fl) for x, (r, fl) in zip(lanes(s, sw, n), res)]
     vals = pack([r & ((1 << dw) - 1) for r, _ in res], dw)
@@ -321,6 +323,8 @@ def moved_truncation(sw, width, x, tw, r, fl):
     sig = (x & ((1 << mw) - 1)) | 1 << mw
     if tw == "shift-wraps" and width == 64 and k == 64:                    # taken as in range: the 64-bit word has lost the top bit
         n = (sig << (k - mw)) & M64
+        if n >= 1 << 63:                                                   # and what is left is out of range by its own size
+            return r, fl
     elif tw == "shift-late" and k == mw - 1:                               # one bit of a fraction taken for no fraction: not shifted out, and no PE
         n = sig
     else:

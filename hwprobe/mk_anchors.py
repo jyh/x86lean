@@ -211,6 +211,12 @@ PINNED.update({n: _R for n in _B6A_R})
 # They are a theorem of their own: the four b6a theorems have been read by a non-author for the paper, and a row more would make each another statement.
 APART = {"cvt%s2si%s_minnorm/up" % (s, q): "d709_cvt2si_minnorm_pins" for s in ("sd", "ss") for q in ("", "q")}
 PINNED.update({n: "no vector stands at this limit" for n in APART})
+NEW = set(APART)       # rows that no older family counts; the next six are older rows, and their families count them as before
+# D710: the six sources out of range by less than two, measured from the start and called carried because a source far out of range had the same class. cvt2si_reach.py
+# tells the two apart now, and these are what it lists beside _B6A_R.
+_D710 = ["cvtsd2si_top/nearest", "cvtsd2si_top/up", "cvtsd2si_bottom/down", "cvtsd2si_two31", "cvtsd2siq_two63", "cvtss2si_two31"]
+APART.update({n: "d710_cvt2si_edge_pins" for n in _D710})
+PINNED.update({n: _R for n in _D710})
 
 # B6b (D293): SQRTS?. x86isa differs on the 6 negative sources (its indefinite has no sign bit, D287 s4); the rest is
 # hwprobe/sqrt_reach.py's output, the rows whose PATH (with a denormal source, RC where inexact, and a preset flag) no
@@ -411,13 +417,13 @@ FAMILIES = [
      ["(fun (mx, a, r, fl) =>",
       "  let t := step ⟨.vcvt2si false true .rax .x0, 5⟩ (b0Pre mx a 0)",
       "  b0Agrees t mx fl t.regs.rax r)"]),
-    ("d709_cvt2si_minnorm_pins", lambda fn: False,                          # its rows are APART's
+    *[(thm, lambda fn: False,                                               # their rows are APART's
      "Bool × Bool × BitVec 32 × BitVec 64 × BitVec 64 × BitVec 32",
      lambda fn, mx, a, b, want, mask, fl: ("true" if "sd2" in fn else "false", "true" if fn.endswith("q") else "false", hx(mx, 4), hx(a, 16),
                                            hx(want, 16), hx(fl, 2)),
      ["(fun (dbl, wide, mx, a, r, fl) =>",
       "  let t := step ⟨.vcvt2si dbl wide .rax .x0, if wide then 5 else 4⟩ (b0Pre mx a 0)",
-      "  b0Agrees t mx fl t.regs.rax r)"]),
+      "  b0Agrees t mx fl t.regs.rax r)"]) for thm in ("d709_cvt2si_minnorm_pins", "d710_cvt2si_edge_pins")],
     ("b6b_sqrtsd_pins", lambda fn: fn == "p_sqrtsd",
      "BitVec 32 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 32",
      lambda fn, mx, a, b, want, mask, fl: (hx(mx, 4), hx(a, 16), hx(b, 16), hx(want, 16), hx(fl, 2)),
@@ -463,9 +469,10 @@ def block():
     lines = [BEGIN]
     used = 0
     for thm, pick, ty, fmt, check in FAMILIES:
-        allf = [r for r in rs if (APART[r[0]] == thm if r[0] in APART else pick(r[1]))]
-        used += len(allf)
-        fam = [r for r in allf if r[0] in PINNED]
+        own = thm in APART.values()
+        allf = [r for r in rs if (APART.get(r[0]) == thm if own else pick(r[1]) and r[0] not in NEW)]
+        used += sum(r[0] in NEW or not own for r in allf)
+        fam = [r for r in allf if r[0] in PINNED and (own or r[0] not in APART)]
         lines += [""] + (["-- `isqrtGo` recurses once per root bit, past the elaborator's default depth (D293).",
                           "set_option maxRecDepth %d in" % RECDEPTH[thm]] if thm in RECDEPTH else [])
         lines += ["theorem %s :" % thm, "  ([  -- %d of hwprobe's %d rows" % (len(fam), len(allf))]
