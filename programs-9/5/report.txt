@@ -1,0 +1,10 @@
+mmxsil_probe AGREES | rows, disagreements (144, 0) (144, 0) | lines that differ 0 [] | plant (144, 1) (144, 1) lines 0  
+mmxsil_probe_b AGREES | rows, disagreements (180, 0) (180, 0) | lines that differ 0 [] | plant (180, 1) (180, 1) lines 0  
+mmxsil_probe_c AGREES | rows, disagreements (72, 0) (72, 0) | lines that differ 0 [] | plant (72, 1) (72, 1) lines 0  
+mmxsil_probe_d AGREES | rows, disagreements (72, 0) (72, 0) | lines that differ 0 [] | plant (72, 1) (72, 1) lines 0  
+mmxsil_probe_e AGREES | rows, disagreements (108, 0) (108, 0) | lines that differ 0 [] | plant (108, 1) (108, 1) lines 0  
+mmxsil_probe_f AGREES | rows, disagreements (54, 0) (54, 0) | lines that differ 0 [] | plant (54, 1) (54, 1) lines 0  
+designed_vexfp AGREES | rows, disagreements (24, 0) (24, 0) | lines that differ 1 [['cpuid.01.ecx feda3203 cpuid.07.ebx 219c07a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1', 'cpuid.01.ecx feda3203 cpuid.07.ebx 219c05a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1']] | plant (24, 1) (24, 1) lines 1  
+designed_fma AGREES | rows, disagreements (960, 0) (960, 0) | lines that differ 2 [['cpuid.01.ecx feda3203 cpuid.07.ebx 219c07a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1', 'cpuid.01.ecx feda3203 cpuid.07.ebx 219c05a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1'], ['cpuid.07.0.ecx 00400684  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1', 'cpuid.07.0.ecx 00400604  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1']] | plant (960, 1) (960, 1) lines 2  
+designed_evexk NOT ASKED: this processor lacks a feature
+9 programs; 8 asked; 0 do not agree: []

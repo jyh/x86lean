@@ -1,0 +1,298 @@
+[
+{
+"name": "mmxsil_probe",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+144,
+0
+],
+"model_rows": [
+144,
+0
+],
+"differ": 0,
+"first": [],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+144,
+1
+],
+"model_rows": [
+144,
+1
+],
+"differ": 0,
+"first": [],
+"err": ""
+}
+},
+{
+"name": "mmxsil_probe_b",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+180,
+0
+],
+"model_rows": [
+180,
+0
+],
+"differ": 0,
+"first": [],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+180,
+1
+],
+"model_rows": [
+180,
+1
+],
+"differ": 0,
+"first": [],
+"err": ""
+}
+},
+{
+"name": "mmxsil_probe_c",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+72,
+0
+],
+"model_rows": [
+72,
+0
+],
+"differ": 0,
+"first": [],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+72,
+1
+],
+"model_rows": [
+72,
+1
+],
+"differ": 0,
+"first": [],
+"err": ""
+}
+},
+{
+"name": "mmxsil_probe_d",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+72,
+0
+],
+"model_rows": [
+72,
+0
+],
+"differ": 0,
+"first": [],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+72,
+1
+],
+"model_rows": [
+72,
+1
+],
+"differ": 0,
+"first": [],
+"err": ""
+}
+},
+{
+"name": "mmxsil_probe_e",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+108,
+0
+],
+"model_rows": [
+108,
+0
+],
+"differ": 0,
+"first": [],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+108,
+1
+],
+"model_rows": [
+108,
+1
+],
+"differ": 0,
+"first": [],
+"err": ""
+}
+},
+{
+"name": "mmxsil_probe_f",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+54,
+0
+],
+"model_rows": [
+54,
+0
+],
+"differ": 0,
+"first": [],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+54,
+1
+],
+"model_rows": [
+54,
+1
+],
+"differ": 0,
+"first": [],
+"err": ""
+}
+},
+{
+"name": "designed_vexfp",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+24,
+0
+],
+"model_rows": [
+24,
+0
+],
+"differ": 1,
+"first": [
+[
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c07a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1",
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c05a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1"
+]
+],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+24,
+1
+],
+"model_rows": [
+24,
+1
+],
+"differ": 1,
+"first": [
+[
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c07a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1",
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c05a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1"
+]
+],
+"err": ""
+}
+},
+{
+"name": "designed_fma",
+"ref": {
+"chip": 0,
+"model": 0,
+"chip_rows": [
+960,
+0
+],
+"model_rows": [
+960,
+0
+],
+"differ": 2,
+"first": [
+[
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c07a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1",
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c05a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1"
+],
+[
+"cpuid.07.0.ecx 00400684  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1",
+"cpuid.07.0.ecx 00400604  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1"
+]
+],
+"err": ""
+},
+"plant": {
+"chip": 1,
+"model": 1,
+"chip_rows": [
+960,
+1
+],
+"model_rows": [
+960,
+1
+],
+"differ": 2,
+"first": [
+[
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c07a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1",
+"cpuid.01.ecx feda3203 cpuid.07.ebx 219c05a9 xcr0 00000007  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1"
+],
+[
+"cpuid.07.0.ecx 00400684  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1",
+"cpuid.07.0.ecx 00400604  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1"
+]
+],
+"err": ""
+}
+},
+{
+"name": "designed_evexk",
+"lacks": true
+}
+]

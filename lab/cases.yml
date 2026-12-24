@@ -1,0 +1,114 @@
+name: rattle-price
+
+# A MEASUREMENT, NOT A GATE, on one branch that is never merged: what does it cost to run ONE instruction for ONE given state
+# on the x86 model of github.com/anthropics/rattle (Apache-2.0), and do its answers agree with x86lean's on x86lean's own cases?
+# `driver` calls the model as a library, one instruction at a time. `program` gives whole probe programs of hwprobe/ to its runner.
+# The model is fetched at one commit and nothing of it is copied here.
+
+on:
+  push:
+    branches: ['paris/rattle-price']
+
+permissions:
+  contents: read
+
+env:
+  RATTLE: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+
+jobs:
+  driver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: The model, at one commit
+        run: |
+          grep -m1 'model name' /proc/cpuinfo; nproc; free -g | head -2; df -h . | tail -1
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init -q rattle && cd rattle
+          git remote add origin https://github.com/anthropics/rattle && git sparse-checkout set x86-model
+          git fetch -q --depth 1 --filter=blob:none origin "$RATTLE" && git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$RATTLE"; du -sh x86-model
+      - uses: actions/cache@v4
+        with:
+          path: |
+            rattle/x86-model/x86/lean/.lake
+            price/.lake
+          key: driver-${{ env.RATTLE }}-${{ hashFiles('price/*.lean') }}
+          restore-keys: driver-${{ env.RATTLE }}-
+      - name: Build the driver (only the modules that it needs)
+        working-directory: price
+        run: |
+          set -o pipefail
+          /usr/bin/time -v lake build drive 2> >(tee time.txt >&2) | tail -40
+          grep -E 'Elapsed|Maximum resident' time.txt; du -sh ../rattle/x86-model/x86/lean/.lake
+      - name: Run the cases
+        working-directory: price
+        run: |
+          /usr/bin/time -f 'drive: %e s, %M KB' .lake/build/bin/drive cases.txt out.txt
+          wc -l out.txt; head -3 out.txt | cut -c1-300
+          python3 compare.py cases.txt out.txt | tee report.txt
+          echo '--- the comparator with every first case of a vector planted wrong'
+          python3 compare.py cases.txt out.txt --plant | sed -n 1,5p
+      - name: One step in the kernel
+        if: always()
+        working-directory: price
+        run: |
+          set -o pipefail
+          /usr/bin/time -f 'kernel: %e s, %M KB' lake build Kernel 2>&1 | tail -90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: driver
+          path: |
+            price/out.txt
+            price/report.txt
+
+  program:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: The model, at one commit
+        run: |
+          uname -r; grep -m1 'model name' /proc/cpuinfo; grep -m1 -ow avx512f /proc/cpuinfo || echo 'no avx512f'; nproc; free -g | head -2
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git init -q rattle && cd rattle
+          git remote add origin https://github.com/anthropics/rattle && git sparse-checkout set x86-model
+          git fetch -q --depth 1 --filter=blob:none origin "$RATTLE" && git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$RATTLE"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            rattle/x86-model/x86/lean/.lake
+            rattle/x86-model/x86-user/lean/.lake
+            rattle/x86-model/x86-run/.lake
+          key: program-${{ env.RATTLE }}
+      - name: Build the runner
+        working-directory: rattle/x86-model/x86-run
+        run: |
+          set -o pipefail
+          /usr/bin/time -v lake build x86-run 2> >(tee /tmp/time.txt >&2) | tail -20
+          grep -E 'Elapsed|Maximum resident' /tmp/time.txt; ls -la .lake/build/bin
+      - name: The probes, on the processor and on the model
+        working-directory: hwprobe
+        run: |
+          python3 mk_rows.py > rows.h; python3 mk_int_rows.py > int_rows.h
+          for s in evexa evexb; do
+            python3 mk_${s}_rows.py > ${s}_rows.h; sed "s/\"evexmov_rows.h\"/\"${s}_rows.h\"/" evexmov_probe.c > ${s}_probe.c
+          done
+          gcc -static -O1 -o p_sse probe.c sse_ops.S; gcc -static -O1 -o p_int int_probe.c int_ops.S
+          for s in evexa evexb; do gcc -static -O1 -o p_$s ${s}_probe.c ${s}_ops.S; done
+          run() { /usr/bin/time -f "%e s" -o $1.t timeout 600 ../rattle/x86-model/x86-run/.lake/build/bin/x86-run $3 ./$1 > $1.$2 2> $1.$2.err; }
+          for p in p_sse p_int p_evexa p_evexb; do
+            a=0; ./$p > $p.chip 2> $p.chip.err || a=$?
+            if [ $a = 3 ]; then echo "$p: this processor lacks what the set needs (rc 3); $(head -1 $p.chip | cut -c1-160)"; continue; fi
+            b=0; run $p model '' || b=$?; t=$(tail -1 $p.t); c=0; run $p measured --chip || c=$?
+            echo "$p: processor rc $a, $(wc -l < $p.chip) lines; model rc $b, $(wc -l < $p.model) lines, $t; lines that differ from the processor's: $(diff $p.chip $p.model | grep -c '^>'), with --chip (rc $c) $(diff $p.chip $p.measured | grep -c '^>')"
+            grep '^rows' $p.chip; grep '^rows' $p.model; grep '^rows' $p.measured; grep -v -e '^ok' -e '^rows' $p.model | head -5; head -3 $p.model.err
+            diff $p.chip $p.measured | head -6
+          done

@@ -1,0 +1,5 @@
+cases read 7960  answered 7960  vectors 1996
+   7807  agree
+    153  both refuse
+undefined results: {'neither': 6158, 'both undefined': 1632, 'ours only': 17}
+vectors with a case that does not agree: 0

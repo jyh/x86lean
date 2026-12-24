@@ -1,0 +1,9 @@
+ok   control paddw/0 got=01000100010000ff want=01000100010000ff
+ok   control paddw/40 got=010001000100ff01 want=010001000100ff01
+ROW pmaddwd/0 got=fffffdfefffffdff model=fffffdfefffffdff oracle=fffefffefffeffff MODEL
+ROW pmaddwd/1 got=fffffdfefffffd01 model=fffffdfefffffd01 oracle=fffefffefffe0002 MODEL
+ROW pmaddwd/2 got=fffffdfefffffc05 model=fffffdfefffffc05 oracle=fffefffefffe0006 MODEL
+ROW pmaddwd/3 got=fffffdfeffffefef model=fffffdfeffffefef oracle=fffefffefffe00f0 MODEL
+ROW pmaddwd/40 got=fffffdfefffffdff model=fffffdfefffffdff oracle=fffefffefffe0000 MODEL
+ROW pmaddwd/80 got=1c84412c1c4adabe model=1c84412c1c4adabe oracle=213452b01f6a386a MODEL
+VERDICT model (6 of 6)

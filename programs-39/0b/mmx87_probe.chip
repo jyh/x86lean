@@ -1,0 +1,24 @@
+ok   ld_movd_p0   ftw=5556 empty=00 top=0   want empty=00 top=0
+ok   ld_movd_p7   ftw=1556 empty=00 top=0   want empty=00 top=0
+ok   mm_movq_p0   ftw=1556 empty=00 top=0   want empty=00 top=0
+ok   mm_movq_p7   ftw=1556 empty=00 top=0   want empty=00 top=0
+ok   nonmmx_p0    ftw=ffff empty=ff top=0   want empty=ff top=0
+ok   nonmmx_p7    ftw=3fff empty=7f top=7   want empty=7f top=7
+ok   emms_p0      ftw=ffff empty=ff top=0   want empty=ff (top not judged)
+ok   emms_p7      ftw=ffff empty=ff top=0   want empty=ff (top not judged)
+RULE emms_j7 ftw=ffff empty=ff top=0   want empty=ff top=0 (D410)
+RULE pmovmskb_j7 ftw=1556 empty=00 top=0   want empty=00 top=0 (D411)
+RULE movntq_j7 ftw=1556 empty=00 top=0   want empty=00 top=0 (D411)
+RULE pinsrw_j7 ftw=1556 empty=00 top=0   want empty=00 top=0 (D415)
+RULE pextrw_j7 ftw=1556 empty=00 top=0   want empty=00 top=0 (D415)
+RULE movq2dq_j7 ftw=1556 empty=00 top=0   want empty=00 top=0 (D436)
+RULE movdq2q_j7 ftw=1556 empty=00 top=0   want empty=00 top=0 (D436)
+STORE st_movd_r_p0 ftw=1556 empty=00 top=0   pre empty=ff top=0   RULE
+STORE st_movd_r_p7 ftw=1556 empty=00 top=0   pre empty=7f top=7   RULE
+STORE st_movq_r_p0 ftw=1556 empty=00 top=0   pre empty=ff top=0   RULE
+STORE st_movq_r_p7 ftw=1556 empty=00 top=0   pre empty=7f top=7   RULE
+STORE st_movd_m_p0 ftw=1556 empty=00 top=0   pre empty=ff top=0   RULE
+STORE st_movd_m_p7 ftw=1556 empty=00 top=0   pre empty=7f top=7   RULE
+STORE st_movq_m_p0 ftw=1556 empty=00 top=0   pre empty=ff top=0   RULE
+STORE st_movq_m_p7 ftw=1556 empty=00 top=0   pre empty=7f top=7   RULE
+VERDICT rule (8 of 8 store readings: no register empty, TOP 0)

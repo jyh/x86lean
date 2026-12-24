@@ -1,0 +1,907 @@
+cpuid.01.ecx feda3203 cpuid.01.edx 178bfbff xcr0 000000e7  SSE=1 FXSR=1 AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1  cpuid.80000001.ecx 004003f7 MisAlignSse=1
+ok   MXCSR_MASK 0002ffff want 0000ffff | bit 17 (bit 17 1, MisAlignSse 1)
+ok   vldmxcsr_r_00000000_o0     mxcsr 00000000 want 00000000
+ok   vldmxcsr_r_00000000_o3     mxcsr 00000000 want 00000000
+ok   vldmxcsr_r_00000001_o0     mxcsr 00000001 want 00000001
+ok   vldmxcsr_r_00000001_o3     mxcsr 00000001 want 00000001
+ok   vldmxcsr_r_00000002_o0     mxcsr 00000002 want 00000002
+ok   vldmxcsr_r_00000002_o3     mxcsr 00000002 want 00000002
+ok   vldmxcsr_r_00000003_o0     mxcsr 00000003 want 00000003
+ok   vldmxcsr_r_00000003_o3     mxcsr 00000003 want 00000003
+ok   vldmxcsr_r_00000004_o0     mxcsr 00000004 want 00000004
+ok   vldmxcsr_r_00000004_o3     mxcsr 00000004 want 00000004
+ok   vldmxcsr_r_00000008_o0     mxcsr 00000008 want 00000008
+ok   vldmxcsr_r_00000008_o3     mxcsr 00000008 want 00000008
+ok   vldmxcsr_r_0000000f_o0     mxcsr 0000000f want 0000000f
+ok   vldmxcsr_r_0000000f_o3     mxcsr 0000000f want 0000000f
+ok   vldmxcsr_r_00000010_o0     mxcsr 00000010 want 00000010
+ok   vldmxcsr_r_00000010_o3     mxcsr 00000010 want 00000010
+ok   vldmxcsr_r_00000020_o0     mxcsr 00000020 want 00000020
+ok   vldmxcsr_r_00000020_o3     mxcsr 00000020 want 00000020
+ok   vldmxcsr_r_00000040_o0     mxcsr 00000040 want 00000040
+ok   vldmxcsr_r_00000040_o3     mxcsr 00000040 want 00000040
+ok   vldmxcsr_r_0000007f_o0     mxcsr 0000007f want 0000007f
+ok   vldmxcsr_r_0000007f_o3     mxcsr 0000007f want 0000007f
+ok   vldmxcsr_r_00000080_o0     mxcsr 00000080 want 00000080
+ok   vldmxcsr_r_00000080_o3     mxcsr 00000080 want 00000080
+ok   vldmxcsr_r_000000ff_o0     mxcsr 000000ff want 000000ff
+ok   vldmxcsr_r_000000ff_o3     mxcsr 000000ff want 000000ff
+ok   vldmxcsr_r_00000100_o0     mxcsr 00000100 want 00000100
+ok   vldmxcsr_r_00000100_o3     mxcsr 00000100 want 00000100
+ok   vldmxcsr_r_00000200_o0     mxcsr 00000200 want 00000200
+ok   vldmxcsr_r_00000200_o3     mxcsr 00000200 want 00000200
+ok   vldmxcsr_r_00000400_o0     mxcsr 00000400 want 00000400
+ok   vldmxcsr_r_00000400_o3     mxcsr 00000400 want 00000400
+ok   vldmxcsr_r_00000800_o0     mxcsr 00000800 want 00000800
+ok   vldmxcsr_r_00000800_o3     mxcsr 00000800 want 00000800
+ok   vldmxcsr_r_00001000_o0     mxcsr 00001000 want 00001000
+ok   vldmxcsr_r_00001000_o3     mxcsr 00001000 want 00001000
+ok   vldmxcsr_r_00001f80_o0     mxcsr 00001f80 want 00001f80
+ok   vldmxcsr_r_00001f80_o3     mxcsr 00001f80 want 00001f80
+ok   vldmxcsr_r_00001fc0_o0     mxcsr 00001fc0 want 00001fc0
+ok   vldmxcsr_r_00001fc0_o3     mxcsr 00001fc0 want 00001fc0
+ok   vldmxcsr_r_00002000_o0     mxcsr 00002000 want 00002000
+ok   vldmxcsr_r_00002000_o3     mxcsr 00002000 want 00002000
+ok   vldmxcsr_r_00003f80_o0     mxcsr 00003f80 want 00003f80
+ok   vldmxcsr_r_00003f80_o3     mxcsr 00003f80 want 00003f80
+ok   vldmxcsr_r_00004000_o0     mxcsr 00004000 want 00004000
+ok   vldmxcsr_r_00004000_o3     mxcsr 00004000 want 00004000
+ok   vldmxcsr_r_00004a95_o0     mxcsr 00004a95 want 00004a95
+ok   vldmxcsr_r_00004a95_o3     mxcsr 00004a95 want 00004a95
+ok   vldmxcsr_r_00005f80_o0     mxcsr 00005f80 want 00005f80
+ok   vldmxcsr_r_00005f80_o3     mxcsr 00005f80 want 00005f80
+ok   vldmxcsr_r_00007f80_o0     mxcsr 00007f80 want 00007f80
+ok   vldmxcsr_r_00007f80_o3     mxcsr 00007f80 want 00007f80
+ok   vldmxcsr_r_00007fff_o0     mxcsr 00007fff want 00007fff
+ok   vldmxcsr_r_00007fff_o3     mxcsr 00007fff want 00007fff
+ok   vldmxcsr_r_00008000_o0     mxcsr 00008000 want 00008000
+ok   vldmxcsr_r_00008000_o3     mxcsr 00008000 want 00008000
+ok   vldmxcsr_r_00009f80_o0     mxcsr 00009f80 want 00009f80
+ok   vldmxcsr_r_00009f80_o3     mxcsr 00009f80 want 00009f80
+ok   vldmxcsr_r_0000ffff_o0     mxcsr 0000ffff want 0000ffff
+ok   vldmxcsr_r_0000ffff_o3     mxcsr 0000ffff want 0000ffff
+ok   vldmxcsr_r_00011f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00011f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00021f80_o0     mxcsr 00021f80 want 00021f80 [vendor row]
+ok   vldmxcsr_r_00021f80_o3     mxcsr 00021f80 want 00021f80 [vendor row]
+ok   vldmxcsr_r_00041f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00041f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00081f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00081f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00101f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00101f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00201f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00201f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00401f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00401f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00801f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_00801f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_01001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_01001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_02001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_02001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_04001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_04001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_08001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_08001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_08f474ff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_08f474ff_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_0e1fc49b_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_0e1fc49b_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_0f0f0f0f_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_0f0f0f0f_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_10001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_10001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_11111111_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_11111111_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_11111112_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_11111112_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_20001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_20001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_2ead8547_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_2ead8547_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_3f5a101f_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_3f5a101f_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_40001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_40001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_49428d8e_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_49428d8e_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_55555555_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_55555555_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_55bc79f8_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_55bc79f8_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_56d71f03_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_56d71f03_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_7fffffff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_7fffffff_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_80000000_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_80000000_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_80001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_80001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_8f8ea9d3_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_8f8ea9d3_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_aaaaaaaa_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_aaaaaaaa_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_ada711fd_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_ada711fd_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_b0d6e28b_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_b0d6e28b_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_b8e8ab15_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_b8e8ab15_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_b92199e8_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_b92199e8_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_c5765079_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_c5765079_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_d63b809e_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_d63b809e_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_ddaa4e85_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_ddaa4e85_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_deadbeef_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_deadbeef_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_f0f0f0f0_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_f0f0f0f0_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_fc5d43ff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_fc5d43ff_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_ffffffff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_r_ffffffff_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00000000_o0     mxcsr 00000000 want 00000000
+ok   vldmxcsr_d_00000000_o3     mxcsr 00000000 want 00000000
+ok   vldmxcsr_d_00000001_o0     mxcsr 00000001 want 00000001
+ok   vldmxcsr_d_00000001_o3     mxcsr 00000001 want 00000001
+ok   vldmxcsr_d_00000002_o0     mxcsr 00000002 want 00000002
+ok   vldmxcsr_d_00000002_o3     mxcsr 00000002 want 00000002
+ok   vldmxcsr_d_00000003_o0     mxcsr 00000003 want 00000003
+ok   vldmxcsr_d_00000003_o3     mxcsr 00000003 want 00000003
+ok   vldmxcsr_d_00000004_o0     mxcsr 00000004 want 00000004
+ok   vldmxcsr_d_00000004_o3     mxcsr 00000004 want 00000004
+ok   vldmxcsr_d_00000008_o0     mxcsr 00000008 want 00000008
+ok   vldmxcsr_d_00000008_o3     mxcsr 00000008 want 00000008
+ok   vldmxcsr_d_0000000f_o0     mxcsr 0000000f want 0000000f
+ok   vldmxcsr_d_0000000f_o3     mxcsr 0000000f want 0000000f
+ok   vldmxcsr_d_00000010_o0     mxcsr 00000010 want 00000010
+ok   vldmxcsr_d_00000010_o3     mxcsr 00000010 want 00000010
+ok   vldmxcsr_d_00000020_o0     mxcsr 00000020 want 00000020
+ok   vldmxcsr_d_00000020_o3     mxcsr 00000020 want 00000020
+ok   vldmxcsr_d_00000040_o0     mxcsr 00000040 want 00000040
+ok   vldmxcsr_d_00000040_o3     mxcsr 00000040 want 00000040
+ok   vldmxcsr_d_0000007f_o0     mxcsr 0000007f want 0000007f
+ok   vldmxcsr_d_0000007f_o3     mxcsr 0000007f want 0000007f
+ok   vldmxcsr_d_00000080_o0     mxcsr 00000080 want 00000080
+ok   vldmxcsr_d_00000080_o3     mxcsr 00000080 want 00000080
+ok   vldmxcsr_d_000000ff_o0     mxcsr 000000ff want 000000ff
+ok   vldmxcsr_d_000000ff_o3     mxcsr 000000ff want 000000ff
+ok   vldmxcsr_d_00000100_o0     mxcsr 00000100 want 00000100
+ok   vldmxcsr_d_00000100_o3     mxcsr 00000100 want 00000100
+ok   vldmxcsr_d_00000200_o0     mxcsr 00000200 want 00000200
+ok   vldmxcsr_d_00000200_o3     mxcsr 00000200 want 00000200
+ok   vldmxcsr_d_00000400_o0     mxcsr 00000400 want 00000400
+ok   vldmxcsr_d_00000400_o3     mxcsr 00000400 want 00000400
+ok   vldmxcsr_d_00000800_o0     mxcsr 00000800 want 00000800
+ok   vldmxcsr_d_00000800_o3     mxcsr 00000800 want 00000800
+ok   vldmxcsr_d_00001000_o0     mxcsr 00001000 want 00001000
+ok   vldmxcsr_d_00001000_o3     mxcsr 00001000 want 00001000
+ok   vldmxcsr_d_00001f80_o0     mxcsr 00001f80 want 00001f80
+ok   vldmxcsr_d_00001f80_o3     mxcsr 00001f80 want 00001f80
+ok   vldmxcsr_d_00001fc0_o0     mxcsr 00001fc0 want 00001fc0
+ok   vldmxcsr_d_00001fc0_o3     mxcsr 00001fc0 want 00001fc0
+ok   vldmxcsr_d_00002000_o0     mxcsr 00002000 want 00002000
+ok   vldmxcsr_d_00002000_o3     mxcsr 00002000 want 00002000
+ok   vldmxcsr_d_00003f80_o0     mxcsr 00003f80 want 00003f80
+ok   vldmxcsr_d_00003f80_o3     mxcsr 00003f80 want 00003f80
+ok   vldmxcsr_d_00004000_o0     mxcsr 00004000 want 00004000
+ok   vldmxcsr_d_00004000_o3     mxcsr 00004000 want 00004000
+ok   vldmxcsr_d_00004a95_o0     mxcsr 00004a95 want 00004a95
+ok   vldmxcsr_d_00004a95_o3     mxcsr 00004a95 want 00004a95
+ok   vldmxcsr_d_00005f80_o0     mxcsr 00005f80 want 00005f80
+ok   vldmxcsr_d_00005f80_o3     mxcsr 00005f80 want 00005f80
+ok   vldmxcsr_d_00007f80_o0     mxcsr 00007f80 want 00007f80
+ok   vldmxcsr_d_00007f80_o3     mxcsr 00007f80 want 00007f80
+ok   vldmxcsr_d_00007fff_o0     mxcsr 00007fff want 00007fff
+ok   vldmxcsr_d_00007fff_o3     mxcsr 00007fff want 00007fff
+ok   vldmxcsr_d_00008000_o0     mxcsr 00008000 want 00008000
+ok   vldmxcsr_d_00008000_o3     mxcsr 00008000 want 00008000
+ok   vldmxcsr_d_00009f80_o0     mxcsr 00009f80 want 00009f80
+ok   vldmxcsr_d_00009f80_o3     mxcsr 00009f80 want 00009f80
+ok   vldmxcsr_d_0000ffff_o0     mxcsr 0000ffff want 0000ffff
+ok   vldmxcsr_d_0000ffff_o3     mxcsr 0000ffff want 0000ffff
+ok   vldmxcsr_d_00011f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00011f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00021f80_o0     mxcsr 00021f80 want 00021f80 [vendor row]
+ok   vldmxcsr_d_00021f80_o3     mxcsr 00021f80 want 00021f80 [vendor row]
+ok   vldmxcsr_d_00041f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00041f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00081f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00081f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00101f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00101f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00201f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00201f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00401f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00401f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00801f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_00801f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_01001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_01001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_02001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_02001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_04001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_04001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_08001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_08001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_08f474ff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_08f474ff_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_0e1fc49b_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_0e1fc49b_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_0f0f0f0f_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_0f0f0f0f_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_10001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_10001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_11111111_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_11111111_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_11111112_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_11111112_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_20001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_20001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_2ead8547_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_2ead8547_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_3f5a101f_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_3f5a101f_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_40001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_40001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_49428d8e_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_49428d8e_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_55555555_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_55555555_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_55bc79f8_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_55bc79f8_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_56d71f03_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_56d71f03_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_7fffffff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_7fffffff_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_80000000_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_80000000_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_80001f80_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_80001f80_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_8f8ea9d3_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_8f8ea9d3_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_aaaaaaaa_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_aaaaaaaa_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_ada711fd_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_ada711fd_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_b0d6e28b_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_b0d6e28b_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_b8e8ab15_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_b8e8ab15_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_b92199e8_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_b92199e8_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_c5765079_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_c5765079_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_d63b809e_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_d63b809e_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_ddaa4e85_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_ddaa4e85_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_deadbeef_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_deadbeef_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_f0f0f0f0_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_f0f0f0f0_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_fc5d43ff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_fc5d43ff_o3     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_ffffffff_o0     faulted SIGSEGV (want a fault)
+ok   vldmxcsr_d_ffffffff_o3     faulted SIGSEGV (want a fault)
+ok   vstmxcsr_r_00000000_o0     mxcsr 00000000 want 00000000
+ok   vstmxcsr_r_00000000_o3     mxcsr 00000000 want 00000000
+ok   vstmxcsr_r_00000001_o0     mxcsr 00000001 want 00000001
+ok   vstmxcsr_r_00000001_o3     mxcsr 00000001 want 00000001
+ok   vstmxcsr_r_00000002_o0     mxcsr 00000002 want 00000002
+ok   vstmxcsr_r_00000002_o3     mxcsr 00000002 want 00000002
+ok   vstmxcsr_r_00000004_o0     mxcsr 00000004 want 00000004
+ok   vstmxcsr_r_00000004_o3     mxcsr 00000004 want 00000004
+ok   vstmxcsr_r_00000008_o0     mxcsr 00000008 want 00000008
+ok   vstmxcsr_r_00000008_o3     mxcsr 00000008 want 00000008
+ok   vstmxcsr_r_00000010_o0     mxcsr 00000010 want 00000010
+ok   vstmxcsr_r_00000010_o3     mxcsr 00000010 want 00000010
+ok   vstmxcsr_r_00000020_o0     mxcsr 00000020 want 00000020
+ok   vstmxcsr_r_00000020_o3     mxcsr 00000020 want 00000020
+ok   vstmxcsr_r_00000040_o0     mxcsr 00000040 want 00000040
+ok   vstmxcsr_r_00000040_o3     mxcsr 00000040 want 00000040
+ok   vstmxcsr_r_00000080_o0     mxcsr 00000080 want 00000080
+ok   vstmxcsr_r_00000080_o3     mxcsr 00000080 want 00000080
+ok   vstmxcsr_r_00000100_o0     mxcsr 00000100 want 00000100
+ok   vstmxcsr_r_00000100_o3     mxcsr 00000100 want 00000100
+ok   vstmxcsr_r_00000200_o0     mxcsr 00000200 want 00000200
+ok   vstmxcsr_r_00000200_o3     mxcsr 00000200 want 00000200
+ok   vstmxcsr_r_00000400_o0     mxcsr 00000400 want 00000400
+ok   vstmxcsr_r_00000400_o3     mxcsr 00000400 want 00000400
+ok   vstmxcsr_r_00000800_o0     mxcsr 00000800 want 00000800
+ok   vstmxcsr_r_00000800_o3     mxcsr 00000800 want 00000800
+ok   vstmxcsr_r_00001000_o0     mxcsr 00001000 want 00001000
+ok   vstmxcsr_r_00001000_o3     mxcsr 00001000 want 00001000
+ok   vstmxcsr_r_00001f80_o0     mxcsr 00001f80 want 00001f80
+ok   vstmxcsr_r_00001f80_o3     mxcsr 00001f80 want 00001f80
+ok   vstmxcsr_r_00001f84_o0     mxcsr 00001f84 want 00001f84
+ok   vstmxcsr_r_00001f84_o3     mxcsr 00001f84 want 00001f84
+ok   vstmxcsr_r_00001f94_o0     mxcsr 00001f94 want 00001f94
+ok   vstmxcsr_r_00001f94_o3     mxcsr 00001f94 want 00001f94
+ok   vstmxcsr_r_00001fa4_o0     mxcsr 00001fa4 want 00001fa4
+ok   vstmxcsr_r_00001fa4_o3     mxcsr 00001fa4 want 00001fa4
+ok   vstmxcsr_r_00001fb4_o0     mxcsr 00001fb4 want 00001fb4
+ok   vstmxcsr_r_00001fb4_o3     mxcsr 00001fb4 want 00001fb4
+ok   vstmxcsr_r_00001fc0_o0     mxcsr 00001fc0 want 00001fc0
+ok   vstmxcsr_r_00001fc0_o3     mxcsr 00001fc0 want 00001fc0
+ok   vstmxcsr_r_00002000_o0     mxcsr 00002000 want 00002000
+ok   vstmxcsr_r_00002000_o3     mxcsr 00002000 want 00002000
+ok   vstmxcsr_r_00003f80_o0     mxcsr 00003f80 want 00003f80
+ok   vstmxcsr_r_00003f80_o3     mxcsr 00003f80 want 00003f80
+ok   vstmxcsr_r_00003f81_o0     mxcsr 00003f81 want 00003f81
+ok   vstmxcsr_r_00003f81_o3     mxcsr 00003f81 want 00003f81
+ok   vstmxcsr_r_00003f91_o0     mxcsr 00003f91 want 00003f91
+ok   vstmxcsr_r_00003f91_o3     mxcsr 00003f91 want 00003f91
+ok   vstmxcsr_r_00003fa1_o0     mxcsr 00003fa1 want 00003fa1
+ok   vstmxcsr_r_00003fa1_o3     mxcsr 00003fa1 want 00003fa1
+ok   vstmxcsr_r_00003fb1_o0     mxcsr 00003fb1 want 00003fb1
+ok   vstmxcsr_r_00003fb1_o3     mxcsr 00003fb1 want 00003fb1
+ok   vstmxcsr_r_00004000_o0     mxcsr 00004000 want 00004000
+ok   vstmxcsr_r_00004000_o3     mxcsr 00004000 want 00004000
+ok   vstmxcsr_r_00004a95_o0     mxcsr 00004a95 want 00004a95
+ok   vstmxcsr_r_00004a95_o3     mxcsr 00004a95 want 00004a95
+ok   vstmxcsr_r_00005f80_o0     mxcsr 00005f80 want 00005f80
+ok   vstmxcsr_r_00005f80_o3     mxcsr 00005f80 want 00005f80
+ok   vstmxcsr_r_00005f86_o0     mxcsr 00005f86 want 00005f86
+ok   vstmxcsr_r_00005f86_o3     mxcsr 00005f86 want 00005f86
+ok   vstmxcsr_r_00005f96_o0     mxcsr 00005f96 want 00005f96
+ok   vstmxcsr_r_00005f96_o3     mxcsr 00005f96 want 00005f96
+ok   vstmxcsr_r_00005fa6_o0     mxcsr 00005fa6 want 00005fa6
+ok   vstmxcsr_r_00005fa6_o3     mxcsr 00005fa6 want 00005fa6
+ok   vstmxcsr_r_00005fb6_o0     mxcsr 00005fb6 want 00005fb6
+ok   vstmxcsr_r_00005fb6_o3     mxcsr 00005fb6 want 00005fb6
+ok   vstmxcsr_r_00007f80_o0     mxcsr 00007f80 want 00007f80
+ok   vstmxcsr_r_00007f80_o3     mxcsr 00007f80 want 00007f80
+ok   vstmxcsr_r_00007f83_o0     mxcsr 00007f83 want 00007f83
+ok   vstmxcsr_r_00007f83_o3     mxcsr 00007f83 want 00007f83
+ok   vstmxcsr_r_00007f93_o0     mxcsr 00007f93 want 00007f93
+ok   vstmxcsr_r_00007f93_o3     mxcsr 00007f93 want 00007f93
+ok   vstmxcsr_r_00007fa3_o0     mxcsr 00007fa3 want 00007fa3
+ok   vstmxcsr_r_00007fa3_o3     mxcsr 00007fa3 want 00007fa3
+ok   vstmxcsr_r_00007fb3_o0     mxcsr 00007fb3 want 00007fb3
+ok   vstmxcsr_r_00007fb3_o3     mxcsr 00007fb3 want 00007fb3
+ok   vstmxcsr_r_00008000_o0     mxcsr 00008000 want 00008000
+ok   vstmxcsr_r_00008000_o3     mxcsr 00008000 want 00008000
+ok   vstmxcsr_r_00009f80_o0     mxcsr 00009f80 want 00009f80
+ok   vstmxcsr_r_00009f80_o3     mxcsr 00009f80 want 00009f80
+ok   vstmxcsr_r_0000ffff_o0     mxcsr 0000ffff want 0000ffff
+ok   vstmxcsr_r_0000ffff_o3     mxcsr 0000ffff want 0000ffff
+ok   vstmxcsr_d_00000000_o0     mxcsr 00000000 want 00000000
+ok   vstmxcsr_d_00000000_o3     mxcsr 00000000 want 00000000
+ok   vstmxcsr_d_00000001_o0     mxcsr 00000001 want 00000001
+ok   vstmxcsr_d_00000001_o3     mxcsr 00000001 want 00000001
+ok   vstmxcsr_d_00000002_o0     mxcsr 00000002 want 00000002
+ok   vstmxcsr_d_00000002_o3     mxcsr 00000002 want 00000002
+ok   vstmxcsr_d_00000004_o0     mxcsr 00000004 want 00000004
+ok   vstmxcsr_d_00000004_o3     mxcsr 00000004 want 00000004
+ok   vstmxcsr_d_00000008_o0     mxcsr 00000008 want 00000008
+ok   vstmxcsr_d_00000008_o3     mxcsr 00000008 want 00000008
+ok   vstmxcsr_d_00000010_o0     mxcsr 00000010 want 00000010
+ok   vstmxcsr_d_00000010_o3     mxcsr 00000010 want 00000010
+ok   vstmxcsr_d_00000020_o0     mxcsr 00000020 want 00000020
+ok   vstmxcsr_d_00000020_o3     mxcsr 00000020 want 00000020
+ok   vstmxcsr_d_00000040_o0     mxcsr 00000040 want 00000040
+ok   vstmxcsr_d_00000040_o3     mxcsr 00000040 want 00000040
+ok   vstmxcsr_d_00000080_o0     mxcsr 00000080 want 00000080
+ok   vstmxcsr_d_00000080_o3     mxcsr 00000080 want 00000080
+ok   vstmxcsr_d_00000100_o0     mxcsr 00000100 want 00000100
+ok   vstmxcsr_d_00000100_o3     mxcsr 00000100 want 00000100
+ok   vstmxcsr_d_00000200_o0     mxcsr 00000200 want 00000200
+ok   vstmxcsr_d_00000200_o3     mxcsr 00000200 want 00000200
+ok   vstmxcsr_d_00000400_o0     mxcsr 00000400 want 00000400
+ok   vstmxcsr_d_00000400_o3     mxcsr 00000400 want 00000400
+ok   vstmxcsr_d_00000800_o0     mxcsr 00000800 want 00000800
+ok   vstmxcsr_d_00000800_o3     mxcsr 00000800 want 00000800
+ok   vstmxcsr_d_00001000_o0     mxcsr 00001000 want 00001000
+ok   vstmxcsr_d_00001000_o3     mxcsr 00001000 want 00001000
+ok   vstmxcsr_d_00001f80_o0     mxcsr 00001f80 want 00001f80
+ok   vstmxcsr_d_00001f80_o3     mxcsr 00001f80 want 00001f80
+ok   vstmxcsr_d_00001f84_o0     mxcsr 00001f84 want 00001f84
+ok   vstmxcsr_d_00001f84_o3     mxcsr 00001f84 want 00001f84
+ok   vstmxcsr_d_00001f94_o0     mxcsr 00001f94 want 00001f94
+ok   vstmxcsr_d_00001f94_o3     mxcsr 00001f94 want 00001f94
+ok   vstmxcsr_d_00001fa4_o0     mxcsr 00001fa4 want 00001fa4
+ok   vstmxcsr_d_00001fa4_o3     mxcsr 00001fa4 want 00001fa4
+ok   vstmxcsr_d_00001fb4_o0     mxcsr 00001fb4 want 00001fb4
+ok   vstmxcsr_d_00001fb4_o3     mxcsr 00001fb4 want 00001fb4
+ok   vstmxcsr_d_00001fc0_o0     mxcsr 00001fc0 want 00001fc0
+ok   vstmxcsr_d_00001fc0_o3     mxcsr 00001fc0 want 00001fc0
+ok   vstmxcsr_d_00002000_o0     mxcsr 00002000 want 00002000
+ok   vstmxcsr_d_00002000_o3     mxcsr 00002000 want 00002000
+ok   vstmxcsr_d_00003f80_o0     mxcsr 00003f80 want 00003f80
+ok   vstmxcsr_d_00003f80_o3     mxcsr 00003f80 want 00003f80
+ok   vstmxcsr_d_00003f81_o0     mxcsr 00003f81 want 00003f81
+ok   vstmxcsr_d_00003f81_o3     mxcsr 00003f81 want 00003f81
+ok   vstmxcsr_d_00003f91_o0     mxcsr 00003f91 want 00003f91
+ok   vstmxcsr_d_00003f91_o3     mxcsr 00003f91 want 00003f91
+ok   vstmxcsr_d_00003fa1_o0     mxcsr 00003fa1 want 00003fa1
+ok   vstmxcsr_d_00003fa1_o3     mxcsr 00003fa1 want 00003fa1
+ok   vstmxcsr_d_00003fb1_o0     mxcsr 00003fb1 want 00003fb1
+ok   vstmxcsr_d_00003fb1_o3     mxcsr 00003fb1 want 00003fb1
+ok   vstmxcsr_d_00004000_o0     mxcsr 00004000 want 00004000
+ok   vstmxcsr_d_00004000_o3     mxcsr 00004000 want 00004000
+ok   vstmxcsr_d_00004a95_o0     mxcsr 00004a95 want 00004a95
+ok   vstmxcsr_d_00004a95_o3     mxcsr 00004a95 want 00004a95
+ok   vstmxcsr_d_00005f80_o0     mxcsr 00005f80 want 00005f80
+ok   vstmxcsr_d_00005f80_o3     mxcsr 00005f80 want 00005f80
+ok   vstmxcsr_d_00005f86_o0     mxcsr 00005f86 want 00005f86
+ok   vstmxcsr_d_00005f86_o3     mxcsr 00005f86 want 00005f86
+ok   vstmxcsr_d_00005f96_o0     mxcsr 00005f96 want 00005f96
+ok   vstmxcsr_d_00005f96_o3     mxcsr 00005f96 want 00005f96
+ok   vstmxcsr_d_00005fa6_o0     mxcsr 00005fa6 want 00005fa6
+ok   vstmxcsr_d_00005fa6_o3     mxcsr 00005fa6 want 00005fa6
+ok   vstmxcsr_d_00005fb6_o0     mxcsr 00005fb6 want 00005fb6
+ok   vstmxcsr_d_00005fb6_o3     mxcsr 00005fb6 want 00005fb6
+ok   vstmxcsr_d_00007f80_o0     mxcsr 00007f80 want 00007f80
+ok   vstmxcsr_d_00007f80_o3     mxcsr 00007f80 want 00007f80
+ok   vstmxcsr_d_00007f83_o0     mxcsr 00007f83 want 00007f83
+ok   vstmxcsr_d_00007f83_o3     mxcsr 00007f83 want 00007f83
+ok   vstmxcsr_d_00007f93_o0     mxcsr 00007f93 want 00007f93
+ok   vstmxcsr_d_00007f93_o3     mxcsr 00007f93 want 00007f93
+ok   vstmxcsr_d_00007fa3_o0     mxcsr 00007fa3 want 00007fa3
+ok   vstmxcsr_d_00007fa3_o3     mxcsr 00007fa3 want 00007fa3
+ok   vstmxcsr_d_00007fb3_o0     mxcsr 00007fb3 want 00007fb3
+ok   vstmxcsr_d_00007fb3_o3     mxcsr 00007fb3 want 00007fb3
+ok   vstmxcsr_d_00008000_o0     mxcsr 00008000 want 00008000
+ok   vstmxcsr_d_00008000_o3     mxcsr 00008000 want 00008000
+ok   vstmxcsr_d_00009f80_o0     mxcsr 00009f80 want 00009f80
+ok   vstmxcsr_d_00009f80_o3     mxcsr 00009f80 want 00009f80
+ok   vstmxcsr_d_0000ffff_o0     mxcsr 0000ffff want 0000ffff
+ok   vstmxcsr_d_0000ffff_o3     mxcsr 0000ffff want 0000ffff
+ok   ldmxcsr_r_00000000_o0      mxcsr 00000000 want 00000000
+ok   ldmxcsr_r_00000000_o3      mxcsr 00000000 want 00000000
+ok   ldmxcsr_r_00000001_o0      mxcsr 00000001 want 00000001
+ok   ldmxcsr_r_00000001_o3      mxcsr 00000001 want 00000001
+ok   ldmxcsr_r_00000002_o0      mxcsr 00000002 want 00000002
+ok   ldmxcsr_r_00000002_o3      mxcsr 00000002 want 00000002
+ok   ldmxcsr_r_00000003_o0      mxcsr 00000003 want 00000003
+ok   ldmxcsr_r_00000003_o3      mxcsr 00000003 want 00000003
+ok   ldmxcsr_r_00000004_o0      mxcsr 00000004 want 00000004
+ok   ldmxcsr_r_00000004_o3      mxcsr 00000004 want 00000004
+ok   ldmxcsr_r_00000008_o0      mxcsr 00000008 want 00000008
+ok   ldmxcsr_r_00000008_o3      mxcsr 00000008 want 00000008
+ok   ldmxcsr_r_0000000f_o0      mxcsr 0000000f want 0000000f
+ok   ldmxcsr_r_0000000f_o3      mxcsr 0000000f want 0000000f
+ok   ldmxcsr_r_00000010_o0      mxcsr 00000010 want 00000010
+ok   ldmxcsr_r_00000010_o3      mxcsr 00000010 want 00000010
+ok   ldmxcsr_r_00000020_o0      mxcsr 00000020 want 00000020
+ok   ldmxcsr_r_00000020_o3      mxcsr 00000020 want 00000020
+ok   ldmxcsr_r_00000040_o0      mxcsr 00000040 want 00000040
+ok   ldmxcsr_r_00000040_o3      mxcsr 00000040 want 00000040
+ok   ldmxcsr_r_0000007f_o0      mxcsr 0000007f want 0000007f
+ok   ldmxcsr_r_0000007f_o3      mxcsr 0000007f want 0000007f
+ok   ldmxcsr_r_00000080_o0      mxcsr 00000080 want 00000080
+ok   ldmxcsr_r_00000080_o3      mxcsr 00000080 want 00000080
+ok   ldmxcsr_r_000000ff_o0      mxcsr 000000ff want 000000ff
+ok   ldmxcsr_r_000000ff_o3      mxcsr 000000ff want 000000ff
+ok   ldmxcsr_r_00000100_o0      mxcsr 00000100 want 00000100
+ok   ldmxcsr_r_00000100_o3      mxcsr 00000100 want 00000100
+ok   ldmxcsr_r_00000200_o0      mxcsr 00000200 want 00000200
+ok   ldmxcsr_r_00000200_o3      mxcsr 00000200 want 00000200
+ok   ldmxcsr_r_00000400_o0      mxcsr 00000400 want 00000400
+ok   ldmxcsr_r_00000400_o3      mxcsr 00000400 want 00000400
+ok   ldmxcsr_r_00000800_o0      mxcsr 00000800 want 00000800
+ok   ldmxcsr_r_00000800_o3      mxcsr 00000800 want 00000800
+ok   ldmxcsr_r_00001000_o0      mxcsr 00001000 want 00001000
+ok   ldmxcsr_r_00001000_o3      mxcsr 00001000 want 00001000
+ok   ldmxcsr_r_00001f80_o0      mxcsr 00001f80 want 00001f80
+ok   ldmxcsr_r_00001f80_o3      mxcsr 00001f80 want 00001f80
+ok   ldmxcsr_r_00001fc0_o0      mxcsr 00001fc0 want 00001fc0
+ok   ldmxcsr_r_00001fc0_o3      mxcsr 00001fc0 want 00001fc0
+ok   ldmxcsr_r_00002000_o0      mxcsr 00002000 want 00002000
+ok   ldmxcsr_r_00002000_o3      mxcsr 00002000 want 00002000
+ok   ldmxcsr_r_00003f80_o0      mxcsr 00003f80 want 00003f80
+ok   ldmxcsr_r_00003f80_o3      mxcsr 00003f80 want 00003f80
+ok   ldmxcsr_r_00004000_o0      mxcsr 00004000 want 00004000
+ok   ldmxcsr_r_00004000_o3      mxcsr 00004000 want 00004000
+ok   ldmxcsr_r_00004a95_o0      mxcsr 00004a95 want 00004a95
+ok   ldmxcsr_r_00004a95_o3      mxcsr 00004a95 want 00004a95
+ok   ldmxcsr_r_00005f80_o0      mxcsr 00005f80 want 00005f80
+ok   ldmxcsr_r_00005f80_o3      mxcsr 00005f80 want 00005f80
+ok   ldmxcsr_r_00007f80_o0      mxcsr 00007f80 want 00007f80
+ok   ldmxcsr_r_00007f80_o3      mxcsr 00007f80 want 00007f80
+ok   ldmxcsr_r_00007fff_o0      mxcsr 00007fff want 00007fff
+ok   ldmxcsr_r_00007fff_o3      mxcsr 00007fff want 00007fff
+ok   ldmxcsr_r_00008000_o0      mxcsr 00008000 want 00008000
+ok   ldmxcsr_r_00008000_o3      mxcsr 00008000 want 00008000
+ok   ldmxcsr_r_00009f80_o0      mxcsr 00009f80 want 00009f80
+ok   ldmxcsr_r_00009f80_o3      mxcsr 00009f80 want 00009f80
+ok   ldmxcsr_r_0000ffff_o0      mxcsr 0000ffff want 0000ffff
+ok   ldmxcsr_r_0000ffff_o3      mxcsr 0000ffff want 0000ffff
+ok   ldmxcsr_r_00011f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00011f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00021f80_o0      mxcsr 00021f80 want 00021f80 [vendor row]
+ok   ldmxcsr_r_00021f80_o3      mxcsr 00021f80 want 00021f80 [vendor row]
+ok   ldmxcsr_r_00041f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00041f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00081f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00081f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00101f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00101f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00201f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00201f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00401f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00401f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00801f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_00801f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_01001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_01001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_02001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_02001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_04001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_04001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_08001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_08001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_08f474ff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_08f474ff_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_0e1fc49b_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_0e1fc49b_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_0f0f0f0f_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_0f0f0f0f_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_10001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_10001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_11111111_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_11111111_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_11111112_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_11111112_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_20001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_20001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_2ead8547_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_2ead8547_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_3f5a101f_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_3f5a101f_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_40001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_40001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_49428d8e_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_49428d8e_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_55555555_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_55555555_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_55bc79f8_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_55bc79f8_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_56d71f03_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_56d71f03_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_7fffffff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_7fffffff_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_80000000_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_80000000_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_80001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_80001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_8f8ea9d3_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_8f8ea9d3_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_aaaaaaaa_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_aaaaaaaa_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_ada711fd_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_ada711fd_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_b0d6e28b_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_b0d6e28b_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_b8e8ab15_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_b8e8ab15_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_b92199e8_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_b92199e8_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_c5765079_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_c5765079_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_d63b809e_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_d63b809e_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_ddaa4e85_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_ddaa4e85_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_deadbeef_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_deadbeef_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_f0f0f0f0_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_f0f0f0f0_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_fc5d43ff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_fc5d43ff_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_ffffffff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_r_ffffffff_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00000000_o0      mxcsr 00000000 want 00000000
+ok   ldmxcsr_d_00000000_o3      mxcsr 00000000 want 00000000
+ok   ldmxcsr_d_00000001_o0      mxcsr 00000001 want 00000001
+ok   ldmxcsr_d_00000001_o3      mxcsr 00000001 want 00000001
+ok   ldmxcsr_d_00000002_o0      mxcsr 00000002 want 00000002
+ok   ldmxcsr_d_00000002_o3      mxcsr 00000002 want 00000002
+ok   ldmxcsr_d_00000003_o0      mxcsr 00000003 want 00000003
+ok   ldmxcsr_d_00000003_o3      mxcsr 00000003 want 00000003
+ok   ldmxcsr_d_00000004_o0      mxcsr 00000004 want 00000004
+ok   ldmxcsr_d_00000004_o3      mxcsr 00000004 want 00000004
+ok   ldmxcsr_d_00000008_o0      mxcsr 00000008 want 00000008
+ok   ldmxcsr_d_00000008_o3      mxcsr 00000008 want 00000008
+ok   ldmxcsr_d_0000000f_o0      mxcsr 0000000f want 0000000f
+ok   ldmxcsr_d_0000000f_o3      mxcsr 0000000f want 0000000f
+ok   ldmxcsr_d_00000010_o0      mxcsr 00000010 want 00000010
+ok   ldmxcsr_d_00000010_o3      mxcsr 00000010 want 00000010
+ok   ldmxcsr_d_00000020_o0      mxcsr 00000020 want 00000020
+ok   ldmxcsr_d_00000020_o3      mxcsr 00000020 want 00000020
+ok   ldmxcsr_d_00000040_o0      mxcsr 00000040 want 00000040
+ok   ldmxcsr_d_00000040_o3      mxcsr 00000040 want 00000040
+ok   ldmxcsr_d_0000007f_o0      mxcsr 0000007f want 0000007f
+ok   ldmxcsr_d_0000007f_o3      mxcsr 0000007f want 0000007f
+ok   ldmxcsr_d_00000080_o0      mxcsr 00000080 want 00000080
+ok   ldmxcsr_d_00000080_o3      mxcsr 00000080 want 00000080
+ok   ldmxcsr_d_000000ff_o0      mxcsr 000000ff want 000000ff
+ok   ldmxcsr_d_000000ff_o3      mxcsr 000000ff want 000000ff
+ok   ldmxcsr_d_00000100_o0      mxcsr 00000100 want 00000100
+ok   ldmxcsr_d_00000100_o3      mxcsr 00000100 want 00000100
+ok   ldmxcsr_d_00000200_o0      mxcsr 00000200 want 00000200
+ok   ldmxcsr_d_00000200_o3      mxcsr 00000200 want 00000200
+ok   ldmxcsr_d_00000400_o0      mxcsr 00000400 want 00000400
+ok   ldmxcsr_d_00000400_o3      mxcsr 00000400 want 00000400
+ok   ldmxcsr_d_00000800_o0      mxcsr 00000800 want 00000800
+ok   ldmxcsr_d_00000800_o3      mxcsr 00000800 want 00000800
+ok   ldmxcsr_d_00001000_o0      mxcsr 00001000 want 00001000
+ok   ldmxcsr_d_00001000_o3      mxcsr 00001000 want 00001000
+ok   ldmxcsr_d_00001f80_o0      mxcsr 00001f80 want 00001f80
+ok   ldmxcsr_d_00001f80_o3      mxcsr 00001f80 want 00001f80
+ok   ldmxcsr_d_00001fc0_o0      mxcsr 00001fc0 want 00001fc0
+ok   ldmxcsr_d_00001fc0_o3      mxcsr 00001fc0 want 00001fc0
+ok   ldmxcsr_d_00002000_o0      mxcsr 00002000 want 00002000
+ok   ldmxcsr_d_00002000_o3      mxcsr 00002000 want 00002000
+ok   ldmxcsr_d_00003f80_o0      mxcsr 00003f80 want 00003f80
+ok   ldmxcsr_d_00003f80_o3      mxcsr 00003f80 want 00003f80
+ok   ldmxcsr_d_00004000_o0      mxcsr 00004000 want 00004000
+ok   ldmxcsr_d_00004000_o3      mxcsr 00004000 want 00004000
+ok   ldmxcsr_d_00004a95_o0      mxcsr 00004a95 want 00004a95
+ok   ldmxcsr_d_00004a95_o3      mxcsr 00004a95 want 00004a95
+ok   ldmxcsr_d_00005f80_o0      mxcsr 00005f80 want 00005f80
+ok   ldmxcsr_d_00005f80_o3      mxcsr 00005f80 want 00005f80
+ok   ldmxcsr_d_00007f80_o0      mxcsr 00007f80 want 00007f80
+ok   ldmxcsr_d_00007f80_o3      mxcsr 00007f80 want 00007f80
+ok   ldmxcsr_d_00007fff_o0      mxcsr 00007fff want 00007fff
+ok   ldmxcsr_d_00007fff_o3      mxcsr 00007fff want 00007fff
+ok   ldmxcsr_d_00008000_o0      mxcsr 00008000 want 00008000
+ok   ldmxcsr_d_00008000_o3      mxcsr 00008000 want 00008000
+ok   ldmxcsr_d_00009f80_o0      mxcsr 00009f80 want 00009f80
+ok   ldmxcsr_d_00009f80_o3      mxcsr 00009f80 want 00009f80
+ok   ldmxcsr_d_0000ffff_o0      mxcsr 0000ffff want 0000ffff
+ok   ldmxcsr_d_0000ffff_o3      mxcsr 0000ffff want 0000ffff
+ok   ldmxcsr_d_00011f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00011f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00021f80_o0      mxcsr 00021f80 want 00021f80 [vendor row]
+ok   ldmxcsr_d_00021f80_o3      mxcsr 00021f80 want 00021f80 [vendor row]
+ok   ldmxcsr_d_00041f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00041f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00081f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00081f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00101f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00101f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00201f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00201f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00401f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00401f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00801f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_00801f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_01001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_01001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_02001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_02001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_04001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_04001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_08001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_08001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_08f474ff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_08f474ff_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_0e1fc49b_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_0e1fc49b_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_0f0f0f0f_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_0f0f0f0f_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_10001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_10001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_11111111_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_11111111_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_11111112_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_11111112_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_20001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_20001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_2ead8547_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_2ead8547_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_3f5a101f_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_3f5a101f_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_40001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_40001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_49428d8e_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_49428d8e_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_55555555_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_55555555_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_55bc79f8_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_55bc79f8_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_56d71f03_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_56d71f03_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_7fffffff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_7fffffff_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_80000000_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_80000000_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_80001f80_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_80001f80_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_8f8ea9d3_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_8f8ea9d3_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_aaaaaaaa_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_aaaaaaaa_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_ada711fd_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_ada711fd_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_b0d6e28b_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_b0d6e28b_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_b8e8ab15_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_b8e8ab15_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_b92199e8_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_b92199e8_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_c5765079_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_c5765079_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_d63b809e_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_d63b809e_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_ddaa4e85_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_ddaa4e85_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_deadbeef_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_deadbeef_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_f0f0f0f0_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_f0f0f0f0_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_fc5d43ff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_fc5d43ff_o3      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_ffffffff_o0      faulted SIGSEGV (want a fault)
+ok   ldmxcsr_d_ffffffff_o3      faulted SIGSEGV (want a fault)
+ok   stmxcsr_r_00000000_o0      mxcsr 00000000 want 00000000
+ok   stmxcsr_r_00000000_o3      mxcsr 00000000 want 00000000
+ok   stmxcsr_r_00000001_o0      mxcsr 00000001 want 00000001
+ok   stmxcsr_r_00000001_o3      mxcsr 00000001 want 00000001
+ok   stmxcsr_r_00000002_o0      mxcsr 00000002 want 00000002
+ok   stmxcsr_r_00000002_o3      mxcsr 00000002 want 00000002
+ok   stmxcsr_r_00000004_o0      mxcsr 00000004 want 00000004
+ok   stmxcsr_r_00000004_o3      mxcsr 00000004 want 00000004
+ok   stmxcsr_r_00000008_o0      mxcsr 00000008 want 00000008
+ok   stmxcsr_r_00000008_o3      mxcsr 00000008 want 00000008
+ok   stmxcsr_r_00000010_o0      mxcsr 00000010 want 00000010
+ok   stmxcsr_r_00000010_o3      mxcsr 00000010 want 00000010
+ok   stmxcsr_r_00000020_o0      mxcsr 00000020 want 00000020
+ok   stmxcsr_r_00000020_o3      mxcsr 00000020 want 00000020
+ok   stmxcsr_r_00000040_o0      mxcsr 00000040 want 00000040
+ok   stmxcsr_r_00000040_o3      mxcsr 00000040 want 00000040
+ok   stmxcsr_r_00000080_o0      mxcsr 00000080 want 00000080
+ok   stmxcsr_r_00000080_o3      mxcsr 00000080 want 00000080
+ok   stmxcsr_r_00000100_o0      mxcsr 00000100 want 00000100
+ok   stmxcsr_r_00000100_o3      mxcsr 00000100 want 00000100
+ok   stmxcsr_r_00000200_o0      mxcsr 00000200 want 00000200
+ok   stmxcsr_r_00000200_o3      mxcsr 00000200 want 00000200
+ok   stmxcsr_r_00000400_o0      mxcsr 00000400 want 00000400
+ok   stmxcsr_r_00000400_o3      mxcsr 00000400 want 00000400
+ok   stmxcsr_r_00000800_o0      mxcsr 00000800 want 00000800
+ok   stmxcsr_r_00000800_o3      mxcsr 00000800 want 00000800
+ok   stmxcsr_r_00001000_o0      mxcsr 00001000 want 00001000
+ok   stmxcsr_r_00001000_o3      mxcsr 00001000 want 00001000
+ok   stmxcsr_r_00001f80_o0      mxcsr 00001f80 want 00001f80
+ok   stmxcsr_r_00001f80_o3      mxcsr 00001f80 want 00001f80
+ok   stmxcsr_r_00001f84_o0      mxcsr 00001f84 want 00001f84
+ok   stmxcsr_r_00001f84_o3      mxcsr 00001f84 want 00001f84
+ok   stmxcsr_r_00001f94_o0      mxcsr 00001f94 want 00001f94
+ok   stmxcsr_r_00001f94_o3      mxcsr 00001f94 want 00001f94
+ok   stmxcsr_r_00001fa4_o0      mxcsr 00001fa4 want 00001fa4
+ok   stmxcsr_r_00001fa4_o3      mxcsr 00001fa4 want 00001fa4
+ok   stmxcsr_r_00001fb4_o0      mxcsr 00001fb4 want 00001fb4
+ok   stmxcsr_r_00001fb4_o3      mxcsr 00001fb4 want 00001fb4
+ok   stmxcsr_r_00001fc0_o0      mxcsr 00001fc0 want 00001fc0
+ok   stmxcsr_r_00001fc0_o3      mxcsr 00001fc0 want 00001fc0
+ok   stmxcsr_r_00002000_o0      mxcsr 00002000 want 00002000
+ok   stmxcsr_r_00002000_o3      mxcsr 00002000 want 00002000
+ok   stmxcsr_r_00003f80_o0      mxcsr 00003f80 want 00003f80
+ok   stmxcsr_r_00003f80_o3      mxcsr 00003f80 want 00003f80
+ok   stmxcsr_r_00003f81_o0      mxcsr 00003f81 want 00003f81
+ok   stmxcsr_r_00003f81_o3      mxcsr 00003f81 want 00003f81
+ok   stmxcsr_r_00003f91_o0      mxcsr 00003f91 want 00003f91
+ok   stmxcsr_r_00003f91_o3      mxcsr 00003f91 want 00003f91
+ok   stmxcsr_r_00003fa1_o0      mxcsr 00003fa1 want 00003fa1
+ok   stmxcsr_r_00003fa1_o3      mxcsr 00003fa1 want 00003fa1
+ok   stmxcsr_r_00003fb1_o0      mxcsr 00003fb1 want 00003fb1
+ok   stmxcsr_r_00003fb1_o3      mxcsr 00003fb1 want 00003fb1
+ok   stmxcsr_r_00004000_o0      mxcsr 00004000 want 00004000
+ok   stmxcsr_r_00004000_o3      mxcsr 00004000 want 00004000
+ok   stmxcsr_r_00004a95_o0      mxcsr 00004a95 want 00004a95
+ok   stmxcsr_r_00004a95_o3      mxcsr 00004a95 want 00004a95
+ok   stmxcsr_r_00005f80_o0      mxcsr 00005f80 want 00005f80
+ok   stmxcsr_r_00005f80_o3      mxcsr 00005f80 want 00005f80
+ok   stmxcsr_r_00005f86_o0      mxcsr 00005f86 want 00005f86
+ok   stmxcsr_r_00005f86_o3      mxcsr 00005f86 want 00005f86
+ok   stmxcsr_r_00005f96_o0      mxcsr 00005f96 want 00005f96
+ok   stmxcsr_r_00005f96_o3      mxcsr 00005f96 want 00005f96
+ok   stmxcsr_r_00005fa6_o0      mxcsr 00005fa6 want 00005fa6
+ok   stmxcsr_r_00005fa6_o3      mxcsr 00005fa6 want 00005fa6
+ok   stmxcsr_r_00005fb6_o0      mxcsr 00005fb6 want 00005fb6
+ok   stmxcsr_r_00005fb6_o3      mxcsr 00005fb6 want 00005fb6
+ok   stmxcsr_r_00007f80_o0      mxcsr 00007f80 want 00007f80
+ok   stmxcsr_r_00007f80_o3      mxcsr 00007f80 want 00007f80
+ok   stmxcsr_r_00007f83_o0      mxcsr 00007f83 want 00007f83
+ok   stmxcsr_r_00007f83_o3      mxcsr 00007f83 want 00007f83
+ok   stmxcsr_r_00007f93_o0      mxcsr 00007f93 want 00007f93
+ok   stmxcsr_r_00007f93_o3      mxcsr 00007f93 want 00007f93
+ok   stmxcsr_r_00007fa3_o0      mxcsr 00007fa3 want 00007fa3
+ok   stmxcsr_r_00007fa3_o3      mxcsr 00007fa3 want 00007fa3
+ok   stmxcsr_r_00007fb3_o0      mxcsr 00007fb3 want 00007fb3
+ok   stmxcsr_r_00007fb3_o3      mxcsr 00007fb3 want 00007fb3
+ok   stmxcsr_r_00008000_o0      mxcsr 00008000 want 00008000
+ok   stmxcsr_r_00008000_o3      mxcsr 00008000 want 00008000
+ok   stmxcsr_r_00009f80_o0      mxcsr 00009f80 want 00009f80
+ok   stmxcsr_r_00009f80_o3      mxcsr 00009f80 want 00009f80
+ok   stmxcsr_r_0000ffff_o0      mxcsr 0000ffff want 0000ffff
+ok   stmxcsr_r_0000ffff_o3      mxcsr 0000ffff want 0000ffff
+ok   stmxcsr_d_00000000_o0      mxcsr 00000000 want 00000000
+ok   stmxcsr_d_00000000_o3      mxcsr 00000000 want 00000000
+ok   stmxcsr_d_00000001_o0      mxcsr 00000001 want 00000001
+ok   stmxcsr_d_00000001_o3      mxcsr 00000001 want 00000001
+ok   stmxcsr_d_00000002_o0      mxcsr 00000002 want 00000002
+ok   stmxcsr_d_00000002_o3      mxcsr 00000002 want 00000002
+ok   stmxcsr_d_00000004_o0      mxcsr 00000004 want 00000004
+ok   stmxcsr_d_00000004_o3      mxcsr 00000004 want 00000004
+ok   stmxcsr_d_00000008_o0      mxcsr 00000008 want 00000008
+ok   stmxcsr_d_00000008_o3      mxcsr 00000008 want 00000008
+ok   stmxcsr_d_00000010_o0      mxcsr 00000010 want 00000010
+ok   stmxcsr_d_00000010_o3      mxcsr 00000010 want 00000010
+ok   stmxcsr_d_00000020_o0      mxcsr 00000020 want 00000020
+ok   stmxcsr_d_00000020_o3      mxcsr 00000020 want 00000020
+ok   stmxcsr_d_00000040_o0      mxcsr 00000040 want 00000040
+ok   stmxcsr_d_00000040_o3      mxcsr 00000040 want 00000040
+ok   stmxcsr_d_00000080_o0      mxcsr 00000080 want 00000080
+ok   stmxcsr_d_00000080_o3      mxcsr 00000080 want 00000080
+ok   stmxcsr_d_00000100_o0      mxcsr 00000100 want 00000100
+ok   stmxcsr_d_00000100_o3      mxcsr 00000100 want 00000100
+ok   stmxcsr_d_00000200_o0      mxcsr 00000200 want 00000200
+ok   stmxcsr_d_00000200_o3      mxcsr 00000200 want 00000200
+ok   stmxcsr_d_00000400_o0      mxcsr 00000400 want 00000400
+ok   stmxcsr_d_00000400_o3      mxcsr 00000400 want 00000400
+ok   stmxcsr_d_00000800_o0      mxcsr 00000800 want 00000800
+ok   stmxcsr_d_00000800_o3      mxcsr 00000800 want 00000800
+ok   stmxcsr_d_00001000_o0      mxcsr 00001000 want 00001000
+ok   stmxcsr_d_00001000_o3      mxcsr 00001000 want 00001000
+ok   stmxcsr_d_00001f80_o0      mxcsr 00001f80 want 00001f80
+ok   stmxcsr_d_00001f80_o3      mxcsr 00001f80 want 00001f80
+ok   stmxcsr_d_00001f84_o0      mxcsr 00001f84 want 00001f84
+ok   stmxcsr_d_00001f84_o3      mxcsr 00001f84 want 00001f84
+ok   stmxcsr_d_00001f94_o0      mxcsr 00001f94 want 00001f94
+ok   stmxcsr_d_00001f94_o3      mxcsr 00001f94 want 00001f94
+ok   stmxcsr_d_00001fa4_o0      mxcsr 00001fa4 want 00001fa4
+ok   stmxcsr_d_00001fa4_o3      mxcsr 00001fa4 want 00001fa4
+ok   stmxcsr_d_00001fb4_o0      mxcsr 00001fb4 want 00001fb4
+ok   stmxcsr_d_00001fb4_o3      mxcsr 00001fb4 want 00001fb4
+ok   stmxcsr_d_00001fc0_o0      mxcsr 00001fc0 want 00001fc0
+ok   stmxcsr_d_00001fc0_o3      mxcsr 00001fc0 want 00001fc0
+ok   stmxcsr_d_00002000_o0      mxcsr 00002000 want 00002000
+ok   stmxcsr_d_00002000_o3      mxcsr 00002000 want 00002000
+ok   stmxcsr_d_00003f80_o0      mxcsr 00003f80 want 00003f80
+ok   stmxcsr_d_00003f80_o3      mxcsr 00003f80 want 00003f80
+ok   stmxcsr_d_00003f81_o0      mxcsr 00003f81 want 00003f81
+ok   stmxcsr_d_00003f81_o3      mxcsr 00003f81 want 00003f81
+ok   stmxcsr_d_00003f91_o0      mxcsr 00003f91 want 00003f91
+ok   stmxcsr_d_00003f91_o3      mxcsr 00003f91 want 00003f91
+ok   stmxcsr_d_00003fa1_o0      mxcsr 00003fa1 want 00003fa1
+ok   stmxcsr_d_00003fa1_o3      mxcsr 00003fa1 want 00003fa1
+ok   stmxcsr_d_00003fb1_o0      mxcsr 00003fb1 want 00003fb1
+ok   stmxcsr_d_00003fb1_o3      mxcsr 00003fb1 want 00003fb1
+ok   stmxcsr_d_00004000_o0      mxcsr 00004000 want 00004000
+ok   stmxcsr_d_00004000_o3      mxcsr 00004000 want 00004000
+ok   stmxcsr_d_00004a95_o0      mxcsr 00004a95 want 00004a95
+ok   stmxcsr_d_00004a95_o3      mxcsr 00004a95 want 00004a95
+ok   stmxcsr_d_00005f80_o0      mxcsr 00005f80 want 00005f80
+ok   stmxcsr_d_00005f80_o3      mxcsr 00005f80 want 00005f80
+ok   stmxcsr_d_00005f86_o0      mxcsr 00005f86 want 00005f86
+ok   stmxcsr_d_00005f86_o3      mxcsr 00005f86 want 00005f86
+ok   stmxcsr_d_00005f96_o0      mxcsr 00005f96 want 00005f96
+ok   stmxcsr_d_00005f96_o3      mxcsr 00005f96 want 00005f96
+ok   stmxcsr_d_00005fa6_o0      mxcsr 00005fa6 want 00005fa6
+ok   stmxcsr_d_00005fa6_o3      mxcsr 00005fa6 want 00005fa6
+ok   stmxcsr_d_00005fb6_o0      mxcsr 00005fb6 want 00005fb6
+ok   stmxcsr_d_00005fb6_o3      mxcsr 00005fb6 want 00005fb6
+ok   stmxcsr_d_00007f80_o0      mxcsr 00007f80 want 00007f80
+ok   stmxcsr_d_00007f80_o3      mxcsr 00007f80 want 00007f80
+ok   stmxcsr_d_00007f83_o0      mxcsr 00007f83 want 00007f83
+ok   stmxcsr_d_00007f83_o3      mxcsr 00007f83 want 00007f83
+ok   stmxcsr_d_00007f93_o0      mxcsr 00007f93 want 00007f93
+ok   stmxcsr_d_00007f93_o3      mxcsr 00007f93 want 00007f93
+ok   stmxcsr_d_00007fa3_o0      mxcsr 00007fa3 want 00007fa3
+ok   stmxcsr_d_00007fa3_o3      mxcsr 00007fa3 want 00007fa3
+ok   stmxcsr_d_00007fb3_o0      mxcsr 00007fb3 want 00007fb3
+ok   stmxcsr_d_00007fb3_o3      mxcsr 00007fb3 want 00007fb3
+ok   stmxcsr_d_00008000_o0      mxcsr 00008000 want 00008000
+ok   stmxcsr_d_00008000_o3      mxcsr 00008000 want 00008000
+ok   stmxcsr_d_00009f80_o0      mxcsr 00009f80 want 00009f80
+ok   stmxcsr_d_00009f80_o3      mxcsr 00009f80 want 00009f80
+ok   stmxcsr_d_0000ffff_o0      mxcsr 0000ffff want 0000ffff
+ok   stmxcsr_d_0000ffff_o3      mxcsr 0000ffff want 0000ffff
+rows 904 faulted 328 disagreements 0

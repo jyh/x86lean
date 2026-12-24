@@ -1,0 +1,2 @@
+DISAGREE pavgw_rr_edge0 dest 7fffffff00010000 src 7fffffff00010000 imm 00 got 7fffffff00010000 want ffffffff00010000
+VERDICT disagree: 1 of 180 rows (controls 36/36)

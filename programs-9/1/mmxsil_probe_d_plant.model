@@ -1,0 +1,2 @@
+DISAGREE pshufb_rr_edge0 dest fe4081807fff0100 src fe4081807fff0100 imm 00 got 00000000fe000100 want 80000000fe000100
+VERDICT disagree: 1 of 72 rows (controls 36/36)

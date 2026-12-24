@@ -1,0 +1,15 @@
+brand AMD EPYC 9V74 80-Core Processor                
+cpuid.07.ebx f1bf07a9 xcr0 000000e7  AVX512F=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1
+ok   k_vpaddd_x_18_17_19_k1_m_high_d0   zmm18 3b3683d7d6cedee3
+ok   k_vpaddd_x_18_17_19_k1_m_high_d1   zmm18 a20c411fa9f0df64
+ok   k_vpaddd_x_18_17_19_k3_z_high_d0   zmm18 1eb5783700000000
+ok   k_vpaddd_x_18_17_19_k3_z_high_d1   zmm18 000000002d799936
+ok   k_vpaddq_y_18_17_19_k3_m_high_d0   zmm18 bcf32feeca588181
+ok   k_vpaddq_y_18_17_19_k3_m_high_d1   zmm18 dabfc160731a9bf8
+ok   k_vpaddq_y_18_17_19_k5_z_high_d0   zmm18 0000000000000000
+ok   k_vpaddq_y_18_17_19_k5_z_high_d1   zmm18 5e2e787b97e6b9c6
+ok   k_vpaddq_x_18_17_19_k7_m_high_d0   zmm18 53fde250e9bcddbf
+ok   k_vpaddq_x_18_17_19_k7_m_high_d1   zmm18 015e301ad93ad41e
+ok   k_vpaddq_x_18_17_19_k2_z_high_d0   zmm18 0000000000000000
+ok   k_vpaddq_x_18_17_19_k2_z_high_d1   zmm18 0d42b1d6f7a9564c
+rows 12 disagreements 0

@@ -1,0 +1,419 @@
+brand AMD EPYC 9V45 96-Core Processor                
+cpuid.07.ebx f1bf07a9 xcr0 000000e7  AVX512F=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1
+ok   vg_dd_x_17_1_k1_all      RUN state e81fb79cb9176df2
+ok   vg_dd_x_17_1_k1_high     RUN state 648a7b4bff691b81
+ok   vg_dd_x_17_1_k1_none     RUN state a82ac4ca1bbd4d5e
+ok   vg_dd_x_17_1_k1_zero     RUN state 9040263a0a82e7f0
+ok   vg_dd_x_17_1_k1_wild     RUN state 18d8863efffc0ea9
+ok   vg_dd_x_17_1_k1_dup      RUN state 02074e99f1c70d1f
+ok   vg_dd_y_1_17_k2_all      RUN state 5af9d960e2ff61dc
+ok   vg_dd_y_1_17_k2_high     RUN state 8416bded34869f8a
+ok   vg_dd_y_1_17_k2_none     RUN state 6ccaded4c160551a
+ok   vg_dd_y_1_17_k2_zero     RUN state c068f2c8a13db427
+ok   vg_dd_y_1_17_k2_wild     RUN state 3aa42904cc9b711b
+ok   vg_dd_y_1_17_k2_dup      RUN state 3aaccdd7d5333dde
+ok   vg_dd_z_18_3_k3_all      RUN state b8815c9b89b3193c
+ok   vg_dd_z_18_3_k3_high     RUN state 670737309fe44b0b
+ok   vg_dd_z_18_3_k3_none     RUN state 3188b3c9187a4f81
+ok   vg_dd_z_18_3_k3_zero     RUN state 654626d7fc1877cc
+ok   vg_dd_z_18_3_k3_wild     RUN state 3d7b1b7de0260cfe
+ok   vg_dd_z_18_3_k3_dup      RUN state 929b175c420669ff
+ok   vg_dd_z_18_3_k3_order    #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+168 want [168, 172)
+ok   vg_dd_z_18_3_k3_resume   RES state ea63a19a2ca6ca5c
+ok   vg_dq_x_2_19_k4_all      RUN state 60228842b4a16024
+ok   vg_dq_x_2_19_k4_high     RUN state 2e3807293609133a
+ok   vg_dq_x_2_19_k4_none     RUN state 31cdd816762d55eb
+ok   vg_dq_x_2_19_k4_zero     RUN state 29797e046057109f
+ok   vg_dq_x_2_19_k4_wild     RUN state 0dcb790b92b687da
+ok   vg_dq_x_2_19_k4_dup      RUN state 18fe7a746f1f68e1
+ok   vg_dq_y_3_2_k5_all       RUN state 6deb8bdfac60ffaa
+ok   vg_dq_y_3_2_k5_high      RUN state fb71950fbfe2bcb7
+ok   vg_dq_y_3_2_k5_none      RUN state 031098f5dfc0c493
+ok   vg_dq_y_3_2_k5_zero      RUN state 6307871225997525
+ok   vg_dq_y_3_2_k5_wild      RUN state f4a3abf95ed3728c
+ok   vg_dq_y_3_2_k5_dup       RUN state 01197a3978fcbbf5
+ok   vg_dq_z_19_18_k6_all     RUN state 208439dc3e280505
+ok   vg_dq_z_19_18_k6_high    RUN state 93e102e095fcb762
+ok   vg_dq_z_19_18_k6_none    RUN state 3fd4d43527af5f55
+ok   vg_dq_z_19_18_k6_zero    RUN state 68933fba19a7c1fc
+ok   vg_dq_z_19_18_k6_wild    RUN state 6c3f76e02035b5b0
+ok   vg_dq_z_19_18_k6_dup     RUN state 1a4fd108c3c63188
+ok   vg_dq_z_19_18_k6_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+136 want [136, 144)
+ok   vg_dq_z_19_18_k6_resume  RES state 24fa55e596113702
+ok   vg_qd_x_17_1_k7_all      RUN state 3f1249b6b39138dd
+ok   vg_qd_x_17_1_k7_high     RUN state 1203af877dfd40f8
+ok   vg_qd_x_17_1_k7_none     RUN state f8fe3bc7a082c77d
+ok   vg_qd_x_17_1_k7_zero     RUN state 9293804a5957519b
+ok   vg_qd_x_17_1_k7_wild     RUN state 8d84c71a71aab48d
+ok   vg_qd_x_17_1_k7_dup      RUN state 614ef2727d800ab9
+ok   vg_qd_x_17_1_k7_wrap     RUN state a3287a27c4e92fc9
+ok   vg_qd_y_1_17_k1_all      RUN state ef4c5df357399bd2
+ok   vg_qd_y_1_17_k1_high     RUN state 1ae1892ba42279b6
+ok   vg_qd_y_1_17_k1_none     RUN state d541377820017596
+ok   vg_qd_y_1_17_k1_zero     RUN state d1d4d65f218f83cb
+ok   vg_qd_y_1_17_k1_wild     RUN state a2410502744a8b85
+ok   vg_qd_y_1_17_k1_dup      RUN state d5ba48dda5a366ff
+ok   vg_qd_y_1_17_k1_wrap     RUN state aa552f666b9224dc
+ok   vg_qd_z_18_3_k2_all      RUN state 897639d927b88b7b
+ok   vg_qd_z_18_3_k2_high     RUN state b6a77f521945f0d6
+ok   vg_qd_z_18_3_k2_none     RUN state aeacfa322e5bcab4
+ok   vg_qd_z_18_3_k2_zero     RUN state 617970389fcb9332
+ok   vg_qd_z_18_3_k2_wild     RUN state ba0807bc0e900e67
+ok   vg_qd_z_18_3_k2_dup      RUN state 97bac2b7ae92a50b
+ok   vg_qd_z_18_3_k2_order    #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+176 want [176, 180)
+ok   vg_qd_z_18_3_k2_resume   RES state 655144bc1304049c
+ok   vg_qq_x_2_19_k3_all      RUN state 2d910b9ab764b737
+ok   vg_qq_x_2_19_k3_high     RUN state 4b67a9f13f9d5d70
+ok   vg_qq_x_2_19_k3_none     RUN state 949ac2857a9e89be
+ok   vg_qq_x_2_19_k3_zero     RUN state 286eafcbacc0858f
+ok   vg_qq_x_2_19_k3_wild     RUN state a18b8f6688ede0e2
+ok   vg_qq_x_2_19_k3_dup      RUN state 4c14bcf5ebe58c47
+ok   vg_qq_x_2_19_k3_wrap     RUN state 947258e7cf1b9609
+ok   vg_qq_y_3_2_k4_all       RUN state ecc3f975db79c753
+ok   vg_qq_y_3_2_k4_high      RUN state 722d42925a3526f1
+ok   vg_qq_y_3_2_k4_none      RUN state 90a5ce890c639982
+ok   vg_qq_y_3_2_k4_zero      RUN state bbb88ed21dab6b40
+ok   vg_qq_y_3_2_k4_wild      RUN state 9e7361b32e6b93ab
+ok   vg_qq_y_3_2_k4_dup       RUN state d1ac9de6ec1e6fdc
+ok   vg_qq_z_19_18_k5_all     RUN state 2c84b6b619798a32
+ok   vg_qq_z_19_18_k5_high    RUN state ab2b27092bc8b4ff
+ok   vg_qq_z_19_18_k5_none    RUN state 6a5910ebe523d924
+ok   vg_qq_z_19_18_k5_zero    RUN state db82265b59b80337
+ok   vg_qq_z_19_18_k5_wild    RUN state 2c7a089542228baa
+ok   vg_qq_z_19_18_k5_dup     RUN state e3f2547e5e2684f3
+ok   vg_qq_z_19_18_k5_wrap    RUN state 983a287b41b02240
+ok   vg_qq_z_19_18_k5_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+160 want [160, 168)
+ok   vg_qq_z_19_18_k5_resume  RES state a0489e242596ac89
+ok   vg_dps_x_17_1_k6_all     RUN state fe1f905322e65abf
+ok   vg_dps_x_17_1_k6_high    RUN state c1d621bdbfe91ab1
+ok   vg_dps_x_17_1_k6_none    RUN state 709f52e97222fe6c
+ok   vg_dps_x_17_1_k6_zero    RUN state 2946a9d3e9f7aba2
+ok   vg_dps_x_17_1_k6_wild    RUN state 8613906c74f7a53f
+ok   vg_dps_x_17_1_k6_dup     RUN state 1d4733ac18d7dbaa
+ok   vg_dps_y_1_17_k7_all     RUN state 98ec99a6b5f41d95
+ok   vg_dps_y_1_17_k7_high    RUN state 243911da8db2a00e
+ok   vg_dps_y_1_17_k7_none    RUN state dba423de774c0a82
+ok   vg_dps_y_1_17_k7_zero    RUN state 0e62d4c7b820cc17
+ok   vg_dps_y_1_17_k7_wild    RUN state f03ba45344e1ee61
+ok   vg_dps_y_1_17_k7_dup     RUN state 6f5bcc39c4099ecd
+ok   vg_dps_z_18_3_k1_all     RUN state f382e6e22fa5557d
+ok   vg_dps_z_18_3_k1_high    RUN state 688313de27f7b23c
+ok   vg_dps_z_18_3_k1_none    RUN state af664933048d410b
+ok   vg_dps_z_18_3_k1_zero    RUN state fd1e90f7f00e6ba0
+ok   vg_dps_z_18_3_k1_wild    RUN state e671c54f193bb446
+ok   vg_dps_z_18_3_k1_dup     RUN state 1e5f2c4da0eeebf6
+ok   vg_dps_z_18_3_k1_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+147 want [147, 151)
+ok   vg_dps_z_18_3_k1_resume  RES state d902c24a9f723c4d
+ok   vg_dpd_x_2_19_k2_all     RUN state 09d1bcc962d11c22
+ok   vg_dpd_x_2_19_k2_high    RUN state 168bc06ba0d223b6
+ok   vg_dpd_x_2_19_k2_none    RUN state e873986d388f4c52
+ok   vg_dpd_x_2_19_k2_zero    RUN state 0899b781697d2554
+ok   vg_dpd_x_2_19_k2_wild    RUN state b1c1ca5d6bf90312
+ok   vg_dpd_x_2_19_k2_dup     RUN state 4f46c272b62d9c20
+ok   vg_dpd_y_3_2_k3_all      RUN state 39c5db1feb0621f0
+ok   vg_dpd_y_3_2_k3_high     RUN state bd16e95207f3ed4a
+ok   vg_dpd_y_3_2_k3_none     RUN state 39b95cb96aca1769
+ok   vg_dpd_y_3_2_k3_zero     RUN state ff056a65fd329ebc
+ok   vg_dpd_y_3_2_k3_wild     RUN state 7add99a86a02cdb2
+ok   vg_dpd_y_3_2_k3_dup      RUN state ba24f27235e11bb0
+ok   vg_dpd_z_19_18_k4_all    RUN state 4eaa0d1d4ad0f73f
+ok   vg_dpd_z_19_18_k4_high   RUN state 0cbfcc906fe26d96
+ok   vg_dpd_z_19_18_k4_none   RUN state d8c5eac237b9bc97
+ok   vg_dpd_z_19_18_k4_zero   RUN state 9940f9fa02755dc7
+ok   vg_dpd_z_19_18_k4_wild   RUN state c6319acabea1f243
+ok   vg_dpd_z_19_18_k4_dup    RUN state 7e22973003a2d939
+ok   vg_dpd_z_19_18_k4_order  #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+179 want [179, 187)
+ok   vg_dpd_z_19_18_k4_resume RES state b549d0177e2ea29b
+ok   vg_qps_x_17_1_k5_all     RUN state 43d0c7686651192a
+ok   vg_qps_x_17_1_k5_high    RUN state 845654b8f024f7e7
+ok   vg_qps_x_17_1_k5_none    RUN state bb4a15ffd88d775b
+ok   vg_qps_x_17_1_k5_zero    RUN state 8028ac086010feb5
+ok   vg_qps_x_17_1_k5_wild    RUN state a4dd8c227f41e113
+ok   vg_qps_x_17_1_k5_dup     RUN state 1c397656d1a8469a
+ok   vg_qps_x_17_1_k5_wrap    RUN state e21937d638fe022c
+ok   vg_qps_y_1_17_k6_all     RUN state a8e01a019e8b8279
+ok   vg_qps_y_1_17_k6_high    RUN state 05caf34e38f7d15d
+ok   vg_qps_y_1_17_k6_none    RUN state 4dd462b08bf7ebba
+ok   vg_qps_y_1_17_k6_zero    RUN state 9a325062807a7dee
+ok   vg_qps_y_1_17_k6_wild    RUN state 0ada1bf8b213d132
+ok   vg_qps_y_1_17_k6_dup     RUN state 2ed203173f5b82ff
+ok   vg_qps_y_1_17_k6_wrap    RUN state 45e827295fbc63f3
+ok   vg_qps_z_18_3_k7_all     RUN state 4665e2cbe6380444
+ok   vg_qps_z_18_3_k7_high    RUN state fe477f0b2ed57cfc
+ok   vg_qps_z_18_3_k7_none    RUN state b147bdf626cb1ab6
+ok   vg_qps_z_18_3_k7_zero    RUN state bafb58aadaab59b4
+ok   vg_qps_z_18_3_k7_wild    RUN state 11c144e191b56691
+ok   vg_qps_z_18_3_k7_dup     RUN state fb0a4c86043079c6
+ok   vg_qps_z_18_3_k7_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+136 want [136, 140)
+ok   vg_qps_z_18_3_k7_resume  RES state 3f5e90f618d8149b
+ok   vg_qpd_x_2_19_k1_all     RUN state e6c4c80fc3a3d580
+ok   vg_qpd_x_2_19_k1_high    RUN state 3ffe81a412f7b549
+ok   vg_qpd_x_2_19_k1_none    RUN state 672ce98d787e1e73
+ok   vg_qpd_x_2_19_k1_zero    RUN state be192c0e3a5e95fb
+ok   vg_qpd_x_2_19_k1_wild    RUN state 4f7f0a938b75781a
+ok   vg_qpd_x_2_19_k1_dup     RUN state 59882814f0836e29
+ok   vg_qpd_x_2_19_k1_wrap    RUN state cc3a51a12509ca80
+ok   vg_qpd_y_3_2_k2_all      RUN state 4493f4eedfcf1bec
+ok   vg_qpd_y_3_2_k2_high     RUN state 6436917649b70d07
+ok   vg_qpd_y_3_2_k2_none     RUN state a95abcb4d43bd1fa
+ok   vg_qpd_y_3_2_k2_zero     RUN state 7eaba79cdeba891a
+ok   vg_qpd_y_3_2_k2_wild     RUN state 805ec218d433da67
+ok   vg_qpd_y_3_2_k2_dup      RUN state 0c8e60719a31fce3
+ok   vg_qpd_z_19_18_k3_all    RUN state 8d17c08cbd01544a
+ok   vg_qpd_z_19_18_k3_high   RUN state 12bb0b8508ab28c7
+ok   vg_qpd_z_19_18_k3_none   RUN state 14219295a3d70462
+ok   vg_qpd_z_19_18_k3_zero   RUN state 01afff1f710f3124
+ok   vg_qpd_z_19_18_k3_wild   RUN state cf05240742c44e26
+ok   vg_qpd_z_19_18_k3_dup    RUN state be0aea58d5221b35
+ok   vg_qpd_z_19_18_k3_wrap   RUN state 38fcca6b86b4d660
+ok   vg_qpd_z_19_18_k3_order  #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+169 want [169, 177)
+ok   vg_qpd_z_19_18_k3_resume RES state 51999b05e705fec0
+ok   vs_dd_x_17_1_k4_all      RUN state 3daee9579b1e7636
+ok   vs_dd_x_17_1_k4_high     RUN state e60f988e44485b17
+ok   vs_dd_x_17_1_k4_none     RUN state e078678747d2df64
+ok   vs_dd_x_17_1_k4_zero     RUN state cc0861da3e47fe96
+ok   vs_dd_x_17_1_k4_wild     RUN state e7cd39297e085325
+ok   vs_dd_x_17_1_k4_dup      RUN state 3f75d1b24607153b
+ok   vs_dd_y_1_17_k5_all      RUN state df0e59a62af8bdf9
+ok   vs_dd_y_1_17_k5_high     RUN state 075f7a05569a6d24
+ok   vs_dd_y_1_17_k5_none     RUN state 17ef2d417e661bff
+ok   vs_dd_y_1_17_k5_zero     RUN state d76fc751a3acefa5
+ok   vs_dd_y_1_17_k5_wild     RUN state 7b6ae657a69ccbd5
+ok   vs_dd_y_1_17_k5_dup      RUN state 2e90d198b15f8a1e
+ok   vs_dd_z_18_3_k6_all      RUN state 3488864bb0f251df
+ok   vs_dd_z_18_3_k6_high     RUN state 82c509120f5c8ecc
+ok   vs_dd_z_18_3_k6_none     RUN state c15dd3302e642560
+ok   vs_dd_z_18_3_k6_zero     RUN state 6d86565226236bcc
+ok   vs_dd_z_18_3_k6_wild     RUN state b7438a3e7f10bdd4
+ok   vs_dd_z_18_3_k6_dup      RUN state 1659b34a9d1545d4
+ok   vs_dd_z_18_3_k6_order    #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+163 want [163, 167)  MEMORY WRITTEN
+ok   vs_dd_z_18_3_k6_resume   RES state 4fd88e89fcc7b705
+ok   vs_dq_x_2_19_k7_all      RUN state f9cf2cd24826a44f
+ok   vs_dq_x_2_19_k7_high     RUN state 18e8b104f26a8dcb
+ok   vs_dq_x_2_19_k7_none     RUN state 9edc9c60c3d2c41a
+ok   vs_dq_x_2_19_k7_zero     RUN state 0b5a4a95590c831b
+ok   vs_dq_x_2_19_k7_wild     RUN state 686f750de10e4ac3
+ok   vs_dq_x_2_19_k7_dup      RUN state b3a27217ad471f98
+ok   vs_dq_y_3_2_k1_all       RUN state 53638d4ec171e6e0
+ok   vs_dq_y_3_2_k1_high      RUN state 0712cd32bd18e753
+ok   vs_dq_y_3_2_k1_none      RUN state 2a0323b59665fc1c
+ok   vs_dq_y_3_2_k1_zero      RUN state 326335a1f4040899
+ok   vs_dq_y_3_2_k1_wild      RUN state 1eb93528b0bd9ff9
+ok   vs_dq_y_3_2_k1_dup       RUN state 09d1e01dfdbf9c8b
+ok   vs_dq_z_19_18_k2_all     RUN state 90244961a11ed83c
+ok   vs_dq_z_19_18_k2_high    RUN state 77adc6e265bb4fd0
+ok   vs_dq_z_19_18_k2_none    RUN state 25b07e80a30e5457
+ok   vs_dq_z_19_18_k2_zero    RUN state c91a0de941a11ab6
+ok   vs_dq_z_19_18_k2_wild    RUN state 45c7a2b4c3c2e02f
+ok   vs_dq_z_19_18_k2_dup     RUN state 98ee9b3606dd1d1b
+ok   vs_dq_z_19_18_k2_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+171 want [171, 179)  MEMORY WRITTEN
+ok   vs_dq_z_19_18_k2_resume  RES state 9bc098c8548d0a35
+ok   vs_qd_x_17_1_k3_all      RUN state ecaf1d97810760d2
+ok   vs_qd_x_17_1_k3_high     RUN state 07cdc13d65f57b39
+ok   vs_qd_x_17_1_k3_none     RUN state 5ec6db09df7928d1
+ok   vs_qd_x_17_1_k3_zero     RUN state 0ddb0e0a69025bdd
+ok   vs_qd_x_17_1_k3_wild     RUN state 2621eeb3524b38a2
+ok   vs_qd_x_17_1_k3_dup      RUN state 5dbff89c96ee099f
+ok   vs_qd_x_17_1_k3_wrap     RUN state 2581422a67c1fd44
+ok   vs_qd_y_1_17_k4_all      RUN state f3ed6e996aca0b09
+ok   vs_qd_y_1_17_k4_high     RUN state fd442f528ad11a65
+ok   vs_qd_y_1_17_k4_none     RUN state 523f030640ce15af
+ok   vs_qd_y_1_17_k4_zero     RUN state a9cae363d3bb3eaa
+ok   vs_qd_y_1_17_k4_wild     RUN state 6c7e8fe95dc770ce
+ok   vs_qd_y_1_17_k4_dup      RUN state 9bd5877bb259ff28
+ok   vs_qd_y_1_17_k4_wrap     RUN state 99353bf207fb38d9
+ok   vs_qd_z_18_3_k5_all      RUN state dcdadba7677e8daa
+ok   vs_qd_z_18_3_k5_high     RUN state 8ce6d365fef0c3f0
+ok   vs_qd_z_18_3_k5_none     RUN state 9042ee3c3704c3c5
+ok   vs_qd_z_18_3_k5_zero     RUN state e2c969b89d348bfc
+ok   vs_qd_z_18_3_k5_wild     RUN state efae92bf5aead31f
+ok   vs_qd_z_18_3_k5_dup      RUN state f6b4577a05d0c531
+ok   vs_qd_z_18_3_k5_order    #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+176 want [176, 180)  MEMORY WRITTEN
+ok   vs_qd_z_18_3_k5_resume   RES state 36b595afd3f606d9
+ok   vs_qq_x_2_19_k6_all      RUN state 246b8ec1521d45ae
+ok   vs_qq_x_2_19_k6_high     RUN state dd1c85d25f7b930a
+ok   vs_qq_x_2_19_k6_none     RUN state 6906f54809c41282
+ok   vs_qq_x_2_19_k6_zero     RUN state 8f14ddb4db291f73
+ok   vs_qq_x_2_19_k6_wild     RUN state b22612be6ff8f494
+ok   vs_qq_x_2_19_k6_dup      RUN state 0b111f3f07cb32a4
+ok   vs_qq_x_2_19_k6_wrap     RUN state 26c28be5054ab340
+ok   vs_qq_y_3_2_k7_all       RUN state cf9c24394b0b9e45
+ok   vs_qq_y_3_2_k7_high      RUN state 8fda1745fcd9a3a5
+ok   vs_qq_y_3_2_k7_none      RUN state 3abfd01bfdf101f2
+ok   vs_qq_y_3_2_k7_zero      RUN state a826bee80fe53635
+ok   vs_qq_y_3_2_k7_wild      RUN state 11cda01bdd2643b6
+ok   vs_qq_y_3_2_k7_dup       RUN state fa993410a4c2870b
+ok   vs_qq_z_19_18_k1_all     RUN state eb7b9967cd7f08f7
+ok   vs_qq_z_19_18_k1_high    RUN state b5922f2c7c242c7f
+ok   vs_qq_z_19_18_k1_none    RUN state e50a67d02d97f092
+ok   vs_qq_z_19_18_k1_zero    RUN state e9d111918a3e3d13
+ok   vs_qq_z_19_18_k1_wild    RUN state c3a18b7c6cd4429a
+ok   vs_qq_z_19_18_k1_dup     RUN state dfc9bd5172916533
+ok   vs_qq_z_19_18_k1_wrap    RUN state 0afb7d028f110c83
+ok   vs_qq_z_19_18_k1_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+185 want [185, 193)  MEMORY WRITTEN
+ok   vs_qq_z_19_18_k1_resume  RES state a951ff1e2d422aa7
+ok   vs_dps_x_17_1_k2_all     RUN state 3f35e2ae141d6098
+ok   vs_dps_x_17_1_k2_high    RUN state 852c636565e745db
+ok   vs_dps_x_17_1_k2_none    RUN state 90b305c69ff2259a
+ok   vs_dps_x_17_1_k2_zero    RUN state 4c92914b03cb2c4c
+ok   vs_dps_x_17_1_k2_wild    RUN state bbd49950be56e88c
+ok   vs_dps_x_17_1_k2_dup     RUN state c6762a2deb20e551
+ok   vs_dps_y_1_17_k3_all     RUN state dadee4b403111c33
+ok   vs_dps_y_1_17_k3_high    RUN state f7ae3caa822e29bb
+ok   vs_dps_y_1_17_k3_none    RUN state 9d2a5529d09df190
+ok   vs_dps_y_1_17_k3_zero    RUN state 3bbdcb555c47a2bd
+ok   vs_dps_y_1_17_k3_wild    RUN state 558431fa3d266945
+ok   vs_dps_y_1_17_k3_dup     RUN state 29888a896e12fa3b
+ok   vs_dps_z_18_3_k4_all     RUN state 045ac8a241e79d7f
+ok   vs_dps_z_18_3_k4_high    RUN state 2fd4182f950bb017
+ok   vs_dps_z_18_3_k4_none    RUN state 18de70e0dfc5e6d2
+ok   vs_dps_z_18_3_k4_zero    RUN state fd640e20d921572f
+ok   vs_dps_z_18_3_k4_wild    RUN state 4c81c7d5843ffa4a
+ok   vs_dps_z_18_3_k4_dup     RUN state 3b4462b695d916a2
+ok   vs_dps_z_18_3_k4_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+160 want [160, 164)  MEMORY WRITTEN
+ok   vs_dps_z_18_3_k4_resume  RES state f99f0ff99c34d1a3
+ok   vs_dpd_x_2_19_k5_all     RUN state cf2ff5dfa6394955
+ok   vs_dpd_x_2_19_k5_high    RUN state 850d5ed8680c70fd
+ok   vs_dpd_x_2_19_k5_none    RUN state 7da6481a8cd7db9a
+ok   vs_dpd_x_2_19_k5_zero    RUN state 2cc699cff007f46e
+ok   vs_dpd_x_2_19_k5_wild    RUN state 91515e8d06e8affc
+ok   vs_dpd_x_2_19_k5_dup     RUN state d10abcd1b69e8e05
+ok   vs_dpd_y_3_2_k6_all      RUN state d52459e0e82b7a82
+ok   vs_dpd_y_3_2_k6_high     RUN state 591faab2dd01b3f0
+ok   vs_dpd_y_3_2_k6_none     RUN state bf5941d7293c17af
+ok   vs_dpd_y_3_2_k6_zero     RUN state 459bf62294e685b3
+ok   vs_dpd_y_3_2_k6_wild     RUN state 6c006a08e214bda3
+ok   vs_dpd_y_3_2_k6_dup      RUN state 443183e64fa435e7
+ok   vs_dpd_z_19_18_k7_all    RUN state 5656b10b30a2ccdd
+ok   vs_dpd_z_19_18_k7_high   RUN state 42e7c67a5ee29df6
+ok   vs_dpd_z_19_18_k7_none   RUN state 3493d950c46bc0ba
+ok   vs_dpd_z_19_18_k7_zero   RUN state ae98a395d436f2f9
+ok   vs_dpd_z_19_18_k7_wild   RUN state d1492c6a04a22383
+ok   vs_dpd_z_19_18_k7_dup    RUN state cda28449b7971367
+ok   vs_dpd_z_19_18_k7_order  #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+152 want [152, 160)  MEMORY WRITTEN
+ok   vs_dpd_z_19_18_k7_resume RES state bbcdf6a3ea6f9843
+ok   vs_qps_x_17_1_k1_all     RUN state 297cd82147aa0427
+ok   vs_qps_x_17_1_k1_high    RUN state d2a54020f41c65bd
+ok   vs_qps_x_17_1_k1_none    RUN state 64cab694cb58bc98
+ok   vs_qps_x_17_1_k1_zero    RUN state a420ee8c13fcd43f
+ok   vs_qps_x_17_1_k1_wild    RUN state f49dc0e87c76ac22
+ok   vs_qps_x_17_1_k1_dup     RUN state 178b1683ca4a8c62
+ok   vs_qps_x_17_1_k1_wrap    RUN state d062387ca97d0208
+ok   vs_qps_y_1_17_k2_all     RUN state cd4cc85768647663
+ok   vs_qps_y_1_17_k2_high    RUN state 9ba2a8a3b817ae8a
+ok   vs_qps_y_1_17_k2_none    RUN state b494faf5bffbd021
+ok   vs_qps_y_1_17_k2_zero    RUN state bdd5d8153156f2f8
+ok   vs_qps_y_1_17_k2_wild    RUN state 8a4117bb47f8c778
+ok   vs_qps_y_1_17_k2_dup     RUN state e8d59616a04bce00
+ok   vs_qps_y_1_17_k2_wrap    RUN state e5109bb1eb4f53c1
+ok   vs_qps_z_18_3_k3_all     RUN state 461885444c4cebad
+ok   vs_qps_z_18_3_k3_high    RUN state 84169e20425192e6
+ok   vs_qps_z_18_3_k3_none    RUN state dfa2725f7ec941c2
+ok   vs_qps_z_18_3_k3_zero    RUN state 77131ca2fc2a6bd2
+ok   vs_qps_z_18_3_k3_wild    RUN state f3fe37e8f95f973b
+ok   vs_qps_z_18_3_k3_dup     RUN state f31c1ad643379f9f
+ok   vs_qps_z_18_3_k3_order   #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+160 want [160, 164)  MEMORY WRITTEN
+ok   vs_qps_z_18_3_k3_resume  RES state 729d8a698fba5e6c
+ok   vs_qpd_x_2_19_k4_all     RUN state be32ba8e522f77f7
+ok   vs_qpd_x_2_19_k4_high    RUN state 3f6e0f567537f08e
+ok   vs_qpd_x_2_19_k4_none    RUN state cbc4da34d7534dbc
+ok   vs_qpd_x_2_19_k4_zero    RUN state a6e5ae68082b236b
+ok   vs_qpd_x_2_19_k4_wild    RUN state 2eb18c4f5ca4d7bb
+ok   vs_qpd_x_2_19_k4_dup     RUN state 081c33714ff035d7
+ok   vs_qpd_x_2_19_k4_wrap    RUN state c14de5406b0ca86f
+ok   vs_qpd_y_3_2_k5_all      RUN state b15602f418a64963
+ok   vs_qpd_y_3_2_k5_high     RUN state 51628882e8533ea4
+ok   vs_qpd_y_3_2_k5_none     RUN state 175804d3cc2945b2
+ok   vs_qpd_y_3_2_k5_zero     RUN state 6c9d67e3da5f8c84
+ok   vs_qpd_y_3_2_k5_wild     RUN state d1d3f43094fbdfbf
+ok   vs_qpd_y_3_2_k5_dup      RUN state ce4d82f3e145b157
+ok   vs_qpd_z_19_18_k6_all    RUN state 8dc7ff0a8fbad44a
+ok   vs_qpd_z_19_18_k6_high   RUN state 1de50c7d24ae8279
+ok   vs_qpd_z_19_18_k6_none   RUN state cf4e31e04c3faa44
+ok   vs_qpd_z_19_18_k6_zero   RUN state 390e2e5ef6e34e1f
+ok   vs_qpd_z_19_18_k6_wild   RUN state 136bc0c6f13f4fa6
+ok   vs_qpd_z_19_18_k6_dup    RUN state 92e31347231f8f21
+ok   vs_qpd_z_19_18_k6_wrap   RUN state 25bdbe762531bd46
+ok   vs_qpd_z_19_18_k6_order  #PF want: signal 11 si_code 2 rip at its instruction si_addr guard+144 want [144, 152)  MEMORY WRITTEN
+ok   vs_qpd_z_19_18_k6_resume RES state 80e6f3849a3335ac
+ok   vg_dd_di_all             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dd_di_empty           #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dq_di_all             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dq_di_empty           #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qd_di_all             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qd_di_empty           #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qq_di_all             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qq_di_empty           #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dps_di_all            #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dps_di_empty          #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dpd_di_all            #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dpd_di_empty          #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qps_di_all            #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qps_di_empty          #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qpd_di_all            #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qpd_di_empty          #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dd_si_all             RUN state 8fcb2db407633c16
+ok   vs_dd_si_high            RUN state c80847be45a9bc8e
+ok   vs_dq_si_all             RUN state da235ce9b3f8f9e3
+ok   vs_dq_si_high            RUN state f54064a2c871e65c
+ok   vs_qd_si_all             RUN state 750352e06f9cdf8a
+ok   vs_qd_si_high            RUN state f120e2ed009b82df
+ok   vs_qq_si_all             RUN state 793d0fce990b02fd
+ok   vs_qq_si_high            RUN state befd91e786e0e408
+ok   vs_dps_si_all            RUN state e93d40ef3db26873
+ok   vs_dps_si_high           RUN state c5cea170d2da1177
+ok   vs_dpd_si_all            RUN state 4c48e8599c0419fc
+ok   vs_dpd_si_high           RUN state b8b688e16d894f6e
+ok   vs_qps_si_all            RUN state 9d068d11e04e27e9
+ok   vs_qps_si_high           RUN state 5687be36de959c3a
+ok   vs_qpd_si_all            RUN state 036bdb3d178614ec
+ok   vs_qpd_si_high           RUN state 01664cef4ac2268e
+ok   vg_dd_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dq_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qd_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qq_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dps_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dpd_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qps_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qpd_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dd_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dq_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qd_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qq_z_z                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dps_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dpd_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qps_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qpd_z_z               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dd_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dq_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qd_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qq_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dps_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dpd_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qps_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qpd_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dd_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dq_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qd_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qq_k0_k0              #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dps_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dpd_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qps_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qpd_k0_k0             #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dd_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dq_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qd_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qq_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dps_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_dpd_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qps_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vg_qpd_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dd_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dq_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qd_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qq_b_b                #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dps_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_dpd_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qps_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+ok   vs_qpd_b_b               #UD want: signal 4 si_code 2 rip at its instruction
+rows 416 (run 320, ud 64, pf 16, resumed 16) disagreements 0

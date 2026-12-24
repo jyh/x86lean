@@ -1,0 +1,257 @@
+brand AMD EPYC 9V74 80-Core Processor                
+cpuid.07.ebx f1bf07a9 xcr0 000000e7  AVX512F=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1
+ok   s_aps_x_17_k1_alt            RUN m64 0f71d2340f98cac1
+ok   s_aps_x_17_k1_high           RUN m64 9e9b75ad1d7f7527
+ok   s_aps_x_17_k1_none           RUN m64 0f71d23496f85abb
+ok   s_aps_x_17_k1_altmis         #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_aps_x_17_k1_nonemis        RUN m64 8ef052b41677d93b
+ok   s_aps_x_17_k1_himis          RUN m64 8ef052b41677d93b
+ok   s_aps_x_17_k1_lastmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_aps_y_1_k2_alt             RUN m64 0f71d23490656859
+ok   s_aps_y_1_k2_high            RUN m64 78ee06bb648ac3a3
+ok   s_aps_y_1_k2_none            RUN m64 0f71d23496f85abb
+ok   s_aps_y_1_k2_altmis          #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_aps_y_1_k2_nonemis         RUN m64 80e244a60769cb2d
+ok   s_aps_y_1_k2_himis           RUN m64 80e244a60769cb2d
+ok   s_aps_y_1_k2_lastmis         #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_aps_z_17_k3_alt            RUN m64 0f71d23416d50569
+ok   s_aps_z_17_k3_high           RUN m64 9b7ddba551e67c53
+ok   s_aps_z_17_k3_none           RUN m64 0f71d23496f85abb
+ok   s_aps_z_17_k3_altmis         #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_aps_z_17_k3_nonemis        RUN m64 64c52789eb4dae10
+ok   s_aps_z_17_k3_himis          RUN m64 64c52789eb4dae10
+ok   s_aps_z_17_k3_lastmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa32_x_1_k4_alt           RUN m64 0f71d234df8eee61
+ok   s_dqa32_x_1_k4_high          RUN m64 fbd44c91d4566b09
+ok   s_dqa32_x_1_k4_none          RUN m64 0f71d23496f85abb
+ok   s_dqa32_x_1_k4_altmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa32_x_1_k4_nonemis       RUN m64 8ef052b41677d93b
+ok   s_dqa32_x_1_k4_himis         RUN m64 8ef052b41677d93b
+ok   s_dqa32_x_1_k4_lastmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa32_y_17_k5_alt          RUN m64 0f71d234f5205d61
+ok   s_dqa32_y_17_k5_high         RUN m64 339930da2a11ba5f
+ok   s_dqa32_y_17_k5_none         RUN m64 0f71d23496f85abb
+ok   s_dqa32_y_17_k5_altmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa32_y_17_k5_nonemis      RUN m64 80e244a60769cb2d
+ok   s_dqa32_y_17_k5_himis        RUN m64 80e244a60769cb2d
+ok   s_dqa32_y_17_k5_lastmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa32_z_1_k6_alt           RUN m64 0f71d2349c5ba511
+ok   s_dqa32_z_1_k6_high          RUN m64 3832567477bc2df9
+ok   s_dqa32_z_1_k6_none          RUN m64 0f71d23496f85abb
+ok   s_dqa32_z_1_k6_altmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa32_z_1_k6_nonemis       RUN m64 64c52789eb4dae10
+ok   s_dqa32_z_1_k6_himis         RUN m64 64c52789eb4dae10
+ok   s_dqa32_z_1_k6_lastmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa64_x_17_k7_alt          RUN m64 dacbdf6f9406a6d9
+ok   s_dqa64_x_17_k7_high         RUN m64 00f89fe437b125d1
+ok   s_dqa64_x_17_k7_none         RUN m64 0f71d23496f85abb
+ok   s_dqa64_x_17_k7_altmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa64_x_17_k7_nonemis      RUN m64 8ef052b41677d93b
+ok   s_dqa64_x_17_k7_himis        RUN m64 8ef052b41677d93b
+ok   s_dqa64_x_17_k7_lastmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa64_y_1_k1_alt           RUN m64 32a71b7504805d8b
+ok   s_dqa64_y_1_k1_high          RUN m64 ad92f819c1e375a3
+ok   s_dqa64_y_1_k1_none          RUN m64 0f71d23496f85abb
+ok   s_dqa64_y_1_k1_altmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa64_y_1_k1_nonemis       RUN m64 80e244a60769cb2d
+ok   s_dqa64_y_1_k1_himis         RUN m64 80e244a60769cb2d
+ok   s_dqa64_y_1_k1_lastmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa64_z_17_k2_alt          RUN m64 4da813b70f4a0b3d
+ok   s_dqa64_z_17_k2_high         RUN m64 a956a354c6b19fbd
+ok   s_dqa64_z_17_k2_none         RUN m64 0f71d23496f85abb
+ok   s_dqa64_z_17_k2_altmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqa64_z_17_k2_nonemis      RUN m64 64c52789eb4dae10
+ok   s_dqa64_z_17_k2_himis        RUN m64 64c52789eb4dae10
+ok   s_dqa64_z_17_k2_lastmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   s_dqu16_x_1_k3_alt           RUN m64 0f710aaa96f8887d
+ok   s_dqu16_x_1_k3_high          RUN m64 64d99bccc9e807a7
+ok   s_dqu16_x_1_k3_none          RUN m64 0f71d23496f85abb
+ok   s_dqu16_x_1_k3_altmis        RUN m64 8ef078ec1677c451
+ok   s_dqu16_x_1_k3_nonemis       RUN m64 8ef052b41677d93b
+ok   s_dqu16_x_1_k3_gin           RUN m64 d93b312760c2ea13
+ok   s_dqu16_x_1_k3_gout          #PF want: signal 11 si_code 2 si_addr guard+6 rip at its instruction
+ok   s_dqu16_y_17_k4_alt          RUN m64 0f717e9196f8763f
+ok   s_dqu16_y_17_k4_high         RUN m64 0aa3e8b25d3ec535
+ok   s_dqu16_y_17_k4_none         RUN m64 0f71d23496f85abb
+ok   s_dqu16_y_17_k4_altmis       RUN m64 80e2e6320769c817
+ok   s_dqu16_y_17_k4_nonemis      RUN m64 80e244a60769cb2d
+ok   s_dqu16_y_17_k4_gin          RUN m64 e749e8516ed019cb
+ok   s_dqu16_y_17_k4_gout         #PF want: signal 11 si_code 2 si_addr guard+e rip at its instruction
+ok   s_dqu16_z_1_k5_alt           RUN m64 0f71a62896f8abf5
+ok   s_dqu16_z_1_k5_high          RUN m64 54aeac39abad95db
+ok   s_dqu16_z_1_k5_none          RUN m64 0f71d23496f85abb
+ok   s_dqu16_z_1_k5_altmis        RUN m64 64c5f8d9eb4df7e9
+ok   s_dqu16_z_1_k5_nonemis       RUN m64 64c52789eb4dae10
+ok   s_dqu16_z_1_k5_gin           RUN m64 0465cf528bedadff
+ok   s_dqu16_z_1_k5_gout          #PF want: signal 11 si_code 2 si_addr guard+1e rip at its instruction
+ok   s_dqu32_x_17_k6_alt          RUN m64 0f71d234088d2fb5
+ok   s_dqu32_x_17_k6_high         RUN m64 a12175e6e53cd66b
+ok   s_dqu32_x_17_k6_none         RUN m64 0f71d23496f85abb
+ok   s_dqu32_x_17_k6_altmis       RUN m64 8ef052b487bd1925
+ok   s_dqu32_x_17_k6_nonemis      RUN m64 8ef052b41677d93b
+ok   s_dqu32_x_17_k6_gin          RUN m64 d93b9cfe019c3a6b
+ok   s_dqu32_x_17_k6_gout         #PF want: signal 11 si_code 2 si_addr guard+4 rip at its instruction
+ok   s_dqu32_y_1_k7_alt           RUN m64 0f71d234c2334c41
+ok   s_dqu32_y_1_k7_high          RUN m64 746e6ff7fc439959
+ok   s_dqu32_y_1_k7_none          RUN m64 0f71d23496f85abb
+ok   s_dqu32_y_1_k7_altmis        RUN m64 80e244a61fa615a5
+ok   s_dqu32_y_1_k7_nonemis       RUN m64 80e244a60769cb2d
+ok   s_dqu32_y_1_k7_gin           RUN m64 e749ab0deb1fc667
+ok   s_dqu32_y_1_k7_gout          #PF want: signal 11 si_code 2 si_addr guard+c rip at its instruction
+ok   s_dqu32_z_17_k1_alt          RUN m64 0f71d23452bbf4ad
+ok   s_dqu32_z_17_k1_high         RUN m64 5a38bd8a306fa4a5
+ok   s_dqu32_z_17_k1_none         RUN m64 0f71d23496f85abb
+ok   s_dqu32_z_17_k1_altmis       RUN m64 64c52789f21af0e3
+ok   s_dqu32_z_17_k1_nonemis      RUN m64 64c52789eb4dae10
+ok   s_dqu32_z_17_k1_gin          RUN m64 0465c729a7dc9097
+ok   s_dqu32_z_17_k1_gout         #PF want: signal 11 si_code 2 si_addr guard+1c rip at its instruction
+ok   s_dqu64_x_1_k2_alt           RUN m64 21482c6d2b1b23e5
+ok   s_dqu64_x_1_k2_high          RUN m64 8e652f0951fcc073
+ok   s_dqu64_x_1_k2_none          RUN m64 0f71d23496f85abb
+ok   s_dqu64_x_1_k2_altmis        RUN m64 565a882bf715f515
+ok   s_dqu64_x_1_k2_nonemis       RUN m64 8ef052b41677d93b
+ok   s_dqu64_x_1_k2_gin           RUN m64 08d35055cc6da08f
+ok   s_dqu64_x_1_k2_gout          #PF want: signal 11 si_code 2 si_addr guard+0 rip at its instruction
+ok   s_dqu64_y_17_k3_alt          RUN m64 d245c10e1df9af2f
+ok   s_dqu64_y_17_k3_high         RUN m64 c8893b09d5e3a269
+ok   s_dqu64_y_17_k3_none         RUN m64 0f71d23496f85abb
+ok   s_dqu64_y_17_k3_altmis       RUN m64 04f55f88a1a626d9
+ok   s_dqu64_y_17_k3_nonemis      RUN m64 80e244a60769cb2d
+ok   s_dqu64_y_17_k3_gin          RUN m64 eb592cf3cb45d24f
+ok   s_dqu64_y_17_k3_gout         #PF want: signal 11 si_code 2 si_addr guard+8 rip at its instruction
+ok   s_dqu64_z_1_k4_alt           RUN m64 eaffe13a566d1b75
+ok   s_dqu64_z_1_k4_high          RUN m64 45ea8b4be24d9123
+ok   s_dqu64_z_1_k4_none          RUN m64 0f71d23496f85abb
+ok   s_dqu64_z_1_k4_altmis        RUN m64 76064d6b43e1cec1
+ok   s_dqu64_z_1_k4_nonemis       RUN m64 64c52789eb4dae10
+ok   s_dqu64_z_1_k4_gin           RUN m64 f7476fec5f4b10a3
+ok   s_dqu64_z_1_k4_gout          #PF want: signal 11 si_code 2 si_addr guard+18 rip at its instruction
+ok   s_dqu8_x_17_k5_alt           RUN m64 0f11d2e696685ae1
+ok   s_dqu8_x_17_k5_high          RUN m64 b81a7cde5e13db8d
+ok   s_dqu8_x_17_k5_none          RUN m64 0f71d23496f85abb
+ok   s_dqu8_x_17_k5_altmis        RUN m64 8ecc522016b2d97b
+ok   s_dqu8_x_17_k5_nonemis       RUN m64 8ef052b41677d93b
+ok   s_dqu8_x_17_k5_gin           RUN m64 d9d19cae60f52477
+ok   s_dqu8_x_17_k5_gout          #PF want: signal 11 si_code 2 si_addr guard+7 rip at its instruction
+ok   s_dqu8_y_1_k6_alt            RUN m64 0f30d2ab96e05a31
+ok   s_dqu8_y_1_k6_high           RUN m64 b81a7cde6186307b
+ok   s_dqu8_y_1_k6_none           RUN m64 0f71d23496f85abb
+ok   s_dqu8_y_1_k6_altmis         RUN m64 807744dd076fcbc7
+ok   s_dqu8_y_1_k6_nonemis        RUN m64 80e244a60769cb2d
+ok   s_dqu8_y_1_k6_gin            RUN m64 e7f5ab866e6e320f
+ok   s_dqu8_y_1_k6_gout           #PF want: signal 11 si_code 2 si_addr guard+f rip at its instruction
+ok   s_dqu8_z_17_k7_alt           RUN m64 0fb0d279969a5a07
+ok   s_dqu8_z_17_k7_high          RUN m64 b81a7cde323e6801
+ok   s_dqu8_z_17_k7_none          RUN m64 0f71d23496f85abb
+ok   s_dqu8_z_17_k7_altmis        RUN m64 64112759eb69aecb
+ok   s_dqu8_z_17_k7_nonemis       RUN m64 64c52789eb4dae10
+ok   s_dqu8_z_17_k7_gin           RUN m64 0426c7f88b794ed7
+ok   s_dqu8_z_17_k7_gout          #PF want: signal 11 si_code 2 si_addr guard+1f rip at its instruction
+ok   s_ups_x_1_k1_alt             RUN m64 0f71d23479a1b63f
+ok   s_ups_x_1_k1_high            RUN m64 674d2af034763aad
+ok   s_ups_x_1_k1_none            RUN m64 0f71d23496f85abb
+ok   s_ups_x_1_k1_altmis          RUN m64 8ef052b4b4c88fbb
+ok   s_ups_x_1_k1_nonemis         RUN m64 8ef052b41677d93b
+ok   s_ups_y_17_k2_alt            RUN m64 0f71d234c7507dd3
+ok   s_ups_y_17_k2_high           RUN m64 13a3521e23c04399
+ok   s_ups_y_17_k2_none           RUN m64 0f71d23496f85abb
+ok   s_ups_y_17_k2_altmis         RUN m64 80e244a6a3142a91
+ok   s_ups_y_17_k2_nonemis        RUN m64 80e244a60769cb2d
+ok   s_ups_z_1_k3_alt             RUN m64 0f71d234b0a081f3
+ok   s_ups_z_1_k3_high            RUN m64 7d968dac18ff12d5
+ok   s_ups_z_1_k3_none            RUN m64 0f71d23496f85abb
+ok   s_ups_z_1_k3_altmis          RUN m64 64c5278959adb379
+ok   s_ups_z_1_k3_nonemis         RUN m64 64c52789eb4dae10
+ok   z_aps_z_17_k4_ud             #UD want: signal 4 si_code 2 si_addr 403fc6 rip at its instruction
+ok   z_dqa32_z_17_k5_ud           #UD want: signal 4 si_code 2 si_addr 4040e0 rip at its instruction
+ok   z_dqa64_z_17_k6_ud           #UD want: signal 4 si_code 2 si_addr 4041fa rip at its instruction
+ok   z_dqu16_z_17_k7_ud           #UD want: signal 4 si_code 2 si_addr 404314 rip at its instruction
+ok   z_dqu32_z_17_k1_ud           #UD want: signal 4 si_code 2 si_addr 40442e rip at its instruction
+ok   z_dqu64_z_17_k2_ud           #UD want: signal 4 si_code 2 si_addr 404548 rip at its instruction
+ok   z_dqu8_z_17_k3_ud            #UD want: signal 4 si_code 2 si_addr 404662 rip at its instruction
+ok   z_ups_z_17_k4_ud             #UD want: signal 4 si_code 2 si_addr 40477c rip at its instruction
+ok   l_dqu8_x_18_k5_gin           RUN m64 d93b9cfe60c22485
+ok   l_dqu8_x_18_k5_gout          #PF want: signal 11 si_code 2 si_addr guard+7 rip at its instruction
+ok   l_dqu8_y_2_k6_gin            RUN m64 e749ab0d6ed03294
+ok   l_dqu8_y_2_k6_gout           #PF want: signal 11 si_code 2 si_addr guard+f rip at its instruction
+ok   l_dqu8_z_18_k7_gin           RUN m64 0465c7298bed4eb0
+ok   l_dqu8_z_18_k7_gout          #PF want: signal 11 si_code 2 si_addr guard+1f rip at its instruction
+ok   l_dqu16_x_2_k1_gin           RUN m64 d93b9cfe60c22485
+ok   l_dqu16_x_2_k1_gout          #PF want: signal 11 si_code 2 si_addr guard+6 rip at its instruction
+ok   l_dqu16_y_18_k2_gin          RUN m64 e749ab0d6ed03294
+ok   l_dqu16_y_18_k2_gout         #PF want: signal 11 si_code 2 si_addr guard+e rip at its instruction
+ok   l_dqu16_z_2_k3_gin           RUN m64 0465c7298bed4eb0
+ok   l_dqu16_z_2_k3_gout          #PF want: signal 11 si_code 2 si_addr guard+1e rip at its instruction
+ok   l_dqu32_x_18_k4_gin          RUN m64 d93b9cfe60c22485
+ok   l_dqu32_x_18_k4_gout         #PF want: signal 11 si_code 2 si_addr guard+4 rip at its instruction
+ok   l_dqu32_y_2_k5_gin           RUN m64 e749ab0d6ed03294
+ok   l_dqu32_y_2_k5_gout          #PF want: signal 11 si_code 2 si_addr guard+c rip at its instruction
+ok   l_dqu32_z_18_k6_gin          RUN m64 0465c7298bed4eb0
+ok   l_dqu32_z_18_k6_gout         #PF want: signal 11 si_code 2 si_addr guard+1c rip at its instruction
+ok   l_dqu64_x_2_k7_gin           RUN m64 d93b9cfe60c22485
+ok   l_dqu64_x_2_k7_gout          #PF want: signal 11 si_code 2 si_addr guard+0 rip at its instruction
+ok   l_dqu64_y_18_k1_gin          RUN m64 e749ab0d6ed03294
+ok   l_dqu64_y_18_k1_gout         #PF want: signal 11 si_code 2 si_addr guard+8 rip at its instruction
+ok   l_dqu64_z_2_k2_gin           RUN m64 0465c7298bed4eb0
+ok   l_dqu64_z_2_k2_gout          #PF want: signal 11 si_code 2 si_addr guard+18 rip at its instruction
+ok   a_aps_x_18_k3_alt            RUN m64 0f71d23496f85abb
+ok   a_aps_x_18_k3_altmis         #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_aps_x_18_k3_nonemis        RUN m64 8ef052b41677d93b
+ok   a_aps_x_18_k3_himis          RUN m64 8ef052b41677d93b
+ok   a_aps_x_18_k3_lastmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_aps_y_2_k4_alt             RUN m64 0f71d23496f85abb
+ok   a_aps_y_2_k4_altmis          #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_aps_y_2_k4_nonemis         RUN m64 80e244a60769cb2d
+ok   a_aps_y_2_k4_himis           RUN m64 80e244a60769cb2d
+ok   a_aps_y_2_k4_lastmis         #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_aps_z_18_k5_alt            RUN m64 0f71d23496f85abb
+ok   a_aps_z_18_k5_altmis         #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_aps_z_18_k5_nonemis        RUN m64 64c52789eb4dae10
+ok   a_aps_z_18_k5_himis          RUN m64 64c52789eb4dae10
+ok   a_aps_z_18_k5_lastmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   az_aps_z_2_k6_alt            RUN m64 0f71d23496f85abb
+ok   az_aps_z_2_k6_altmis         #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   az_aps_z_2_k6_nonemis        RUN m64 64c52789eb4dae10
+ok   az_aps_z_2_k6_himis          RUN m64 64c52789eb4dae10
+ok   az_aps_z_2_k6_lastmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa32_x_2_k7_alt           RUN m64 0f71d23496f85abb
+ok   a_dqa32_x_2_k7_altmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa32_x_2_k7_nonemis       RUN m64 8ef052b41677d93b
+ok   a_dqa32_x_2_k7_himis         RUN m64 8ef052b41677d93b
+ok   a_dqa32_x_2_k7_lastmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa32_y_18_k1_alt          RUN m64 0f71d23496f85abb
+ok   a_dqa32_y_18_k1_altmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa32_y_18_k1_nonemis      RUN m64 80e244a60769cb2d
+ok   a_dqa32_y_18_k1_himis        RUN m64 80e244a60769cb2d
+ok   a_dqa32_y_18_k1_lastmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa32_z_2_k2_alt           RUN m64 0f71d23496f85abb
+ok   a_dqa32_z_2_k2_altmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa32_z_2_k2_nonemis       RUN m64 64c52789eb4dae10
+ok   a_dqa32_z_2_k2_himis         RUN m64 64c52789eb4dae10
+ok   a_dqa32_z_2_k2_lastmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   az_dqa32_z_18_k3_alt         RUN m64 0f71d23496f85abb
+ok   az_dqa32_z_18_k3_altmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   az_dqa32_z_18_k3_nonemis     RUN m64 64c52789eb4dae10
+ok   az_dqa32_z_18_k3_himis       RUN m64 64c52789eb4dae10
+ok   az_dqa32_z_18_k3_lastmis     #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa64_x_18_k4_alt          RUN m64 0f71d23496f85abb
+ok   a_dqa64_x_18_k4_altmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa64_x_18_k4_nonemis      RUN m64 8ef052b41677d93b
+ok   a_dqa64_x_18_k4_himis        RUN m64 8ef052b41677d93b
+ok   a_dqa64_x_18_k4_lastmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa64_y_2_k5_alt           RUN m64 0f71d23496f85abb
+ok   a_dqa64_y_2_k5_altmis        #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa64_y_2_k5_nonemis       RUN m64 80e244a60769cb2d
+ok   a_dqa64_y_2_k5_himis         RUN m64 80e244a60769cb2d
+ok   a_dqa64_y_2_k5_lastmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa64_z_18_k6_alt          RUN m64 0f71d23496f85abb
+ok   a_dqa64_z_18_k6_altmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   a_dqa64_z_18_k6_nonemis      RUN m64 64c52789eb4dae10
+ok   a_dqa64_z_18_k6_himis        RUN m64 64c52789eb4dae10
+ok   a_dqa64_z_18_k6_lastmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   az_dqa64_z_2_k7_alt          RUN m64 0f71d23496f85abb
+ok   az_dqa64_z_2_k7_altmis       #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   az_dqa64_z_2_k7_nonemis      RUN m64 64c52789eb4dae10
+ok   az_dqa64_z_2_k7_himis        RUN m64 64c52789eb4dae10
+ok   az_dqa64_z_2_k7_lastmis      #GP want: signal 11 si_code 128 si_addr 0 rip at its instruction
+rows 254 (run 180, gp 42, ud 8, pf 24) disagreements 0

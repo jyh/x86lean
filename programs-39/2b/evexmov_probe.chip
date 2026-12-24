@@ -1,0 +1,243 @@
+brand Intel(R) Xeon(R) 6975P-C
+cpuid.07.ebx f1bf27eb xcr0 000602e7  AVX512F=1 DQ=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1
+ok   e_dqa32_x_r_2_1_s0         zmm2 0000000000000000..6ae5a745f260caa9 zmm18 50b7e20ec925cb20..e32ccb51b9351a61
+ok   e_dqa32_x_r_2_1_s1         zmm2 0000000000000000..02b48a47f4b810f9 zmm18 61246c3d591a7cb2..4f6d5e6ef60def0b
+ok   e_dqa32_x_r_2_17_s0        zmm2 0000000000000000..4ad8f52f729c6ba3 zmm18 ad63ae6ac733d4bc..8bc0a17a8dd80059
+ok   e_dqa32_x_r_2_17_s1        zmm2 0000000000000000..a9203515dfae3749 zmm18 b7fedee7819055a4..f0e30d9cb898f937
+ok   e_dqa32_x_r_18_1_s0        zmm2 a1940339670aa778..76bff545e42ead9d zmm18 0000000000000000..cc822428ba8b62a3
+ok   e_dqa32_x_r_18_1_s1        zmm2 93a4ee4d0a97b228..10f075bb9e297585 zmm18 0000000000000000..26450959037afbc7
+ok   e_dqa32_x_r_18_17_s0       zmm2 847e97ba2ac9ae04..c28a2cd2ab67bd9d zmm18 0000000000000000..1b2cb65ce69f2807
+ok   e_dqa32_x_r_18_17_s1       zmm2 359509d24e3aa814..13ba780403a555eb zmm18 0000000000000000..f3bb83e7c9b50b2f
+ok   e_dqa32_x_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 4c43f4c44d18c470..9c7ddef8c70c4863
+ok   e_dqa32_x_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 55ce0cc18a2086e4..dcad2b035c939ac9
+ok   e_dqa32_x_l_2_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_x_l_18_a0          zmm2 b4bce47663bfee1f..5baaaa9da6b9380d zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqa32_x_l_18_a1          zmm2 2384369241300d89..4bf672b9ab60c265 zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqa32_x_l_18_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_x_s_1_a0           zmm2 409714e8565cc7cc..45141aa5485725ff zmm18 d32f311c8bab48af..547430e77d267613
+ok   e_dqa32_x_s_1_a1           zmm2 0678bc032a5c6918..67cb60567a393273 zmm18 b3675551ae898672..4c9fd9cd0881f0a9
+ok   e_dqa32_x_s_1_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_x_s_17_a0          zmm2 1d99bd82dbd9fe9b..5a94b9dfa8b16f89 zmm18 12c8e70e240036ef..cee67f77dd3a9287
+ok   e_dqa32_x_s_17_a1          zmm2 ca887ba138ad0772..739fb7f3230510bf zmm18 34fbe05a5bc7f289..8b581ddfee09ff23
+ok   e_dqa32_x_s_17_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_y_r_2_1_s0         zmm2 0000000000000000..793e82ab284557fd zmm18 918fa98cd51e992d..54706e6155556ebb
+ok   e_dqa32_y_r_2_1_s1         zmm2 0000000000000000..6099f7cd766b2d4d zmm18 f9ea2be8d159a26f..1bdd08a787155759
+ok   e_dqa32_y_r_2_17_s0        zmm2 0000000000000000..d3b68c91e8ac20c9 zmm18 ac962fd80bed6da0..264f0a5fb8aad3e9
+ok   e_dqa32_y_r_2_17_s1        zmm2 0000000000000000..a7fb22911d6d30f9 zmm18 60dbcddeea2d3ea6..0bb5281b9631ef99
+ok   e_dqa32_y_r_18_1_s0        zmm2 7a62c9438b736cb2..0deed7c23a81b9ad zmm18 0000000000000000..7ca75ec58b253721
+ok   e_dqa32_y_r_18_1_s1        zmm2 c167d1679958e6a2..dca9d6d6a2ed715b zmm18 0000000000000000..491dcedcd531bef9
+ok   e_dqa32_y_r_18_17_s0       zmm2 d3cdc6d8ea60328b..5c124f5618f89cc9 zmm18 0000000000000000..0c8ca6bd1e23b3c3
+ok   e_dqa32_y_r_18_17_s1       zmm2 259831e282cbcb64..f8d2dc055942b7c1 zmm18 0000000000000000..9d77e3a67932a7b7
+ok   e_dqa32_y_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 75d6e5098e5c9362..26cf5f2f7a5af6f9
+ok   e_dqa32_y_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 226b20db7ba0a935..34dca8f5ce9b5413
+ok   e_dqa32_y_l_2_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_y_l_18_a0          zmm2 52c380881f511b88..0e7091816938d585 zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqa32_y_l_18_a1          zmm2 5105022ffaeef4c2..ae67252cd953bb4f zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqa32_y_l_18_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_y_s_1_a0           zmm2 bb6ad5b65ba6cad7..9a8b360caf96661f zmm18 acb4b6da7e46115e..a8f47e3c7cb05029
+ok   e_dqa32_y_s_1_a1           zmm2 4dd870d76dde2f41..8250f96e2a621f01 zmm18 ea51f0b6173e73c9..21109b7f8208aa19
+ok   e_dqa32_y_s_1_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_y_s_17_a0          zmm2 24ff30d47dd0241b..256b012345131f0f zmm18 635dfc88bdd199f2..181e1c7d8a539ff3
+ok   e_dqa32_y_s_17_a1          zmm2 f55bebeee8108946..e21e3b0a6c228819 zmm18 0b6390a777c21054..ed7d3b3e88f30461
+ok   e_dqa32_y_s_17_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_z_r_2_1_s0         zmm2 183917eb40efb460..a1ceddea66e5ac3b zmm18 44109bd58918eed9..4c24a8fba29f7255
+ok   e_dqa32_z_r_2_1_s1         zmm2 e52a1e680af5f85b..c1b44e175edcc20d zmm18 ec5ba92ee646de34..59c30d0c0abdb631
+ok   e_dqa32_z_r_2_17_s0        zmm2 d6469dc926b82ebf..68c67d3f16315d17 zmm18 3bc57b1650061273..4798ef3a78ed0d8b
+ok   e_dqa32_z_r_2_17_s1        zmm2 45f418f873d92051..88ad0fe614bb814d zmm18 4c5dd22fc443dfaf..9725b4d11fa342d5
+ok   e_dqa32_z_r_18_1_s0        zmm2 fa079146c9e0d6f5..cd49d464d5733b85 zmm18 b2c1a0902e1963e4..5555a07f6d6e9365
+ok   e_dqa32_z_r_18_1_s1        zmm2 6c048ac959853924..55be7c99c242f43f zmm18 b2ededaf84db5432..01add73d43aabe99
+ok   e_dqa32_z_r_18_17_s0       zmm2 2a3384e91b32ee6f..3657e7446a90ec67 zmm18 a7c5cf89cb4c2ec5..31661e5de0aad373
+ok   e_dqa32_z_r_18_17_s1       zmm2 52a1981151bc56f5..ec954a41d6971171 zmm18 1155ffa2864028b2..173aaf4eb3d00fb7
+ok   e_dqa32_z_l_2_a0           zmm2 ab0d6fd03294f657..0f71d23496f85abb zmm18 93d9388bf0ae9bbd..00fa873d5c5f39d1
+ok   e_dqa32_z_l_2_a1           zmm2 55b6187adc3d9f01..b81a7cde40a10365 zmm18 da1819b20a93757b..0c40fbf1c0e6b499
+ok   e_dqa32_z_l_2_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_z_l_18_a0          zmm2 0ce91984bc58886d..eb9d07d7eef1250b zmm18 ab0d6fd03294f657..0f71d23496f85abb
+ok   e_dqa32_z_l_18_a1          zmm2 253c02a9ac8cc6dd..787ae487f3d290d9 zmm18 55b6187adc3d9f01..b81a7cde40a10365
+ok   e_dqa32_z_l_18_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_z_s_1_a0           zmm2 f46211581ecb81a7..6df13ffd7c298f43 zmm18 0153f7390cdd3ef6..ab0acac05216dd85
+ok   e_dqa32_z_s_1_a1           zmm2 3d9eca89cb8f90b8..2c8f0f86e877c16b zmm18 d039aa3118e3ee27..3679dc535487d243
+ok   e_dqa32_z_s_1_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa32_z_s_17_a0          zmm2 ed857cf20480b8b6..eb1d811b9263d75b zmm18 0eb1852ba076c4d7..1451d865aa88ac43
+ok   e_dqa32_z_s_17_a1          zmm2 6b035df1f68d7eaf..0374654f4e34bcc3 zmm18 d993638c127b9160..e8ca304b5de93e1b
+ok   e_dqa32_z_s_17_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_x_r_2_1_s0         zmm2 0000000000000000..1edfad452778f8ef zmm18 0b535bda80a3c2a1..d0803761fd25a063
+ok   e_dqa64_x_r_2_1_s1         zmm2 0000000000000000..c3f300c23ed56211 zmm18 a6bb547912076821..08163c5d205f489f
+ok   e_dqa64_x_r_2_17_s0        zmm2 0000000000000000..736e6e28bc82282b zmm18 bb90eae3842850ed..4541af98b5c1f43d
+ok   e_dqa64_x_r_2_17_s1        zmm2 0000000000000000..f41a63d6edd49cb9 zmm18 b1e76a4e1cfe24ec..f51ff6aa6df4a4d7
+ok   e_dqa64_x_r_18_1_s0        zmm2 d6dd5c51359a2e0e..4d046fddf16201c1 zmm18 0000000000000000..75a6cda0be8baf99
+ok   e_dqa64_x_r_18_1_s1        zmm2 ac168183e02403b2..c517a15701217891 zmm18 0000000000000000..563e20c769893651
+ok   e_dqa64_x_r_18_17_s0       zmm2 042ab30e6cebd821..076a5920a4b22fad zmm18 0000000000000000..7c12469d643ef989
+ok   e_dqa64_x_r_18_17_s1       zmm2 2ea07c30e002ecbb..11f3bad2ab1dc905 zmm18 0000000000000000..be39b34c94ce3411
+ok   e_dqa64_x_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 8be2d7af4e82d6a0..208c51bb7b5a8e93
+ok   e_dqa64_x_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 4caa43e2266622eb..d75193c02efe4339
+ok   e_dqa64_x_l_2_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_x_l_18_a0          zmm2 e4a6a11346e4304c..10838c97f2ca3a6f zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqa64_x_l_18_a1          zmm2 19a439a9b015aa2c..30f8e13f69079247 zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqa64_x_l_18_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_x_s_1_a0           zmm2 70e5083793205543..d487a619ba01e309 zmm18 5c74c8febd11d97f..88accafc47fccf0f
+ok   e_dqa64_x_s_1_a1           zmm2 6dd1e58d0854fad2..b0c5cc4c9a8e7d37 zmm18 fa64cc479ef41893..dc70b640749d1611
+ok   e_dqa64_x_s_1_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_x_s_17_a0          zmm2 11a606e4bdc1e31a..696bda62ad31efef zmm18 8d818b510dbd085c..ff6b11dafd45654b
+ok   e_dqa64_x_s_17_a1          zmm2 e3e0d2b287a50e78..2a80cb4ac741755f zmm18 0c8e383b317f7aa6..3a679f0cc3d222fd
+ok   e_dqa64_x_s_17_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_y_r_2_1_s0         zmm2 0000000000000000..9e6403dc47892299 zmm18 bb0bfaba63ab58c3..3a0fe0ffd1bf12d5
+ok   e_dqa64_y_r_2_1_s1         zmm2 0000000000000000..489b9e7a37369f0b zmm18 437a216f2d3eab1a..f0664e1eafa31f09
+ok   e_dqa64_y_r_2_17_s0        zmm2 0000000000000000..3cdb00e7aeeff337 zmm18 08fe2bd66b2bca0c..ecd3aebb36e3efd7
+ok   e_dqa64_y_r_2_17_s1        zmm2 0000000000000000..a17c0551ffe373df zmm18 f4bfc5b320391547..e5425b263c3d94ff
+ok   e_dqa64_y_r_18_1_s0        zmm2 59212032d2e7515a..b33566b5f2382dbf zmm18 0000000000000000..01f1a8c03b8352db
+ok   e_dqa64_y_r_18_1_s1        zmm2 c4a690884ccb92b6..96ed67b0c06bbbd7 zmm18 0000000000000000..334835210cd29ed1
+ok   e_dqa64_y_r_18_17_s0       zmm2 424ea40ef9b0d668..d9724975defe3655 zmm18 0000000000000000..ef626fd457c64bf3
+ok   e_dqa64_y_r_18_17_s1       zmm2 963a01b1b550e4a8..72c4628ef88d5923 zmm18 0000000000000000..8cbb7360241b824d
+ok   e_dqa64_y_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 fa695a8aefab1f2b..c20000fb0875f42d
+ok   e_dqa64_y_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 08c778a0b5006307..3c8a9644f774c109
+ok   e_dqa64_y_l_2_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_y_l_18_a0          zmm2 5676b96550adf96c..9ace8038f35cadad zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqa64_y_l_18_a1          zmm2 f9bb6dc23302ccde..d7733b226d3c9591 zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqa64_y_l_18_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_y_s_1_a0           zmm2 9679a95dd1b1f5de..2b0b30d9a04c9e83 zmm18 377c663659a28ad8..e989dce470fada17
+ok   e_dqa64_y_s_1_a1           zmm2 655e56d58b75be9c..d7f014413436d461 zmm18 b3c552932eb13a62..f320d464cc4b2cc5
+ok   e_dqa64_y_s_1_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_y_s_17_a0          zmm2 456c5ee5aca9d74e..03b39581695a0cd1 zmm18 50fa50e41291d6f4..7ababad742c4a467
+ok   e_dqa64_y_s_17_a1          zmm2 ea0fba06f2be224c..6271d3a69e6b15b9 zmm18 95e32a6e552181c2..ca6383b29d0f2579
+ok   e_dqa64_y_s_17_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_z_r_2_1_s0         zmm2 50eb779bc1859083..76f093ce6f2b7d17 zmm18 560cc2da7311fa2b..7d7bf00981065aa3
+ok   e_dqa64_z_r_2_1_s1         zmm2 543d03b59cfa6d90..51327c0e6871fdb3 zmm18 6dd407c1b5c0d479..b9257824db8667f9
+ok   e_dqa64_z_r_2_17_s0        zmm2 e037e48397660327..f1a196ce2294a19d zmm18 7d472483b9aab2fa..669d0cc0a667b0ab
+ok   e_dqa64_z_r_2_17_s1        zmm2 661c61ea2e2389c8..b79893183b2e8cf7 zmm18 2c678635a03af918..d3ce77f06931dcb1
+ok   e_dqa64_z_r_18_1_s0        zmm2 08d548ac9ed90cf0..62a6bad68e91d3c7 zmm18 658606e248467d39..a87de312d69b599b
+ok   e_dqa64_z_r_18_1_s1        zmm2 d9e243739b3eadda..027a3d40c11afb79 zmm18 260d370f665e8035..125b971810630fed
+ok   e_dqa64_z_r_18_17_s0       zmm2 18cf6cf8488e23d7..5b4128b4aeb58d4b zmm18 83d28363fbe5a5b0..2f9fd5b05ba94581
+ok   e_dqa64_z_r_18_17_s1       zmm2 b9d0bf9c3492c2f3..0d4be1ac221950f1 zmm18 0089f739a65dd854..660493a1f2638d81
+ok   e_dqa64_z_l_2_a0           zmm2 ab0d6fd03294f657..0f71d23496f85abb zmm18 2ddd217146f54895..e6df8813e5cf7d6f
+ok   e_dqa64_z_l_2_a1           zmm2 55b6187adc3d9f01..b81a7cde40a10365 zmm18 8daf27c8d7f2bc5e..e425676e9ed89be9
+ok   e_dqa64_z_l_2_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_z_l_18_a0          zmm2 94f62f0f007c0c73..2d956581debc2235 zmm18 ab0d6fd03294f657..0f71d23496f85abb
+ok   e_dqa64_z_l_18_a1          zmm2 287bb1f70b9e12c6..3b33df56ed848815 zmm18 55b6187adc3d9f01..b81a7cde40a10365
+ok   e_dqa64_z_l_18_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_z_s_1_a0           zmm2 86bde882652e5ff3..f579a920bc8dedc9 zmm18 b803343c4697c45f..6b5cd125dec016fb
+ok   e_dqa64_z_s_1_a1           zmm2 491d1f6468daa454..37b7ac048f746adb zmm18 5934e23b02ed9c09..19ad12f23688c4c7
+ok   e_dqa64_z_s_1_mis          FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqa64_z_s_17_a0          zmm2 89e169ca2b465761..d5eb7922cf8d2e19 zmm18 750f80c8924996f5..324fb3080c2bb7c9
+ok   e_dqa64_z_s_17_a1          zmm2 1dfe0af81a33574e..3e584ce6d95fdfdf zmm18 41ee565b8a9aa4df..31f5ebc4de9450e9
+ok   e_dqa64_z_s_17_mis         FAULT want: signal 11 si_code 128 si_addr 0 rip at its instruction
+ok   e_dqu32_x_r_2_1_s0         zmm2 0000000000000000..cefe3f37a5e77add zmm18 18fd3610f9411909..799f31ad8f1b03c9
+ok   e_dqu32_x_r_2_1_s1         zmm2 0000000000000000..a984f89c857efa17 zmm18 6dd8b016a693f0c3..60f3faf67678b801
+ok   e_dqu32_x_r_2_17_s0        zmm2 0000000000000000..5a8b0e14a6c38bd5 zmm18 7acc1a8827bb4674..67cf3276a8b5361b
+ok   e_dqu32_x_r_2_17_s1        zmm2 0000000000000000..790c0a49404417a9 zmm18 160864f489e61781..aeacbe3764351053
+ok   e_dqu32_x_r_18_1_s0        zmm2 9f88367e224e5e96..dad742939f9675f5 zmm18 0000000000000000..f046cd1118ae4949
+ok   e_dqu32_x_r_18_1_s1        zmm2 db75612b2c3891dd..2482d9e7ec0fec8b zmm18 0000000000000000..c8c0b5727219fdb7
+ok   e_dqu32_x_r_18_17_s0       zmm2 7f7f9f6e754a660c..e5943f51b86be4af zmm18 0000000000000000..f859c652abc27f73
+ok   e_dqu32_x_r_18_17_s1       zmm2 5e9e024631787f0c..87eba9ab6ee0aa1d zmm18 0000000000000000..9b62e73d969310e7
+ok   e_dqu32_x_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 cbaf232788c33191..f30c3579299e6e53
+ok   e_dqu32_x_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 db6227687453aa29..909eff1a9cee0675
+ok   e_dqu32_x_l_2_mis          zmm2 0000000000000000..8ef052b41677d93b zmm18 551889946f57b0b9..702a6d5156de5191
+ok   e_dqu32_x_l_18_a0          zmm2 adf4d2f92c125cf2..0defb7502a7ac61f zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqu32_x_l_18_a1          zmm2 54da4e92d4d6e93d..1fcf67a9db867813 zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqu32_x_l_18_mis         zmm2 2aeb9528a1d743f2..0b9a4ae1cc3d43bb zmm18 0000000000000000..8ef052b41677d93b
+ok   e_dqu32_x_s_1_a0           zmm2 e6532b366a132990..123b8bdd4d7dbba7 zmm18 979ff9dec8f45f1b..38b3a88de86514bb
+ok   e_dqu32_x_s_1_a1           zmm2 5d3f555e8d569c26..3f8516fad3769aff zmm18 5edf351e254071fb..31702e1aa1d1807f
+ok   e_dqu32_x_s_1_mis          zmm2 1b899dee2ec914e4..cee6618d8915d255 zmm18 2cb4cfc9c983b0ff..cb0221325ca9a629
+ok   e_dqu32_x_s_17_a0          zmm2 99e3cc540a8684de..0f795d67cce5dc91 zmm18 a3a44aac8697b002..16ab3d4d29828a39
+ok   e_dqu32_x_s_17_a1          zmm2 6cedb70311c6b0f5..a521921b26a4e073 zmm18 24cff5d6694b12e8..99194524ce47dc47
+ok   e_dqu32_x_s_17_mis         zmm2 fa76d5f07582dba6..de62cb36fef9f761 zmm18 768157cde1a5db3e..6e5b0ae467a40bfd
+ok   e_dqu32_y_r_2_1_s0         zmm2 0000000000000000..0766ebd23034e531 zmm18 5f37c9cfde007033..794af3637f33f3d1
+ok   e_dqu32_y_r_2_1_s1         zmm2 0000000000000000..3d47442496a772ff zmm18 d74973be7e621fce..25893cdff4c2827f
+ok   e_dqu32_y_r_2_17_s0        zmm2 0000000000000000..bec466e2139f4c71 zmm18 ace9aa82018dab41..154ad2830b9a155f
+ok   e_dqu32_y_r_2_17_s1        zmm2 0000000000000000..41268e797351f113 zmm18 a6c2039fd10f6ca7..878e93e2d39eaf25
+ok   e_dqu32_y_r_18_1_s0        zmm2 29971585c0c652fe..5de28e0552947741 zmm18 0000000000000000..89d81e2dd0b01c27
+ok   e_dqu32_y_r_18_1_s1        zmm2 7dacf4cf556f56f6..1a9fdce16ff06c17 zmm18 0000000000000000..80e4037641ab0597
+ok   e_dqu32_y_r_18_17_s0       zmm2 696b7d8624219325..40a86503a7f55a8d zmm18 0000000000000000..f0f3363a805f2023
+ok   e_dqu32_y_r_18_17_s1       zmm2 39194758fd6aa1bb..4080e3e7ad0ba32f zmm18 0000000000000000..13e9aec8f4ce4751
+ok   e_dqu32_y_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 cfe011cef1f54c76..f668cdea50130d85
+ok   e_dqu32_y_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 004dfdd9492afa73..563913b17d66f7e5
+ok   e_dqu32_y_l_2_mis          zmm2 0000000000000000..80e244a60769cb2d zmm18 205ce579323485df..270513b75ee031f7
+ok   e_dqu32_y_l_18_a0          zmm2 e3d194f3dfa5fe9a..ceb296278389a063 zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqu32_y_l_18_a1          zmm2 3801468f7d5e00d3..2ca9b47f7f9677b7 zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqu32_y_l_18_mis         zmm2 d6203f09f0537a6e..d0c3c6cb4f9fddf5 zmm18 0000000000000000..80e244a60769cb2d
+ok   e_dqu32_y_s_1_a0           zmm2 41bd0668130ee787..3ae508e4b5c89d99 zmm18 ec90d0c5eb67d669..34b7b4b1033c9579
+ok   e_dqu32_y_s_1_a1           zmm2 f4821ba7609342f8..5e2dc51e3a63a3fd zmm18 f09366a78dd630d4..27e12761de525849
+ok   e_dqu32_y_s_1_mis          zmm2 0d5a56af2b3315a6..65c98d7283c83509 zmm18 df8d42a68b512a84..2a1b644d0c911bb9
+ok   e_dqu32_y_s_17_a0          zmm2 21aab85a7180c440..7048d793cd812a7b zmm18 136977ce2cb36939..033b7f6d5cd2577b
+ok   e_dqu32_y_s_17_a1          zmm2 4c8f73a6cfe5ead2..82fdd0144e117787 zmm18 5b6d7bbe361ddf9f..89ee361f1360b0f7
+ok   e_dqu32_y_s_17_mis         zmm2 46fe916bc95d84bc..b60457454a30fa5b zmm18 633db37a72ff9f04..119966bdb1b4d05b
+ok   e_dqu32_z_r_2_1_s0         zmm2 f220698618e6697f..0440c0bafc95eb79 zmm18 ac873daa1e33bf8f..84a8fe127ca3b3fb
+ok   e_dqu32_z_r_2_1_s1         zmm2 56bd2237b81efed0..06a5b02a2fb8f537 zmm18 e4ebb233044cb008..6cd0f8423531293b
+ok   e_dqu32_z_r_2_17_s0        zmm2 308a0fa517389c34..8dd86a9c5568c1ef zmm18 d8b2dbef48449d4d..e47a27bde7d1676d
+ok   e_dqu32_z_r_2_17_s1        zmm2 67ffaccd4d7244d9..fedc25dde3d8a947 zmm18 512784bba8fd5940..0225a924997b5ff3
+ok   e_dqu32_z_r_18_1_s0        zmm2 36b6b84d81a60cb4..8996647ad54714b7 zmm18 1fc81e92fa047cfd..3f4e46b453b8a00d
+ok   e_dqu32_z_r_18_1_s1        zmm2 85ad1749308ec2c3..3e6b829d72631369 zmm18 0c041065bebfd168..0ae067684fadd4d5
+ok   e_dqu32_z_r_18_17_s0       zmm2 148800c4df9b5511..423f290757af68d9 zmm18 6573feb0cc213d06..66f4783fc75849e3
+ok   e_dqu32_z_r_18_17_s1       zmm2 2e0029bd100c9772..f5e4b2371d2a9b27 zmm18 8d5c980bfa4a66c7..44589c015af84f99
+ok   e_dqu32_z_l_2_a0           zmm2 ab0d6fd03294f657..0f71d23496f85abb zmm18 22f3fd3c64aa5a81..f2dcdbf5c222fab3
+ok   e_dqu32_z_l_2_a1           zmm2 55b6187adc3d9f01..b81a7cde40a10365 zmm18 9e74a9ef130dcd9f..6230beaf0fb6931d
+ok   e_dqu32_z_l_2_mis          zmm2 0062c32587e94aac..64c52789eb4dae10 zmm18 2397a1cee4f1cd06..a12445e5d783c7fd
+ok   e_dqu32_z_l_18_a0          zmm2 3131de885495b058..d1a9fbe62002892d zmm18 ab0d6fd03294f657..0f71d23496f85abb
+ok   e_dqu32_z_l_18_a1          zmm2 4e78c5799c95ad0e..b680a91df672f2a9 zmm18 55b6187adc3d9f01..b81a7cde40a10365
+ok   e_dqu32_z_l_18_mis         zmm2 f6c515095e580289..93f8e0523a5b61bf zmm18 0062c32587e94aac..64c52789eb4dae10
+ok   e_dqu32_z_s_1_a0           zmm2 a1c719e18074708f..f3a33a286d8903fd zmm18 80af4822f348ae91..0cb1c49e481eb515
+ok   e_dqu32_z_s_1_a1           zmm2 1ffc245b96db292f..dc6b0dafa4721e53 zmm18 2033c21a7d30d3cb..e330de18d1615cd5
+ok   e_dqu32_z_s_1_mis          zmm2 cab804df92b6b18e..97b72a9411396ccb zmm18 3afde3fff42e9461..d9bc20765bbe6a59
+ok   e_dqu32_z_s_17_a0          zmm2 c4ba73003582fba3..8e58855d914997b1 zmm18 2549cc1e2cbf7dfb..009c4545dadf5b99
+ok   e_dqu32_z_s_17_a1          zmm2 444d4f3a31cd66ac..ffb290f5014e83a1 zmm18 98dd746227369094..03c60bf9e78a0ba9
+ok   e_dqu32_z_s_17_mis         zmm2 fcdded5d813aface..bd88dde69e8d891b zmm18 47fa071e418f590b..3406c43c0f75978f
+ok   e_dqu64_x_r_2_1_s0         zmm2 0000000000000000..33766480921e1027 zmm18 99c78bd428701aa9..92de7f84f67e54c3
+ok   e_dqu64_x_r_2_1_s1         zmm2 0000000000000000..e074612a27202c6d zmm18 223a321da6b2c50f..f5a55d35f743bf59
+ok   e_dqu64_x_r_2_17_s0        zmm2 0000000000000000..27dbf604234d31c3 zmm18 dd2fccf7a5982a29..e8429def43aeccd7
+ok   e_dqu64_x_r_2_17_s1        zmm2 0000000000000000..38bf7ef0cf6876a5 zmm18 4f36a2d15a13530e..89524cfe568ddbcf
+ok   e_dqu64_x_r_18_1_s0        zmm2 50b82113cef3f7f8..19acd6843eed77e1 zmm18 0000000000000000..c4a205de8890662f
+ok   e_dqu64_x_r_18_1_s1        zmm2 0ed63a82bdaa03f8..5a6f0aab2ebb6f63 zmm18 0000000000000000..86f449a347548efb
+ok   e_dqu64_x_r_18_17_s0       zmm2 4605bc90769cf67b..ee46d2b300db7bd1 zmm18 0000000000000000..22b4b7f54ece46a1
+ok   e_dqu64_x_r_18_17_s1       zmm2 e1698b426d15ab8d..517e9e11af2de067 zmm18 0000000000000000..f2a698d738d2acd1
+ok   e_dqu64_x_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 29a69bbd7f3c6dd0..29a9156dcbeaf305
+ok   e_dqu64_x_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 4df9bedc6eeaa1d0..ca189cdec56f182b
+ok   e_dqu64_x_l_2_mis          zmm2 0000000000000000..8ef052b41677d93b zmm18 5bf0dcd2351a4fd6..335e695ac62b053d
+ok   e_dqu64_x_l_18_a0          zmm2 e5d12a274d8f9be4..d4c994802945dad1 zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqu64_x_l_18_a1          zmm2 9b38edd3de0df6c3..eebad4d44b9ad199 zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqu64_x_l_18_mis         zmm2 6db09b2f98433aa7..d6d332e86da4bec1 zmm18 0000000000000000..8ef052b41677d93b
+ok   e_dqu64_x_s_1_a0           zmm2 baebe990065ab891..125d12f67aa0e19b zmm18 f513112c20b6eb58..f96e5e72a6d148b5
+ok   e_dqu64_x_s_1_a1           zmm2 23fddb55fab5badb..2cd73aba1224fb37 zmm18 b702eed9ceec3df2..95a8431a119014f3
+ok   e_dqu64_x_s_1_mis          zmm2 2ec2a1b344585a31..e1e5737f00d7bc7b zmm18 1100a133317d7662..ab8e77761f80bc13
+ok   e_dqu64_x_s_17_a0          zmm2 cf6ae3a021c43e56..2260fa152dcf6ce1 zmm18 fec49772c87bb81f..ac827335678c90cf
+ok   e_dqu64_x_s_17_a1          zmm2 ad5849c0c8a4adef..8f14322279ef093f zmm18 da8cffb492b9912d..eaf6907e23972afb
+ok   e_dqu64_x_s_17_mis         zmm2 95c86476b0c41a1f..3ea9edbde184429f zmm18 6c270c22adc86cfc..491619c5eb5caee5
+ok   e_dqu64_y_r_2_1_s0         zmm2 0000000000000000..8cb5f4671fb1567f zmm18 bbda24bd54281a60..e6e1894c7636c8c9
+ok   e_dqu64_y_r_2_1_s1         zmm2 0000000000000000..73e53268b73fd1b7 zmm18 4b940ae893eb7cca..e394fc835bdae4b3
+ok   e_dqu64_y_r_2_17_s0        zmm2 0000000000000000..4d35ea3f168118bd zmm18 b2ca60ac4efb9e60..99c4815feb61e93f
+ok   e_dqu64_y_r_2_17_s1        zmm2 0000000000000000..4dc8ddff79ee1187 zmm18 910235072ca3f455..ba8373170cdccb29
+ok   e_dqu64_y_r_18_1_s0        zmm2 ba12a7d877d85e39..b44aabb5181673a3 zmm18 0000000000000000..1a62bf10b11090dd
+ok   e_dqu64_y_r_18_1_s1        zmm2 1bc5c1021306a231..59f4cafb6a01996d zmm18 0000000000000000..7812cc5fa4e91251
+ok   e_dqu64_y_r_18_17_s0       zmm2 5679c45fa5131eab..42af56fe159e6fd9 zmm18 0000000000000000..604970ea16677321
+ok   e_dqu64_y_r_18_17_s1       zmm2 95b9860b1a3839d5..818822dec8d8480d zmm18 0000000000000000..7cfb1f554705d50b
+ok   e_dqu64_y_l_2_a0           zmm2 0000000000000000..0f71d23496f85abb zmm18 68b5147fa9b176db..ebe9b915dab75a93
+ok   e_dqu64_y_l_2_a1           zmm2 0000000000000000..b81a7cde40a10365 zmm18 8698dbbea68a2604..caed0a1c6082fcbf
+ok   e_dqu64_y_l_2_mis          zmm2 0000000000000000..80e244a60769cb2d zmm18 c5a47bf263049f5b..b5f458620eb8fe9b
+ok   e_dqu64_y_l_18_a0          zmm2 3ea8f25dfab51446..7063189f9d020385 zmm18 0000000000000000..0f71d23496f85abb
+ok   e_dqu64_y_l_18_a1          zmm2 fdfa8786715476be..1dde7229e235bda1 zmm18 0000000000000000..b81a7cde40a10365
+ok   e_dqu64_y_l_18_mis         zmm2 eef86b9d69507e2b..af7b89c2a9b84a07 zmm18 0000000000000000..80e244a60769cb2d
+ok   e_dqu64_y_s_1_a0           zmm2 acbf24efd0038027..8367530595ca2555 zmm18 8fe63f7a6e6e7b03..b7eb890917ce0815
+ok   e_dqu64_y_s_1_a1           zmm2 21506996e723005a..10a5096fb8f2dd91 zmm18 3ecde498095a23a6..a1c5a23e18f8df51
+ok   e_dqu64_y_s_1_mis          zmm2 5b258fa64785ac69..cf26f85b803e2055 zmm18 fc2a99a22352bfdf..b8d693b74f4b6b2d
+ok   e_dqu64_y_s_17_a0          zmm2 7ffdf494f03c7338..c282198056eb2fef zmm18 0e6dd6f934fed718..953e22e12c88a67f
+ok   e_dqu64_y_s_17_a1          zmm2 313fda5942871bd6..8ce41fbed5ba9251 zmm18 7fcf0f08055c6853..32307f367a32c6f7
+ok   e_dqu64_y_s_17_mis         zmm2 e9e204e2f7911e5d..5c89ba5ac9ce2865 zmm18 308960171b099e5c..c7a5e2ca1a8ac5b1
+ok   e_dqu64_z_r_2_1_s0         zmm2 00de1b844a2c77bc..df03e3178473a0eb zmm18 ad45b56d699cdfce..144525763688decd
+ok   e_dqu64_z_r_2_1_s1         zmm2 c80fe09b57e82bb3..f35b8a39ea36ee4f zmm18 46e31e8768741247..ef286ff58ff1afb7
+ok   e_dqu64_z_r_2_17_s0        zmm2 ca57ed2e01eaa9ce..c32f2589b250c3f9 zmm18 7296d7f3bf82670d..87725a28f7a6ca95
+ok   e_dqu64_z_r_2_17_s1        zmm2 614d38aad9c61900..2f9f93a274459281 zmm18 475867c8720457bb..3525dcd96deceb49
+ok   e_dqu64_z_r_18_1_s0        zmm2 0c7d0c5902ae9449..38d3498ce5afd089 zmm18 00b508ef069ba0fd..68ac1a2a0e2d47d9
+ok   e_dqu64_z_r_18_1_s1        zmm2 6e2bf9b85ed429e5..da756411ad3c0e91 zmm18 8e5d717529c250f2..df65a1b034084101
+ok   e_dqu64_z_r_18_17_s0       zmm2 d9eebd4a203575a9..c96f6a15d040e2ed zmm18 32fed9aea04a318c..749607f03431b17f
+ok   e_dqu64_z_r_18_17_s1       zmm2 501eacfef563ca69..f349ca9bd7f14f29 zmm18 1a63335d77e47999..fae2982580678127
+ok   e_dqu64_z_l_2_a0           zmm2 ab0d6fd03294f657..0f71d23496f85abb zmm18 49cf89a3e898cd71..5797f3651e067769
+ok   e_dqu64_z_l_2_a1           zmm2 55b6187adc3d9f01..b81a7cde40a10365 zmm18 9fd2ca668cd8ffbe..77442b58993b075b
+ok   e_dqu64_z_l_2_mis          zmm2 0062c32587e94aac..64c52789eb4dae10 zmm18 8b905f53a4f7316b..fa91d893a893bb1d
+ok   e_dqu64_z_l_18_a0          zmm2 07a9704fcbc3713e..0c976dcb31cc5279 zmm18 ab0d6fd03294f657..0f71d23496f85abb
+ok   e_dqu64_z_l_18_a1          zmm2 4dcbb4ed4fbf8087..9b699a08f9c494ed zmm18 55b6187adc3d9f01..b81a7cde40a10365
+ok   e_dqu64_z_l_18_mis         zmm2 505bef343976055f..2421e5223fd829b5 zmm18 0062c32587e94aac..64c52789eb4dae10
+ok   e_dqu64_z_s_1_a0           zmm2 f876ef4cc726b067..e8b2b81eb91ee247 zmm18 da753a3d6f0c25b5..e4f37e48e542bcef
+ok   e_dqu64_z_s_1_a1           zmm2 fb0498301c09eeab..0dab6a050e100d77 zmm18 c7856a78cc513dcc..92c28c56db1bd553
+ok   e_dqu64_z_s_1_mis          zmm2 5baa519e05fc81e3..b4d87202b9f2f2df zmm18 71507c1d630278f1..b1ba24e8bea397f1
+ok   e_dqu64_z_s_17_a0          zmm2 4bb4218318ddb38c..53640a0f4081637f zmm18 8456bdc5a472ae1c..38d4393ea0cb951d
+ok   e_dqu64_z_s_17_a1          zmm2 313b6a0e109dfbba..3f8a49d2101e9cb7 zmm18 827791be7720685f..e6ee704c35401f99
+ok   e_dqu64_z_s_17_mis         zmm2 1e210ef39a1759f3..e11f06952741f9f5 zmm18 4c7530278dcf00cb..32aa0e9ed046fbab
+rows 240 (fault 24, run 216) disagreements 0

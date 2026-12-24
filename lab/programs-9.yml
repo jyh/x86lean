@@ -1,0 +1,28 @@
+name: legs-739
+
+# Row 490: the nine probe programs that row 397's runs left out, on the same model at the same commit (the file of run 51433381598). Throwaway, never merged.
+on:
+  push:
+    branches: ['paris/legs-739']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { draw: [0, 1, 2, 3, 4, 5] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: model, path: model, run-id: '51433381598', github-token: '${{ github.token }}' }
+      - run: bash lab/nine.sh
+      - run: |
+          mkdir -p out; grep -m1 'model name' /proc/cpuinfo | tee out/CPU; grep -m1 -ow avx512f /proc/cpuinfo | tee -a out/CPU || true
+          sha256sum model/x86-run | tee out/MODEL; chmod +x model/x86-run; python3 lab/run9.py model/x86-run programs out | tee out/report.txt; exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'nine-${{ matrix.draw }}', path: out, retention-days: 30, if-no-files-found: error }

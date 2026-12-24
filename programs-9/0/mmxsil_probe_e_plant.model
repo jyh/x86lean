@@ -1,0 +1,2 @@
+DISAGREE pminub_rr_edge0 dest fe4081807fff0100 src fe4081807fff0100 imm 00 got fe4081807fff0100 want 7e4081807fff0100
+VERDICT disagree: 1 of 108 rows (controls 36/36)

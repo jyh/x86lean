@@ -1,0 +1,10 @@
+mmxsil_probe AGREES | rows, disagreements (144, 0) (144, 0) | lines that differ 0 [] | plant (144, 1) (144, 1) lines 0  
+mmxsil_probe_b AGREES | rows, disagreements (180, 0) (180, 0) | lines that differ 0 [] | plant (180, 1) (180, 1) lines 0  
+mmxsil_probe_c AGREES | rows, disagreements (72, 0) (72, 0) | lines that differ 0 [] | plant (72, 1) (72, 1) lines 0  
+mmxsil_probe_d AGREES | rows, disagreements (72, 0) (72, 0) | lines that differ 0 [] | plant (72, 1) (72, 1) lines 0  
+mmxsil_probe_e AGREES | rows, disagreements (108, 0) (108, 0) | lines that differ 0 [] | plant (108, 1) (108, 1) lines 0  
+mmxsil_probe_f AGREES | rows, disagreements (54, 0) (54, 0) | lines that differ 0 [] | plant (54, 1) (54, 1) lines 0  
+designed_vexfp AGREES | rows, disagreements (24, 0) (24, 0) | lines that differ 1 [['cpuid.01.ecx fffa3223 cpuid.07.ebx f1bf2fbb xcr0 000600e7  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1', 'cpuid.01.ecx fffa3223 cpuid.07.ebx f1bf25bb xcr0 000000e7  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1']] | plant (24, 1) (24, 1) lines 1  
+designed_fma AGREES | rows, disagreements (960, 0) (960, 0) | lines that differ 2 [['cpuid.01.ecx fffa3223 cpuid.07.ebx f1bf2fbb xcr0 000600e7  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1', 'cpuid.01.ecx fffa3223 cpuid.07.ebx f1bf25bb xcr0 000000e7  AVX=1 OSXSAVE=1 XCR0.SSE+AVX=1 AVX2=1 FMA=1'], ['cpuid.07.0.ecx 1a415fe6  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1', 'cpuid.07.0.ecx 1a415f66  VPCLMULQDQ=1 VAES=1  CONTROL AVX2(ebx)=1']] | plant (960, 1) (960, 1) lines 2  
+designed_evexk AGREES | rows, disagreements (12, 0) (12, 0) | lines that differ 1 [['cpuid.07.ebx f1bf2fbb xcr0 000600e7  AVX512F=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1', 'cpuid.07.ebx f1bf25bb xcr0 000000e7  AVX512F=1 BW=1 VL=1 XCR0.SSE+AVX+K+ZMM=1 AVX2(control)=1']] | plant (12, 1) (12, 1) lines 1  
+9 programs; 9 asked; 0 do not agree: []

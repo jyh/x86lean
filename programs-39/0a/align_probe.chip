@@ -1,0 +1,39 @@
+cpu "AMD EPYC 9V45 96-Core Processor                " vendor AuthenticAMD  cpuid.01.ecx fefa3203 SSSE3=1 SSE4.1=1
+cpuid.07.0.ebx f1bf07a9 SHA=1
+AVX=1 (cpuid.01.ecx.AVX, OSXSAVE, XCR0[2:1] 3)
+ok   addps     FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   addpd     FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   sqrtps    FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   cvtpd2ps  FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   cmpps     FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   cvtdq2ps  FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   cvttpd2dq FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   shufps    FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   shufpd    FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   pabsb     FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   movntdqa  FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   movdqu    RUN row: the unaligned form completed
+ok   cvtps2pd  RUN row: the unaligned form completed
+ok   cmpss     RUN row: the unaligned form completed
+ok   movdqa_ld FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   movaps_ld FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   movapd_ld FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   movdqa_st FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   movaps_st FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   paddb     FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   pshufd    FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   pshufb    FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   palignr   FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   psllw     FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   sha256msg1 RUN row (AMD): the unaligned form completed
+ok   sha256msg2 RUN row (AMD): the unaligned form completed
+ok   sha256rnds2 RUN row (AMD): the unaligned form completed
+ok   vmovdqa_xl FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   vmovaps_xs FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   vmovdqa_yl FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   vmovaps_ys FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   vmovapd_yl FAULT row: signal 11 (si_code 128, si_addr 0) at its own address, 14 registers, 6 flags, XMM0 and memory unchanged; the aligned twin completed
+ok   vmovdqu_yl RUN row: the unaligned form completed
+ok   vmovups_xs RUN row: the unaligned form completed
+ok   vpaddb_x  RUN row: the unaligned form completed
+rows 35 (fault 26, run 9, measured 0, skipped 0) disagreements 0
