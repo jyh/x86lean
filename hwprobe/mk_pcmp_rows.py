@@ -13,6 +13,9 @@ Every row is derived twice: by D438 §2's rule (`rule`, the textbook of step (a)
 index (`libc_index`: strcmp's first difference, strpbrk's first member, strspn's first non-member). The arms are wrong
 rules; each must disagree with the right one on at least one row (`--reach`).
 
+THE NEAR ROWS (D712). An explicit length above 16 is 16. A model that lets it be 17 reads one byte past the first operand, a 0, and matches a 0 byte of the second; the drawn
+rows never put a length above 16 beside a first operand without a 0 and a second with one. Two rows more for each PCMPESTRI function do, after every older row.
+
 Usage: mk_pcmp_rows.py [--plant | --plant-op | --summary | --reach | --asm | --selftest]"""
 import os
 import random
@@ -112,6 +115,7 @@ WRONG = [
     ("equal any reads A past its length", "any-ignores-la"),
     ("the explicit length read without its absolute value", "elen-no-abs"),
     ("AF and PF kept from the input flags", "afpf-kept"),
+    ("an explicit length saturated at 17, not 16 (D712)", "elen-17"),
 ]
 
 ROWS = []
@@ -124,6 +128,8 @@ def lens_of(kind, A, B, rax, rdx, defect=None):
                 v = r & 0xFFFFFFFF
                 return 0 if v >> 31 else min(16, v)
             return e(rax), e(rdx)
+        if defect == "elen-17":
+            return tuple(17 if elen(r) == 16 and r & 0xFFFFFFFF not in (16, 0xFFFFFFF0) else elen(r) for r in (rax, rdx))
         return elen(rax), elen(rdx)
     return ilen(A), ilen(B)
 
@@ -131,7 +137,7 @@ def lens_of(kind, A, B, rax, rdx, defect=None):
 def outputs(op, A, B, rax, rdx, y3, f, defect=None):
     _fn, _mn, imm, kind, _s, _bs = op
     la, lb = lens_of(kind, A, B, rax, rdx, defect)
-    r2, idx, cf, zf, sf, of = rule(imm, A, B, la, lb, defect)
+    r2, idx, cf, zf, sf, of = rule(imm, *((A + [0], B + [0]) if defect == "elen-17" else (A, B)), la, lb, defect)      # past its 16 bytes a register reads 0
     wf = cf | (zf << 6) | (sf << 7) | (of << 11)
     if defect == "afpf-kept":
         wf |= f & 0x14
@@ -196,6 +202,22 @@ def build():
             f = ARITH if s % 2 else 0
             w3, wrcx, wf = outputs(op, A, B, rax, rdx, y3, f)
             ROWS.append(("%s_s%d" % (fn, s), op, A, B, rax, rdx, y1, y2, y3, f, mem, off, w3, wrcx, wf))
+    for op in OPS:
+        if op[3] != "e":
+            continue
+        rnd = random.Random("near_" + op[0])                              # after every older row, from a stream of its own
+        for i, (ra, rd) in enumerate(((17, 16), (-17 & 0xFFFFFFFF, 17))):
+            A, B = [rnd.randrange(1, 128) for _ in range(16)], [rnd.randrange(128, 256) for _ in range(16)]
+            for k in rnd.sample(range(16), 3):
+                B[k] = 0
+            off = (7, 16)[i] if op[4] == "m" else 0
+            y1, mem, low2 = rnd.getrandbits(128) << 128 | le(A), rnd.getrandbits(512), rnd.getrandbits(128)
+            if op[4] == "m":
+                mem = mem & ~(((1 << 128) - 1) << (8 * off)) | le(B) << (8 * off)
+            else:
+                low2 = le(B)
+            rax, y2, y3, f = ra | rnd.getrandbits(32) << 32, rnd.getrandbits(64) << 192 | rd << 128 | low2, rnd.getrandbits(256), ARITH if i else 0
+            ROWS.append(("%s_near%d" % (op[0], i), op, A, B, rax, rd, y1, y2, y3, f, mem, off) + outputs(op, A, B, rax, rd, y3, f))
 
 
 def disagreements(defect):
@@ -309,6 +331,7 @@ def selftest():
     for label, d in WRONG:
         n = len(disagreements(d))
         say(n > 0, "%s disagrees on %d rows" % (label, n))
+    say(disagreements("elen-17") == [r[0] for r in ROWS if "_near" in r[0]] and len(disagreements("elen-17")) == 4, "a length of 17 is refused by the four near rows and by no other (D712)")
     say(any(r[0] == PLANT_ROW for r in ROWS), "--plant's row %s exists" % PLANT_ROW)
     unaligned = sum(1 for r in ROWS if r[1][4] == "m" and r[11] % 16)
     say(unaligned > 0, "%d memory rows address an UNALIGNED m128" % unaligned)
