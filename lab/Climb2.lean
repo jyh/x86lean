@@ -108,6 +108,7 @@ theorem ss2sd_flags_in (x : BitVec 64) : cvtss2sdFlags (numTop.In x) = cvtss2sdF
 theorem ss2sd_flags_out (x : BitVec 64) : cvtss2sdFlags (numTop.Out x) = cvtss2sdFlags x := preFlags_same _ (part32 (below_out x)) (part32 (below_out x))
 theorem ss2sd_low_in (d : BitVec 128) (x : BitVec 64) : vcvt2sdLow d (numTop.In x) = vcvt2sdLow d x := by unfold vcvt2sdLow; rw [f32to64_same (full32 (below_in x))]
 theorem ss2sd_low_out (d : BitVec 128) (x : BitVec 64) : vcvt2sdLow d (numTop.Out x) = vcvt2sdLow d x := by unfold vcvt2sdLow; rw [f32to64_same (full32 (below_out x))]
+run_cmd IO.println "MARK EveryFloat.body"
 /-! ### Row 504 (d), LOW-HALF: the low quadword of a lane-wise result reads the low quadword -/
 elab "priv% " f:ident : term => do return .const (← named f) []
 theorem ext_same {W m s n : Nat} {a b : BitVec W} (e : a.setWidth m = b.setWidth m) (h : s + n ≤ m) : a.extractLsb' s n = b.extractLsb' s n := by
@@ -239,6 +240,7 @@ theorem msk_more (v : BitVec 128) : (List.range (128 / numNat.Out 8)).foldl (fun
   have z : ∀ i, 16 ≤ i → ∀ c : BitVec 64, c ||| (((v >>> (8 * i + (8 - 1))) &&& 1).setWidth 64 <<< i) = c := fun i h c => by
     rw [show v >>> (8 * i + (8 - 1)) = 0#128 from BitVec.eq_of_getLsbD_eq fun j _ => by rw [BitVec.getLsbD_ushiftRight, BitVec.getLsbD_of_ge _ _ (by omega)]; simp]; simp
   exact (fold_more 17 _ _ (z 17 (by decide))).trans (fold_more 16 _ _ (z 16 (by decide)))
+run_cmd IO.println "MARK EveryStep.body"
 /-! ### FUEL (lab/EveryFuel.lean, inlined) -/
 theorem root_le_of {n r s : Nat} (a : r * r ≤ n) (b : n < (s + 1) * (s + 1)) : r ≤ s := by
   apply Decidable.byContradiction
@@ -393,7 +395,11 @@ theorem out_add (x : BitVec 64) : numTop.Out x = x + 0x8000000000000000#64 := by
   rcases two with u | u <;> rw [u] <;> simp <;> omega
 theorem eight_out (g : Nat → BitVec 64) : (List.range 8).foldl (fun acc i => acc + numTop.Out (g i)) 0 = (List.range 8).foldl (fun acc i => acc + g i) 0 := by
   simp only [out_add, show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl, List.foldl_cons, List.foldl_nil]
-  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  generalize hc : 0x8000000000000000#64 = c
+  have z : c + c + c + c + c + c + c + c = 0#64 := by subst hc; decide
+  calc _ = (0 + g 0 + g 1 + g 2 + g 3 + g 4 + g 5 + g 6 + g 7) + (c + c + c + c + c + c + c + c) := by ac_rfl
+    _ = _ := by rw [z, BitVec.add_zero]
+run_cmd IO.println "MARK EveryRest.body"
 end Moved.Static
 open Moved.Static
 macro "every3" : tactic => `(tactic| first
