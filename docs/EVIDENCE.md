@@ -25,21 +25,46 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 116 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 167 | 167 | 0 | 79,422 |
 | x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
-| processors alone | 4,642 | 1,519 | 3,123 | 258,029 |
-| **nothing of these** | 56 | 0 | 56 | 14 |
+| processors alone | 4,462 | 1,493 | 2,969 | 257,517 |
+| **nothing of these** | 236 | 26 | 210 | 526 |
 
-**One of the two alone** holds 5,934 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,754 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
+- `blendvps` `x,x,x`, VEX or legacy, 2 in the corpus
+- `mpsadbw` `i,x,x`, VEX or legacy, 6 in the corpus
+- `pblendvb` `x,x,x`, VEX or legacy, 4 in the corpus
+- `pcmpestri` `i,m,x`, VEX or legacy, 6 in the corpus
+- `pcmpestri` `i,x,x`, VEX or legacy, 0 in the corpus
+- `pcmpistri` `i,m,x`, VEX or legacy, 69 in the corpus
+- `pcmpistri` `i,x,x`, VEX or legacy, 135 in the corpus
+- `pcmpistrm` `i,x,x`, VEX or legacy, 2 in the corpus
+- `phaddsw` `x,x`, VEX or legacy, 4 in the corpus
+- `phminposuw` `x,x`, VEX or legacy, 4 in the corpus
+- `roundpd` `i,x,x`, VEX or legacy, 4 in the corpus
+- `roundsd` `i,x,x`, VEX or legacy, 8 in the corpus
+- `roundss` `i,x,x`, VEX or legacy, 8 in the corpus
+- `vblendmpd` `m,z,z{%k}`, EVEX, 2 in the corpus
+- `vblendmpd` `z,z,z`, EVEX, 0 in the corpus
+- `vblendmpd` `z,z,z{%k}`, EVEX, 6 in the corpus
+- `vblendmpd` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vblendmps` `m,z,z{%k}`, EVEX, 2 in the corpus
+- `vblendmps` `y,y,y{%k}`, EVEX, 0 in the corpus
+- `vblendmps` `z,z,z`, EVEX, 0 in the corpus
+- `vblendmps` `z,z,z{%k}`, EVEX, 6 in the corpus
+- `vblendmps` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vcvtps2pd` `{sae},y,z`, EVEX, 2 in the corpus
+- `vcvttpd2dq` `{sae},z,y`, EVEX, 0 in the corpus
+- `vcvttps2dq` `{sae},z,z`, EVEX, 0 in the corpus
 - `vdivpd` `m,x,x`, EVEX, 0 in the corpus
 - `vdivpd` `m,y,y`, EVEX, 0 in the corpus
 - `vdivpd` `m,z,z`, EVEX, 0 in the corpus
@@ -68,6 +93,160 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vdivps` `{ru-sae},z,z,z`, EVEX, 0 in the corpus
 - `vdivps` `{rz-sae},z,z,z`, EVEX, 0 in the corpus
 - `vdivps` `{rz-sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vgetexppd` `m,x`, EVEX, 0 in the corpus
+- `vgetexppd` `m,y`, EVEX, 0 in the corpus
+- `vgetexppd` `m,z`, EVEX, 0 in the corpus
+- `vgetexppd` `x,x`, EVEX, 0 in the corpus
+- `vgetexppd` `y,y`, EVEX, 0 in the corpus
+- `vgetexppd` `z,z`, EVEX, 0 in the corpus
+- `vgetexppd` `{sae},z,z`, EVEX, 12 in the corpus
+- `vgetexpps` `m,x`, EVEX, 0 in the corpus
+- `vgetexpps` `m,y`, EVEX, 0 in the corpus
+- `vgetexpps` `m,z`, EVEX, 0 in the corpus
+- `vgetexpps` `x,x`, EVEX, 0 in the corpus
+- `vgetexpps` `y,y`, EVEX, 0 in the corpus
+- `vgetexpps` `z,z`, EVEX, 0 in the corpus
+- `vgetexpps` `{sae},z,z`, EVEX, 13 in the corpus
+- `vgetmantpd` `i,m,x`, EVEX, 0 in the corpus
+- `vgetmantpd` `i,m,y`, EVEX, 0 in the corpus
+- `vgetmantpd` `i,m,z`, EVEX, 0 in the corpus
+- `vgetmantpd` `i,x,x`, EVEX, 0 in the corpus
+- `vgetmantpd` `i,y,y`, EVEX, 0 in the corpus
+- `vgetmantpd` `i,z,z`, EVEX, 0 in the corpus
+- `vgetmantpd` `i,{sae},z,z`, EVEX, 6 in the corpus
+- `vgetmantps` `i,m,x`, EVEX, 0 in the corpus
+- `vgetmantps` `i,m,y`, EVEX, 0 in the corpus
+- `vgetmantps` `i,m,z`, EVEX, 0 in the corpus
+- `vgetmantps` `i,x,x`, EVEX, 0 in the corpus
+- `vgetmantps` `i,y,y`, EVEX, 0 in the corpus
+- `vgetmantps` `i,z,z`, EVEX, 0 in the corpus
+- `vgetmantps` `i,{sae},z,z`, EVEX, 5 in the corpus
+- `vmaxpd` `m,x,x`, EVEX, 0 in the corpus
+- `vmaxpd` `m,y,y`, EVEX, 0 in the corpus
+- `vmaxpd` `m,z,z`, EVEX, 0 in the corpus
+- `vmaxpd` `x,x,x`, EVEX, 0 in the corpus
+- `vmaxpd` `y,y,y`, EVEX, 0 in the corpus
+- `vmaxpd` `z,z,z`, EVEX, 0 in the corpus
+- `vmaxpd` `{sae},z,z,z`, EVEX, 5 in the corpus
+- `vmaxps` `m,x,x`, EVEX, 0 in the corpus
+- `vmaxps` `m,y,y`, EVEX, 0 in the corpus
+- `vmaxps` `m,z,z`, EVEX, 0 in the corpus
+- `vmaxps` `x,x,x`, EVEX, 0 in the corpus
+- `vmaxps` `y,y,y`, EVEX, 0 in the corpus
+- `vmaxps` `z,z,z`, EVEX, 0 in the corpus
+- `vmaxps` `{sae},z,z,z`, EVEX, 4 in the corpus
+- `vminpd` `m,x,x`, EVEX, 0 in the corpus
+- `vminpd` `m,y,y`, EVEX, 0 in the corpus
+- `vminpd` `m,z,z`, EVEX, 0 in the corpus
+- `vminpd` `x,x,x`, EVEX, 0 in the corpus
+- `vminpd` `y,y,y`, EVEX, 0 in the corpus
+- `vminpd` `z,z,z`, EVEX, 0 in the corpus
+- `vminpd` `{sae},z,z,z`, EVEX, 7 in the corpus
+- `vminps` `m,x,x`, EVEX, 0 in the corpus
+- `vminps` `m,y,y`, EVEX, 0 in the corpus
+- `vminps` `m,z,z`, EVEX, 0 in the corpus
+- `vminps` `x,x,x`, EVEX, 0 in the corpus
+- `vminps` `y,y,y`, EVEX, 0 in the corpus
+- `vminps` `z,z,z`, EVEX, 0 in the corpus
+- `vminps` `{sae},z,z,z`, EVEX, 5 in the corpus
+- `vmpsadbw` `i,x,x,x`, VEX or legacy, 4 in the corpus
+- `vmpsadbw` `i,y,y,y`, VEX or legacy, 6 in the corpus
+- `vpblendmb` `m,z,z{%k}`, EVEX, 0 in the corpus
+- `vpblendmb` `x,x,x{%k}`, EVEX, 0 in the corpus
+- `vpblendmb` `y,y,y{%k}`, EVEX, 1 in the corpus
+- `vpblendmb` `z,z,z`, EVEX, 0 in the corpus
+- `vpblendmb` `z,z,z{%k}`, EVEX, 59 in the corpus
+- `vpblendmb` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vpblendmd` `m,z,z{%k}`, EVEX, 0 in the corpus
+- `vpblendmd` `y,y,y{%k}`, EVEX, 0 in the corpus
+- `vpblendmd` `z,z,z`, EVEX, 0 in the corpus
+- `vpblendmd` `z,z,z{%k}`, EVEX, 6 in the corpus
+- `vpblendmd` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vpblendmq` `m,z,z{%k}`, EVEX, 0 in the corpus
+- `vpblendmq` `z,z,z`, EVEX, 0 in the corpus
+- `vpblendmq` `z,z,z{%k}`, EVEX, 0 in the corpus
+- `vpblendmq` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vpblendmw` `m,z,z{%k}`, EVEX, 0 in the corpus
+- `vpblendmw` `x,x,x{%k}`, EVEX, 0 in the corpus
+- `vpblendmw` `y,y,y{%k}`, EVEX, 0 in the corpus
+- `vpblendmw` `z,z,z`, EVEX, 0 in the corpus
+- `vpblendmw` `z,z,z{%k}`, EVEX, 35 in the corpus
+- `vpblendmw` `z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vpbroadcastmb2q` `k,x`, EVEX, 0 in the corpus
+- `vpbroadcastmb2q` `k,y`, EVEX, 0 in the corpus
+- `vpbroadcastmb2q` `k,z`, EVEX, 0 in the corpus
+- `vpbroadcastmw2d` `k,x`, EVEX, 0 in the corpus
+- `vpbroadcastmw2d` `k,y`, EVEX, 0 in the corpus
+- `vpbroadcastmw2d` `k,z`, EVEX, 2 in the corpus
+- `vpcmpgtq` `y,y,y`, VEX or legacy, 8 in the corpus
+- `vpermilpd` `i,x,x`, VEX or legacy, 2 in the corpus
+- `vphaddsw` `x,x,x`, VEX or legacy, 3 in the corpus
+- `vphaddsw` `y,y,y`, VEX or legacy, 3 in the corpus
+- `vphminposuw` `x,x`, VEX or legacy, 7 in the corpus
+- `vpmaxsb` `y,y,y`, VEX or legacy, 3 in the corpus
+- `vpmovm2b` `k,x`, EVEX, 0 in the corpus
+- `vpmovm2b` `k,y`, EVEX, 0 in the corpus
+- `vpmovm2b` `k,z`, EVEX, 0 in the corpus
+- `vpmovm2d` `k,x`, EVEX, 0 in the corpus
+- `vpmovm2d` `k,y`, EVEX, 0 in the corpus
+- `vpmovm2d` `k,z`, EVEX, 16 in the corpus
+- `vpmovm2q` `k,x`, EVEX, 0 in the corpus
+- `vpmovm2q` `k,y`, EVEX, 0 in the corpus
+- `vpmovm2q` `k,z`, EVEX, 0 in the corpus
+- `vpmovm2w` `k,x`, EVEX, 0 in the corpus
+- `vpmovm2w` `k,y`, EVEX, 0 in the corpus
+- `vpmovm2w` `k,z`, EVEX, 0 in the corpus
+- `vrangepd` `i,m,x,x`, EVEX, 0 in the corpus
+- `vrangepd` `i,m,y,y`, EVEX, 0 in the corpus
+- `vrangepd` `i,m,z,z`, EVEX, 0 in the corpus
+- `vrangepd` `i,x,x,x`, EVEX, 0 in the corpus
+- `vrangepd` `i,y,y,y`, EVEX, 0 in the corpus
+- `vrangepd` `i,z,z,z`, EVEX, 0 in the corpus
+- `vrangepd` `i,{sae},z,z,z`, EVEX, 0 in the corpus
+- `vrangepd` `i,{sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vrangepd` `i,{sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vrangeps` `i,m,x,x`, EVEX, 0 in the corpus
+- `vrangeps` `i,m,y,y`, EVEX, 0 in the corpus
+- `vrangeps` `i,m,z,z`, EVEX, 0 in the corpus
+- `vrangeps` `i,x,x,x`, EVEX, 0 in the corpus
+- `vrangeps` `i,y,y,y`, EVEX, 0 in the corpus
+- `vrangeps` `i,z,z,z`, EVEX, 0 in the corpus
+- `vrangeps` `i,{sae},z,z,z`, EVEX, 1 in the corpus
+- `vrangeps` `i,{sae},z,z,z{%k}`, EVEX, 0 in the corpus
+- `vrangeps` `i,{sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vreducepd` `i,m,x`, EVEX, 0 in the corpus
+- `vreducepd` `i,m,y`, EVEX, 0 in the corpus
+- `vreducepd` `i,m,z`, EVEX, 0 in the corpus
+- `vreducepd` `i,x,x`, EVEX, 0 in the corpus
+- `vreducepd` `i,y,y`, EVEX, 0 in the corpus
+- `vreducepd` `i,z,z`, EVEX, 0 in the corpus
+- `vreducepd` `i,{sae},z,z`, EVEX, 2 in the corpus
+- `vreducepd` `i,{sae},z,z{%k}`, EVEX, 0 in the corpus
+- `vreducepd` `i,{sae},z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vreduceps` `i,m,x`, EVEX, 0 in the corpus
+- `vreduceps` `i,m,y`, EVEX, 0 in the corpus
+- `vreduceps` `i,m,z`, EVEX, 0 in the corpus
+- `vreduceps` `i,x,x`, EVEX, 0 in the corpus
+- `vreduceps` `i,y,y`, EVEX, 0 in the corpus
+- `vreduceps` `i,{sae},z,z`, EVEX, 2 in the corpus
+- `vreduceps` `i,{sae},z,z{%k}`, EVEX, 0 in the corpus
+- `vreduceps` `i,{sae},z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vrndscalepd` `i,{sae},z,z`, EVEX, 5 in the corpus
+- `vrndscalepd` `i,{sae},z,z{%k}`, EVEX, 0 in the corpus
+- `vrndscalepd` `i,{sae},z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,m,x`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,m,y`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,m,z`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,x,x`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,y,y`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,z,z`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,{sae},z,z`, EVEX, 2 in the corpus
+- `vrndscaleps` `i,{sae},z,z{%k}`, EVEX, 0 in the corpus
+- `vrndscaleps` `i,{sae},z,z{%k}{z}`, EVEX, 0 in the corpus
+- `vroundpd` `i,y,y`, VEX or legacy, 10 in the corpus
+- `vroundps` `i,y,y`, VEX or legacy, 1 in the corpus
+- `vroundsd` `i,x,x,x`, VEX or legacy, 4 in the corpus
+- `vroundss` `i,x,x,x`, VEX or legacy, 2 in the corpus
 - `vscalefpd` `m,x,x`, EVEX, 0 in the corpus
 - `vscalefpd` `m,y,y`, EVEX, 0 in the corpus
 - `vscalefpd` `m,z,z`, EVEX, 0 in the corpus
@@ -96,6 +275,7 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vscalefps` `{ru-sae},z,z,z{%k}`, EVEX, 0 in the corpus
 - `vscalefps` `{rz-sae},z,z,z`, EVEX, 0 in the corpus
 - `vscalefps` `{rz-sae},z,z,z{%k}{z}`, EVEX, 0 in the corpus
+- `xlatb` (no operand), VEX or legacy, 1 in the corpus
 
 ## Forms that one vendor's processors have read
 
@@ -105,10 +285,10 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 | rows | lines | in the corpus |
 |---:|---:|---:|
-| 1 | 492 | 152 |
-| 2 to 5 | 2,062 | 513 |
-| 6 to 20 | 1,830 | 800 |
-| more | 249 | 150 |
+| 1 | 447 | 144 |
+| 2 to 5 | 2,021 | 511 |
+| 6 to 20 | 1,771 | 788 |
+| more | 214 | 123 |
 
 9 lines more are held by a set whose rows are written in C.
 A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
@@ -171,7 +351,7 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-600 lines: 10 that stand on both, 534 that stand on processors alone, 56 that stand on nothing.
+780 lines: 10 that stand on both, 534 that stand on processors alone, 236 that stand on nothing.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md

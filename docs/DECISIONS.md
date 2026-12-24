@@ -50600,6 +50600,8 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 
 They get theorems where the rule can be said over every input, and rows where a processor should say it (row 461).
 
+**CORRECTED (D721, 12-23):** 711 the same function and 141 gaps, of 18 kinds still. Two non-author reads found three rows filed as "the same function" that are not.
+
 **What the drive got wrong on its way:**
 - A fixed limit of twenty minutes for the control ended seven processes on a loaded box, with no answer taken. The control now says that it goes on, and the cases are shared out among the processes, so that each is controlled once: six minutes, not twenty.
 - `--vec` with a name that no vector has ran a control over 0 cases, and green. It is refused now.
@@ -50715,3 +50717,21 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - **P3, set B:** two of the nine are seen, the cursor (D226's plant) and the MMX registers (`check_mmx_format.py` reads the text). The other seven can be taken out and everything stays green.
 - **P4, set C:** 1 to 10 of the 1,239 change the drawn set, and at most 3 of those stand under "the same function".
 - **P5:** nothing that sees a moved model shows the column of today to be wrong.
+
+## D721 — Line 257 (O4): three of D713's 714 reasons were wrong, and two of them were open gaps; six near rows, SEALED before the probe (12-23, paris z123)
+**The reads** (reader-gemini over 255 of the 714 rows, gemini by its own drive and reading). Three moved models that the table calls "the same function" are not:
+- **VPBROADCASTMB2Q and VPBROADCASTMW2D, the width of the mask field** (`stepKSel`, 8 and 16, one less): a mask of 0x80, or 0x8000, would give 0 in each element. The table had called these numbers "a divisor of a count". **No pin, no case and no theorem saw either.** `broadcastm_even` gives `bcstmBits` its own 8 and 16, so it does not ask what `step` gives it.
+- **PCMPxSTRx, imm8 / 16 made / 15:** the polarity changes at eight bytes. It is closed since D716 (`pcmpstr_ignores_bit_7`) and D718 (the rows at 0x9a).
+
+The model is right at all three.
+
+**Why no row could ask it.** The generator of set BY cleared the highest bit of the field itself, so that the field was never all ones; and its own arm asked only that the field be neither 0 nor all ones.
+
+**Now** each of the six VPBROADCASTM functions has a near row after all older rows, whose mask has the highest bit of its field alone, with other bits above the field. The field is even too, which was one of D713's gaps. The self-test has two wrong rules more, a field one bit short and a field whose bit 0 is always set: each is refused by the six near rows and by no other. The 56 older rows are byte for byte as they were.
+
+**The table** (`lab/READ-NUM-2026-12-23.tsv`) is corrected for these three, and in the reasons of 17 more: RCP14 at 2^105 + 1 gives one unit more at 28 significands, inside the bound; the binary32 callers do pass bits above the lane, and the write cuts them off; two operands of VFPCLASS are not read at all. Of the 714, gemini did not drive about 25 helpers one by one, and 459 rows had one reader and not two.
+
+**Sealed:**
+- **P1:** the six pins hold of the model as it stands (`Tests.AnchorsKsel`). Read before this was written: it elaborates, no error.
+- **P2:** each of the two moved numbers is seen by near pins, the 8 by three and the 16 by three, and by no older pin.
+- **P3:** an AMD and an Intel with AVX-512 read the six rows as wanted.
