@@ -50873,3 +50873,26 @@ What the first drive had, said here and counted nowhere: 142 of the 144 gaps and
 **READ (12-23).** **P1 HELD:** both theorems hold of the check as it stands, on the three standard axioms, with no condition added, and no file of `X86/` changed: `silent_check_fixes_the_registers` and `silent_check_fixes_the_windows`. **P2 HELD, as sealed:** with each of the twelve parts taken out, the registers' removal fails the first and no other does, the windows' removal the second and no other does; the ten others fail the theorem on the population, as in D723. **P3 HELD:** with no `.lo` in the name of a declared part, and with R9 named as R8, the first fails; with a byte written as one digit, the second. **P4 MISSED, then met:** as first written the two and what they need cost 505,929 ku. Two sweeps wrote out all 256 bytes, one for the length and one for the value; one sweep answers both now, and they cost 309,194. The module is at 491,219; before them it was at 182,025, which is under the 300,000 that D723's P5 sealed for it.
 
 **What it says now:** when the check is silent, the two runs are one state but for the flags, the declared low bits of a declared register, the oracle's bits, and memory outside the watched windows.
+
+## D727 — Row 474 (O4): one number of a definition moved for good, and the kernel's word that the definition is the same function (12-24, paris z128)
+**The question.** D713 filed 708 moved models as "the same function", each with a sentence. Three reads found six of the sentences wrong. A drive (D725) can show a sentence wrong and can not show one right: where the number is never read otherwise, it says nothing at all. So the sentence is put to the kernel.
+
+**How.** The lab's generator makes a second copy of each definition with a switch at each number. Here one switch is thrown for good and the others are taken out: a plain term, that differs from the model's in one place. A program walks to that place, asks there for `the moved number = the model's`, with the conditions of the `if`s on the way as hypotheses, and carries the answer back by congruence. The statement that the kernel checks is `the moved definition = the definition`, by the definition's name. The five moved answers written out for good are the switch's own, by `rfl`.
+
+Three kinds of answer:
+- **at every argument:** a widening from a size, a kind or an `if`; one bit under a mask of 1; a count that is small.
+- **under a condition on the arguments,** when the caller gives the width of a lane or a scale. Then every call of that definition, in every definition that `step` reaches, has its own theorem that it keeps the condition: under the `if`s on its way, with the equation of the `match` arm that it stands in, and under the condition of the definition that makes the call.
+- **an arm that no call enters:** the condition says so, and every call keeps it.
+
+A definition that calls itself is asked for its body, with the calls of itself as they stand; the rest is an induction on its fuel, which is said here and not by the kernel.
+
+**Not sealed:** the first proofs ran before this note was written.
+
+**READ (12-24): all 85 rows that the first drive never saw read otherwise, subtractions apart, are the same function by theorem,** on the three standard axioms (`lab/Same.lean`, `lab/SameIf.lean` and the table `lab/SAME-2026-12-24.tsv`, on the lab branch `paris/r474-same-theorems`). 55 hold at every argument. 30 hold under a condition on the arguments; with the callers that pass such a width on, that is 27 definitions and 172 calls of them, and each call keeps it. One condition is kept by nobody, because `step` is the root: an instruction's length is under 2^63. It is 1 to 15 bytes of every encoding, and the model's `Instr` does not say so.
+
+**Five of the table's sentences were wrong, and their rows are right for another reason:**
+- lines 943 and 945, both ways: the packed shift of BYTES. Not "shifted out or cut off": `step` refuses the form before (`vshiftEncodable`), and every one of its calls has that.
+- line 3613, the top bit turned: what a merge keeps under a narrowing conversion from memory. Not "cut or masked": it would stand in element 15 of a merge at 512 bits. No call enters the arm, for `{1toN}` with flags is refused under a mask, and `{er}` and `{sae}` are refused on a memory form.
+
+**What it does not say:** nothing of the 331 rows that stood in the drive, and nothing yet of the 292 on a subtraction, where 138 fell to the same program at the first try (`lab/SameSub.lean`).
+
