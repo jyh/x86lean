@@ -167,7 +167,7 @@ def sameRow (n : Nat) (out : Bool) (at? : Option Name) (cond : Bool) (tac : TSyn
   let ls := v.levelParams.map Level.param
   let (thm, p) ← lambdaTelescope e fun xs b => do
     let hs ← if cond then match ← hypAt d xs with | some h => pure #[h] | none => throwError "{d} has no condition" else pure #[]
-    withLocalDeclsD (hs.map fun h => (`h, fun _ => pure h)) fun hs => do
+    withLocalDeclsD (hs.map fun h => (`cond, fun _ => pure h)) fun hs => do
       let side := if rec' then plain b else mkAppN (.const d ls) xs
       let p ← lift (fun m r => do let q ← mkEq m r; look q; runTac tac q) (placed at?) b
       return (← mkForallFVars (xs ++ hs) (← mkEq (moved' b) side), ← mkLambdaFVars (xs ++ hs) p)
@@ -194,15 +194,17 @@ elab "same_many " f:str c:("if_called")? " by " tac:tacticSeq : command => liftT
     all := all + 1
     let last ← IO.mkRef ""
     let st ← saveState
-    try
-      let r ← sameRow n (b == "out") none c.isSome tac (fun p => do last.set (toString (← ppGoal (← mkFreshExprMVar p).mvarId!)))
-      good := good + 1
+    -- each row has its own heartbeats, and one that runs out is open and not the end
+    let ok ← tryCatchRuntimeEx (withCurrHeartbeats do
+      let r ← sameRow n (b == "out") none c.isSome tac (fun p => do last.set (toString (← ppGoal (← mkFreshExprMVar p).mvarId!) ++ "\nWRITTEN " ++ toString (← ppExpr (← written p))))
       IO.println s!"SAME\t{n}\t{b}\t{r}"
-    catch ex =>
+      return true) (fun ex => do
       let m := (← ex.toMessageData.toString).takeWhile (· != '\n')
       let env ← getEnv
       st.restore; setEnv env
       IO.println s!"OPEN\t{n}\t{b}\t{m}\n{← last.get}\nEND"
+      return false)
+    if ok then good := good + 1
   IO.println s!"MANY\t{all} rows, {good} proved"
 
 /-- Every definition of the model that `step` reaches, with the value that the compiler reads. -/
@@ -220,6 +222,7 @@ partial def walkCalls (d : Name) (arity : Nat) (g : Name) (tac : TSyntax `Lean.P
     if v.isLambda && (v.find? (·.isConstOf d)).isSome then walk (b.instantiate1 v) else
     walk v; withLetDecl n t v fun x => walk (b.instantiate1 x)
   | .const .. | .app .. =>
+    if e.getAppFn.consumeMData.isLambda then return ← walk (e.getAppFn.consumeMData.beta e.getAppArgs)
     let c := e.getAppFn; let as := e.getAppArgs
     if c.isConstOf d then
       let t ← inferType e
@@ -256,7 +259,7 @@ partial def walkCalls (d : Name) (arity : Nat) (g : Name) (tac : TSyntax `Lean.P
               for (a, b) in ds.zip ps do if ← isDefEq (← inferType a) (← inferType b) then
                 let q ← mkEq a b
                 eqs := eqs.push (`h, fun _ => pure q)
-              withLocalDeclsD eqs fun _ => walk (alt.beta ys)
+              withLocalDeclsD eqs fun _ => walk (alt.consumeMData.beta ys)
           t := rest.instantiate1 alt
       for x in as.extract (np + 1 + mi.numDiscrs + mi.numAlts) as.size do walk x
     else

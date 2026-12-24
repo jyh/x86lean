@@ -22,21 +22,21 @@ same_if X86.vpermvAux := fun w _ _ _ _ => w < 512
 same_if X86.vpmovxAux512 := fun _ _ t _ _ => t < 512
 same_if X86.elemVec := fun w _ _ => w < 512
 same_if X86.compressBits := fun w _ _ _ _ _ => w < 512
-same_row 937 in' if_called by exact widen _ h
-same_row 967 in' if_called by exact widen _ h
-same_row 1371 in' if_called by exact widen _ h
-same_row 1555 in' if_called by exact widen _ h
-same_row 1559 in' if_called by exact widen _ h
-same_row 1569 in' if_called by exact widen _ h
-same_row 1729 in' if_called by exact widen _ h
-same_row 5895 in' if_called by exact widen _ h
-same_row 4507 in' if_called by exact widen _ h
-same_row 5855 in' if_called by exact widen _ h
-same_row 4537 in' if_called by exact widen _ h
-same_row 4621 in' if_called by exact widen _ h
-same_row 4859 in' if_called by exact widen _ h
-same_row 4847 in' if_called by exact widen _ h
-same_row 4403 in' if_called by exact widen _ h
+same_row 937 in' if_called by exact widen _ cond
+same_row 967 in' if_called by exact widen _ cond
+same_row 1371 in' if_called by exact widen _ cond
+same_row 1555 in' if_called by exact widen _ cond
+same_row 1559 in' if_called by exact widen _ cond
+same_row 1569 in' if_called by exact widen _ cond
+same_row 1729 in' if_called by exact widen _ cond
+same_row 5895 in' if_called by exact widen _ cond
+same_row 4507 in' if_called by exact widen _ cond
+same_row 5855 in' if_called by exact widen _ cond
+same_row 4537 in' if_called by exact widen _ cond
+same_row 4621 in' if_called by exact widen _ cond
+same_row 4859 in' if_called by exact widen _ cond
+same_row 4847 in' if_called by exact widen _ cond
+same_row 4403 in' if_called by exact widen _ cond
 same_row 3281 in' if_called by
   exact ofNat_small _ (Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pow_pos (by decide))) (Nat.pow_le_pow_right (by decide) (by omega)))
 /-! 3295 needs none: the value is a mask of 64 bits. -/
@@ -46,29 +46,50 @@ same_row 3295 in' by
 /-! ## a number that the caller gives -/
 same_if X86.SoftFloat.toBinary64 := fun _ _ eb => eb < 2 ^ 62
 same_if X86.gatherRule := fun _ _ _ _ _ _ _ _ scale _ => scale < 2 ^ (64 - 1)
-same_row 2331 in' if_called by exact ofNat_small _ (by have : (2 : Nat) ^ (64 - 1) = 2 ^ 62 + 2 ^ 62 := by decide
-                                                      have : (2 : Nat) ^ 62 = 4611686018427387904 := by decide
-                                                      omega)
-same_row 5985 in' if_called by exact ofNat_small _ h
-/-- The one condition that no caller keeps, because `step` is the root: an instruction's length is a number of the state's input. Every encoding is 1 to 15 bytes. -/
+theorem under62 (p e : Nat) (h : e < 2 ^ 62) (hp : p ≤ 31) : e + p < 2 ^ (64 - 1) := by
+  have a : (2 : Nat) ^ (64 - 1) = 9223372036854775808 := by decide
+  have b : (2 : Nat) ^ 62 = 4611686018427387904 := by decide
+  omega
+same_row 2331 in' if_called by exact ofNat_small _ (under62 _ _ cond (Nat.sub_le _ _))
+same_row 5985 in' if_called by exact ofNat_small _ cond
+/-! The one condition that no caller keeps, because `step` is the root: an instruction's length is a number of its own. Every encoding is 1 to 15 bytes. -/
 same_if X86.step := fun i _ => i.len < 2 ^ (64 - 1)
-same_row 1 in' if_called by exact ofNat_small _ h
+same_row 1 in' if_called by exact ofNat_small _ cond
 
 /-! ## an arm that no call enters -/
 same_if X86.Cpu.segBase := fun _ g => g ≠ none
 same_if X86.vshiftApply := fun _ w _ _ => w ≠ .w8
 same_if X86.bcastEvexView := fun _ w _ => w = 32 ∨ w = 64
 same_if X86.vbinFlags := fun k _ _ => k.isMinMax = true
-same_row 563 in' if_called at matcher by rename_i x; cases x with | none => exact absurd rfl h | some x => cases x <;> rfl
-same_row 563 out if_called at matcher by rename_i x; cases x with | none => exact absurd rfl h | some x => cases x <;> rfl
-same_row 939 in' if_called at matcher by cases w <;> first | exact absurd rfl h | rfl
-same_row 939 out if_called at matcher by cases w <;> first | exact absurd rfl h | rfl
-same_row 941 in' if_called at matcher by cases w <;> first | exact absurd rfl h | rfl
-same_row 941 out if_called at matcher by cases w <;> first | exact absurd rfl h | rfl
+same_row 563 in' if_called at matcher by rename_i x; cases x with | none => exact absurd rfl cond | some x => cases x <;> rfl
+same_row 563 out if_called at matcher by rename_i x; cases x with | none => exact absurd rfl cond | some x => cases x <;> rfl
+same_row 939 in' if_called at matcher by cases w <;> first | exact absurd rfl cond | rfl
+same_row 939 out if_called at matcher by cases w <;> first | exact absurd rfl cond | rfl
+same_row 941 in' if_called at matcher by cases w <;> first | exact absurd rfl cond | rfl
+same_row 941 out if_called at matcher by cases w <;> first | exact absurd rfl cond | rfl
 same_row 3547 in' if_called by exfalso; omega
 same_row 3547 out if_called by exfalso; omega
 same_row 6045 in' if_called by contradiction
 same_row 6045 out if_called by contradiction
+
+/-! The table said of this one that the bit is cut or masked before it is written. It is not: turned, it would stand in element 15 of a merge at 512 bits. No call enters the arm.
+A narrowing conversion from memory comes here only under a modifier; `{1toN}` with flags is refused before, and `{er}` and `{sae}` are refused on a memory form. -/
+def narrowMem : EvexOp → Bool | .cvtpkm k .. => k.narrows | _ => false
+same_if X86.EvexOp.keptOld := fun e _ _ => narrowMem e = false
+same_row 3587 out if_called at matcher by cases e <;> first | rfl | (simp only [narrowMem] at cond; simp [cond])
+theorem halt_some (s : Cpu) (e : MsErr) : (s.halt e).ms.isSome = true := by
+  unfold Cpu.halt
+  split
+  · next h => rw [h]; rfl
+  · rfl
+theorem no_narrowMem (e : EvexOp) (md : EvexMod) (s : Cpu) (nr : BitVec 64) (h1 : ¬(md.keepsFlags && e.mxcsr) = true)
+    (h2 : ¬(stepEvexMod md e s nr).ms.isSome = true) : narrowMem e = false := by
+  cases e <;> first
+    | rfl
+    | (cases md <;> first
+        | exact absurd rfl h1
+        | exact absurd (halt_some _ _) h2)
+same_calls X86.EvexOp.keptOld by exact no_narrowMem _ _ _ _ (by assumption) (by assumption)
 
 /-! ## cut or dropped by what is around it, at every argument -/
 theorem writeN_congr (n : Nat) (m : Mem) (a : BitVec 64) (v v' : Val) (h : ∀ i, i < 8 * n → v.getLsbD i = v'.getLsbD i) : m.writeN a v n = m.writeN a v' n := by
@@ -94,6 +115,22 @@ same_row 4513 in' at X86.Cpu.writeMem by exact writeMem_low _ _ _ _ (by decide)
 same_row 4515 in' at X86.Cpu.writeMem by exact writeMem_low _ _ _ _ (by decide)
 same_row 5953 in' by show numTop.In (BitVec.setWidth 128 (0 : BitVec 256)) = BitVec.setWidth 128 (0 : BitVec 256); decide
 same_row 5957 in' by show numTop.In (BitVec.setWidth 128 ((0 : BitVec 256) >>> 128)) = BitVec.setWidth 128 ((0 : BitVec 256) >>> 128); decide
+/-! The index of a string compare is 0 to 16. -/
+theorem idx16 {imm : BitVec 8} {a b : BitVec 128} {la lb : Nat} {r : PcmpRes} (h : pcmpstrRule imm a b la lb = some r) : r.idx < 2 ^ (64 - 1) := by
+  have le (p : Nat → Bool) : ((List.range 16).find? p).getD 16 ≤ 16 := by
+    cases e : (List.range 16).find? p with
+    | none => exact Nat.le_refl _
+    | some j => exact Nat.le_of_lt (List.mem_range.mp (List.mem_of_find?_eq_some e))
+  unfold pcmpstrRule at h
+  dsimp only at h
+  split at h
+  · cases h
+  · cases h
+    exact Nat.lt_of_le_of_lt (le _) (by decide)
+same_row 1931 in' at matcher by
+  cases e : pcmpstrRule imm a b la lb with
+  | none => rfl
+  | some r => dsimp only; rw [ofNat_small (n := 64) _ (idx16 e)]
 /-! The name of a form: the address in it is not read. -/
 same_row 3589 in' at X86.VexOp.mnemonic by rfl
 same_row 3589 out at X86.VexOp.mnemonic by rfl
@@ -109,6 +146,8 @@ macro "keeps" : tactic => `(tactic| first | assumption | decide | omega | (split
 same_if X86.vlanes := fun w _ _ _ => w < 128
 same_if X86.vlanes1 := fun w _ _ => w < 128
 same_if X86.vhadd := fun w _ _ => w < 128
+same_if X86.vselect := fun w _ _ _ => w < 128
+same_if X86.vunpack := fun w _ _ _ => w < 128
 theorem scale_lt (c : Scale) : c.toVal.toNat < 2 ^ (64 - 1) := by cases c <;> decide
 theorem low8 (x : BitVec 64) : (x &&& 255).toNat < 256 := by
   rw [BitVec.toNat_and]; exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
@@ -116,6 +155,8 @@ theorem min_minmax (k : VBinKind) (h : k.vexMinM256 = true) : k.isMinMax = true 
 theorem no_w8 (op : VShiftOp) (w : VShiftW) (h : ¬(!vshiftEncodable op w) = true) : w ≠ .w8 := by
   intro e; subst e; cases op <;> exact h rfl
 same_calls X86.vselectAux by first | keeps | (cases w <;> decide) | (cases k <;> decide)
+same_calls X86.vselect by first | keeps | (cases w <;> decide) | (cases k <;> decide)
+same_calls X86.vunpack by first | keeps | (cases w <;> decide) | (cases k <;> decide)
 same_calls X86.vlanes1Aux by keeps
 same_calls X86.vlanes1 by first | keeps | (cases w <;> decide) | (cases k <;> decide) | (cases b <;> decide)
 same_calls X86.vhaddAux by keeps
@@ -164,15 +205,36 @@ theorem ok14 (w : VShiftW) : okW (EvexElem.shiftCnt w) = true := by cases w <;> 
 theorem ok15 (b : Bool) (z : Size) : okW (EvexElem.bcastReg b z) = true := by cases b <;> cases z <;> rfl
 theorem ok16 (b : Bool) : okW (EvexElem.fv (if b = true then 64 else 32)) = true := by cases b <;> rfl
 theorem ok17 (k : EvexPermV) : okW (EvexElem.fv k.width) = true := by cases k <;> rfl
+theorem ok18 (k : EvexRot) : okW (EvexElem.fv k.width) = true := by cases k <;> rfl
 theorem ok_elem (e : EvexOp) : okW e.elem = true := by
-  cases e <;> first | rfl | exact ok1 _ | exact ok2 _ | exact ok3 _ | exact ok4 _ | exact ok5 _ | exact ok6 _ | exact ok7 _ | exact ok8 _ | exact ok9 _ | exact ok10 _
-    | exact ok11 _ | exact ok12 _ | exact ok13 _ | exact ok14 _ | exact ok15 _ _ | exact ok16 _ | exact ok17 _ | (rename_i k _ _ _ _; cases k <;> rfl) | (rename_i k _ _ _; cases k <;> rfl)
+  cases e <;> first
+    | rfl
+    | exact ok1 _
+    | exact ok2 _
+    | exact ok3 _
+    | exact ok4 _
+    | exact ok5 _
+    | exact ok6 _
+    | exact ok7 _
+    | exact ok8 _
+    | exact ok9 _
+    | exact ok10 _
+    | exact ok11 _
+    | exact ok12 _
+    | exact ok13 _
+    | exact ok14 _
+    | exact ok15 _ _
+    | exact ok16 _
+    | exact ok17 _
+    | exact ok18 _
+    | (rename_i k _ _ _ _; cases k <;> rfl)
+    | (rename_i k _ _ _; cases k <;> rfl)
 theorem elem_w (e : EvexOp) (w : Nat) (h : e.elem.bcast = some w) : w = 32 ∨ w = 64 := by
   have a := ok_elem e
   unfold okW at a
   rw [h] at a
   simpa using a
-same_calls X86.bcastEvexView by first | exact kcmp_w _ _ _ (by assumption) | exact ksel_w _ _ _ (by assumption) | exact elem_w _ _ (by assumption)
+same_calls X86.bcastEvexView by first | (apply kcmp_w; assumption) | (apply ksel_w; assumption) | (apply elem_w; assumption)
 same_calls X86.vbinFlags by first | keeps | exact min_minmax _ (by assumption)
 
 same_axioms

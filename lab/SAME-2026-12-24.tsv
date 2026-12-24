@@ -1,0 +1,113 @@
+# Row 474 (D727): the rows of READ-NUM-2026-12-23.tsv proved to be the same function. site of this build, way, site of the table, definition, what the kernel read, the table's reason
+1	in	1	X86.step	the definition, under its condition	a widening: the value is narrower than the width written
+71	in	71	X86.step	the definition	a widening: the value is narrower than the width written
+117	in	117	X86.step	the definition	a widening: the value is narrower than the width written
+119	in	119	X86.step	the definition	a widening: the value is narrower than the width written
+123	in	123	X86.step	the definition	a widening: the value is narrower than the width written
+221	in	221	X86.step	the definition	a widening: the value is narrower than the width written
+223	in	223	X86.step	the definition	a widening: the value is narrower than the width written
+225	in	225	X86.step	the definition	a widening: the value is narrower than the width written
+403	in	405	X86.stringIter	the definition	a widening: the value is narrower than the width written
+435	in	437	X86.bitScanStep	the definition	a widening: the value is narrower than the width written
+499	in	501	X86.Cpu.popValue	the definition	a widening: the value is narrower than the width written
+529	in	531	X86.Cpu.push	the definition	a widening: the value is narrower than the width written
+563	in	565	X86.Cpu.segBase	the definition, under its condition	a branch that no instruction reaches
+563	out	565	X86.Cpu.segBase	the definition, under its condition	a branch that no instruction reaches
+889	in	893	X86.pmovmskbLane	the definition	a widening: the value is narrower than the width written
+937	in	941	_private.X86.Semantics.0.X86.vselectAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+939	in	943	X86.vshiftApply	the definition, under its condition	the bit is shifted out, cut off or masked before it is written
+939	out	943	X86.vshiftApply	the definition, under its condition	the bit is shifted out, cut off or masked before it is written
+941	in	945	X86.vshiftApply	the definition, under its condition	the bit is shifted out, cut off or masked before it is written
+941	out	945	X86.vshiftApply	the definition, under its condition	the bit is shifted out, cut off or masked before it is written
+967	in	971	_private.X86.Semantics.0.X86.vlanes1Aux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+1159	in	1163	X86.vbinApply	the definition	a widening: the value is narrower than the width written
+1371	in	1375	_private.X86.Semantics.0.X86.vhaddAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+1433	in	1437	X86.vsadLane	the definition	a widening: the value is narrower than the width written
+1555	in	1559	_private.X86.Semantics.0.X86.vunpackAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+1559	in	1563	_private.X86.Semantics.0.X86.vunpackAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+1569	in	1573	_private.X86.Semantics.0.X86.vlanesAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+1729	in	1735	X86.vblendvAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+1743	in	1749	X86.phminposuwRule	the definition	a widening: the value is narrower than the width written
+1767	in	1773	X86.mpsadbwLane	the definition	a widening: the value is narrower than the width written
+1789	in	1795	X86.roundScalar	the definition	a widening: the value is narrower than the width written
+1913	in	1923	X86.roundPacked	the definition	a widening: the value is narrower than the width written
+1931	in	1941	X86.pcmpstrStep	the definition	a widening: the value is narrower than the width written
+2253	in	2267	X86.cvtpkAll	the definition	a widening: the value is narrower than the width written
+2331	in	2345	X86.SoftFloat.toBinary64	the definition, under its condition	a widening: the value is narrower than the width written
+2623	in	2637	X86.vaddsubAll	the definition	a widening: the value is narrower than the width written
+2639	in	2653	X86.vparithAll	the definition	a widening: the value is narrower than the width written
+2647	in	2661	X86.vsqrtLow	the definition	a widening: the value is narrower than the width written
+2651	in	2665	X86.varithLow	the definition	a widening: the value is narrower than the width written
+2687	in	2701	X86.vminmaxLow	the definition	a widening: the value is narrower than the width written
+3281	in	3295	X86.compressBits	the definition, under its condition	a widening: the value is narrower than the width written
+3295	in	3309	X86.bcstmBits	the definition	a widening: the value is narrower than the width written
+3317	in	3331	X86.Cpu.readEvex	the definition	a widening: the value is narrower than the width written
+3547	in	3573	X86.bcastEvexView	the definition, under its condition	a branch that no instruction reaches
+3547	out	3573	X86.bcastEvexView	the definition, under its condition	a branch that no instruction reaches
+3585	in	3611	X86.EvexOp.keptOld	the definition	a widening: the value is narrower than the width written
+3587	in	3613	X86.EvexOp.keptOld	the definition	the bit is shifted out, cut off or masked before it is written
+3587	out	3613	X86.EvexOp.keptOld	the definition, under its condition	the bit is shifted out, cut off or masked before it is written
+3589	in	3615	X86.EvexOp.mnemonic	the definition	the text of a message
+3589	out	3615	X86.EvexOp.mnemonic	the definition	the text of a message
+3591	in	3617	X86.EvexOp.mnemonic	the definition	the text of a message
+3591	out	3617	X86.EvexOp.mnemonic	the definition	the text of a message
+3593	in	3619	X86.EvexOp.mnemonic	the definition	the text of a message
+3593	out	3619	X86.EvexOp.mnemonic	the definition	the text of a message
+3595	in	3621	X86.EvexOp.mnemonic	the definition	the text of a message
+3595	out	3621	X86.EvexOp.mnemonic	the definition	the text of a message
+3627	in	3653	X86.stepEvex	the definition	a widening: the value is narrower than the width written
+3695	in	3721	X86.stepEvex	the definition	a widening: the value is narrower than the width written
+3697	in	3723	X86.stepEvex	the definition	a widening: the value is narrower than the width written
+4085	in	4113	X86.minmaxVec	the definition	a widening: the value is narrower than the width written
+4129	in	4157	X86.getexpLane	the definition	a widening: the value is narrower than the width written
+4403	in	4435	X86.elemVec	the definition, under its condition	a widening: the value is narrower than the width written
+4443	in	4475	X86.lzcnt32	the definition	a widening: the value is narrower than the width written
+4507	in	4539	X86.vshiftvAt	the definition, under its condition	a widening: the value is narrower than the width written
+4513	in	4545	X86.writeDown	the definition	cut by the write, which takes fewer bits
+4515	in	4547	X86.writeDown	the definition	cut by the write, which takes fewer bits
+4537	in	4569	X86.vpmovdnAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+4621	in	4653	X86.vperm2Aux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+4751	in	4791	X86.fmaAll	the definition	a widening: the value is narrower than the width written
+4847	in	4887	X86.vpmovxAux512	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+4859	in	4899	X86.vpermvAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+4945	in	4997	X86.Cpu.readDdupEvex	the definition	a widening: the value is narrower than the width written
+4999	in	5053	X86.zlanesTo	the definition	a widening: the value is narrower than the width written
+5771	in	5825	X86.stepVex	the definition	a widening: the value is narrower than the width written
+5777	in	5831	X86.stepVex	the definition	a widening: the value is narrower than the width written
+5779	in	5833	X86.stepVex	the definition	a widening: the value is narrower than the width written
+5833	in	5887	X86.fmaLow	the definition	a widening: the value is narrower than the width written
+5845	in	5899	X86.movmskLane	the definition	a widening: the value is narrower than the width written
+5855	in	5909	X86.vpmovxAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+5895	in	5951	X86.vblendAux	its body, the calls of itself as they stand, under its condition	a widening: the value is narrower than the width written
+5953	in	6011	X86.gatherStep	the definition	the mask is 0 there: nothing of it is read
+5957	in	6015	X86.gatherStep	the definition	the mask is 0 there: nothing of it is read
+5985	in	6043	X86.gatherRule	the definition, under its condition	a widening: the value is narrower than the width written
+6045	in	6103	X86.vbinFlags	the definition, under its condition	a branch that no instruction reaches
+6045	out	6103	X86.vbinFlags	the definition, under its condition	a branch that no instruction reaches
+CALLS	X86.EvexOp.keptOld	1 proved, 0 open
+CALLS	_private.X86.Semantics.0.X86.vselectAux	2 proved, 0 open
+CALLS	X86.vselect	5 proved, 0 open
+CALLS	X86.vunpack	12 proved, 0 open
+CALLS	_private.X86.Semantics.0.X86.vlanes1Aux	2 proved, 0 open
+CALLS	X86.vlanes1	9 proved, 0 open
+CALLS	_private.X86.Semantics.0.X86.vhaddAux	3 proved, 0 open
+CALLS	X86.vhadd	2 proved, 0 open
+CALLS	_private.X86.Semantics.0.X86.vunpackAux	2 proved, 0 open
+CALLS	_private.X86.Semantics.0.X86.vlanesAux	2 proved, 0 open
+CALLS	X86.vlanes	63 proved, 0 open
+CALLS	X86.vblendvAux	2 proved, 0 open
+CALLS	X86.vblendAux	4 proved, 0 open
+CALLS	X86.vshiftvAt	1 proved, 0 open
+CALLS	X86.vpmovxAux	2 proved, 0 open
+CALLS	X86.vpmovdnAux	3 proved, 0 open
+CALLS	X86.vperm2Aux	5 proved, 0 open
+CALLS	X86.vpermvAux	5 proved, 0 open
+CALLS	X86.vpmovxAux512	3 proved, 0 open
+CALLS	X86.elemVec	10 proved, 0 open
+CALLS	X86.compressBits	1 proved, 0 open
+CALLS	X86.SoftFloat.toBinary64	2 proved, 0 open
+CALLS	X86.gatherRule	1 proved, 0 open
+CALLS	X86.Cpu.segBase	1 proved, 0 open
+CALLS	X86.vshiftApply	19 proved, 0 open
+CALLS	X86.bcastEvexView	3 proved, 0 open
+CALLS	X86.vbinFlags	7 proved, 0 open
