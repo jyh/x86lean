@@ -58,7 +58,7 @@ def wide (r : UInt64) : BitVec 512 :=
 /-- A state made from `s`: `keep` in 8 is how many of the general registers stay (they hold the addresses). -/
 def state (s : Cpu) (r : UInt64) : Cpu := Id.run do
   let q := mix r
-  let keep := #[8, 7, 7, 6, 4, 0][q.toNat % 6]!
+  let keep := #[8, 8, 8, 8, 7, 4][q.toNat % 6]!   -- the first drive had 8, 7, 7, 6, 4, 0: a base register left its bytes in one state of three, and the load read nothing
   let mut s := s
   for (g, j) in GPR.all.zipIdx do
     let x := r + 1000 + 10 * j.toUInt64
@@ -91,7 +91,10 @@ def state (s : Cpu) (r : UInt64) : Cpu := Id.run do
   let m1 := vs[(mix (r + 13)).toNat % 6]!
   let by' := (Array.range 64).map fun j => (m1 >>> (8 * j)).setWidth 8
   unless b 11 && b 12 && b 13 do
-    s := { s with mem := { bytes := s.mem.bytes.map fun (a, _) => (a, by'[(a.toNat + 64 - phase) % 64]!) } }
+    -- the 64-byte line of every byte that the state holds, and the next line: a neighbour can read wider than the instruction that the state was made for
+    let lines := (s.mem.bytes.map fun (a, _) => a &&& ~~~63#64).eraseDups
+    let lines := (lines ++ lines.map (· + 64#64)).eraseDups
+    s := { s with mem := { bytes := lines.flatMap fun l => (List.range 64).map fun j => (l + BitVec.ofNat 64 j, by'[(l.toNat + j + 64 - phase) % 64]!) } }
   return s
 
 def kv (s : String) : List (String × String) :=
