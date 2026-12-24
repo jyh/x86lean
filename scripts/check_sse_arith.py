@@ -365,7 +365,7 @@ def selftest():
         return len(bad), dict(n['per'])
     ran, stopped = (0, {('v', 'cases'): 1}), (0, {('v', 'stops'): 1})
     for what, got, want in (
-            ('a 16-byte operand at 8 past a multiple of 16 stops, and is counted as one that stops', [stop(t, b, 1, 1) for t, b in (('addps (%rbx), %xmm0', 0x1008), ('cvtpd2ps (%rbx), %xmm0', 0x1008), ('addps -0x10(%rbx), %xmm0', 0x1018))], [stopped] * 3),
+            ('a 16-byte operand at 1, 8 and 15 past a multiple of 16 stops, and is counted as one that stops', [stop(t, b, 1, 1) for t, b in (('addps (%rbx), %xmm0', 0x1008), ('cvtpd2ps (%rbx), %xmm0', 0x1008), ('addps -0x10(%rbx), %xmm0', 0x1018), ('addps (%rbx), %xmm0', 0x1001), ('addps (%rbx), %xmm0', 0x100f))], [stopped] * 5),
             ('the same at a multiple of 16 runs, by the address and not by the base', [stop('addps (%rbx), %xmm0', 0x1000, 0, 0), stop('addps 8(%rbx), %xmm0', 0x1008, 0, 0)], [ran] * 2),
             ('a shorter operand, and a register, run at any address', [stop(t, 0x1008, 0, 0) for t in ('addsd (%rbx), %xmm0', 'cvtps2pd (%rbx), %xmm0', 'addps %xmm1, %xmm0')], [ran] * 3),
             ('both refuse, and nothing says that it stops: a finding', [stop('addps (%rbx), %xmm0', 0x1000, 1, 1), stop('addsd (%rbx), %xmm0', 0x1008, 1, 1)], [(1, {})] * 2),

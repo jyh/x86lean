@@ -50280,3 +50280,25 @@ Each new plant was green before. And one thing more, that the full CI of the sta
 **The cures.** The three sets carry the `*` for a form that they do not read, and their rows are not counted there. The page asks each line that says `mask` alone for its twin without the mask: 416 of 416 have one that says `rows`. The C is read as the run that is no plant compiles it. Both exemptions by name are gone, for nothing needed them. A set whose rows are written over another's is the program that its own step makes, or it is refused. So there are 123 sets, all read by both vendors.
 
 ⛔ **Not covered.** The three sets were found by the words of their headers (gemini); another of this kind with other words would be missed. A row in C that is made and never run counts as one that is. And three questions on `AxiomGate.lean` are right and wait for its next change: where two modules hold one name, the message of a red gate can blame the clean one, or name one axiom of two. The verdict is red all the same.
+
+## D704 — Rows 447 and 450 (O4): the limits of a rule that a row file takes from another one; and a form of whose cases none has a result (12-23, paris z117)
+**Not sealed:** the drive was run to see what there is, and no number was written before it.
+
+### 1. The question (gemini, scoring the read of D695)
+D684 and D686 moved each limit in the file that holds it and asked that file's rows. 39 row files take a rule, or a part of one, from another row file: the masked compares from the plain ones, the VEX shifts from the legacy ones. Whether THEIR rows see the move was not asked, and `limits` said `rows` for them all the same.
+
+### 2. What it read (hosted runs 51469017481 and 51471106808)
+Every limit in a function of another file that a build runs, moved by one step, one at a time; the rows of the taking file built again. 3,009 pairs of a move and a file: 468 change a wanted value, 1,601 stop the build (its two derivations disagree, or a table is read past its end), 940 change nothing.
+- The 940 are 405 different moves in 96 functions. They were read by function, and the ones that are no rounding one by one. 22 of the functions choose operands or registers. Many moves say the same thing in another way (`x > 255` beside `x >= 255`, where both give 255).
+- The others are true limits that these rows do not reach: a tie in `cvtps2pd`'s set, VPALIGNR's 32 in the set of the shuffles from memory, two compared numbers that stand next to each other.
+- **No gap, for the model makes both instructions with one function,** and the other file's rows, or x86isa's cases, hold it. Read in the model's text: `vbinApply` (the integer operations, at each encoding), `vshiftLane`, `valignrApply`, `vdpbusdLane`, `CvtKind.lane`, `cmpLane` (the compare into a mask asks it too), `cmpPredHolds`, `ffma`, `getexpLane`, `getmantLane`, `roundLane`, `scalefLane`, and `SoftFloat.roundPack` under all that rounds.
+
+⛔ WRONG IF one of those instructions gets a function of its own in the model: then its own rows must reach the limit. Nothing gates that.
+
+⛔ **The first form of this drive was wrong** and every "unseen" of it void: 88 of the 96 files fill a list and return nothing, and it compared nothing with nothing. The drives of D684 and D686 compare the lists. It has a control now: each function is broken once, and a move in one whose break nobody notices does not count.
+
+### 3. Cures of the read of D700 and D702 (reader-gemini, line 222: 2 MEDIUM, 2 LOW, 1 NOTE; gemini 1 MEDIUM, 1 LOW beside)
+- **`sqrtps` from memory: 93 cases "computed a third time", and all 93 stop.** That it stops was computed; no root was. `limits` says `stops` for such a form now, and the page names the six: for INT3, UD2 and three refused LOCKs the stop is the whole rule. A vector at an aligned address goes with the next record.
+- The stop's own limit had arms at 0 and 8 past a multiple of 16; at 1 and 15 too now, and gemini's three moves are red.
+- `mask` takes the `*` as `rows` does; a word in LIMITS.tsv that is not known is refused; a leg that timed out is named with its step.
+- The 390 lines without a mask that said `rows+mask` were gone with D703.

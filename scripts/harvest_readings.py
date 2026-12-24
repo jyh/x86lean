@@ -230,7 +230,7 @@ def not_taken(jobs):
     legs = [j for j in jobs if j["name"].startswith("referee")]
     if not legs:
         return "it has no leg"
-    red = ["%s, %s%s" % (j["name"], j["conclusion"], "".join(" at `%s`" % s["name"] for s in j["steps"] if s["conclusion"] == "failure")) for j in legs if j["conclusion"] != "success"]
+    red = ["%s, %s%s" % (j["name"], j["conclusion"], "".join(" at `%s`" % s["name"] for s in j["steps"] if s["conclusion"] not in ("success", "skipped"))) for j in legs if j["conclusion"] != "success"]
     if red:
         return "A LEG IS NOT GREEN: " + "; ".join(red)
     other = ["%s, %s" % (j["name"], j["conclusion"]) for j in jobs if j not in legs and j["conclusion"] != "success" and not j["name"].endswith("-ran")]
@@ -386,7 +386,7 @@ def selftest():
     legs2 = [job("referee (a)", "success", ("x", "success")), job("referee (b)", "success", ("x", "skipped"))]
     say(not_taken(legs2) is None and not_taken(legs2 + [job("evexmov-ran", "failure", ("At least one leg", "failure")), job("evexcd-ran", "cancelled")]) is None, "a run whose legs are green is taken, whatever its `-ran` jobs say of the draw")
     red = not_taken(legs2[:1] + [job("referee (b)", "failure", ("w", "success"), ("the rows", "failure"))])
-    say(red == "A LEG IS NOT GREEN: referee (b), failure at `the rows`" and "cancelled" in not_taken(legs2[:1] + [job("referee (b)", "cancelled")]), "a red leg beside a green one: the run is not taken, and the leg and its step are named; a cancelled leg too")
+    say(red == "A LEG IS NOT GREEN: referee (b), failure at `the rows`" and "cancelled" in not_taken(legs2[:1] + [job("referee (b)", "cancelled", ("long", "timed_out"))]) and "at `long`" in not_taken([job("referee (b)", "cancelled", ("long", "timed_out"))]), "a red leg beside a green one: the run is not taken, and the leg and its step are named; a cancelled leg too")
     say("lint, failure" in not_taken(legs2 + [job("lint", "failure")]) and "no leg" in not_taken([job("evexmov-ran", "success")]) and "no leg" in not_taken([]), "another red job, and a run with no leg, are not taken")
     group = lambda cmd, *ls: "2026-12-23T20:40:02.99Z ##[group]Run %s\n2026-12-23T20:40:02.99Z \x1b[36;1m%s\x1b[0m\n2026-12-23T20:40:02.99Z ##[endgroup]\n" % (cmd, cmd) + "".join("2026-12-23T20:40:03.05Z %s\n" % x for x in ls)
     say(passed_over(group("./a_probe > a.out", "ok 5") + group("./b_probe", "SKIP sha256msg1 SHA-NI absent by CPUID: not read on this processor") + group("./c_probe", "UNREAD rdtscp         the processor does not have it")
