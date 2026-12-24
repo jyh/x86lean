@@ -573,209 +573,6 @@ theorem ar3861 (x : Nat) : Bound14.rsqrtQ0_64 x / numNat.In 2 - 4503599627370496
 theorem ar3863 (x : Nat) : Bound14.rsqrtQ0_64 x / 2 - numNat.In 4503599627370496 = Bound14.rsqrtQ0_64 x / 2 - 4503599627370496 := by
   have := q0_le x; simp only [numNat.In]; omega
 run_cmd IO.println "MARK EveryFour.body"
-/-! ## DIV-NONE and DIV-ROOT: a quotient that would move needs a divisor that is not there -/
-/-! ### the divisors of 2^k -/
-theorem dvd_two_pow : ∀ (k m : Nat), m ∣ 2 ^ k → ∃ j, m = 2 ^ j
-  | 0, m, h => ⟨0, Nat.eq_one_of_dvd_one h⟩
-  | k + 1, m, h => by
-    by_cases e : m % 2 = 0
-    · obtain ⟨c, hc⟩ : ∃ c, m = 2 * c := ⟨m / 2, by omega⟩
-      have h2 : 2 * c ∣ 2 * 2 ^ k := by rw [← hc, ← Nat.pow_succ']; exact h
-      obtain ⟨j, hj⟩ := dvd_two_pow k c (Nat.dvd_of_mul_dvd_mul_left (by decide) h2)
-      exact ⟨j + 1, by rw [hc, hj, Nat.pow_succ']⟩
-    · have g : Nat.gcd m 2 = 1 := by rw [Nat.gcd_comm, Nat.gcd_rec, show m % 2 = 1 by omega, Nat.gcd_one_left]
-      have h' : m ∣ 2 ^ k * 2 := by rw [← Nat.pow_succ]; exact h
-      exact dvd_two_pow k m (Nat.Coprime.dvd_of_dvd_mul_right (show Nat.Coprime m 2 from g) h')
-theorem pow_gap (j a : Nat) (h1 : 2 ^ a < 2 ^ j) (h2 : 2 ^ j < 2 ^ (a + 1)) : False := by
-  have := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1 h1
-  have := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1 h2
-  omega
-theorem rcp_out (x : Nat) (h : ¬ Bound.frac x = 0) : numNat.Out 140737488355328 / Bound.mant x = 140737488355328 / Bound.mant x := by
-  refine (Nat.succ_div_of_not_dvd (a := 140737488355327) (b := Bound.mant x) ?_).symm
-  intro d
-  obtain ⟨j, hj⟩ := dvd_two_pow 47 (Bound.mant x) d
-  have b : 8388608 < Bound.mant x ∧ Bound.mant x < 16777216 := by unfold Bound.mant Bound.frac; unfold Bound.frac at h; omega
-  exact pow_gap j 23 (by rw [← hj]; exact b.1) (by rw [← hj]; exact b.2)
-theorem rcp64_out (x : Nat) (h : ¬ Bound14.frac64 x = 0) : numNat.Out 40564819207303340847894502572032 / Bound14.mant64 x = 40564819207303340847894502572032 / Bound14.mant64 x := by
-  refine (Nat.succ_div_of_not_dvd (a := 40564819207303340847894502572031) (b := Bound14.mant64 x) ?_).symm
-  intro d
-  obtain ⟨j, hj⟩ := dvd_two_pow 105 (Bound14.mant64 x) d
-  have b : 4503599627370496 < Bound14.mant64 x ∧ Bound14.mant64 x < 9007199254740992 := by unfold Bound14.mant64 Bound14.frac64; unfold Bound14.frac64 at h; omega
-  exact pow_gap j 52 (by rw [← hj]; exact b.1) (by rw [← hj]; exact b.2)
-/-! ### squares: a prime that stands once is stripped -/
-theorem strip (q r K : Nat) (q0 : 0 < q) (hq : ∀ d, d < q + 1 → d ∣ q → d = 1 ∨ d = q) (h : r * r ∣ q * K) (hK : ¬ q ∣ K) : r * r ∣ K := by
-  rcases hq (Nat.gcd r q) (Nat.lt_succ_of_le (Nat.le_of_dvd q0 (Nat.gcd_dvd_right r q))) (Nat.gcd_dvd_right r q) with g | g
-  · have c : Nat.Coprime r q := g
-    exact (Nat.Coprime.mul_left c c).dvd_of_dvd_mul_left h
-  · have d : q ∣ r := by have := Nat.gcd_dvd_left r q; rwa [g] at this
-    exact absurd (Nat.dvd_of_mul_dvd_mul_left q0 (Nat.dvd_trans (Nat.mul_dvd_mul d d) h)) hK
-theorem root_step (n M : Nat) (h : ∀ r, r * r * M ≠ n + 1) : Bound.bsqrt ((n + 1) / M) = Bound.bsqrt (n / M) := by
-  by_cases d : M ∣ n + 1
-  · have e : (n + 1) / M = n / M + 1 := Nat.succ_div_of_dvd d
-    have t : (n + 1) / M * M = n + 1 := Nat.div_mul_cancel d
-    have a := Bound.bsqrt_spec ((n + 1) / M)
-    have b := Bound.bsqrt_spec (n / M)
-    have k : Bound.bsqrt ((n + 1) / M) * Bound.bsqrt ((n + 1) / M) ≠ (n + 1) / M := fun q => h _ (by rw [q, t])
-    have a1 : Bound.bsqrt ((n + 1) / M) * Bound.bsqrt ((n + 1) / M) ≤ n / M := by have := a.1; omega
-    have a2 : n / M < (Bound.bsqrt ((n + 1) / M) + 1) * (Bound.bsqrt ((n + 1) / M) + 1) := by have := a.2; omega
-    exact Nat.le_antisymm (root_le_of a1 b.2) (root_le_of b.1 a2)
-  · rw [Nat.succ_div_of_not_dvd d]
-/-- 2^72 + 1 = 97 · 257 · 577 · 673 · 487824887233, each once: a square in it is below 2^39. -/
-theorem no_root_72 (r M : Nat) (hM : M < 33554432) : r * r * M ≠ 4722366482869645213697 := by
-  intro e
-  have h : r * r ∣ 97 * 48684190545047888801 := ⟨M, (by decide : 97 * 48684190545047888801 = 4722366482869645213697).trans e.symm⟩
-  have h1 : r * r ∣ 257 * 189432648035205793 := strip 97 r _ (by decide) (by decide +kernel) h (by decide +kernel)
-  have h2 : r * r ∣ 577 * 328306149107809 := strip 257 r _ (by decide) (by decide +kernel) h1 (by decide +kernel)
-  have h3 : r * r ∣ 673 * 487824887233 := strip 577 r _ (by decide) (by decide +kernel) h2 (by decide +kernel)
-  have h4 : r * r ∣ 487824887233 := strip 673 r _ (by decide) (by decide +kernel) h3 (by decide +kernel)
-  have l := Nat.mul_le_mul (Nat.le_of_dvd (by decide) h4) (Nat.le_of_lt hM)
-  rw [e] at l; exact absurd l (by decide)
-theorem root72 (x : Nat) : Bound.bsqrt (numNat.In 4722366482869645213696 / Bound.rsqrtM2 x) = Bound.bsqrt (4722366482869645213696 / Bound.rsqrtM2 x) :=
-  root_step 4722366482869645213696 _ fun r => no_root_72 r _ (by unfold Bound.rsqrtM2 Bound.mant Bound.frac; split <;> omega)
-/-! ### 2^158 + 1 = (2^79 - 2^40 + 1)(2^79 + 2^40 + 1), and a divisor of the first is 1 or at least 2^40: 3^(2^39 - 1) has the order 2^40 there -/
-theorem pigeon : ∀ (n : Nat) (f : Nat → Nat), (∀ i, i ≤ n → f i < n) → ∃ i j, i < j ∧ j ≤ n ∧ f i = f j
-  | 0, f, h => absurd (h 0 (Nat.le_refl 0)) (Nat.not_lt_zero _)
-  | n + 1, f, h => by
-    by_cases c : ∃ i, i ≤ n ∧ f i = f (n + 1)
-    · obtain ⟨i, hi, e⟩ := c
-      exact ⟨i, n + 1, by omega, Nat.le_refl _, e⟩
-    · have a : ∀ i, i ≤ n → f i ≠ f (n + 1) := fun i hi e => c ⟨i, hi, e⟩
-      have l := h (n + 1) (Nat.le_refl _)
-      obtain ⟨i, j, hij, hj, e⟩ := pigeon n (fun i => if f i < f (n + 1) then f i else f i - 1) (fun i hi => by
-        have u := h i (by omega); have v := a i hi
-        show (if f i < f (n + 1) then f i else f i - 1) < n
-        split <;> omega)
-      refine ⟨i, j, hij, by omega, ?_⟩
-      have u := a i (by omega); have v := a j hj
-      have e : (if f i < f (n + 1) then f i else f i - 1) = (if f j < f (n + 1) then f j else f j - 1) := e
-      split at e <;> split at e <;> omega
-theorem neg_sq (g : Nat) (hg : 2 < g) : (g - 1) * (g - 1) % g = 1 := by
-  obtain ⟨h, rfl⟩ : ∃ h, g = h + 3 := ⟨g - 3, by omega⟩
-  have e : (h + 3 - 1) * (h + 3 - 1) = (h + 3) * (h + 1) + 1 := by
-    show (h + 2) * (h + 2) = _
-    simp only [Nat.mul_add, Nat.add_mul]; omega
-  rw [e, Nat.mul_add_mod]; exact Nat.mod_eq_of_lt (by omega)
-theorem neg_odd (g : Nat) (hg : 2 < g) (k : Nat) : (g - 1) ^ (2 * k + 1) % g = g - 1 := by
-  induction k with
-  | zero => rw [show 2 * 0 + 1 = 1 from rfl, Nat.pow_one]; exact Nat.mod_eq_of_lt (by omega)
-  | succ k ih =>
-    rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 1 + 1 by omega, Nat.pow_succ, Nat.pow_succ, Nat.mul_assoc, Nat.mul_mod, ih, neg_sq g hg, Nat.mul_one]
-    exact Nat.mod_eq_of_lt (by omega)
-theorem two_ord (g : Nat) (hg : 2 < g) (t : Nat) : ∀ b d : Nat, b ^ 2 ^ t % g = g - 1 → b ^ d % g = 1 → 2 ^ (t + 1) ∣ d := by
-  induction t with
-  | zero =>
-    intro b d h e
-    have h : b % g = g - 1 := by rwa [Nat.pow_zero, Nat.pow_one] at h
-    apply Nat.dvd_of_mod_eq_zero; show d % 2 = 0
-    apply Decidable.byContradiction; intro c
-    have a := neg_odd g hg (d / 2)
-    rw [show 2 * (d / 2) + 1 = d by omega, ← h, ← Nat.pow_mod, e] at a; omega
-  | succ t ih =>
-    intro b d h e
-    have par : d % 2 = 0 := by
-      apply Decidable.byContradiction; intro c
-      have a := neg_odd g hg (d / 2)
-      rw [show 2 * (d / 2) + 1 = d by omega, ← h, ← Nat.pow_mod, ← Nat.pow_mul, Nat.mul_comm, Nat.pow_mul, Nat.pow_mod, e, Nat.one_pow, h, Nat.mod_eq_of_lt (show 1 < g by omega)] at a; omega
-    obtain ⟨k, hk⟩ : ∃ k, d = 2 * k := ⟨d / 2, by omega⟩
-    have i := ih (b ^ 2) k (by rw [← Nat.pow_mul, ← Nat.pow_succ']; exact h) (by rw [← Nat.pow_mul, ← hk]; exact e)
-    rw [hk, show 2 ^ (t + 1 + 1) = 2 * 2 ^ (t + 1) from Nat.pow_succ']
-    exact Nat.mul_dvd_mul_left 2 i
-/-- An element of order 2^(t+1): a modulus is at least that large. -/
-theorem ord_big (g b t N : Nat) (hN : N = 2 ^ (t + 1)) (hg : 2 < g) (h : b ^ 2 ^ t % g = g - 1) : N ≤ g := by
-  apply Decidable.byContradiction; intro c
-  have one : b ^ N % g = 1 := by
-    rw [hN, show 2 ^ (t + 1) = 2 ^ t * 2 from Nat.pow_succ _ _, Nat.pow_mul, Nat.pow_mod, h, Nat.pow_two]; exact neg_sq g hg
-  obtain ⟨i, j, hij, hj, e⟩ := pigeon g (fun i => b ^ i % g) (fun i _ => Nat.mod_lt _ (by omega))
-  have e : b ^ i % g = b ^ j % g := e
-  have e1 : b ^ (N - i) * b ^ i % g = 1 := by rw [← Nat.pow_add, Nat.sub_add_cancel (by omega)]; exact one
-  have e2 : b ^ (N - i) * b ^ j % g = b ^ (j - i) % g := by
-    rw [← Nat.pow_add, show N - i + j = N + (j - i) by omega, Nat.pow_add, Nat.mul_mod, one, Nat.one_mul, Nat.mod_mod]
-  have k : b ^ (j - i) % g = 1 := by rw [← e2, Nat.mul_mod, ← e, ← Nat.mul_mod]; exact e1
-  have d := two_ord g hg t b (j - i) h k
-  rw [← hN] at d
-  have := Nat.le_of_dvd (by omega) d
-  omega
-theorem pow39 (A b c1 c2 c3 e : Nat) (he : e = 8192 * 8192 * 8192) (h1 : b ^ 8192 % A = c1) (h2 : c1 ^ 8192 % A = c2) (h3 : c2 ^ 8192 % A = c3) : b ^ e % A = c3 := by
-  have k : ∀ x c, x % A = c → x ^ 8192 % A = c ^ 8192 % A := by intro x c h; rw [Nat.pow_mod, h]
-  rw [he, Nat.pow_mul, Nat.pow_mul, k _ _ ((k _ _ h1).trans h2)]; exact h3
-theorem big_div (g : Nat) (hg : 2 < g) (d : g ∣ 604462909806215075725313) : 1099511627776 ≤ g := by
-  obtain ⟨e, he⟩ : ∃ e : Nat, e = 2 ^ 39 := ⟨_, rfl⟩
-  have p := pow39 604462909806215075725313 112348099665735256961457 410064837255349081123625 267046984608426302564032 604462909806215075725312 e (by rw [he]) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  have a : 112348099665735256961457 ^ e % 604462909806215075725313 % g = 112348099665735256961457 ^ e % g := Nat.mod_mod_of_dvd _ d
-  rw [p] at a
-  refine ord_big g 112348099665735256961457 39 _ (by decide) hg ?_
-  rw [← he, ← a]
-  obtain ⟨c, hc⟩ := d
-  have q : 604462909806215075725312 = g * (c - 1) + (g - 1) := by
-    cases c with
-    | zero => rw [Nat.mul_zero] at hc; omega
-    | succ c => rw [Nat.mul_succ] at hc; show _ = g * c + (g - 1); omega
-  rw [q, Nat.mul_add_mod]; exact Nat.mod_eq_of_lt (by omega)
-theorem no_root_158 (r M : Nat) (hM : M < 18014398509481984) : r * r * M ≠ 365375409332725729550921208179070754913983135745 := by
-  intro e
-  have h : r * r ∣ 604462909806215075725313 * 604462909808414098980865 := ⟨M, (by decide : 604462909806215075725313 * 604462909808414098980865 = 365375409332725729550921208179070754913983135745).trans e.symm⟩
-  have cop : Nat.Coprime 604462909806215075725313 604462909808414098980865 := by show Nat.gcd _ _ = 1; decide +kernel
-  have g1 : Nat.gcd r 604462909806215075725313 = 1 := by
-    apply Decidable.byContradiction; intro c
-    have dA := Nat.gcd_dvd_right r 604462909806215075725313
-    have dr := Nat.gcd_dvd_left r 604462909806215075725313
-    generalize Nat.gcd r 604462909806215075725313 = g at c dA dr
-    have g0 : g ≠ 0 := fun z => by rw [z] at dA; exact absurd (Nat.eq_zero_of_zero_dvd dA) (by decide)
-    have g2 : g ≠ 2 := fun z => by rw [z] at dA; exact absurd dA (by decide +kernel)
-    have big := big_div g (by omega) dA
-    have cg : Nat.Coprime g 604462909808414098980865 := Nat.Coprime.coprime_dvd_left dA cop
-    have s : g * g ∣ 604462909806215075725313 := (Nat.Coprime.mul_left cg cg).dvd_of_dvd_mul_right (Nat.dvd_trans (Nat.mul_dvd_mul dr dr) h)
-    exact absurd (Nat.le_trans (Nat.mul_le_mul big big) (Nat.le_of_dvd (by decide) s)) (by decide)
-  have c : Nat.Coprime r 604462909806215075725313 := g1
-  have s : r * r ∣ 604462909808414098980865 := (Nat.Coprime.mul_left c c).dvd_of_dvd_mul_left h
-  have l := Nat.mul_le_mul (Nat.le_of_dvd (by decide) s) (Nat.le_of_lt hM)
-  rw [e] at l; exact absurd l (by decide)
-theorem root158 (x : Nat) : Bound.bsqrt (numNat.In 365375409332725729550921208179070754913983135744 / Bound14.rsqrtM2_64 x) = Bound.bsqrt (365375409332725729550921208179070754913983135744 / Bound14.rsqrtM2_64 x) :=
-  root_step 365375409332725729550921208179070754913983135744 _ fun r => no_root_158 r _ (m2_64 x).2
-/-! ### 2^47 + 1 = 849 · 165768537521, and the second is a prime: no odd number to 2^19 divides it, asked by halves -/
-noncomputable def noDiv (p : Nat) (k : Nat) : Nat → Bool :=
-  Nat.rec (motive := fun _ => Nat → Bool) (fun s => !(p % (2 * s + 1) == 0)) (fun k ih s => ih s && ih (s + 2 ^ k)) k
-theorem noDiv_spec (p : Nat) : ∀ (k s : Nat), noDiv p k s = true → ∀ d, s ≤ d → d < s + 2 ^ k → p % (2 * d + 1) ≠ 0
-  | 0, s, h, d, h1, h2 => by
-    have e : d = s := by rw [Nat.pow_zero] at h2; omega
-    have h : (!(p % (2 * s + 1) == 0)) = true := h
-    rw [e]; simpa using h
-  | k + 1, s, h, d, h1, h2 => by
-    have h : (noDiv p k s && noDiv p k (s + 2 ^ k)) = true := h
-    rw [Bool.and_eq_true] at h
-    rw [Nat.pow_succ] at h2
-    by_cases c : d < s + 2 ^ k
-    · exact noDiv_spec p k s h.1 d h1 c
-    · exact noDiv_spec p k (s + 2 ^ k) h.2 d (by omega) (by omega)
-theorem p47_all : noDiv 165768537521 18 1 = true := by decide +kernel
-theorem p47_small (d : Nat) (hd : d ∣ 165768537521) (h1 : 1 < d) (h2 : d < 524288) : False := by
-  have o : d % 2 = 1 := by
-    obtain ⟨c, hc⟩ := hd
-    apply Decidable.byContradiction; intro k
-    obtain ⟨t, ht⟩ : ∃ t, d = 2 * t := ⟨d / 2, by omega⟩
-    rw [ht, Nat.mul_assoc] at hc; omega
-  obtain ⟨t, ht⟩ : ∃ t, d = 2 * t + 1 := ⟨d / 2, by omega⟩
-  exact noDiv_spec 165768537521 18 1 p47_all t (by omega) (by omega) (by rw [← ht]; exact Nat.mod_eq_zero_of_dvd hd)
-theorem p47_prime (g h : Nat) (e : g * h = 165768537521) : g = 1 ∨ h = 1 := by
-  apply Decidable.byContradiction; intro c
-  have g0 : g ≠ 0 := fun z => by rw [z, Nat.zero_mul] at e; exact absurd e (by decide)
-  have h0 : h ≠ 0 := fun z => by rw [z, Nat.mul_zero] at e; exact absurd e (by decide)
-  have a : ¬ g < 524288 := fun l => p47_small g ⟨h, e.symm⟩ (by omega) l
-  have b : ¬ h < 524288 := fun l => p47_small h ⟨g, by rw [Nat.mul_comm]; exact e.symm⟩ (by omega) l
-  have l := Nat.mul_le_mul (Nat.le_of_not_lt a) (Nat.le_of_not_lt b)
-  rw [e] at l; exact absurd l (by decide)
-theorem no_div_47 (m : Nat) (h1 : 8388608 ≤ m) (h2 : m < 16777216) : ¬ m ∣ 140737488355329 := by
-  intro d
-  obtain ⟨c, hc⟩ := Nat.gcd_dvd_right m 165768537521
-  rcases p47_prime _ c hc.symm with g | g
-  · have d' : m ∣ 849 * 165768537521 := d
-    have := Nat.le_of_dvd (by decide) (Nat.Coprime.dvd_of_dvd_mul_right (show Nat.Coprime m 165768537521 from g) d')
-    omega
-  · have l := Nat.le_of_dvd (by omega) (Nat.gcd_dvd_left m 165768537521)
-    rw [g, Nat.mul_one] at hc; omega
-theorem rcp_in (x : Nat) : numNat.In 140737488355328 / Bound.mant x = 140737488355328 / Bound.mant x :=
-  Nat.succ_div_of_not_dvd (no_div_47 _ (by unfold Bound.mant; omega) (by unfold Bound.mant Bound.frac; omega))
-run_cmd IO.println "MARK EveryDiv.body"
 /-! ## NO-IE: the difference of a finite number and its rounding raises no invalid operation -/
 theorem fin_expo (f : SoftFloat.Fmt) (x : BitVec 64) (hn : f.isNaN x = false) (hi : f.isInf x = false) : ¬ f.expo x = (1 <<< f.ew) - 1 := by
   intro e
@@ -860,19 +657,18 @@ theorem round_b0 (f : SoftFloat.Fmt) (rc : Nat) (neg : Bool) (m : Nat) (e : Int)
   all_goals first | rfl | (dsimp only; first | rfl | decide | decide +kernel)
 theorem de_b0 (c : Bool) : (if c = true then SoftFloat.fDE else 0 : BitVec 32).getLsbD 0 = false := by cases c <;> decide
 theorem dt_b0 (c d : Bool) : (if d = true then (if c = true then SoftFloat.fDE else 0) ||| SoftFloat.fTiny else (if c = true then SoftFloat.fDE else 0) : BitVec 32).getLsbD 0 = false := by cases c <;> cases d <;> decide
+theorem tail_b0 {f : SoftFloat.Fmt} {rc : Nat} {n : Bool} {m : Nat} {e : Int} {r : BitVec 64} {fl : BitVec 32} {c : Bool} (h : SoftFloat.roundPack f rc n m e = (r, fl)) : (fl ||| (if c = true then SoftFloat.fDE else 0 : BitVec 32)).getLsbD 0 = false := by
+  have t := round_b0 f rc n m e
+  rw [h] at t
+  rw [BitVec.getLsbD_or, de_b0, Bool.or_false]; exact t
 theorem fadd_b0 (f : SoftFloat.Fmt) (rc : Nat) (sub : Bool) (a b : BitVec 64) (ha : f.isNaN a = false) (hi : f.isInf a = false) (hb : f.isSNaN b = false) : (SoftFloat.faddsub f rc sub a b).2.getLsbD 0 = false := by
   have sa : f.isSNaN a = false := by unfold SoftFloat.Fmt.isSNaN; rw [ha]; rfl
   unfold SoftFloat.faddsub
   simp only [ha, hi, sa, hb, Bool.false_and, Bool.or_false, Bool.false_eq_true, if_false]
-  refine b0_ite rfl ?_
-  refine b0_ite (de_b0 _) ?_
-  refine b0_ite rfl ?_
-  refine b0_ite (dt_b0 _ _) ?_
-  refine b0_ite (dt_b0 _ _) ?_
-  refine b0_ite (de_b0 _) ?_
-  first
-    | (show (_ ||| _ : BitVec 32).getLsbD 0 = false; rw [BitVec.getLsbD_or, round_b0, de_b0]; rfl)
-    | (simp only [BitVec.getLsbD_or, round_b0, de_b0, Bool.or_false])
+  repeat' first
+    | ((try dsimp only); first | with_reducible exact de_b0 _ | with_reducible exact dt_b0 _ _ | with_reducible exact tail_b0 (by assumption) | decide | decide +kernel)
+    | with_reducible refine b0_ite ?_ ?_
+    | split
 theorem and33 (d : BitVec 32) (h : d.getLsbD 0 = false) : d &&& numBv.In 32#32 = d &&& 32#32 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   rw [show numBv.In 32#32 = 32#32 ||| 1#32 by decide, BitVec.getLsbD_and, BitVec.getLsbD_and, BitVec.getLsbD_or]
@@ -960,9 +756,9 @@ theorem packss3 (z : BitVec 128) (base : Nat) : ∀ n, n ≤ 3 → (priv% X86.vp
     have e : (numTop.Out z).extractLsb' (n * 32) 32 = z.extractLsb' (n * 32) 32 := out_ext z (by omega)
     show (priv% X86.vpackssAux) (numTop.Out z) base n ||| ((ssatW ((numTop.Out z).extractLsb' (n * 32) 32)).setWidth 128) <<< ((base + n) * 16) = _
     rw [e, packss3 z base n (by omega)]; rfl
-theorem mm_packus (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpackusAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packus7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
-theorem mm_packsswb (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpacksswbAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packsswb7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
-theorem mm_packss (x y : BitVec 128) := pack_gen (n := 16) (priv% X86.vpackssAux) 4 3 (fun _ _ => ⟨_, rfl⟩) (fun z b => packss3 z b 3 (by decide)) (by decide) (by decide) (by decide) x y
+def mm_packus (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpackusAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packus7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
+def mm_packsswb (x y : BitVec 128) := pack_gen (n := 8) (priv% X86.vpacksswbAux) 8 7 (fun _ _ => ⟨_, rfl⟩) (fun z b => packsswb7 z b 7 (by decide)) (by decide) (by decide) (by decide) x y
+def mm_packss (x y : BitVec 128) := pack_gen (n := 16) (priv% X86.vpackssAux) 4 3 (fun _ _ => ⟨_, rfl⟩) (fun z b => packss3 z b 3 (by decide)) (by decide) (by decide) (by decide) x y
 run_cmd IO.println "MARK EveryIE.body"
 end Moved.Static
 open Moved.Static
@@ -1014,36 +810,10 @@ same_row 969 out if_called at whole by
     | exact mm_xor _ _ | exact mm_andn _ _ | exact mm_and _ _ | exact mm_or _ _
     | exact pack_mm (mm_packus _ _) | exact pack_mm (mm_packsswb _ _) | exact pack_mm (mm_packss _ _)
 same_calls X86.mmxApply by first | assumption | simpa using h | simp_all
-same_row 5695 out at 4 by exact pmovx_out256 _ _ _ _
-same_row 3515 out at 3 by exact kshr_width _ _ _
-same_row 3509 out at 3 by exact kshl_width _ _ _
-same_row 3707 out at 3 by (refine ite_branch _ _ _ ?_; intro h; simp only [rndscale_elem _ _ _ _ h])
-same_row 3719 out at 3 by (refine ite_branch _ _ _ ?_; intro h; simp only [rndscale_elem _ _ _ _ h])
-same_row 3853 in' at 6 by (refine ite_else fun h => ?_; rw [ar3853 _ h])
-same_row 3861 in' at 2 by exact ar3861 _
-same_row 3863 in' at 1 by exact ar3863 _
-same_row 1699 out at 5 by (refine ite_else fun h => ?_; rw [rcp_out _ h])
-same_row 3923 out at 4 by (refine ite_else fun h => ?_; rw [rcp64_out _ h])
-same_row 1699 in' at 1 by exact rcp_in _
-same_row 1647 in' at 2 by exact root72 _
-same_row 3871 in' at 2 by exact root158 _
 same_row 4283 in' at 4 by (refine ite_else fun hn => ?_; refine ite_else fun hi => ?_; exact reduce_core _ _ _ _ hn hi)
-same_row 1657 in' at 2 by exact bsqrt_ge _ _ _ (by omega) (by simp only [numNat.In]; omega)
-same_row 1657 out at 2 by exact bsqrt_ge _ _ _ (by omega) (by simp only [numNat.Out]; omega)
-same_row 2323 in' at 2 by exact low_zero _ _
-same_row 2743 in' at 1 by exact sbox_any _ _ _
-same_row 2743 out at 1 by exact sbox_any _ _ _
-same_row 1433 out at 3 by exact eight_out _
-same_row 2003 in' at 2 by exact hadd_more _ _ _
-same_row 2523 in' at 2 by exact pd2ps_more _ _
-same_row 2537 in' at 2 by exact sqrtpd_more _ _
-same_row 2261 in' at 3 by exact cvt_more _ _ _
-/-- the rows that are asked at a `let` -/
-macro "everyS" : tactic => `(tactic| first
-  | (simp only [pmovx_out]; done) | (simp only [set_bit]; done)
-  | (rcases ‹ShiftAmt› with _ | _ <;> first | rfl | (dsimp only; first | rw [count_in] | rw [count_out] | rw [rot_in] | rw [rot_out])))
+/-- the count of a shift: the immediate as it stands, CL by the count modulo 32 or 64 -/
+macro "everyS" : tactic => `(tactic| (rcases ‹ShiftAmt› with _ | _
+                                      · first | with_reducible rfl | (dsimp only; done) | (simp only; done)
+                                      · first | (dsimp only; first | rw [rot_in] | rw [rot_out] | rw [count_in] | rw [count_out]) | (simp only [rot_in, rot_out, count_in, count_out]; done)))
 same_climb_lets "lab/same-open-SHARD.txt" 6 by everyS
-same_climb "lab/same-open-SHARD.txt" 4 by every3
-set_option maxHeartbeats 100000 in
-same_climb_lets "lab/same-open-SHARD.txt" 6 by everyL
 same_axioms

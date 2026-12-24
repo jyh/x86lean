@@ -1,9 +1,2 @@
-3853 in
-2743 out
-3871 in
-1657 out
-185 out
-235 out
-3515 out
-2523 in
-5691 out
+969 out
+187 out

@@ -122,7 +122,7 @@ def say (x : String) : IO Unit := do
 
 def runTac1 (tac : TSyntax `Lean.Parser.Tactic.tacticSeq) (p : Expr) : MetaM Expr := do
   let g ← mkFreshExprSyntheticOpaqueMVar p
-  let left ← (Tactic.run g.mvarId! (do Tactic.evalTactic tac)).run'
+  let left ← (Tactic.run g.mvarId! (Tactic.withoutRecover (Tactic.evalTactic tac))).run'
   unless left.isEmpty do throwError "goals left: {left}"
   let r ← instantiateMVars g
   if r.hasExprMVar then throwError "a proof with a hole"
