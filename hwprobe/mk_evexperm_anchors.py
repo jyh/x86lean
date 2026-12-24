@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """hwprobe/mk_evexperm_anchors.py — D492's kernel pins for set BA (class A's family A6, the cross-lane permutes at EVEX.256
-and EVEX.512, registers 0-31, a register or a memory source), as Lean rows DERIVED from mk_evexperm_rows.py. ALL 128 rows
+and EVEX.512, registers 0-31, a register or a memory source), as Lean rows DERIVED from mk_evexperm_rows.py. ALL rows
 are pinned: x86isa refuses every EVEX encoding (D492 P1), so these pins and the processors are their only check.
 
 A row's tuple is set AT's (the six registers' seeds, the flags, RBX's offset, the len/8 bytes the buffer holds at RBX, the

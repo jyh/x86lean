@@ -2,7 +2,7 @@
 """hwprobe/mk_evexmov_anchors.py — D483's kernel pins for set AT (VMOVDQA32/64, VMOVDQU32/64 at EVEX.128/256/512,
 registers 0-15 and 16-31, register, load and store forms), as Lean rows DERIVED from mk_evexmov_rows.py. The rows the
 referee runs on a processor (`evexmov_probe.c` against `evexmov_rows.h`) are the rows `Tests/AnchorsEvexMov.lean` checks
-the model against. Nothing here is typed by hand. ALL 240 rows are pinned: x86isa refuses every EVEX encoding (D483 P1),
+the model against. Nothing here is typed by hand. ALL rows are pinned: x86isa refuses every EVEX encoding (D483 P1),
 so these pins and the processors are their only check.
 
 A row's tuple: the six registers' seeds (ZMM1 ZMM2 ZMM3 ZMM17 ZMM18 ZMM19, 512 bits each), the flags, RBX's offset in the

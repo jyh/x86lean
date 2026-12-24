@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hwprobe/mk_evexmova_anchors.py — D488's kernel pins for set AX (class A's family A3: VMOVAPS, VMOVUPS, VMOVNTDQ at
 EVEX.128/256/512, registers 0-15 and 16-31; ntdq store only), as Lean rows DERIVED from mk_evexmova_rows.py. The rows the
-referee runs on a processor are the rows `Tests/AnchorsEvexMovA.lean` checks the model against. ALL 138 rows are pinned:
+referee runs on a processor are the rows `Tests/AnchorsEvexMovA.lean` checks the model against. ALL rows are pinned:
 x86isa refuses every EVEX encoding (D488 P1), so these pins and the processors are their only check.
 
 ⭐ THIS FILE COPIES NO WRITER. It imports set AT's (`mk_evexmov_anchors.py`, D483): the row tuple, the instruction

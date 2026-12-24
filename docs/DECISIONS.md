@@ -50936,7 +50936,7 @@ A definition that calls itself is asked for its body, with the calls of itself a
 
 **Not sealed:** the first proofs ran before this note was written.
 
-**READ (12-24): all 85 rows that the first drive never saw read otherwise, subtractions apart, are the same function by theorem,** on the three standard axioms (`lab/Same.lean`, `lab/SameIf.lean` and the table `lab/SAME-2026-12-24.tsv`, on the lab branch `paris/r474-same-theorems`). 55 hold at every argument. 30 hold under a condition on the arguments; with the callers that pass such a width on, that is 27 definitions and 172 calls of them, and each call keeps it. One condition is kept by nobody, because `step` is the root: an instruction's length is under 2^63. It is 1 to 15 bytes of every encoding, and the model's `Instr` does not say so.
+**READ (12-24): all 85 rows that the first drive never saw read otherwise, subtractions apart, are the same function by theorem,** on the three standard axioms (`lab/Same.lean`, `lab/SameIf.lean` and the table `lab/SAME-2026-12-24.tsv`, on the lab branch `paris/r474-same-theorems`, *which is not public yet, D737*). 55 hold at every argument. 30 hold under a condition on the arguments; with the callers that pass such a width on, that is 27 definitions and 172 calls of them, and each call keeps it. One condition is kept by nobody, because `step` is the root: an instruction's length is under 2^63. It is 1 to 15 bytes of every encoding, and the model's `Instr` does not say so.
 
 **Five of the table's sentences were wrong, and their rows are right for another reason:**
 - lines 943 and 945, both ways: the packed shift of BYTES. Not "shifted out or cut off": `step` refuses the form before (`vshiftEncodable`), and every one of its calls has that.
@@ -51064,12 +51064,12 @@ The program learned three things for it: a number in a condition moves together 
 
 **What it is.** `evidence_table.py --check` runs every generator already, so it counts the rows there and compares; CI has no new step and no new cost. A number belongs to the set that is named before it in the same clause, at most 60 letters back (`set BS, 480 rows`), or stands as a total (`BS at registers 17-19, 240 of 480`). A set's generator is the one whose own text begins with it. A set that no generator begins with is red, and so is a page from which no number is read.
 
-**Red first.** On TRUSTBASE.md as it was at 6f6eaab8 it names exactly the six: CF 640 for 642, CN 856 for 868, CO 368 for 369, CD 150 for 152, BX 119 for 159, BY 56 for 62. On today's page it reads 22 numbers and all agree. The self-test has eight arms for it, five of them a wrong number each.
+**Red first.** On TRUSTBASE.md as it was at 6f6eaab8 it names exactly the six: CF 640 for 642, CN 856 for 868, CO 368 for 369, CD 150 for 152, BX 119 for 159, BY 56 for 62. On today's page it reads 22 numbers and all agree. The self-test has seven arms for it, five of them a wrong number each.
 
-**What it does not see:** a number further than 60 letters from its set, or before the name (`48 rows of set CA`); a part of a set (`set BQ's 69 rows`); and any other file. The same question was asked once of every tracked text but the decisions, the queue and the batch records: no other file gives a set a number of rows that is behind.
+**What it does not see:** a number further than 60 letters from its set, or before the name (`48 rows of set CA`); a part of a set (`set BQ's 69 rows`); and any other file. The same question was asked once of every tracked text but the decisions, the queue and the batch records: no other file gives a SET a number of rows that is behind. *(Eight numbers were behind all the same, beside the name of a probe, a table or the module itself, which this question could not find: D737.)*
 
 ## D733 — Row 485 (O37): the prover of the pre-push hook runs in Scrub (12-24, paris z131)
-CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a change to the hook went green unread (gemini, line 263, on #288). `.githooks/prove_pre_push.sh` is a step of the job `private-paths` now, as in saltbench. It pushes into a scratch bare remote that it makes, with no network. **Measured here:** rc 0 under `dash` with an empty HOME and no git identity, 67 seconds on a loaded box, 31 of them on the processor. **Red first:** with a hook that ends at its first line, 105 of its arms fail, rc 1. The job's hash in `scripts/ci_jobs.txt` was written again after its diff was read: one step more, with no condition and no excuse.
+CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a change to the hook went green unread (gemini, line 263, on #288). `.githooks/prove_pre_push.sh` is a step of the job `private-paths` now, as in saltbench. It pushes into a scratch bare remote that it makes, with no network. **Measured here:** rc 0 under `dash` with an empty HOME and no git identity, 67 seconds on a loaded box, 31 of them on the processor. **Red first:** with a hook that ends at its first line, 105 of its checks fail, rc 1 (*this said "arms" until D737; it announces 33*). The job's hash in `scripts/ci_jobs.txt` was written again after its diff was read: one step more, with no condition and no excuse.
 
 ## D734 — Row 487 (O4): the drive of D725 never ran an instruction whose constructor nobody steps; the cause read, the mend SEALED before it runs (12-24, paris z132)
 **The question** (D725, its last table): why the drive never gave `Bound.rsqrtLane` a source with the sign set and the exponent 0.
@@ -51080,7 +51080,7 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **What it says of D725.** Its class NEVER was "at no state did the number answer otherwise at a read". It holds a second thing that the record did not say: a number in a definition that no driven instruction calls. Of the 1,252 rows 53 stand in 24 definitions whose every row is NEVER; 25 of the 53 are no subtraction. Those are the ones to look at. No FOUND and no STOOD changes.
 
-**The mend, in the lab** (`paris/r474-same-theorems`, never merged): the program lists the constructors of the three instruction types that no instruction of A names, makes one instruction for each with every field at its default (an address is `(%rbx)`, whose bytes the states hold), and takes the neighbours of those three times over: population C. It runs at 60 states, over the same 1,252 rows.
+**The mend, in the lab** (`paris/r474-same-theorems`, never merged, *and not public yet, D737*): the program lists the constructors of the three instruction types that no instruction of A names, makes one instruction for each with every field at its default (an address is `(%rbx)`, whose bytes the states hold), and takes the neighbours of those three times over: population C. It runs at 60 states, over the same 1,252 rows.
 
 **Sealed, before the list is printed and before C runs:**
 - **P1:** the list has `vrcp`, `vexrcp` and `vexrcp256`, and 3 to 40 constructors in all. WRONG if one of the three is missing: then the cause above is not the cause.
@@ -51088,7 +51088,7 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P3:** of the 708, 0 to 4 are FOUND by C.
 - **P4:** at most 20 of the 377 rows that were NEVER have a read in C that would answer otherwise.
 
-**READ (12-24, z132).** The list: 404 constructors, 399 of them named by A, **5 lost**. C: 196 instructions, 5,880 states, 65 seconds on two workers.
+**READ (12-24, z132).** The list: 404 constructors, 399 of them named by A, **5 lost**. C: 98 instructions at 60 states each, 5,880 in all, 65 seconds on two workers. (*This said 196 instructions until D737: each worker printed the 98 of the whole list, and I added the two.*)
 - **P1 HELD:** `vrcp`, `vexrcp` and `vexrcp256`; the other two are `rdssp` and `incssp`, which hold none of the 1,252 rows.
 - **P2 HELD:** nothing moved, the copy ends as the model does at every one of the 5,880; and the row on `rsqrtLane` is FOUND (955 reads that would answer otherwise). So of the 400 seen rows 397 are found now.
 - **P3 HELD, at its lower edge:** of the 708, none is found. C read 11 of them otherwise, and all 11 had STOOD before.
@@ -51135,3 +51135,26 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 **READ (12-24), but for P2.**
 - **P1 HELD, at the second build.** The first was red at `d736_pending_scalar_pins`: a square root needs the deeper recursion limit that D293 gave the two SQRT families, and the generator gives it now. Then 200 jobs, no error, and `git diff f4bef5cf -- Tests/Anchors.lean` is 27 lines more and none less: the two theorems. The axiom gate is clean over 14,789 and 11,289 declarations.
 - **P3 HELD:** `check_prose_lean.py` gives 0 findings; .prose-lean-reads is untouched.
+
+## D737 — Row 496 (O4, O114): the numbers of rows that the modules and the probes' README give are compared too; nine were behind, and a count of mine in D734 was wrong (12-24, paris z138)
+**Why.** gemini found eight numbers of rows behind their generators (its read of D732), and nothing read them: D732's comparison knows a number by the name of its SET, and these stand beside a module, a table or a generator. Nothing about the model or a processor was wrong by them. More rows had been read than the texts say.
+
+**What is compared now,** in the same step of `evidence_table.py --check`:
+- a set's number in TRUSTBASE.md, as before (22). A generator's set is the first that its text names, or its flag (`--cu`), so eleven generators more are found. A set with two generators wants a word of the title (`its 52 layer rows`): either number was good at either place before.
+- `The N rows below` and `M functions, N rows` in the header of a module of pins, against the rows of that module (44). Two of them are two parts. `The 260 are the rows of D438, and that figure is that reading's` dates a number, and it is not read.
+- a number beside a generator's name in hwprobe/README.md (15).
+- **How many numbers are read in each place.** A number that is not read is not compared, and nothing said so: four changes of one token each lost one of the 22 and were green. Fewer than the last count is red now, and the self-test reads each form out to its own edge.
+
+**Red first.** On the texts as they stood it names eight: AnchorsCmp 2,720 for 2,728, EvexBlk 948 for 972, EvexSd 368 for 369, Fma 1,440 for 1,444, Kcmp 155 for 159, Resid 132 for 134, the README's shuffle rows 220 for 276, and one that nobody had named: AnchorsEvexFp says that 784 rows are below, where 208 are, and the other 576 are in AnchorsEvexFma. gemini's eighth, the 888 of the README, had been cured by D735. Twelve changes to the comparison, in memory: each is red in the self-test.
+
+**With it:**
+- 18 generators of pins said `ALL N rows are pinned`, four of them with an old number. They say `ALL rows`.
+- "Masked in every pre-state" of X86/Coverage.lean and twice of X86/SoftFloat.lean says of which cases it speaks. D730 has cases with IE unmasked, for the arithmetic alone.
+- hwprobe/mk_anchors.py says that `N of hwprobe's M rows` in a theorem's comment does not count the rows that stand apart (D736).
+- `--write` says that it ends rc 1 where a number of rows is behind, after it has written.
+
+**D734's count, from the read of line 278.** Two readers saw "at 60 states" beside "196 instructions, 5,880 states" and took it for 30 states each. The run's own files say 98 instructions at 60: the seal was kept, and the 196 was my sum of one number printed twice.
+
+**Not done here:** the lab branch of D727 and D734 is not public, so nobody outside can open those theorems (a row of its own). The prover of the hook drives a call that no real push makes (D733's MEDIUM): with row 482, which changes the same two files.
+
+**Not read by the comparison:** any other page; a number that stands after its set's name by more than 60 letters or before it; a module whose header gives no number.

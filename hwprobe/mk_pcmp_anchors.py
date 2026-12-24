@@ -2,7 +2,7 @@
 """hwprobe/mk_pcmp_anchors.py — D438's kernel pins for set AM (PCMPISTRI at imm8 0x1a, 0x3a, 0x02, 0x12; PCMPISTRM at 0x02;
 PCMPESTRI at 0x00; register and memory), as Lean rows DERIVED from mk_pcmp_rows.py. The rows the referee runs on a
 processor (`vexfp_probe.c` against `pcmp_rows.h`, in set AM's frame) are the rows `Tests/AnchorsPcmp.lean` checks the model
-against. Nothing here is typed by hand. ALL 260 rows are pinned: x86isa refuses every one of these forms (D438 §1), so
+against. Nothing here is typed by hand. ALL rows are pinned: x86isa refuses every one of these forms (D438 §1), so
 these pins and the processors (D438 §10) are their only check.
     python3 hwprobe/mk_pcmp_anchors.py            print the generated block
     python3 hwprobe/mk_pcmp_anchors.py --check    exit 1 unless Tests/AnchorsPcmp.lean carries it byte for byte

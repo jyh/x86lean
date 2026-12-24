@@ -5,7 +5,7 @@ VEXTRACTPS at m32 and r32, PTEST and VPTEST, VPERMPD, VPSRAVD/VPSRLVD/VPSLLVD), 
 flags, RAX and, for a memory form, the WHOLE 64-byte buffer).
 
 The rows the referee runs on a processor (`resid_probe.c` against `resid_rows.h`) are the rows `Tests/AnchorsResid.lean`
-checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL 132 rows are
+checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL rows are
 pinned: x86isa refuses every one of these forms (D437 §1), so these pins and the processor are their only check.
 
     python3 hwprobe/mk_resid_anchors.py            print the generated block

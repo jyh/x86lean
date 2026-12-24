@@ -6,7 +6,7 @@ loaded ones).  It also writes the 32 predicate words `X86/Syntax.lean` spells th
 mk_cmp_rows.WORD, which `--measure` MEASURED from clang and objdump: the words are never typed.
 
 The rows the referee runs on a processor (`cmp_probe.c` against `cmp_rows.h`) are the rows `Tests/AnchorsCmp.lean`
-checks the model against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL 2,720 rows
+checks the model against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL rows
 are pinned: x86isa refuses every VEX form (D436 §1), so for those these pins and the processor are the only check; the
 legacy 64 functions are part A's differential forms as well.
 

@@ -29,7 +29,7 @@ rules), `int_probe.c` (reads CPUID leaf 7 and refuses without BMI2 and ADX, refu
 are the only check of the model's MULX numbers. ADCX/ADOX rows are read here too, and are carried by the differential vectors.
 
 **D334 (W1c)** adds ANDN, BEXTR, BLSMSK, BLSR, BZHI, PDEP, PEXT, RORX and MOVNTI on the same path — x86isa refuses all
-nine, so every one of their rows (888 in D334, 914 with those of D709, D730 and D735) is pinned, generated into a module of its own, `Tests/AnchorsBmi.lean`, so it is metered as its own kernel unit. Three things are new:
+nine, so every one of their rows (888 in D334, and those that D709, D730 and D735 added) is pinned, generated into a module of its own, `Tests/AnchorsBmi.lean`, so it is metered as its own kernel unit. Three things are new:
 the probe also requires BMI1 and SSE2 (CPUID.(7,0):EBX bit 3, CPUID.1:EDX bit 26) and refuses without them; each row
 carries a FLAG MASK — the six arithmetic flags less those the SDM leaves undefined for the form (AF/PF, and SF for BEXTR) —
 and the probe compares only those while printing all six, so each leg's readings of the undefined bits are on record; and
@@ -58,7 +58,7 @@ compares CF, ZF and the WHOLE buffer. Beside each row it prints whether the proc
 | `bitstr_probe.c` | runs each row and compares CF, ZF and the whole buffer; prints the x86isa-rule agreement count |
 
 **The shuffle path (D336, V1b)** is a fourth program, sharing nothing with the other three: `shuf_ops.S` (one function per
-form and imm8 of PSHUFB, PALIGNR, PINSRD, PINSRQ, PEXTRD and PEXTRQ, legacy SSE), `mk_shuf_rows.py` (220 rows, derived from the
+form and imm8 of PSHUFB, PALIGNR, PINSRD, PINSRQ, PEXTRD and PEXTRQ, legacy SSE), `mk_shuf_rows.py` (276 rows, 220 of D336 and 56 of D362, derived from the
 SDM's rules), and `shuf_probe.c`, which reads CPUID.1:ECX and refuses without SSSE3 or SSE4.1, refuses unless each function's bytes
 are the declared ones, and compares ALL 128 bits of XMM0, all of RAX and the six arithmetic flags (none is written) on every row.
 x86isa refuses all six mnemonics, so every row is pinned in `Tests/AnchorsShuf.lean` (a metered module of its own) by `mk_shuf_anchors.py`. Controls: `--plant`

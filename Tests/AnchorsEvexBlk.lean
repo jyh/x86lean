@@ -20,7 +20,7 @@ set_option exponentiation.threshold 512
 shuffles, against a processor
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D525 P1, 132 of 132 at 91 of 91).
-The 948 rows below — run by set AT's probe (`hwprobe/evexmov_probe.c`, rows header `evexblk_rows.h`), derived TWICE by
+The 972 rows below (948 of D525, 24 of D684) — run by set AT's probe (`hwprobe/evexmov_probe.c`, rows header `evexblk_rows.h`), derived TWICE by
 `hwprobe/mk_evexblk_rows.py` (a byte-array textbook, and set AU's own rule on the i32x4 twin or 512-bit integers; six wrong
 rules refused) — are the only check of these forms, and every row is pinned.
 

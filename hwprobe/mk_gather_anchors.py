@@ -2,7 +2,7 @@
 """hwprobe/mk_gather_anchors.py — D438's kernel pins for set AL (VPGATHERDD, VPGATHERDQ, VGATHERDPD, VGATHERQPD and
 VGATHERDPS at the corpus's widths, scales and displacements), as Lean rows DERIVED from mk_gather_rows.py. The rows the
 referee runs on a processor (`gather_probe.c` against `gather_rows.h`) are the rows `Tests/AnchorsGather.lean` checks the
-model against. Nothing here is typed by hand. ALL 180 rows are pinned: x86isa refuses every one of these forms (D438 §1),
+model against. Nothing here is typed by hand. ALL rows are pinned: x86isa refuses every one of these forms (D438 §1),
 so these pins and the processors (D438 §14) are their only check.
 
 The model's pre-state holds ONLY the bytes each TAKEN element reads (its offset in the probe's buffer and its value, by

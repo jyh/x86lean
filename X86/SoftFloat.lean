@@ -182,7 +182,7 @@ binary32 of `x` as a binary64.  The sign always travels.
 
 ⚠️ NO EXCEPTION HERE: the invalid (signalling NaN) and denormal flags are
 MXCSR's, raised by `preFlags` through `Cpu.withSimd` (D266), and masked in every
-pre-state. -/
+pre-state that the differential gives this conversion. -/
 def f32to64 (x : BitVec 64) : BitVec 64 :=
   let f := binary32
   let s := f.sign x
@@ -224,7 +224,8 @@ integer, zero-extended to 64 bits (`w` is 32 or 64).
 * **A NaN, ±∞, or any value whose truncation is outside
   `[−2^(w−1), 2^(w−1) − 1]` gives the INTEGER INDEFINITE `2^(w−1)`**, which is
   the sign bit alone. The invalid exception that goes with it is an MXCSR flag,
-  raised by `truncFlags` (D266) and masked in every pre-state here.
+  raised by `truncFlags` (D266) and masked in every pre-state that the differential
+  gives these conversions.
 * **−2^(w−1) itself is in range.** A value in `(−2^(w−1) − 1, −2^(w−1)]`
   truncates to it, which has the same bits as the indefinite by a different rule.
 

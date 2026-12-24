@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hwprobe/mk_evexfp_anchors.py — D494's kernel pins for set BC (class A's family A8: FP arithmetic, the 36 packed FMA3
 kinds and the 7 packed conversions at EVEX.128, EVEX.256 and EVEX.512, registers 0-31, a register or a memory source,
-MXCSR read and written), as Lean rows DERIVED from mk_evexfp_rows.py. ALL 784 rows are pinned: x86isa refuses every EVEX
+MXCSR read and written), as Lean rows DERIVED from mk_evexfp_rows.py. ALL rows are pinned: x86isa refuses every EVEX
 encoding (D494 P1), so these pins and the processors are their only check. Two units, by sub-family (D494 P7's
 residue rule, applied at the cost probe): `Tests/AnchorsEvexFma.lean` (FMA3) and `Tests/AnchorsEvexFp.lean` (the rest).
 

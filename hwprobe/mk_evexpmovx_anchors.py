@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hwprobe/mk_evexpmovx_anchors.py — D493's kernel pins for set BB (class A's family A7, the widening moves, all 12
 VPMOVSX/VPMOVZX kinds at EVEX.128, EVEX.256 and EVEX.512, registers 0-31, a register or a memory source), as Lean rows
-DERIVED from mk_evexpmovx_rows.py. ALL 336 rows are pinned: x86isa refuses every EVEX encoding (D493 P1), so these pins and
+DERIVED from mk_evexpmovx_rows.py. ALL rows are pinned: x86isa refuses every EVEX encoding (D493 P1), so these pins and
 the processors are their only check.
 
 A row's tuple is set AT's (the six registers' seeds, the flags, RBX's offset, the len/8 bytes the buffer holds at RBX, the

@@ -5,7 +5,7 @@ Lean rows DERIVED from mk_vexfp_rows.py (mk_vexsile_anchors.py's machinery, with
 because COMIS writes them).
 
 The rows the referee runs on a processor (`vexfp_probe.c` against `vexfp_rows.h`) are the rows `Tests/AnchorsVexFp.lean`
-checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL 224 rows are
+checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL rows are
 pinned: x86isa refuses every one of these forms (D434 §1), so these pins and the processor are their only check.
 
     python3 hwprobe/mk_vexfp_anchors.py            print the generated block

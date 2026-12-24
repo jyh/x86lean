@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """scripts/evidence_table.py — D691 (row 444): what holds the rule of each instruction form, one line for each form.
 
-    evidence_table.py --write        writes docs/EVIDENCE.tsv and docs/EVIDENCE.md
-    evidence_table.py --check        rc 1 if they are not what this writes (no network, no Lean)
+    evidence_table.py --write        writes docs/EVIDENCE.tsv and docs/EVIDENCE.md; rc 1, after it has written them, where a number of rows is behind
+    evidence_table.py --check        rc 1 if they are not what this writes, or a number of rows is behind (no network, no Lean)
     evidence_table.py --selftest
     evidence_table.py --third INT SSE ASM RUN COMMIT     writes docs/THIRD.tsv from the two checkers' lists of a whole run (`--by-vector`) and its `emit-asm`
 
@@ -27,8 +27,9 @@ import harvest_readings as H
 ROOT = F.ROOT
 TSV, MD = os.path.join(ROOT, "docs", "EVIDENCE.tsv"), os.path.join(ROOT, "docs", "EVIDENCE.md")
 THIRD, LIMITS = os.path.join(ROOT, "docs", "THIRD.tsv"), os.path.join(ROOT, "hwprobe", "LIMITS.tsv")
-TRUST = os.path.join(ROOT, "TRUSTBASE.md")
 HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors\tthird\tlimits"
+# How many numbers of rows are read in each place, when it was last looked at (D737). Fewer is red, for a number that is not read is not compared; more is no fault.
+READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 44, "hwprobe/README.md": 15}
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
 # The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, is that all of this form's rule?, which those are)}. They
@@ -90,20 +91,44 @@ def rows_in(out):
 def said_of(text, heads, counts):
     """(how many numbers of rows a page gives for a set, what is wrong with them): row 484. A number is a set's where the set is named before it in the same clause,
     60 letters back at most: `set BS, 480 rows`, `set BW, its 52 layer rows`; or as a total, `BS at registers 17-19, 240 of 480`. `set BQ's 69 rows` are a part and not
-    read. A set's generator is the one whose own text begins with it (`D557 set BS`); a set with two has two numbers. ⛔ NOT READ: a number further off, or of a set named after it."""
-    own = collections.defaultdict(set)
+    read. A set's generator is the one whose own text names it first (`D557 set BS`, `D449 step (c), set AP`), or has it as its flag (`--cu`); of a set with two, a number says whose it is by a word of
+    that one's title (`its 52 layer rows`). ⛔ NOT READ: a number further off, or of a set named after it."""
+    own = collections.defaultdict(list)
     for g, head in heads.items():
-        m = re.search(r"\bD\d{3}(?: §\d+)?(?: \([^)]*\))?:? set ([A-Z]{2})\b", " ".join(head.split())[:300])
+        head = " ".join(head.split())[:300]
+        m, flag = re.search(r"\b[Ss]et ([A-Z]{2}\d?)\b(?!')", head), re.search(r" --([a-z]{2})$", g)
         if m:
-            own[m[1]].add(counts[g])
+            own[flag[1].upper() if flag else m[1]].append((counts[g], head.split(". ")[0].lower()))
     t, got = " ".join(text.split()), []
-    for m in re.finditer(r"\b(\d[\d,]*)(?: [\w-]+)? rows\b", t):
-        near = re.search(r".*\b[Ss]ets? ([A-Z]{2})\b(?!')[^.;)]*$", t[max(0, m.start() - 60):m.start()])
-        got += [(near[1], m[1])] if near else []
-    got += re.findall(r"\b([A-Z]{2}) at [^.;)]{1,40}, \d+ of (\d[\d,]*)", t)
-    bad = ["set %s: %s rows, and %s" % (s, n, "its generator writes " + " and ".join(map(str, sorted(own[s]))) if s in own else "no generator begins with it")
-           for s, n in got if int(n.replace(",", "")) not in own.get(s, ())]
-    return len(got), bad or ([] if got else ["no number of rows is read from it"])
+    for m in re.finditer(r"\b(\d[\d,]*)((?: [\w-]+)?) rows\b", t):
+        near = re.search(r".*\b[Ss]ets? ([A-Z]{2}\d?)\b(?!')[^.;)]*$", t[max(0, m.start() - 60):m.start()])
+        got += [(near[1], m[1], m[2])] if near else []
+    got += [(s, n, "") for s, n in re.findall(r"\b([A-Z]{2}) at [^.;)]{1,40}, \d+ of (\d[\d,]*)", t)]
+    bad = ["set %s: %s%s rows, and %s" % (s, n, w, "its generator writes " + " and ".join(map(str, sorted(c for c, _ in own[s]))) if s in own else "no generator begins with it")
+           for s, n, w in got if not any(int(n.replace(",", "")) == c and (len(own[s]) == 1 or w and w.strip().lower() in title) for c, title in own.get(s, ()))]
+    return len(got), bad
+
+
+def below(text):
+    """(how many numbers of rows the header of a module of pins gives for itself, what is wrong with them): row 496. `The 52 rows below`, `The 56 rows `hwprobe/shuf_probe.c` runs`, `92 functions, 369 rows`;
+    two of them are two parts, and their sum is the module's. A row is a line that begins with a tuple of numbers. `The 260 are the rows of D438` dates a number, and it is not read."""
+    head = " ".join(text.partition("/-!")[2].partition("-/")[0].split())
+    got = [a or b for a, b in re.findall(r"\b[Tt]he (\d[\d,]*) rows (?:below|`hwprobe/)|\bfunctions, (\d[\d,]*) rows\b", head)]
+    got = [int(n.replace(",", "")) for n in got if "The %s are the rows of D" % n not in head]
+    have = len(re.findall(r"(?m)^ {2,6}\(+(?:0x|\d)", text))
+    return len(got), ["%s rows, and %d are below" % (" and ".join(map(str, got)), have)] if got and sum(got) != have else []
+
+
+def named(text, counts):
+    """(how many numbers of rows a page gives for a generator that it names, what is wrong with them): ``mk_aes_rows.py` (207 rows`, or a colon and up to 80 letters between."""
+    got = re.findall(r"`(mk_\w+_rows\.py(?: --[\w-]+)?)`(?: \(|: )[^.;()]{0,80}?\b(\d[\d,]*) rows\b", " ".join(text.split()))
+    return len(got), ["%s: %s rows, and it writes %s" % (g, n, counts.get(g, "none")) for g, n in got if int(n.replace(",", "")) != counts.get(g)]
+
+
+def behind(said, floors):
+    """What is red of {place: (how many numbers are read, what is wrong with them)}."""
+    return ["%s, %s. Correct the sentence there" % (p, b) for p, (_n, bad) in said.items() for b in bad] + [
+        "%s: %d numbers of rows are read, and there were %d. A number that is not read is not compared: write it as `said_of`, `below` or `named` reads it, or correct READ" % (p, said[p][0], n) for p, n in floors.items() if said[p][0] < n]
 
 
 def asked(gen, out, more=()):
@@ -308,18 +333,23 @@ def page(ls, nsets, nproc, refused=0):
     return "\n".join(b)
 
 
-def derive(trust=None):
-    """The text of the two files. `trust`, a list, is given what `said_of` says of TRUSTBASE.md, for the generators have run here."""
+def derive(said=None):
+    """The text of the two files. `said`, a dict, is given what each place of READ says of numbers of rows, for the generators have run here."""
     data = json.load(open(F.DOC + ".json", encoding="utf-8"))
     vs, ps, dead = {}, {}, set()
     vecs = F.vectors()
     F.vector_forms(vecs, vs)
     texts = F.probe_texts()
     F.probe_forms(texts, glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")], ps, dead)
-    if trust is not None:
+    if said is not None:
         gens = {g: out for g, rc, out in texts if rc == 0 and g.startswith("mk_")}
         heads = {g: (open(os.path.join(ROOT, "hwprobe", g.split()[0]), encoding="utf-8").read().split('"""') + [""])[1] for g in gens}
-        trust += said_of(open(TRUST, encoding="utf-8").read(), heads, {g: len(rows_in(out)) for g, out in gens.items()})
+        counts = {g: len(rows_in(out)) for g, out in gens.items()}
+        read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()
+        said["TRUSTBASE.md"] = said_of(read("TRUSTBASE.md"), heads, counts)
+        pins = {os.path.basename(p): below(read(p)) for p in sorted(glob.glob(os.path.join(ROOT, "Tests", "Anchors*.lean")))}
+        said["Tests/Anchors*.lean"] = sum(n for n, _ in pins.values()), ["%s: %s" % (p, b) for p, (_n, bad) in pins.items() for b in bad]
+        said["hwprobe/README.md"] = named(read("hwprobe", "README.md"), counts)
     sets, rows = H.today_rows({g: out.encode("utf-8") for g, rc, out in texts if rc == 0 and out})
     at, lost = placed(ps, sets)
     if lost:
@@ -362,8 +392,8 @@ def main(argv):
     if argv not in (["--write"], ["--check"]):
         print(__doc__)
         return 2
-    red, trust = 0, []
-    for path, want in zip((TSV, MD), derive(trust)):
+    red, said = 0, {}
+    for path, want in zip((TSV, MD), derive(said)):
         rel = os.path.relpath(path, ROOT)
         if argv == ["--write"]:
             open(path, "w", encoding="utf-8").write(want)
@@ -371,11 +401,11 @@ def main(argv):
         elif not os.path.isfile(path) or open(path, encoding="utf-8").read() != want:
             print("⛔ evidence_table: %s is not what this writes. Write it again: evidence_table.py --write" % rel)
             red = 1
-    for b in trust[1]:
-        print("⛔ evidence_table: TRUSTBASE.md, %s. Correct the sentence there." % b)
+    for b in behind(said, READ):
+        print("⛔ evidence_table: %s." % b)
         red = 1
     if argv == ["--check"] and not red:
-        print("evidence_table: CLEAN — docs/EVIDENCE.tsv and docs/EVIDENCE.md are what the vectors, the probes and hwprobe/READINGS.tsv derive; %d numbers of rows in TRUSTBASE.md are their generators'" % trust[0])
+        print("evidence_table: CLEAN — docs/EVIDENCE.tsv and docs/EVIDENCE.md are what the vectors, the probes and hwprobe/READINGS.tsv derive; the numbers of rows are what is there: %s" % ", ".join("%d in %s" % (n, p) for p, (n, _) in said.items()))
     return red
 
 
@@ -486,14 +516,26 @@ def selftest():
     say(asked("mk_a_rows.py", '  {"f", f_at, 2, %s},\n  {"r1", f, 0},\n  {"r2", h, 0},\n' % B) == ({"f": 1}, 1), "a row of a function that is not there is counted as nobody's")
     say(asked("mk_tiny_rows.py", '  {"s", ct_s, ct_s_at, 1, 2, %s},\n  {"a", ct_a, ct_a_at, 1, 2, %s},\n  {"r1", 1, 0x8ull},\n  {"r2", 1, 0x8ull},\n  {"r3", 0, 0x8ull},\n' % (B, B)) == ({"ct_s": 1, "ct_a": 2}, 0), "a row that names its operation by index is that operation's")
     say(asked("mk_mmxsil_rows.py --set-b", '  {"pminsw_rr_e0", OP_PMINSW, 0},\n  {"pminsw_rm_e0", OP_PMINSW, 1},\n  {"pminsw_rr_e1", OP_PMINSW, 0},\n') == ({"pminsw_rr": 2, "pminsw_rm": 1}, 0), "an MMX row is its label's")
-    heads, n = {"mk_a_rows.py": "x — D557 set BS (Z4-R): a set in set BC's frame", "mk_b_rows.py": "x — D571 set BW: layers", "mk_c_rows.py": "x — D608 §6 set BW (row 3)", "mk_d_rows.py": "x: beside set CM"}, {"mk_a_rows.py": 480, "mk_b_rows.py": 52, "mk_c_rows.py": 362, "mk_d_rows.py": 9}
+    heads, n = {"mk_a_rows.py": "x — D557 set BS (Z4-R): a set in set BC's frame", "mk_b_rows.py": "x — D571 set BW: the LAYER. Not the width", "mk_c_rows.py": "x — D608 §6 set BW (row 3): the WIDTH", "mk_d_rows.py": "x: in set BS's frame", "mk_e_rows.py": "x — D449 step (c), set AP: y",
+                 "mk_f_rows.py": "x -- set CT (row 394)", "mk_f_rows.py --cu": "x -- set CT (row 394)", "mk_g_rows.py": "x — D437 set AK2: y"}, {"mk_a_rows.py": 480, "mk_b_rows.py": 52, "mk_c_rows.py": 362, "mk_d_rows.py": 9, "mk_e_rows.py": 117, "mk_f_rows.py": 28, "mk_f_rows.py --cu": 19, "mk_g_rows.py": 136}
     good = "(set BS, 480 rows, on two parts) and set BW, its 52 layer\nrows pinned and its 362 width rows; BS at registers 17-19, 240 of 480; set BS's 69 rows; set CA stops (16 rows)"
     say(said_of(good.replace("set CA", "set CA)"), heads, n) == (4, []), "each number of rows beside a set's name is read, over a line's end too; a part of a set is not (%s)" % (said_of(good.replace("set CA", "set CA)"), heads, n),))
-    for a, b, want in (("BS, 480", "BS, 479", "set BS: 479 rows, and its generator writes 480"), ("its 362", "its 361", "set BW: 361 rows, and its generator writes 52 and 362"),
+    for a, b, want in (("BS, 480", "BS, 479", "set BS: 479 rows, and its generator writes 480"), ("its 362", "its 361", "set BW: 361 width rows, and its generator writes 52 and 362"), ("its 362", "its 52", "set BW: 52 width rows"),
                        ("of 480", "of 640", "set BS: 640 rows"), ("set BS,", "set CM,", "set CM: 480 rows, and no generator begins with it"), ("(16", "at 16 places, 16", "set CA: 16 rows")):
         out = said_of(good.replace("set CA", "set CA)" if a != "(16" else "set CA").replace(a, b), heads, n)
         say(len(out[1]) == 1 and want in out[1][0], "a wrong number is named: %s (%s)" % (want, out[1]))
-    say(said_of("nothing here", heads, n)[1] and rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "a page that gives no number is red, and an operation is no row")
+    say(said_of("set AP, 117 rows; set CT, 28 rows; set CU, 19 rows; set AK2, 136 rows", heads, n) == (4, []) and said_of("set BW, 52 rows", heads, n)[1] == ["set BW: 52 rows, and its generator writes 52 and 362"],
+        "a generator's set is the first that its text names, or its flag; and a number of a set with two generators says whose it is")
+    edge = {"two sets": "sets BS and CM, 480 rows", "a bracket between": "set BS (on two parts, 480 rows", "60 letters off": "set BS" + ", " + "x" * 51 + " 480 rows", "40 letters of a total": "BS at " + "y" * 40 + ", 240 of 480"}
+    say({k: said_of(t, heads, n)[0] for k, t in edge.items()} == dict.fromkeys(edge, 1) and said_of("set BS" + ", " + "x" * 52 + " 480 rows", heads, n)[0] == 0,
+        "each form of a number is read out to its own edge (%s)" % {k: said_of(t, heads, n)[0] for k, t in edge.items()})
+    pins = "/-\nThe 9 rows below\n-/\n/-! ## The 1,0\n%s\n-/\n  ([  -- all 2 of 7 rows\n    (0x1, 2),\n    ((0x2, 3), true)] : List).all f = true\n      ([(false, .d)] : List)\n"
+    for h, want in (("The 2 rows below", (1, [])), ("The 3 rows\nbelow", (1, ["3 rows, and 2 are below"])), ("1 functions, 1 rows. Set X: 1 functions, 1 rows", (2, [])), ("The 2 rows `hwprobe/a.c` runs", (1, [])), ("The 1 rows below. The 1 are the rows of D438, and", (0, [])), ("no number", (0, []))):
+        say(below(pins.replace("The 1,0\n%s", h)) == want, "a module's own number of rows: %r (%s)" % (h, below(pins.replace("The 1,0\n%s", h))))
+    say(named("`mk_a_rows.py` (480\nrows, 9 rows), `mk_f_rows.py --cu`: PMINSW, 19 rows; `mk_b_rows.py`, 7 rows; `mk_c_rows.py` (361 rows) `mk_z_rows.py` (5 rows)", n) == (4, ["mk_c_rows.py: 361 rows, and it writes 362", "mk_z_rows.py: 5 rows, and it writes none"]), "a page's number of a generator that it names")
+    say(behind({"p": (21, []), "q": (3, ["x"])}, {"p": 22, "q": 3}) == ["q, x. Correct the sentence there", "p: 21 numbers of rows are read, and there were 22. A number that is not read is not compared: write it as `said_of`, `below` or `named` reads it, or correct READ"] and behind({"p": (23, [])}, {"p": 22}) == [],
+        "a number less than there was is red, and one more is not")
+    say(rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "a page that gives no number is red, and an operation is no row")
     say("8 functions more hold bytes that are no instruction" in page(ls, 2, 2, 8) and "no instruction" not in m, "the page says how many functions are no form, where there are any")
     say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")
     cells = [int(x.replace(",", "")) for ln in m.split("\n") if re.match(r"\| (x86isa|processors|\*\*nothing)", ln) for x in ln.split("|")[2:3]]

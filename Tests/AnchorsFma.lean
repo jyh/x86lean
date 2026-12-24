@@ -17,7 +17,7 @@ VEX.256, and VFMADD / VFMSUB / VFNMADD / VFNMSUB {132, 213, 231} {SS, SD}, regis
 reading
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all of them under both CR4 arms while the C4 prefix and
-the VEX 0F38 map are live in the same runs (D435 §1).  The 1,440 rows below — run by `hwprobe/fma_probe.c` on Intel and
+the VEX 0F38 map are live in the same runs (D435 §1).  The 1,444 rows below (1,440 of D435, four of D709) — run by `hwprobe/fma_probe.c` on Intel and
 AMD processors, derived by `hwprobe/mk_fma_rows.py` (SDM Vol. 1 Table 14-17 rounded by `ref_mul`, held lane by lane to an
 exact-rational textbook) — are the only check of these numbers, and every row is pinned.
 

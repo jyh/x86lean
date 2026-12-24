@@ -3,7 +3,7 @@
 EVEX.256 and EVEX.512, registers 0-31), as Lean rows DERIVED from mk_evexa_rows.py. The rows the referee runs on a
 processor (set AT's `evexmov_probe.c` against `evexa_rows.h`) are the rows `Tests/AnchorsEvexA.lean` checks the model
 against, through `Tests/AnchorsEvexMov.lean`'s helpers. Nothing here is typed by hand: each mnemonic's `VBinKind` is READ
-from `VBinKind.mnemonic` in X86/Syntax.lean. ALL 392 rows are pinned: x86isa refuses every EVEX encoding (D485 P1), so
+from `VBinKind.mnemonic` in X86/Syntax.lean. ALL rows are pinned: x86isa refuses every EVEX encoding (D485 P1), so
 these pins and the processors are their only check.
 
 A row's tuple is set AT's: the six registers' seeds (ZMM1 ZMM2 ZMM3 ZMM17 ZMM18 ZMM19), the flags, RBX's offset in the

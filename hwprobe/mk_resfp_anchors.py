@@ -4,7 +4,7 @@ the m256 source of VMINPS and VMINPD; VDIVPS/VDIVPD at VEX.128 and VEX.256; HADD
 Lean rows DERIVED from mk_resfp_rows.py (mk_vexfp_anchors.py's machinery: set AK2 runs on set AF's probe and frame).
 
 The rows the referee runs on a processor (`vexfp_probe.c` against `resfp_rows.h`) are the rows `Tests/AnchorsResFp.lean`
-checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL 136 rows are
+checks the model against. Nothing here is typed by hand, and nothing is read from x86lean or x86isa. ALL rows are
 pinned: x86isa refuses every one of these forms (D437 §1), so these pins and the processor are their only check.
 
     python3 hwprobe/mk_resfp_anchors.py            print the generated block

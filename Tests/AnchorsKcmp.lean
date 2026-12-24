@@ -17,7 +17,7 @@ set_option exponentiation.threshold 512
 
 /-! ## D573 — `stepKCmp`, a compare, a test or a sign extraction written into a k register
 
-⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). The 155 rows below (119 of D573, then 36 of D686, whose elements are one apart), run by
+⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses every EVEX encoding (D481 §1). The 159 rows below (119 of D573, 36 of D686, whose elements are one apart, and four of D709), run by
 `hwprobe/kcmp_probe.c` (set BW's frame: set AT's with k0-k7 seeded and read back), are derived by `hwprobe/mk_kcmp_rows.py`
 from the SDM's Operation sections (two's complement for the signed forms, the imm8 predicate table, `IF k2[j] OR *no
 writemask*`, `DEST[MAX_KL-1:KL] := 0`), so no expectation reads the Lean model. They are `vpcmp[u]{b,w,d,q}` with an imm8

@@ -808,7 +808,7 @@ acc,imm · rh"
   -- and different mnemonics, and a disassembler prints all four.
   -- ⚠️ THE NOTE SAYS WHERE THE TWO DIFFER: only in which NaN raises MXCSR.IE,
   -- which the record has carried since sub-group B0 (D266).  Every exception is
-  -- masked in every pre-state, and x86isa runs COMIS as UCOMIS, so the ucomis
+  -- masked in every case that the differential has of the four, and x86isa runs COMIS as UCOMIS, so the ucomis
   -- rows are the differential's and the comis QNaN rows are the kernel's.
   , { mnemonic := "comiss",
       shapes := "x,x · x,m", note := "x,m since D357; EFLAGS; MXCSR IE on any NaN, DE; binary32; D140, D266",

@@ -266,6 +266,7 @@ PPENDING: set[str] = {"p_sqrtps"}
 _D735_X = ["%s_pending003f" % m for m in ("mulps", "mulpd", "addps", "addpd", "subps", "subpd", "divps", "divpd")]
 PPINNED = {n: _X for n in _B5_X}
 PPINNED.update({n: _X for n in _D735_X})
+# ⚠️ `N of hwprobe's M rows` in the comment of a theorem does not count the rows that stand apart: M is the rows of its function that PAPART does not name (D737).
 PAPART = {n: "d735_pending_pins" for n in _D735_X}
 PPINNED.update({n: _R for n in _B5_R})
 PPINNED.update({n: _X for n in _B7_X})

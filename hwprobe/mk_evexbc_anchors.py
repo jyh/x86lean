@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hwprobe/mk_evexbc_anchors.py — D489's kernel pins for set AY (class A's family A4, the broadcasts from an xmm register,
 from memory and, EVEX-only, from a GPR, at EVEX.128/256/512 and registers 0-31), as Lean rows DERIVED from
-mk_evexbc_rows.py. ALL 252 rows are pinned: x86isa refuses every EVEX encoding (D489 P1), so these pins and the processors
+mk_evexbc_rows.py. ALL rows are pinned: x86isa refuses every EVEX encoding (D489 P1), so these pins and the processors
 are their only check.
 
 A row's tuple is set AT's (the six registers' seeds, the flags, RBX's offset, the len/8 bytes the buffer holds at RBX, the

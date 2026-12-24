@@ -21,7 +21,7 @@ set_option exponentiation.threshold 512
 written, against a processor
 
 ⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER AT EVEX: ACL2 x86isa refuses every EVEX encoding (D494 P1, 588 of 588 at 88
-of 88). The 784 rows below — run by `hwprobe/evexfp_probe.c` (set AT's probe with MXCSR in and MXCSR expected; rows header
+of 88). The 208 rows below, and the 576 of `Tests/AnchorsEvexFma.lean` — run by `hwprobe/evexfp_probe.c` (set AT's probe with MXCSR in and MXCSR expected; rows header
 `evexfp_rows.h`), derived by `hwprobe/mk_evexfp_rows.py` (each element by the lane rule its VEX set was refereed by, held to
 that set's second derivation; the EVEX geometry written fresh; P2's nine wrong rules refused) — are the only check of these
 forms, and every row is pinned.

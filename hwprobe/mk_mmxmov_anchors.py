@@ -3,7 +3,7 @@
 with the `movq %mm1, %mm0` control rows), as Lean rows DERIVED from mk_mmxmov_rows.py.
 
 The rows the referee runs on a processor (`mmxmov_probe.c`) are the rows `Tests/AnchorsMmxMov.lean` checks the model
-against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL 28 rows are pinned: x86isa
+against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL rows are pinned: x86isa
 refuses both moves (D436 §1).  The pre-state writes the MMX registers WITHOUT the x87 touch and sets TOP to 7, so each
 row's "tag 0, TOP 0" after the step is the model's transition, not the pre-state's (silicon read it in
 `mmx87_probe.c`'s `movq2dq_j7` / `movdq2q_j7`, D436 §12).

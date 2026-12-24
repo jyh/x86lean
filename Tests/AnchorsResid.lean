@@ -15,8 +15,8 @@ open X86
 /-! ## D437 — VZEROALL, MFENCE, VMOVHLPS/VMOVLHPS, EXTRACTPS/VEXTRACTPS (m32 and r32), PTEST/VPTEST, VPERMPD and the
 variable dword shifts, against a processor's reading
 
-⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all of them under both CR4 arms (D437 §1).  The 132 rows
-below — run by `hwprobe/resid_probe.c` on Intel and AMD processors (132 of 132, three readings: D437 §9, §10), derived by
+⚠️ NONE OF THESE HAS A DIFFERENTIAL PARTNER: ACL2 x86isa refuses all of them under both CR4 arms (D437 §1).  The 134 rows
+below (132 of D437, two of D689) — run by `hwprobe/resid_probe.c` on Intel and AMD processors (D437 §9, §10; `hwprobe/READINGS.tsv`), derived by
 `hwprobe/mk_resid_rows.py` (the rule, held row by row to a byte-list textbook) — are the only check of these numbers, and
 every row is pinned.
 

@@ -6,7 +6,7 @@ mk_cvt_rows.py (mk_cmp_anchors.py's machinery, with the row's RAX carried in and
 write it).  A conversion writes no arithmetic flag, so each row's expected flags are its loaded ones.
 
 The rows the referee runs on a processor (`cvt_probe.c` against `cvt_rows.h`) are the rows `Tests/AnchorsCvt.lean`
-checks the model against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL 522 rows are
+checks the model against.  Nothing here is typed by hand, and nothing is read from x86lean or x86isa.  ALL rows are
 pinned: x86isa refuses every one of these 53 functions' forms but legacy CVTPD2PS and the CVTPS2PD register form
 (D436 §1), so these pins and the processor are their only check.
 
