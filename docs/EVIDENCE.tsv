@@ -4021,26 +4021,26 @@ vpclmulqdq	i,x,x,x	EVEX	0	-	0	evexsh	4	AMD+Intel	0	rows
 vpclmulqdq	i,y,y,y	VEX or legacy	10	T-exact	0	aesy	41	AMD+Intel	0	rows
 vpclmulqdq	i,y,y,y	EVEX	0	-	0	evexsh	4	AMD+Intel	0	rows
 vpclmulqdq	i,z,z,z	EVEX	10	-	0	evexsh	10	AMD+Intel	0	rows
-vpcmpb	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpb	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpd	i,m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpd	i,m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpd	i,m{1to8},y,k	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
-vpcmpd	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpd	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpeqb	m,x,k	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpeqb	m,x,k{%k}	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpeqb	m,x,x	VEX or legacy	37	T-exact	2	-	0	-	186	cases
-vpcmpeqb	m,y,k	EVEX	94	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpeqb	m,y,k{%k}	EVEX	22	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpeqb	m,y,k	EVEX	94	-	0	-	0	-	0	-
+vpcmpeqb	m,y,k{%k}	EVEX	22	-	0	-	0	-	0	-
 vpcmpeqb	m,y,y	VEX or legacy	320	T-exact	2	-	0	-	186	cases
 vpcmpeqb	m,z,k	EVEX	38	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpeqb	x,x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpeqb	x,x,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpeqb	x,x,k{%k}	EVEX	20	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpeqb	x,x,x	VEX or legacy	157	T-exact	1	-	0	-	93	cases
-vpcmpeqb	y,y,k	EVEX	17	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpeqb	y,y,k	EVEX	17	-	0	-	0	-	0	-
 vpcmpeqb	y,y,k{%k}	EVEX	22	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpeqb	y,y,y	VEX or legacy	546	T-exact	1	-	0	-	93	cases
-vpcmpeqb	z,z,k	EVEX	21	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpeqb	z,z,k{%k}	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpeqb	z,z,k	EVEX	21	-	0	-	0	-	0	-
+vpcmpeqb	z,z,k{%k}	EVEX	0	-	0	-	0	-	0	-
 vpcmpeqd	m,x,k{%k}	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpeqd	m,x,x	VEX or legacy	32	T-exact	2	-	0	-	186	cases
 vpcmpeqd	m,y,k	EVEX	59	-	0	evexkd	3	AMD+Intel	0	rows
@@ -4054,123 +4054,123 @@ vpcmpeqd	x,x,k{%k}	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpeqd	x,x,x	VEX or legacy	53	T-exact	1	-	0	-	93	cases
 vpcmpeqd	y,y,k	EVEX	15	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpeqd	y,y,y	VEX or legacy	354	T-exact	1	-	0	-	93	cases
-vpcmpeqd	z,z,k	EVEX	13	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpeqd	z,z,k	EVEX	13	-	0	-	0	-	0	-
 vpcmpeqq	m{1to2},x,k	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpeqq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpeqq	m{1to8},z,k	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpeqq	x,x,x	VEX or legacy	0	T-exact	1	-	0	-	93	cases
 vpcmpeqq	y,y,y	VEX or legacy	1	T-exact	2	-	0	-	186	cases
-vpcmpeqq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpeqq	z,z,k{%k}	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpequb	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpeqq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpeqq	z,z,k{%k}	EVEX	0	-	0	-	0	-	0	-
+vpcmpequb	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpequd	m{1to16},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpequd	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpequd	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpequd	x,x,k{%k}	EVEX	0	-	0	evexkr kcmp	3	AMD+Intel	0	rows
-vpcmpequd	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpequd	x,x,k{%k}	EVEX	0	-	0	evexkr	2	AMD+Intel	0	rows
+vpcmpequd	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpequq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpequq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpequq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpequq	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpequw	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpequq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpequw	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpeqw	m,x,x	VEX or legacy	2	T-exact	2	-	0	-	186	cases
 vpcmpeqw	m,y,y	VEX or legacy	20	T-exact	3	-	0	-	279	cases
 vpcmpeqw	x,x,x	VEX or legacy	312	T-exact	1	-	0	-	93	cases
 vpcmpeqw	y,y,y	VEX or legacy	312	T-exact	1	-	0	-	93	cases
-vpcmpeqw	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpeqw	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpgtb	m,x,k{%k}	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpgtb	m,x,x	VEX or legacy	0	T-exact	2	-	0	-	186	cases
 vpcmpgtb	m,y,y	VEX or legacy	8	T-exact	2	-	0	-	186	cases
-vpcmpgtb	x,x,k	EVEX	2	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpgtb	x,x,k	EVEX	2	-	0	-	0	-	0	-
 vpcmpgtb	x,x,x	VEX or legacy	271	T-exact	2	-	0	-	186	cases
-vpcmpgtb	y,y,k	EVEX	1	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpgtb	y,y,k{%k}	EVEX	12	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpgtb	y,y,k	EVEX	1	-	0	-	0	-	0	-
+vpcmpgtb	y,y,k{%k}	EVEX	12	-	0	-	0	-	0	-
 vpcmpgtb	y,y,y	VEX or legacy	181	T-exact	2	-	0	-	186	cases
-vpcmpgtb	z,z,k	EVEX	2	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpgtb	z,z,k	EVEX	2	-	0	-	0	-	0	-
 vpcmpgtd	m,x,x	VEX or legacy	10	T-exact	2	-	0	-	186	cases
 vpcmpgtd	m,y,y	VEX or legacy	14	T-exact	2	-	0	-	186	cases
-vpcmpgtd	m,z,k	EVEX	2	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpgtd	m,z,k	EVEX	2	-	0	-	0	-	0	-
 vpcmpgtd	m,z,k{%k}	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpgtd	m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpgtd	m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpgtd	m{1to8},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpgtd	x,x,x	VEX or legacy	9	T-exact	1	-	0	-	93	cases
 vpcmpgtd	y,y,y	VEX or legacy	89	T-exact	1	-	0	-	93	cases
-vpcmpgtd	z,z,k	EVEX	3	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpgtd	z,z,k	EVEX	3	-	0	-	0	-	0	-
 vpcmpgtq	m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpgtq	m{1to4},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpgtq	m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpgtq	y,y,y	VEX or legacy	8	T-exact	0	tail	25	AMD+Intel	0	rows
-vpcmpgtq	z,z,k	EVEX	1	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpgtq	z,z,k	EVEX	1	-	0	-	0	-	0	-
 vpcmpgtw	m,x,x	VEX or legacy	0	T-exact	2	-	0	-	186	cases
 vpcmpgtw	m,y,k	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpgtw	m,y,y	VEX or legacy	0	T-exact	2	-	0	-	186	cases
 vpcmpgtw	x,x,x	VEX or legacy	285	T-exact	1	-	0	-	93	cases
 vpcmpgtw	y,y,k	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpgtw	y,y,y	VEX or legacy	106	T-exact	1	-	0	-	93	cases
-vpcmpgtw	z,z,k	EVEX	33	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpleb	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpgtw	z,z,k	EVEX	33	-	0	-	0	-	0	-
+vpcmpleb	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpled	m,z,k	EVEX	3	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpled	m{1to16},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpled	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpled	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpled	z,z,k	EVEX	2	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpled	z,z,k	EVEX	2	-	0	-	0	-	0	-
 vpcmpleq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpleq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpleq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpleq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpleub	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpleq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpleub	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpleub	z,z,k{%k}	EVEX	24	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpleud	m{1to16},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpleud	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpleud	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpleud	z,z,k	EVEX	2	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpleud	z,z,k	EVEX	2	-	0	-	0	-	0	-
 vpcmpleuq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpleuq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpleuq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpleuq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpleuw	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmplew	z,z,k	EVEX	8	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpleuq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpleuw	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmplew	z,z,k	EVEX	8	-	0	-	0	-	0	-
 vpcmplew	z,z,k{%k}	EVEX	16	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpltb	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpltb	z,z,k{%k}	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpltb	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltb	z,z,k{%k}	EVEX	0	-	0	-	0	-	0	-
 vpcmpltd	m,z,k	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpltd	m,z,k{%k}	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpltd	m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltd	m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltd	m{1to8},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpltd	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpltd	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpltq	m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltq	m{1to4},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltq	m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpltq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpltub	m,x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltub	x,x,k	EVEX	24	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltub	y,y,k	EVEX	70	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltub	z,z,k	EVEX	8	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpltq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltub	m,x,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltub	x,x,k	EVEX	24	-	0	-	0	-	0	-
+vpcmpltub	y,y,k	EVEX	70	-	0	-	0	-	0	-
+vpcmpltub	z,z,k	EVEX	8	-	0	-	0	-	0	-
 vpcmpltud	m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltud	m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltud	m{1to8},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpltud	x,x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltud	y,y,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltud	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpltud	x,x,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltud	y,y,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltud	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpltud	z,z,k{%k}	EVEX	2	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpltuq	m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltuq	m{1to4},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpltuq	m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpltuq	x,x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltuq	y,y,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltuq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpltuw	x,x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltuw	y,y,k	EVEX	2	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpltuw	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpltw	z,z,k	EVEX	4	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpltuq	x,x,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltuq	y,y,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltuq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltuw	x,x,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltuw	y,y,k	EVEX	2	-	0	-	0	-	0	-
+vpcmpltuw	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpltw	z,z,k	EVEX	4	-	0	-	0	-	0	-
 vpcmpneqb	m,y,k	EVEX	6	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqb	m,y,k{%k}	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqb	m,z,k	EVEX	2	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqb	y,y,k	EVEX	6	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqb	y,y,k{%k}	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpneqb	z,z,k	EVEX	18	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpneqb	z,z,k	EVEX	18	-	0	-	0	-	0	-
 vpcmpneqb	z,z,k{%k}	EVEX	6	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqd	m,y,k	EVEX	10	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqd	m,y,k{%k}	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
@@ -4180,91 +4180,91 @@ vpcmpneqd	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpneqd	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpneqd	y,y,k	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqd	y,y,k{%k}	EVEX	3	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpneqd	z,z,k	EVEX	12	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpneqd	z,z,k	EVEX	12	-	0	-	0	-	0	-
 vpcmpneqd	z,z,k{%k}	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpneqq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpneqq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpneqq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpneqq	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpneqq	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnequb	m,y,k	EVEX	8	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpnequb	m,y,k{%k}	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpnequb	z,z,k	EVEX	8	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpnequb	z,z,k	EVEX	8	-	0	-	0	-	0	-
 vpcmpnequd	m{1to16},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnequd	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnequd	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnequd	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpnequd	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnequq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnequq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnequq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnequq	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpnequw	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpnequq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpnequw	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpneqw	m,z,k	EVEX	2	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpneqw	z,z,k	EVEX	2	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpnleb	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpneqw	z,z,k	EVEX	2	-	0	-	0	-	0	-
+vpcmpnleb	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnled	m{1to16},z,k	EVEX	1	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnled	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnled	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnled	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpnleq	m,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vpcmpnled	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpnleq	m,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnleq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnleq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnleq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnleq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnleq	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnleub	x,x,k	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpnleub	y,y,k	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpnleub	z,z,k	EVEX	43	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnleub	z,z,k	EVEX	43	-	0	-	0	-	0	-
 vpcmpnleud	m{1to16},z,k	EVEX	2	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnleud	m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnleud	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnleud	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnleud	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnleud	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnleuq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnleuq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnleuq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnleuq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnleuq	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnleuw	m,y,k	EVEX	2	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpnleuw	y,y,k{%k}	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpcmpnleuw	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpnlew	z,z,k	EVEX	8	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpnltb	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnleuw	y,y,k{%k}	EVEX	0	-	0	-	0	-	0	-
+vpcmpnleuw	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpnlew	z,z,k	EVEX	8	-	0	-	0	-	0	-
+vpcmpnltb	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnltd	m,z,k	EVEX	5	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpnltd	m,z,k{%k}	EVEX	2	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpnltd	m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltd	m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltd	m{1to8},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnltd	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnltd	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnltq	m,z,k	EVEX	1	-	0	evexkd	3	AMD+Intel	0	rows
 vpcmpnltq	m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltq	m{1to4},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltq	m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnltq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpnltub	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnltq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpnltub	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnltud	m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltud	m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltud	m{1to8},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnltud	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnltud	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnltuq	m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltuq	m{1to4},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vpcmpnltuq	m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vpcmpnltuq	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnltuq	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpnltuw	x,x,k	EVEX	2	-	0	evexkd	3	AMD+Intel	0	rows
-vpcmpnltuw	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpnltw	z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpnltuw	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpnltw	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpq	i,m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpq	i,m{1to4},y,k	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpq	i,m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
-vpcmpq	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpub	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpq	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpub	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpud	i,m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpud	i,m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpud	i,m{1to8},y,k	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
-vpcmpud	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpud	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcmpuq	i,m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpuq	i,m{1to4},y,k	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vpcmpuq	i,m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
-vpcmpuq	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpuw	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
-vpcmpw	i,z,z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpcmpuq	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpuw	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
+vpcmpw	i,z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpcompressd	x,x	EVEX	0	-	0	evexcp	4	AMD+Intel	0	rows
 vpcompressd	x,x{%k}	EVEX	0	-	0	evexcp	4	AMD+Intel	0	rows
 vpcompressd	x,x{%k}{z}	EVEX	0	-	0	evexcp	4	AMD+Intel	0	rows
@@ -4732,12 +4732,12 @@ vpminuw	y,y,y	VEX or legacy	118	T-exact	0	vexsiln	9	AMD+Intel	0	rows
 vpminuw	y,y,y	EVEX	2	-	0	evexa evexlo*	1	AMD+Intel	0	rows
 vpminuw	z,z,z	EVEX	47	-	0	evexa evexkw*	3	AMD+Intel	0	rows
 vpminuw	z,z,z{%k}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
-vpmovb2m	x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovb2m	y,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovb2m	z,k	EVEX	28	-	0	kcmp	2	AMD+Intel	0	rows
-vpmovd2m	x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovd2m	y,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovd2m	z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpmovb2m	x,k	EVEX	0	-	0	-	0	-	0	-
+vpmovb2m	y,k	EVEX	0	-	0	-	0	-	0	-
+vpmovb2m	z,k	EVEX	28	-	0	-	0	-	0	-
+vpmovd2m	x,k	EVEX	0	-	0	-	0	-	0	-
+vpmovd2m	y,k	EVEX	0	-	0	-	0	-	0	-
+vpmovd2m	z,k	EVEX	0	-	0	-	0	-	0	-
 vpmovdb	x,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
 vpmovdb	x,x	EVEX	0	T-exact	0	evexdown	8	AMD+Intel	0	rows
 vpmovdb	y,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
@@ -4764,9 +4764,9 @@ vpmovm2w	k,y	EVEX	0	-	0	ksel	1	AMD+Intel	0	rows
 vpmovm2w	k,z	EVEX	0	-	0	ksel	1	AMD+Intel	0	rows
 vpmovmskb	x,r32	VEX or legacy	42	T-exact	0	vexsil	12	AMD+Intel	0	rows
 vpmovmskb	y,r32	VEX or legacy	1030	T-exact	0	vexsil	12	AMD+Intel	0	rows
-vpmovq2m	x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovq2m	y,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovq2m	z,k	EVEX	0	-	0	kcmp	2	AMD+Intel	0	rows
+vpmovq2m	x,k	EVEX	0	-	0	-	0	-	0	-
+vpmovq2m	y,k	EVEX	0	-	0	-	0	-	0	-
+vpmovq2m	z,k	EVEX	0	-	0	-	0	-	0	-
 vpmovqb	x,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
 vpmovqb	x,x	EVEX	0	T-exact	0	evexdown	8	AMD+Intel	0	rows
 vpmovqb	y,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
@@ -4929,9 +4929,9 @@ vpmovuswb	y,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
 vpmovuswb	y,x	EVEX	3	T-exact	0	evexdown	8	AMD+Intel	0	rows
 vpmovuswb	z,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
 vpmovuswb	z,y	EVEX	3	T-exact	0	evexdown	8	AMD+Intel	0	rows
-vpmovw2m	x,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovw2m	y,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vpmovw2m	z,k	EVEX	12	-	0	kcmp	2	AMD+Intel	0	rows
+vpmovw2m	x,k	EVEX	0	-	0	-	0	-	0	-
+vpmovw2m	y,k	EVEX	0	-	0	-	0	-	0	-
+vpmovw2m	z,k	EVEX	12	-	0	-	0	-	0	-
 vpmovwb	x,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
 vpmovwb	x,x	EVEX	0	T-exact	0	evexdown	8	AMD+Intel	0	rows
 vpmovwb	y,m	EVEX	0	T-exact	0	evexdown	6	AMD+Intel	0	rows
@@ -5660,9 +5660,9 @@ vptest	y,y	VEX or legacy	9	T-exact	0	resid	6	AMD+Intel	0	rows
 vptestmb	x,x,k	EVEX	24	-	0	evexkd	3	AMD+Intel	0	rows
 vptestmb	y,y,k	EVEX	78	-	0	evexkd	3	AMD+Intel	0	rows
 vptestmb	y,y,k{%k}	EVEX	24	-	0	evexkd	3	AMD+Intel	0	rows
-vptestmb	z,z,k	EVEX	1	-	0	kcmp	1	AMD+Intel	0	rows
+vptestmb	z,z,k	EVEX	1	-	0	-	0	-	0	-
 vptestmb	z,z,k{%k}	EVEX	38	-	0	evexkd	3	AMD+Intel	0	rows
-vptestmd	m,z,k	EVEX	8	-	0	kcmp	1	AMD+Intel	0	rows
+vptestmd	m,z,k	EVEX	8	-	0	-	0	-	0	-
 vptestmd	m{1to16},z,k	EVEX	1	-	0	evexkb	3	AMD+Intel	0	rows
 vptestmd	m{1to4},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestmd	m{1to8},y,k	EVEX	4	-	0	evexkd	3	AMD+Intel	0	rows
@@ -5670,31 +5670,31 @@ vptestmd	m{1to8},y,k{%k}	EVEX	0	-	0	evexkb	6	AMD+Intel	0	rows
 vptestmd	x,x,k	EVEX	9	-	0	evexkd	3	AMD+Intel	0	rows
 vptestmd	y,y,k	EVEX	43	-	0	evexkd	3	AMD+Intel	0	rows
 vptestmd	y,y,k{%k}	EVEX	5	-	0	evexkd	3	AMD+Intel	0	rows
-vptestmd	z,z,k	EVEX	43	-	0	kcmp	1	AMD+Intel	0	rows
-vptestmd	z,z,k{%k}	EVEX	16	-	0	kcmp	1	AMD+Intel	0	rows
+vptestmd	z,z,k	EVEX	43	-	0	-	0	-	0	-
+vptestmd	z,z,k{%k}	EVEX	16	-	0	-	0	-	0	-
 vptestmq	m{1to2},x,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestmq	m{1to4},y,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestmq	m{1to8},z,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vptestmq	z,z,k	EVEX	4	-	0	kcmp	1	AMD+Intel	0	rows
+vptestmq	z,z,k	EVEX	4	-	0	-	0	-	0	-
 vptestmw	x,x,k	EVEX	2	-	0	evexkd	3	AMD+Intel	0	rows
 vptestmw	y,y,k	EVEX	6	-	0	evexkd	3	AMD+Intel	0	rows
-vptestmw	z,z,k	EVEX	18	-	0	kcmp	1	AMD+Intel	0	rows
-vptestnmb	x,x,k{%k}	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vptestmw	z,z,k	EVEX	18	-	0	-	0	-	0	-
+vptestnmb	x,x,k{%k}	EVEX	0	-	0	-	0	-	0	-
 vptestnmb	y,y,k	EVEX	116	-	0	evexkd	3	AMD+Intel	0	rows
 vptestnmb	y,y,k{%k}	EVEX	20	-	0	evexkd	3	AMD+Intel	0	rows
-vptestnmb	z,z,k	EVEX	23	-	0	kcmp	1	AMD+Intel	0	rows
+vptestnmb	z,z,k	EVEX	23	-	0	-	0	-	0	-
 vptestnmd	m{1to16},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestnmd	m{1to4},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestnmd	m{1to8},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestnmd	y,y,k	EVEX	103	-	0	evexkd	3	AMD+Intel	0	rows
 vptestnmd	y,y,k{%k}	EVEX	10	-	0	evexkd	3	AMD+Intel	0	rows
-vptestnmd	z,z,k	EVEX	18	-	0	kcmp	1	AMD+Intel	0	rows
+vptestnmd	z,z,k	EVEX	18	-	0	-	0	-	0	-
 vptestnmq	m{1to2},x,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestnmq	m{1to4},y,k	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
 vptestnmq	m{1to8},z,k{%k}	EVEX	0	-	0	evexkb	3	AMD+Intel	0	rows
-vptestnmq	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vptestnmw	m,y,k{%k}	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
-vptestnmw	z,z,k	EVEX	0	-	0	kcmp	1	AMD+Intel	0	rows
+vptestnmq	z,z,k	EVEX	0	-	0	-	0	-	0	-
+vptestnmw	m,y,k{%k}	EVEX	0	-	0	-	0	-	0	-
+vptestnmw	z,z,k	EVEX	0	-	0	-	0	-	0	-
 vpunpckhbw	m,x,x	VEX or legacy	0	T-exact	0	vexsill	12	AMD+Intel	0	rows
 vpunpckhbw	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
 vpunpckhbw	m,y,y	VEX or legacy	4	T-exact	0	vexsill	12	AMD+Intel	0	rows

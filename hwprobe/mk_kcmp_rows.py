@@ -28,6 +28,13 @@ Their elements are x = y + 1, x = y - 1, x = y, and the four pairs that are one 
 apart in the other. They stand after every older row, from streams of their own, so no older row moves. D709: four more,
 VPMOV*2M at .512 over elements 80..0 and 7F..F alone.
 
+THE HALF ROWS (D748). Equality and the tests read the whole element, and no row above asked it at each width: a pair that
+differs did so in many bits of both halves, so a model that compares the low 32 bits of a quadword gave the processor's mask
+in every row. 21 more rows, one on each eq, neq, named eq, VPTESTM and VPTESTNM function on words, doublewords and
+quadwords at .512: in each lane the two elements differ (for the tests: have a common bit) in ONE bit or in none, and that
+bit stands in the low half in some lanes and in the high half in others, the ends of both halves (0, w/2 - 1, w/2, w - 1)
+among them. They too stand after every older row, from streams of their own.
+
 THE EXPECTATION, derived independently of the Lean model: `textbook` below is written from the SDM's Operation sections
 (VPCMPB/VPCMPUB, VPCMPD/VPCMPUD, VPCMPQ/VPCMPUQ, VPCMPW/VPCMPUW: `CMP := SRC1[i+w-1:i] OP SRC2[i+w-1:i]` under the
 predicate table, two's complement for the signed forms; VPCMPEQB/W/D/Q and VPCMPGTB/W/D/Q: `=` and signed `>`;
@@ -184,6 +191,11 @@ def textbook(op, seeds, kseed, defect=None):
         k2 = M64
     if defect == "w1-sign-swapped":
         u = not u
+    low = (1 << w // 2) - 1
+    part = {"w11-low-half": low, "w12-high-half": low << w // 2}.get(defect, (1 << w) - 1)
+
+    def cut(x):
+        return x & part
     res = (kseed[dst] & ~((1 << n) - 1) & M64) if defect == "w3-high-kept" else 0
     for j in range(n):
         if not (k2 >> j) & 1:
@@ -191,15 +203,17 @@ def textbook(op, seeds, kseed, defect=None):
         if fam == "pcmp":
             p = (pred + 1) % 8 if defect == "w5-imm-off" else pred
             x, y = (a[j], b[j]) if u else (sx(a[j], w), sx(b[j], w))
+            if pred in (0, 4):
+                x, y = cut(x), cut(y)
             lt, le = x < y - (defect == "w6-lt-one-lower"), x <= y + (defect == "w7-le-one-higher")
             cmp = {0: x == y, 1: lt, 2: le, 3: False, 4: x != y, 5: not lt, 6: not le, 7: True}[p]
         elif fam == "named":
             x, y = (a[j], b[j]) if u else (sx(a[j], w), sx(b[j], w))
-            cmp = x == y if pred == "eq" else x > y + (defect == "w8-gt-one-higher")
+            cmp = cut(x) == cut(y) if pred == "eq" else x > y + (defect == "w8-gt-one-higher")
         elif fam == "ptestm" or (fam == "ptestnm" and defect == "w4-testnm-as-testm"):
-            cmp = (a[j] & b[j]) != 0
+            cmp = cut(a[j] & b[j]) != 0
         elif fam == "ptestnm":
-            cmp = (a[j] & b[j]) == 0
+            cmp = cut(a[j] & b[j]) == 0
         else:
             top = 1 << (w - 1)
             cmp = a[j] > top if defect == "w9-top-one-higher" else a[j] >= top - (defect == "w10-top-one-lower")
@@ -219,12 +233,16 @@ WRONG = [
     ("(w8) gt with the limit one higher (x > y + 1)", "w8-gt-one-higher"),
     ("(w9) vpmov*2m with the limit one higher (80..0 taken as clear)", "w9-top-one-higher"),
     ("(w10) vpmov*2m with the limit one lower (7F..F taken as set)", "w10-top-one-lower"),
+    ("(w11) eq, neq and the tests read the low half of an element alone", "w11-low-half"),
+    ("(w12) eq, neq and the tests read the high half of an element alone", "w12-high-half"),
 ]
 
 ROWS = []
 NEAR = [op for op in OPS if op[5] == 512 and not op[9] and op[8] is not None
         and (op[1] == "pcmp" and op[2] in (1, 2, 5, 6) or op[1] == "named" and op[2] == "gt")]
 NEAR_TOP = [op for op in OPS if op[1] == "pmov2m" and op[5] == 512]
+HALF = [op for op in OPS if op[5] == 512 and not op[9] and op[8] is not None and op[4] > 8
+        and (op[1] == "pcmp" and op[2] in (0, 4) or op[1] == "named" and op[2] == "eq" or op[1] in ("ptestm", "ptestnm"))]
 
 
 def near(op):
@@ -262,6 +280,32 @@ def near_top(op):
     return (fn + "_near", op, seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, want)
 
 
+def half(op):
+    """D748's row of one function: each lane's two elements differ, or have a common bit, in one bit of one half or in none."""
+    fn, fam, _pred, _u, w, ln, dst, s1, s2, _wm, _t = op
+    rnd = random.Random("half_" + fn)
+    seeds = {r: bytes(rnd.getrandbits(8) for _ in range(64)) for r in REGS}
+    h, at = w // 2, [0, 0]
+    bits = [[0, h - 1] + rnd.sample(range(1, h - 1), h - 2), [h, w - 1] + rnd.sample(range(h + 1, w - 1), h - 2)]
+    for j in range(ln // w):
+        x = rnd.getrandbits(w)
+        if j % 4 == 0:
+            one = 0
+        else:
+            side = j % 8 in (2, 6, 7)                    # lanes 1, 3, 5 the low half and 2, 6, 7 the high half, of each eight
+            i = bits[side][at[side] % h]
+            at[side] += 1
+            one = 1 << i
+            x = x & ~one | (one if fam[:5] == "ptest" or at[side] % 2 else 0)  # a compare: the bit stands in x and in y by turns
+        y = x ^ one if fam[:5] != "ptest" else ~x & ((1 << w) - 1) | one
+        seeds[s1], seeds[s2] = put(seeds[s1], w, j, x), put(seeds[s2], w, j, y)
+    kseed = [rnd.getrandbits(64) for _ in range(8)]
+    kseed[dst] = M64
+    want = list(kseed)
+    want[dst] = textbook(op, seeds, kseed)
+    return (fn + "_half", op, seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0, want)
+
+
 def build():
     """(name, op, seeds, kseed, flags, want k registers)."""
     ROWS.clear()
@@ -290,6 +334,7 @@ def build():
         ROWS.append((op[0], op, seeds, kseed, f, want))
     ROWS.extend(near(op) for op in NEAR)
     ROWS.extend(near_top(op) for op in NEAR_TOP)
+    ROWS.extend(half(op) for op in HALF)
 
 
 def disagreements(defect):
@@ -554,8 +599,8 @@ def summary():
     for _name, op, *_ in ROWS:
         n[op[1]] = n.get(op[1], 0) + 1
     return ("rows %d functions %d plant %s plant-op %s\n" % (len(ROWS), len(OPS), PLANT_ROW, OPS[0][0])
-            + "set BX: %d rows (%s), %d of them near rows on functions that have a row already; %d write-masked, %d with a memory source"
-            % (len(ROWS), ", ".join("%s %d" % kv for kv in n.items()), len(NEAR) + len(NEAR_TOP), sum(1 for op in OPS if op[9]),
+            + "set BX: %d rows (%s), %d of them near and half rows on functions that have a row already; %d write-masked, %d with a memory source"
+            % (len(ROWS), ", ".join("%s %d" % kv for kv in n.items()), len(NEAR) + len(NEAR_TOP) + len(HALF), sum(1 for op in OPS if op[9]),
                sum(1 for op in OPS if op[8] is None)))
 
 
@@ -588,8 +633,24 @@ def selftest():
         ok = ok and cond
 
     build()
-    arm(len(OPS) == 119 and [r[0] for r in ROWS[:119]] == [op[0] for op in OPS] and len(ROWS) == len({r[0] for r in ROWS}) == 119 + 36 + 4,
-        "119 rows, one function each, then 36 near rows on 36 of them and 4 on the vpmov*2m, names distinct (%d)" % len(ROWS))
+    arm(len(OPS) == 119 and [r[0] for r in ROWS[:119]] == [op[0] for op in OPS] and len(ROWS) == len({r[0] for r in ROWS}) == 119 + 36 + 4 + 21,
+        "119 rows, one function each, then 36 near rows on 36 of them, 4 on the vpmov*2m and 21 half rows, names distinct (%d)" % len(ROWS))
+    hr = {op[0] + "_half" for op in HALF}
+    arm(len(hr) == 21 and {(op[1], op[2], op[3], op[4]) for op in HALF} == {(f, p, u, w) for w in (16, 32, 64) for f, p, u in (
+        ("pcmp", 0, False), ("pcmp", 0, True), ("pcmp", 4, False), ("pcmp", 4, True), ("named", "eq", False), ("ptestm", None, False), ("ptestnm", None, False))},
+        "a half row for eq and neq in both orders, the named eq and both tests, on words, doublewords and quadwords (D748)")
+    for d in ("w11-low-half", "w12-high-half"):
+        old = [x for x in disagreements(d) if x not in hr]
+        arm(hr <= set(disagreements(d)), "%s is refused by all 21 half rows; of the 159 older rows, by %d" % (d, len(old)))
+    odd = []
+    for name, op, sd, _ks, _f, _w in ROWS:
+        if name in hr:
+            w = op[4]
+            e = [x & y if op[1][:5] == "ptest" else x ^ y for x, y in zip(elems(sd[op[7]], w, 512 // w), elems(sd[op[8]], w, 512 // w))]
+            on = {x.bit_length() - 1 for x in e if x}
+            if any(x & (x - 1) for x in e) or not {0, w // 2 - 1, w // 2, w - 1} <= on or e.count(0) != 512 // w // 4:
+                odd.append(name)
+    arm(not odd, "in each lane of a half row at most one bit decides, a quarter of the lanes has none, and the ends of both halves are asked %s" % odd[:3])
     for d in ("w9-top-one-higher", "w10-top-one-lower"):
         arm(disagreements(d) == [op[0] + "_near" for op in NEAR_TOP], "%s is refused by the four near rows of vpmov*2m and by no other (D709)" % d)
     lim = {(d, op[1], op[2], op[3], op[4]) for d in ("w6-lt-one-lower", "w7-le-one-higher", "w8-gt-one-higher") for _n, op, sd, ks, _f, wt in ROWS

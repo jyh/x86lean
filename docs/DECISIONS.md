@@ -51488,3 +51488,18 @@ ASKED every rc 0 errors 0
 **A doubt that was checked and is wrong.** All 14 unread literals looked like a program that cannot see a literal, because the base with no prefix is needed at almost every access. The program reads 687 other rows on literals, and `Ea.addr` never calls the function without a prefix.
 
 **What it does not say.** "Read, the same" is of these instructions and these states; the theorems (D727, D741 to D746) say it of all. That a number is read by nothing is of this drive too, but for the arms above, whose reasons are in the source, and which D727's theorems cover. The drive ran on the lab branch's `X86/`. No `.lean` file of the stack moved. The table is `lab/READ-OR-NOT-2026-12-24.tsv` on the lab branch.
+
+## D748 — Rows 507 and 509 (O4, O114): equality and the tests into a mask get rows whose elements differ in one bit; the NaN half of the question was answered already; SEALED before the build and the probe (12-24, paris z158)
+**Where it comes from.** gemini's read of D745 replayed the 1,360 processor rows of the results into a mask under ten wrong models. Eight are red on some row. Two are red on none: **a quadword compared for equality by its low 32 bits, and VPTESTMQ by its low 32 bits.** Arm A11 of `check_evex_elem.py` holds both against the model since D745, by what the step does; no processor had been asked. The random rows could not ask it: a pair that differed did so in both halves.
+
+**New rows, 21 in set BX,** after every older row and from streams of their own; the 159 older rows are the same bytes in the same order. One for each function of eq and neq (signed and unsigned), of the named VPCMPEQ, and of VPTESTM and VPTESTNM, on words, doublewords and quadwords at 512 bits. In each lane the two elements differ in ONE bit or in none (for the tests: have one common bit or none). A quarter of the lanes has none. The bit stands in the low half in some lanes and in the high half in others, and both ends of both halves are among them. Two wrong rules join the self-test, the low half alone and the high half alone: each is refused by all 21, and by 12 and 15 of the older rows, none of them at a quadword's equality.
+
+**The other half of row 507 needs no row.** It asked for a NaN whose fraction bit stands in the low half alone, under UNORD and ORD. `Tests/AnchorsEvexKf.lean` has such NaNs (`7F800567`, `7FF0000000000567`), and they decide: with the low half ignored, each of the ten forms that the set asks (UNORD, ORD and their signalling twins, both widths, register and memory) gives another mask in at least one row. The control: the right rule gives the processor's mask in 48 of 48.
+
+**Row 509 asks nothing.** The model refuses its form (D747, corrected).
+
+**Sealed:**
+- **P1:** every processor that the probe draws reads the 21 rows as wanted. WRONG IF one differs: then the model is wrong, not the row.
+- **P2:** `Tests.AnchorsKcmp` elaborates by `decide`; no file of the model changes.
+- **P3:** gemini's replay over the new block: the right model gives the mask in all of them; `low32-eq` is red in 3 rows and `ptestm-low32` in 2; and by halves every form of the compares and tests on words, doublewords and quadwords is red, 15 of 15 six times (9 to 12 of 15 before).
+- **P4, the K:** `Tests.AnchorsKcmp` grows by 10 to 18 % in ku, and no other module moves.
