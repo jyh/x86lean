@@ -27,6 +27,7 @@ import harvest_readings as H
 ROOT = F.ROOT
 TSV, MD = os.path.join(ROOT, "docs", "EVIDENCE.tsv"), os.path.join(ROOT, "docs", "EVIDENCE.md")
 THIRD, LIMITS = os.path.join(ROOT, "docs", "THIRD.tsv"), os.path.join(ROOT, "hwprobe", "LIMITS.tsv")
+TRUST = os.path.join(ROOT, "TRUSTBASE.md")
 HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors\tthird\tlimits"
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
@@ -78,15 +79,40 @@ def tier_of(tab, mn, evex, shape=""):
     return "/".join(got)
 
 
+_OP = re.compile(r'\s*\{"(\w+)", (?:(\w+), )?(\w+)_at, (?:\d+, ){1,2}\{(?:0x[0-9a-f]{2}(?:, )?)+\}\},?')        # it ends in its bytes; a row that names the label does not
+
+
+def rows_in(out):
+    """The lines of a generator's output that are rows, and not operations."""
+    return [ln for ln in out.split("\n") if re.match(r'\s*\{"', ln) and not _OP.fullmatch(ln)]
+
+
+def said_of(text, heads, counts):
+    """(how many numbers of rows a page gives for a set, what is wrong with them): row 484. A number is a set's where the set is named before it in the same clause,
+    60 letters back at most: `set BS, 480 rows`, `set BW, its 52 layer rows`; or as a total, `BS at registers 17-19, 240 of 480`. `set BQ's 69 rows` are a part and not
+    read. A set's generator is the one whose own text begins with it (`D557 set BS`); a set with two has two numbers. ⛔ NOT READ: a number further off, or of a set named after it."""
+    own = collections.defaultdict(set)
+    for g, head in heads.items():
+        m = re.search(r"\bD\d{3}(?: §\d+)?(?: \([^)]*\))?:? set ([A-Z]{2})\b", " ".join(head.split())[:300])
+        if m:
+            own[m[1]].add(counts[g])
+    t, got = " ".join(text.split()), []
+    for m in re.finditer(r"\b(\d[\d,]*)(?: [\w-]+)? rows\b", t):
+        near = re.search(r".*\b[Ss]ets? ([A-Z]{2})\b(?!')[^.;)]*$", t[max(0, m.start() - 60):m.start()])
+        got += [(near[1], m[1])] if near else []
+    got += re.findall(r"\b([A-Z]{2}) at [^.;)]{1,40}, \d+ of (\d[\d,]*)", t)
+    bad = ["set %s: %s rows, and %s" % (s, n, "its generator writes " + " and ".join(map(str, sorted(own[s]))) if s in own else "no generator begins with it")
+           for s, n in got if int(n.replace(",", "")) not in own.get(s, ())]
+    return len(got), bad or ([] if got else ["no number of rows is read from it"])
+
+
 def asked(gen, out, more=()):
     """({function: rows}, rows of no function) of what a generator prints. A row names its function after its own name, or two of them, or its operation by index
     (mk_tiny_rows.py); an MMX set's names its operation in its label; where no row names one, each function runs them all (bound_probe.c's loop). `more` is the functions of the set's `.S` file."""
-    op = re.compile(r'\s*\{"(\w+)", (?:(\w+), )?(\w+)_at, (?:\d+, ){1,2}\{(?:0x[0-9a-f]{2}(?:, )?)+\}\},?')        # it ends in its bytes; a row that names the label does not
-    ls = out.split("\n")
-    ops = [m for m in map(op.fullmatch, ls) if m]
+    ops = [m for m in map(_OP.fullmatch, out.split("\n")) if m]
     fns = [m.group(2) or m.group(3) for m in ops] + re.findall(r"extern const unsigned char (\w+)_at\[\]", out) + re.findall(r"(?m)^\s*(?:extern )?void (\w+)\(", out)
     known, n, left = set(fns) | set(more), collections.Counter(), 0
-    rows = [ln for ln in ls if re.match(r'\s*\{"', ln) and not op.fullmatch(ln)]
+    rows = rows_in(out)
     for ln in rows:
         nm, rest = re.match(r'\s*\{"([^"]*)",?(.*)', ln).groups()
         first = [w.strip() for w in rest.split(",")[:3]]
@@ -282,13 +308,18 @@ def page(ls, nsets, nproc, refused=0):
     return "\n".join(b)
 
 
-def derive():
+def derive(trust=None):
+    """The text of the two files. `trust`, a list, is given what `said_of` says of TRUSTBASE.md, for the generators have run here."""
     data = json.load(open(F.DOC + ".json", encoding="utf-8"))
     vs, ps, dead = {}, {}, set()
     vecs = F.vectors()
     F.vector_forms(vecs, vs)
     texts = F.probe_texts()
     F.probe_forms(texts, glob.glob(os.path.join(ROOT, "hwprobe", "*_ops.S")) + [os.path.join(ROOT, "hwprobe", "mxcsr_main.S")], ps, dead)
+    if trust is not None:
+        gens = {g: out for g, rc, out in texts if rc == 0 and g.startswith("mk_")}
+        heads = {g: (open(os.path.join(ROOT, "hwprobe", g.split()[0]), encoding="utf-8").read().split('"""') + [""])[1] for g in gens}
+        trust += said_of(open(TRUST, encoding="utf-8").read(), heads, {g: len(rows_in(out)) for g, out in gens.items()})
     sets, rows = H.today_rows({g: out.encode("utf-8") for g, rc, out in texts if rc == 0 and out})
     at, lost = placed(ps, sets)
     if lost:
@@ -331,8 +362,8 @@ def main(argv):
     if argv not in (["--write"], ["--check"]):
         print(__doc__)
         return 2
-    red = 0
-    for path, want in zip((TSV, MD), derive()):
+    red, trust = 0, []
+    for path, want in zip((TSV, MD), derive(trust)):
         rel = os.path.relpath(path, ROOT)
         if argv == ["--write"]:
             open(path, "w", encoding="utf-8").write(want)
@@ -340,8 +371,11 @@ def main(argv):
         elif not os.path.isfile(path) or open(path, encoding="utf-8").read() != want:
             print("⛔ evidence_table: %s is not what this writes. Write it again: evidence_table.py --write" % rel)
             red = 1
+    for b in trust[1]:
+        print("⛔ evidence_table: TRUSTBASE.md, %s. Correct the sentence there." % b)
+        red = 1
     if argv == ["--check"] and not red:
-        print("evidence_table: CLEAN — docs/EVIDENCE.tsv and docs/EVIDENCE.md are what the vectors, the probes and hwprobe/READINGS.tsv derive")
+        print("evidence_table: CLEAN — docs/EVIDENCE.tsv and docs/EVIDENCE.md are what the vectors, the probes and hwprobe/READINGS.tsv derive; %d numbers of rows in TRUSTBASE.md are their generators'" % trust[0])
     return red
 
 
@@ -452,6 +486,14 @@ def selftest():
     say(asked("mk_a_rows.py", '  {"f", f_at, 2, %s},\n  {"r1", f, 0},\n  {"r2", h, 0},\n' % B) == ({"f": 1}, 1), "a row of a function that is not there is counted as nobody's")
     say(asked("mk_tiny_rows.py", '  {"s", ct_s, ct_s_at, 1, 2, %s},\n  {"a", ct_a, ct_a_at, 1, 2, %s},\n  {"r1", 1, 0x8ull},\n  {"r2", 1, 0x8ull},\n  {"r3", 0, 0x8ull},\n' % (B, B)) == ({"ct_s": 1, "ct_a": 2}, 0), "a row that names its operation by index is that operation's")
     say(asked("mk_mmxsil_rows.py --set-b", '  {"pminsw_rr_e0", OP_PMINSW, 0},\n  {"pminsw_rm_e0", OP_PMINSW, 1},\n  {"pminsw_rr_e1", OP_PMINSW, 0},\n') == ({"pminsw_rr": 2, "pminsw_rm": 1}, 0), "an MMX row is its label's")
+    heads, n = {"mk_a_rows.py": "x — D557 set BS (Z4-R): a set in set BC's frame", "mk_b_rows.py": "x — D571 set BW: layers", "mk_c_rows.py": "x — D608 §6 set BW (row 3)", "mk_d_rows.py": "x: beside set CM"}, {"mk_a_rows.py": 480, "mk_b_rows.py": 52, "mk_c_rows.py": 362, "mk_d_rows.py": 9}
+    good = "(set BS, 480 rows, on two parts) and set BW, its 52 layer\nrows pinned and its 362 width rows; BS at registers 17-19, 240 of 480; set BS's 69 rows; set CA stops (16 rows)"
+    say(said_of(good.replace("set CA", "set CA)"), heads, n) == (4, []), "each number of rows beside a set's name is read, over a line's end too; a part of a set is not (%s)" % (said_of(good.replace("set CA", "set CA)"), heads, n),))
+    for a, b, want in (("BS, 480", "BS, 479", "set BS: 479 rows, and its generator writes 480"), ("its 362", "its 361", "set BW: 361 rows, and its generator writes 52 and 362"),
+                       ("of 480", "of 640", "set BS: 640 rows"), ("set BS,", "set CM,", "set CM: 480 rows, and no generator begins with it"), ("(16", "at 16 places, 16", "set CA: 16 rows")):
+        out = said_of(good.replace("set CA", "set CA)" if a != "(16" else "set CA").replace(a, b), heads, n)
+        say(len(out[1]) == 1 and want in out[1][0], "a wrong number is named: %s (%s)" % (want, out[1]))
+    say(said_of("nothing here", heads, n)[1] and rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "a page that gives no number is red, and an operation is no row")
     say("8 functions more hold bytes that are no instruction" in page(ls, 2, 2, 8) and "no instruction" not in m, "the page says how many functions are no form, where there are any")
     say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")
     cells = [int(x.replace(",", "")) for ln in m.split("\n") if re.match(r"\| (x86isa|processors|\*\*nothing)", ln) for x in ln.split("|")[2:3]]

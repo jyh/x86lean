@@ -50874,6 +50874,25 @@ What the first drive had, said here and counted nowhere: 142 of the 144 gaps and
 - **Q3:** of the 708, 0 to 8 are found. (P3 said 10 to 45. The first drive says that this was too high, and I have seen it.)
 - **Q4:** no row that D727 proves to be the same function is found. The theorem and the drive are two referees, and they share the definition and nothing else.
 
+**READ, the second drive (12-24, z131).** 126,279 instructions, 11,545 of A at 60 states and 114,734 of B at 16; 7,751 seconds on eight workers. With nothing moved the copy ends as the model does at every state, and no pin is false.
+- **Q1 HELD.** A finds its five, and B finds MOVQ mm, m64. So the drive counts.
+- **Q2 HELD:** 143 of the 144 gaps (139 by A, 4 by B) and 396 of the 400 seen rows (391 and 5).
+- **Q3 HELD, at its lower edge:** of the 708, **none is found.** 331 STOOD and 377 are NEVER. No reason of D713 changes, and none of its figures.
+- **Q4 HELD, and it says little:** where nothing is found, no proved row is found. All 292 rows on a subtraction are NEVER, as P4 had it.
+
+**What "none found" does not say.** Among the 708 are 16 rows on the approximations whose reason is "the same value, or one inside the bound". One of them (`rcp14Canon64`, its dividend moved by one) is known to give another value at 28 of the 2^52 significands. The drive has all 16 as STOOD. It found none of those 28, and could not hope to. So STOOD is what the seal called it, a count of states. The fewest states behind a STOOD row are 31, the median 2,240.
+
+**The five known rows that it missed,** which is its rate in the open:
+| row of D713's table | class | what it would take |
+|---|---|---|
+| `stepEnv`, XGETBV reads ECX's low 32 bits (a gap) | STOOD, 5 states | ECX with bit 31 alone |
+| `Oracle.drawVal`, the 1 in `v <<< 1` | HIDDEN, 134 states | it moves a drawn value, and a drawn value is an undefined bit here |
+| `Flags.bzhi`, the 1 in `sz.bits - 1` | STOOD, 592 states | an index at the edge of the operand's size |
+| `aesSbox`, one entry | STOOD, 560 states | not opened |
+| `Bound.rsqrtLane`, the sign of the result at a source of zero or a denormal | **NEVER** | a lane with the sign set and the exponent 0, in RSQRTPS or RSQRTSS |
+
+⚠️ **The last one is a question about the drive and not about the row.** Such a lane is minus zero, which the pool was meant to hold. If no instruction on binary32 lanes ever got one, a NEVER of the floating-point definitions is worth less than it looks. Not opened here: row 487.
+
 ## D726 — Row 473 (O4): the two parts of the leak check that the population theorem leaves out, said as theorems; SEALED before anything elaborates (12-23, paris z127)
 **The question.** `silent_check_fixes_the_state` (D723) says that a silent check makes the two runs one state but for the general registers, the flags, the memory and the oracle's bits. The registers and the memory have a part of the check each, and each has a plant. But the check compares **names** and **text** there: the names of the registers that differ, and the watched bytes written out as digits. That a silent check means equal registers and equal bytes is said by nothing. Two registers with one name, or two bytes with one text, would let a leak pass.
 
@@ -51027,3 +51046,12 @@ The program learned three things for it: a number in a condition moves together 
 - **D722's table and mk_evexcd_rows.py:** the last even doubleword has no such neighbour, for the one above it is doubleword 0 once more.
 - **Two old counts of wrong rules** in the headers of mk_evexcd_anchors.py (eleven) and mk_evexs_anchors.py (eight and one).
 - **Noted, and not mended:** D722 says 315 pins, and the two modules that it names hold 305. Where the other ten stood is not on record.
+
+## D732 — Row 484 (O4): TRUSTBASE.md's numbers of rows are compared with the generators (12-24, paris z131)
+**Why.** TRUSTBASE.md says of many probe sets how many rows a processor read. Six of these numbers were behind their generators, and no gate read them (D731, section 2).
+
+**What it is.** `evidence_table.py --check` runs every generator already, so it counts the rows there and compares; CI has no new step and no new cost. A number belongs to the set that is named before it in the same clause, at most 60 letters back (`set BS, 480 rows`), or stands as a total (`BS at registers 17-19, 240 of 480`). A set's generator is the one whose own text begins with it. A set that no generator begins with is red, and so is a page from which no number is read.
+
+**Red first.** On TRUSTBASE.md as it was at 6f6eaab8 it names exactly the six: CF 640 for 642, CN 856 for 868, CO 368 for 369, CD 150 for 152, BX 119 for 159, BY 56 for 62. On today's page it reads 22 numbers and all agree. The self-test has eight arms for it, five of them a wrong number each.
+
+**What it does not see:** a number further than 60 letters from its set, or before the name (`48 rows of set CA`); a part of a set (`set BQ's 69 rows`); and any other file. The same question was asked once of every tracked text but the decisions, the queue and the batch records: no other file gives a set a number of rows that is behind.
