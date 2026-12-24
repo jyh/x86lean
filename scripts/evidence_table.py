@@ -29,7 +29,7 @@ TSV, MD = os.path.join(ROOT, "docs", "EVIDENCE.tsv"), os.path.join(ROOT, "docs",
 THIRD, LIMITS = os.path.join(ROOT, "docs", "THIRD.tsv"), os.path.join(ROOT, "hwprobe", "LIMITS.tsv")
 HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors\tthird\tlimits"
 # How many numbers of rows are read in each place, when it was last looked at (D738). Any other number is red: a number that is not read is not compared, and one that came would hide one that went.
-READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 49, "hwprobe/README.md": 15}
+READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 63, "hwprobe/README.md": 15}
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
 # The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, is that all of this form's rule?, which those are)}. They
@@ -109,15 +109,34 @@ def said_of(text, heads, counts):
     return len(got), bad
 
 
+WORDS = "one two three four five six seven eight nine ten eleven twelve".split()
+
+
+def parts(text):
+    """(rows, functions) that a bracket behind a number of rows adds up to, or None where it has no part: row 501. EVERY number of it is a part, in digits or a word, but one behind a letter (`D438`),
+    one before `until` (an older reading) and one before `apart` (a distance); `288 functions, two rows each` is a product. So a number that is no part and has none of these forms makes the sum wrong, and is seen."""
+    num = r"(?<![\w.-])(\d[\d,]*|%s)\b" % "|".join(WORDS)
+    val = lambda s: WORDS.index(s) + 1 if s in WORDS else int(s.replace(",", ""))
+    each = re.fullmatch(num + r" functions, " + num + r" rows each", text)
+    if each:
+        return val(each[1]) * val(each[2]), val(each[1])
+    got = [(val(m[1]), text.startswith(" functions", m.end())) for m in re.finditer(num + r"(?! (?:until|apart)\b)", text)]
+    return (sum(n for n, f in got if not f), sum(n for n, f in got if f)) if got else None
+
+
 def below(text):
     """(how many numbers of rows the header of a module of pins gives for itself, what is wrong with them): rows 496 and 499. `The 52 rows below`, `The 56 rows `hwprobe/shuf_probe.c` runs`, `92 functions, 369 rows`;
     two of them are two parts, and their sum is the module's; the number of functions is compared with it. A row is a line that begins with a tuple of numbers, and a function a name after `of hwprobe's`.
-    The numbers of older readings stand in brackets behind today's, `The 312 rows below (260 of D438, ...)`, and are not read."""
+    The numbers of older readings stand in brackets behind today's, `The 312 rows below (260 of D438, ...)`: they are its `parts`, their sum is compared with it, and a bracket that has them counts as one number more."""
     head = " ".join(text.partition("/-!")[2].partition("-/")[0].split())
-    got = [[int(n.replace(",", "") or 0) for n in g] for g in re.findall(r"\b[Tt]he (\d[\d,]*) rows (?:below|`hwprobe/)|\b(\d[\d,]*) functions, (\d[\d,]*) rows\b", head)]
+    at = [(m, [int((n or "0").replace(",", "")) for n in m.groups()]) for m in re.finditer(r"\b[Tt]he (\d[\d,]*) rows (?:below|`hwprobe/[\w.]*` runs)|\b(\d[\d,]*) functions, (\d[\d,]*) rows\b", head)]
+    got = [g for _, g in at]
     rows, functions = [a + c for a, _, c in got], [b for _, b, _ in got if b]
     there = len(re.findall(r"(?m)^ {2,6}\(+(?:0x|\d)", text)), len(set(re.findall(r"\bof hwprobe's (\w+) rows", text)))
-    return len(got), ["%s %s, and %d are below" % (" and ".join(map(str, said)), what, n) for what, said, n in (("rows", rows, there[0]), ("functions", functions, there[1])) if said and sum(said) != n]
+    inner = [(a + c, b or there[1], parts(head[m.end() + 2:].partition(")")[0])) for m, (a, b, c) in at if head.startswith(" (", m.end())]
+    inner = [(r, f, p) for r, f, p in inner if p]
+    return len(got) + len(inner), ["%s %s, and %d are below" % (" and ".join(map(str, said)), what, n) for what, said, n in (("rows", rows, there[0]), ("functions", functions, there[1])) if said and sum(said) != n] + [
+        "the parts in brackets are %d %s, and the number is %d" % (s, what, n) for r, f, p in inner for what, s, n in (("rows", p[0], r), ("functions", p[1] or f, f)) if s != n]
 
 
 def named(text, counts):
@@ -532,7 +551,11 @@ def selftest():
         "each form of a number is read out to its own edge (%s)" % {k: said_of(t, heads, n)[0] for k, t in edge.items()})
     pins = "/-\nThe 9 rows below\n-/\n/-! ## The 1,0\n%s\n-/\n  ([  -- all 1 of hwprobe's f_a rows\n    (0x1, 2),\n  -- all 1 of hwprobe's f_b rows\n    ((0x2, 3), true)] : List).all f = true\n      ([(false, .d)] : List)\n"
     for h, want in (("The 2 rows below", (1, [])), ("The 3 rows\nbelow", (1, ["3 rows, and 2 are below"])), ("1 functions, 1 rows. Set X: 1 functions, 1 rows", (2, [])), ("The 2 rows `hwprobe/a.c` runs", (1, [])), ("The 1 rows below. The 1 are the rows of D438, and", (1, ["1 rows, and 2 are below"])),
-                    ("The 2 rows below (1 of D438, one of D712)", (1, [])), ("3 functions, 2 rows", (1, ["3 functions, and 2 are below"])), ("1 functions, 1 rows", (1, ["1 rows, and 2 are below", "1 functions, and 2 are below"])), ("no number", (0, []))):
+                    ("The 2 rows below (1 of D438, one of D712)", (2, [])), ("The 2 rows below (1 of D438, two of D712)", (2, ["the parts in brackets are 3 rows, and the number is 2"])),
+                    ("The 2 rows below (D438's 1, whose elements are one apart, and D712's 1)", (2, [])), ("The 2 rows below (1 until D530 added f_b)", (1, [])), ("The 2 rows below (set AT's probe)", (1, [])), ("The 2 rows below (2 functions, one rows each)", (2, [])),
+                    ("The 2 rows below (2 functions, two rows each)", (2, ["the parts in brackets are 4 rows, and the number is 2"])), ("The 2 rows below (1 functions, two rows each)", (2, ["the parts in brackets are 1 functions, and the number is 2"])),
+                    ("2 functions, 2 rows (1 functions and 1 rows of D596, one functions and one rows of D718)", (2, [])), ("2 functions, 2 rows (two functions and 1 rows of D596, one functions and one rows of D718)", (2, ["the parts in brackets are 3 functions, and the number is 2"])),
+                    ("The 2 rows below (1, and one near ones since D721)", (2, [])), ("The 2 rows `hwprobe/a.c` runs (1 of D438, 2 of D712)", (2, ["the parts in brackets are 3 rows, and the number is 2"])), ("3 functions, 2 rows", (1, ["3 functions, and 2 are below"])), ("1 functions, 1 rows", (1, ["1 rows, and 2 are below", "1 functions, and 2 are below"])), ("no number", (0, []))):
         say(below(pins.replace("The 1,0\n%s", h)) == want, "a module's own number of rows: %r (%s)" % (h, below(pins.replace("The 1,0\n%s", h))))
     say(named("`mk_a_rows.py` (480\nrows, 9 rows), `mk_f_rows.py --cu`: PMINSW, 19 rows; `mk_b_rows.py`, 7 rows; `mk_c_rows.py` (361 rows) `mk_z_rows.py` (5 rows)", n) == (4, ["mk_c_rows.py: 361 rows, and it writes 362", "mk_z_rows.py: 5 rows, and it writes none"]), "a page's number of a generator that it names")
     say(behind({"p": (21, []), "q": (3, ["x"])}, {"p": 22, "q": 3}) == ["q, x. Correct the sentence there", "p: 21 numbers of rows are read, and READ says 22. One that is not read is not compared: write it as `said_of`, `below` or `named` reads it, or, where one came or went, correct READ"],

@@ -51178,7 +51178,7 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **Red first, in memory.** The new self-test over the old `below` is red in three arms, and over the old `behind` in two. The new comparison over the old headers names the three, and the 214. Six changes to the new code are each red.
 
-**Not read, as before:** a module whose header gives no number, a number of functions that stands without its rows (AnchorsCmp's 64, AnchorsEvexFma's 288), and the parts in the brackets: 13 headers have them, all 13 add up (gemini's read), and nothing asks.
+**Not read, as before:** a module whose header gives no number, a number of functions that stands without its rows (AnchorsCmp's 64, AnchorsEvexFma's 288), and the parts in the brackets: 13 headers have them, all 13 add up (gemini's read), and nothing asks (*since D740 their sum is asked*).
 
 **BUILT (12-24):** 200 jobs, no error, over these files. The axiom gate is clean over 14,789 and 11,289 declarations, D737's numbers, because no statement moved.
 
@@ -51196,3 +51196,16 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 ⛔ **NOT RUN HERE when this was written:** the gate itself, which asks Lean for the table's rows (the disk of the machine was too full for it by the rule of the day). Its self-test is green, 117 arms, with the rows as Lean prints them written by hand. **PREDICTION, for the full CI at this commit:** A10 is green over every mnemonic, the compares among them, with no exclusion, and names the four values.
 
 **With it:** record 70 names RDTSC among its 14 vectors that no checker reads. D720 and D721 say where the lab stands at the forge. D738 has the right number of headers, and says that the parts in their brackets are compared with nothing.
+
+## D740 — Row 501 (O4, O114): the parts in the brackets of a module's header are added up and compared (12-24, paris z142)
+**From gemini's read of D738** (low 2). `The 312 rows below (260 of D438, four of D712, 48 of D718)`: the 312 was compared with the rows, and the three parts with nothing. The next set that grows makes the 312 red, and whoever corrects it can leave the parts behind.
+
+**The rule, in `evidence_table.py`.** The bracket directly behind a number of rows is added up, and the sum must be that number; parts that are functions must add up to the number of functions. EVERY number in the bracket is a part, in digits or a word up to twelve. Four forms are none, and they are named: a number behind a letter (`D438`), one before `until` (AnchorsEvexB's 316, an older reading), one before `apart` (AnchorsKcmp's "one apart", a distance), and `288 functions, two rows each`, which is a product (AnchorsEvexFma) and is asked as one. So a form that nobody has thought of makes a wrong sum, and is red. It is not passed over.
+
+**A bracket that has parts counts as one number more** in the count that must be equal (D738): 49 numbers and 14 brackets, 63. A bracket that is moved away from its number is therefore red too.
+
+**Red first, in memory.** The old code under the new self-test is red in ten arms. Fifteen changes to the new code are each red. Each of the 34 parts of today's 14 brackets was moved by one: the new code sees 34, and the old one saw one, by accident ("288 functions, 3 rows" has the form of a module's own numbers). Today's 63 are all right, and the gate is clean over the tree.
+
+**Not read:** a bracket that stands further off than directly behind its number, which today none does; and whether a part is the right note's. The sum says nothing of two parts that are wrong by as much in opposite directions.
+
+No `.lean` file moved.
