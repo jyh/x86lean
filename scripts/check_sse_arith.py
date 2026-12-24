@@ -11,7 +11,7 @@ The model's record must read what is computed. x86isa's must too, but where `che
 
 rc 0 every value as computed; 1 a finding; 2 nothing was judged. A case that stops is computed too (D702): a 16-byte operand in memory at an
 address that is no multiple of 16 (SDM Vol. 1, 11.4.1: #GP), or an exception whose mask in MXCSR is clear (D730; 11.5.2: #XM), and nothing else here. NOT ASKED: a field that these instructions do not write;
-of a case that stops, anything but that both sides refuse; any case under DAZ or FTZ, which is refused by name;
+of a case that stops, anything but that both sides refuse; a case under DAZ or FTZ, which is refused by name, unless the address of its 16-byte operand stops it before MXCSR is asked;
 the VEX and EVEX forms, which are not in a differential's floating-point part.
 """
 import argparse, collections, os, re, sys
@@ -402,12 +402,13 @@ def selftest():
     # one form of each branch of `read`, at a denormal source, which DAZ would make a zero
     FORMS = [f'{o} %xmm1, %xmm0' for o in ('addsd', 'comisd', 'ucomiss', 'cvtsd2ss', 'cvtps2pd')] + ['cvttsd2si %xmm1, %eax', 'cvtss2si %xmm1, %eax', 'cvtsi2sdl %eax, %xmm0']
 
-    def asked(text, ctl):
+    def asked(text, ctl, rax=1):
+        """Does it stop? None if it is refused by name."""
         try:
-            read(text).stops(Pre({**p, 'rax': hexw(1, 64), 'xmm0': hexw(0x3FF << 52, 128), 'xmm1': hexw(1, 128), 'mxcsr.ctl': hexw(ctl, 16)}))
-            return True
+            return read(text).stops(Pre({**p, 'rax': hexw(rax, 64), 'xmm0': hexw(0x3FF << 52, 128), 'xmm1': hexw(1, 128), 'mxcsr.ctl': hexw(ctl, 16)}))
         except ValueError as e:
-            return 'DAZ or FTZ' not in str(e)
+            return None if 'DAZ or FTZ' in str(e) else str(e)
+    flush = 0x1ec0, 0x0fc0, 0x9f80
     one, two, big, snan, qnan, den, least = 0x3FF << 52, 0x400 << 52, 0x7FE << 52, 0x7FF0000000000001, 0x7FF8 << 48, 1, 1 << 52
     third, half = 0x3FD5555555555555, 0x3FE << 52
     raise_ = {'IE': (0x80, 'addsd', one, snan), 'DE': (0x100, 'addsd', one, den), 'ZE': (0x200, 'divsd', one, 0), 'OE': (0x400, 'mulsd', big, two), 'UE': (0x800, 'mulsd', least, third),
@@ -419,7 +420,8 @@ def selftest():
             ('an exact tiny product stops under a clear UM, and runs under a set one', [xm('mulsd %xmm1, %xmm0', 0x1780, least, half), xm('mulsd %xmm1, %xmm0', 0x1f80, least, half, 0, 0)], [stopped, ran]),
             ('one lane of a packed form is enough, and a lane above a scalar is not read', [xm(f'{o} %xmm1, %xmm0', 0x1f00, one | one << 64, one | snan << 64, k, k) for o, k in (('addpd', 1), ('addsd', 0))], [stopped, ran]),
             ('a compare and a conversion stop too', [xm(t, 0x1f00, one, snan) for t in ('comisd %xmm1, %xmm0', 'cvtsd2ss %xmm1, %xmm0', 'cvttsd2si %xmm1, %eax')], [stopped] * 3),
-            ('under DAZ or FTZ no form is computed, a compare and a truncation among them', [asked(t, c) for c in (0x1ec0, 0x0fc0, 0x9f80) for t in FORMS], [False] * 3 * len(FORMS)),
+            ('under DAZ or FTZ no form that is reached is computed, a compare and a truncation among them', [asked(t, c) for c in flush for t in FORMS], [None] * 3 * len(FORMS)),
+            ('under them too a 16-byte operand at no multiple of 16 stops, and at a multiple it is refused by name', [asked('addps (%rax), %xmm0', c, a) for c in flush for a in (8, 0x1000)], [True, None] * 3),
             ('both run where it stops, or one alone does: a finding', [xm('addsd %xmm1, %xmm0', 0x1f00, one, snan, a, b) for a, b in ((0, 0), (0, 1), (1, 0))], [(1, {})] * 3)):
         ok.append(got == want)
         print(f"  {'ok ' if ok[-1] else 'RED'} {what}" + ('' if ok[-1] else f': {got}'))
