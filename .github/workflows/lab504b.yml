@@ -1,0 +1,27 @@
+name: lab504b
+# D746: the five proof files of the lab over the changed Prove.lean, side by side on hosted runners. Never merged. Each job ends green either way: READ its output.
+on:
+  push:
+    branches: ['paris/lab-504b']
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [Same, SameSub, SameIf, SameRound, SameEvery]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build EveryMore Moved.Prove RoundRows  > build.txt 2>&1 || { echo "ASKED build rc 1"; grep -A12 '^error' build.txt | head -c 12000; echo ASKED-END; echo STOP=1 >> "$GITHUB_ENV"; }
+      - name: ask
+        if: env.STOP != '1'
+        run: |
+          rc=0
+          timeout 3000 lake env lean -M 11000 -DmaxErrors=2000 lab/${{ matrix.file }}.lean 2>&1 | tee out.txt | cut -c1-4000 || true
+          rc=${PIPESTATUS[0]}
+          echo "ASKED ${{ matrix.file }} rc $rc errors $(grep -c 'error' out.txt) rows $(grep -c '^SAME' out.txt)"; echo ASKED-END
