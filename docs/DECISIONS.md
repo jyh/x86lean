@@ -50600,6 +50600,8 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 
 They get theorems where the rule can be said over every input, and rows where a processor should say it (row 461).
 
+**CORRECTED (D721, 12-23):** 711 the same function and 141 gaps, of 18 kinds still. Two non-author reads found three rows filed as "the same function" that are not.
+
 **What the drive got wrong on its way:**
 - A fixed limit of twenty minutes for the control ended seven processes on a loaded box, with no answer taken. The control now says that it goes on, and the cases are shared out among the processes, so that each is controlled once: six minutes, not twenty.
 - `--vec` with a name that no vector has ran a control over 0 cases, and green. It is refused now.
@@ -50620,7 +50622,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 
 **Now.** Each entry of XED's instruction tables names the type of its destination's elements and says whether the form reads an opmask. `check_evex_elem.py --extract-xed` takes one line a mnemonic out of them (`docs/xed-evex-mask.tsv`, 527 mnemonics, from intelxed/xed at 65b44abb), and arm A10 compares the two as sets, by mnemonic.
 
-**Read:** all 316 mnemonics agree. So no answer of the model was wrong, and a wrong one is red now. Each of the 1,232 emitted widths moved by one, up and down: 1,200 are refused. The other 32 belong to eight compares (VPCMPEQB and its kin). Their EVEX forms write a mask register, and the model refuses those arms before the width is read.
+**Read:** all 316 mnemonics agree. So no answer of the model was wrong, and a wrong one is red now. *(D719: too much said. A width that no entry of XED's has for that mnemonic is red; two forms of one mnemonic with their widths exchanged would not be. None has two widths today.)* Each of the 1,232 emitted widths moved by one, up and down: 1,200 are refused. The other 32 belong to eight compares (VPCMPEQB and its kin). Their EVEX forms write a mask register, and the model refuses those arms before the width is read.
 
 **What it does not say.** XED is a table too, as LLVM's and x86isa's are. A processor has read the masked forms of the sets that ask them, and no others.
 
@@ -50678,3 +50680,58 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - **P2:** the five modules elaborate by `decide`, and no file of the model changes.
 - **P3:** of the 18 moved numbers of D713 that these rows were made for (sites 137, 1847, 1953, 1955, 1957, 1959, 3733, 3745, 4011, 4163, 4361, 5715, 5719 and 5721), 17 are seen by a new pin. The one that is not: 1959 one less, which loses the refusal of imm8[6]. No row can ask that, for a processor runs what the model refuses; `pcmpstr_refuses` holds it.
 - **P4:** the five modules together grow by 1,000,000 to 2,500,000 ku.
+
+**READ so far (12-23).** **P2 HELD:** the five modules elaborate (EXIT=0, no error), and no file of the model changed. **P3 HELD, as sealed:** the lab copy of the model with one number moved at a time, over the 489 pins of the five modules: with nothing moved all are true; 17 of the 18 moved numbers are seen, each by a pin of a new function or of a function with a new row, and 1959 one less by none. P1 waits for the probe, P4 for the full CI.
+
+## D719 — Row 465 (O4): what two reads found in A10 and in record 70 (12-23, paris z122)
+**The reads** (reader-gemini, lines 253 and 255; gemini scored them apart: no HIGH, no MEDIUM, six LOW). To the third question of D715 gemini answers yes: XED's destination type names what the opmask selects in each of the 527 mnemonics, 26 of them read one by one in the manual.
+
+**A10 (`check_evex_elem.py`):**
+- It compared the digits of the two answers and dropped the rest, so `-`, `noForm` or a mask register beside a width was not seen. It compares the whole answers now. **That was red at once, on two:** VPBROADCASTB and VPBROADCASTW have a width and a `noForm`. Both reads had said that no mnemonic has two answers, and so had my draft of this note; it is true of XED's 527 and not of our table. The `noForm` is a value of the syntax that no instruction spells, a floating-point broadcast of a byte or a word, which carries the integer form's name. The two are named in the gate, with the reason; a third would be red, and so would a name that has no `noForm` any more. No answer of the model is wrong.
+- An operand of the mask type in a spelling that the reader does not know read as "no opmask", but for one spelling that was refused. Each such operand is now the opmask, a mask register that is an operand of its own, or refused. The twelve tables hold no other: the extract comes out byte for byte as it stands.
+- A mnemonic that stood twice in the extract kept its last line. It is refused.
+- `load_xed` and `derive_xed` had no arm in the self-test. They have six. Of the arms that the two reads asked for, seven are red on the code as it was.
+- Two old sentences of the gate, and one of D715, said less or more than A10 does.
+
+**Record 70:** the record says now what its second run was, and which 1,318 cases `docs/THIRD.tsv` does not hold.
+
+**Beside them, found by running each command of CI's build here:** `sqrtps_m`, one of record 70's six vectors, had no line in the list of `claimed_forms.py`, so that gate was red from f2dbdbfb on, the commit that brought the vector. It has one now. That gate's own self-test plants its faults in README.md itself, and puts it back; a gate that reads README.md beside it reads the plant. CI runs them one after another. Whoever runs them side by side runs that one alone.
+
+**Left, for the next change of a file of `X86/`,** which rebuilds every module: `docs/COVERAGE.md` gives `sqrtps` the shape `x,x` alone, and the model has `x,m` (the only VEX or legacy memory form of the 906 rows that is not said); and the comment above the rotate (D714).
+
+## D720 — Row 464 (O4): the `undefined` column, moved like the rest of the model, and its leak check with each part taken out; SEALED before anything is built or run (12-23, paris z123)
+**The question.** The column says where the model does not commit. The comparator excuses a difference there, so a wrong column hides a wrong answer. D708 and D713 moved what `step` reaches, and the column's own definitions are not among that. D713 also asked only whether the state after the step differs: a moved number that changes which bits are DRAWN, and no bit of that case, was filed as "seen by nothing".
+
+**Three sets are asked:**
+- **A, the column's own numbers.** What `undefinedFlags`, `undefinedRegs` and `undefinedLeaked` reach and `step` does not: 34 definitions, 29 numbers and comparisons in 10 of them, **58 moved models**, made as in D708 and D713 (`lab/CountUnd.lean` on the lab branch). Seven of the 29 only write a number out as text (`hexPad`, `hex64`, `hex8`, `renderWindow`, `partName`). Held out: the fuel of `hexPad.go`, and the place of each register in its type.
+- **B, the leak check without one of its parts.** `undefinedLeakedBy` is a conjunction of **nine** comparisons. Each is taken out by itself: 9 models.
+- **C, the 1,239 moved models of D713 that no pin and no case saw,** whatever reason they were given: does the drawn set of flags and registers differ at any case, does the leak check fire, or does the sweep of the column's conditions fail?
+
+**What sees a moved model here:** a pin; a case where the record differs, or where the leak check fires; the sweep; a gate of `scripts/`. A change of the names alone, at a case where x86isa is not asked, is no referee and is counted by itself.
+
+**Not asked:** the comparator and the sweep in `Main.lean`, which are tools with their own red arms; the wording of the table's column, which the sweep reads; a leak into memory outside the watched windows.
+
+**Sealed:**
+- **P1, the control:** with nothing moved every pin is true, each record and each name is as the model has it, and nothing leaks. WRONG IF not: then nothing below counts.
+- **P2, set A:** 45 to 52 of the 58 are seen, 6 to 9 are the same function, 1 to 4 are gaps. The name of a register drawn whole (`partName`, the 64) is among the gaps.
+- **P3, set B:** two of the nine are seen, the cursor (D226's plant) and the MMX registers (`check_mmx_format.py` reads the text). The other seven can be taken out and everything stays green.
+- **P4, set C:** 1 to 10 of the 1,239 change the drawn set, and at most 3 of those stand under "the same function".
+- **P5:** nothing that sees a moved model shows the column of today to be wrong.
+
+## D721 — Line 257 (O4): three of D713's 714 reasons were wrong, and two of them were open gaps; six near rows, SEALED before the probe (12-23, paris z123)
+**The reads** (reader-gemini over 255 of the 714 rows, gemini by its own drive and reading). Three moved models that the table calls "the same function" are not:
+- **VPBROADCASTMB2Q and VPBROADCASTMW2D, the width of the mask field** (`stepKSel`, 8 and 16, one less): a mask of 0x80, or 0x8000, would give 0 in each element. The table had called these numbers "a divisor of a count". **No pin, no case and no theorem saw either.** `broadcastm_even` gives `bcstmBits` its own 8 and 16, so it does not ask what `step` gives it.
+- **PCMPxSTRx, imm8 / 16 made / 15:** the polarity changes at eight bytes. It is closed since D716 (`pcmpstr_ignores_bit_7`) and D718 (the rows at 0x9a).
+
+The model is right at all three.
+
+**Why no row could ask it.** The generator of set BY cleared the highest bit of the field itself, so that the field was never all ones; and its own arm asked only that the field be neither 0 nor all ones.
+
+**Now** each of the six VPBROADCASTM functions has a near row after all older rows, whose mask has the highest bit of its field alone, with other bits above the field. The field is even too, which was one of D713's gaps. The self-test has two wrong rules more, a field one bit short and a field whose bit 0 is always set: each is refused by the six near rows and by no other. The 56 older rows are byte for byte as they were.
+
+**The table** (`lab/READ-NUM-2026-12-23.tsv`) is corrected for these three, and in the reasons of 17 more: RCP14 at 2^105 + 1 gives one unit more at 28 significands, inside the bound; the binary32 callers do pass bits above the lane, and the write cuts them off; two operands of VFPCLASS are not read at all. Of the 714, gemini did not drive about 25 helpers one by one, and 459 rows had one reader and not two.
+
+**Sealed:**
+- **P1:** the six pins hold of the model as it stands (`Tests.AnchorsKsel`). Read before this was written: it elaborates, no error.
+- **P2:** each of the two moved numbers is seen by near pins, the 8 by three and the 16 by three, and by no older pin.
+- **P3:** an AMD and an Intel with AVX-512 read the six rows as wanted.

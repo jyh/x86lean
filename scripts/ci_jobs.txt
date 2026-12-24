@@ -22,7 +22,7 @@ ci.yml ku-delta-shard 2a55769f0c080f97
 ci.yml selftest 7b889e5d30e44a82
 ci.yml selftest-gate a28ed93bb2af998e
 hwprobe.yml (beside the jobs) c82a1093efdbd967
-hwprobe.yml (its text) b1a82a3573bf6adf
+hwprobe.yml (its text) 1036eeee69c51102
 hwprobe.yml clmul256-ran 7d55d12e70038713
 hwprobe.yml evexbcst-ran 2c3a7d8410fa3350
 hwprobe.yml evexcd-ran 9da9ba41223e3d36
@@ -33,7 +33,7 @@ hwprobe.yml evexqmul-ran 24ceb8a63651968c
 hwprobe.yml evexsh-ran b687076d1336429f
 hwprobe.yml evexvbmi2-ran af58535f39b6f8ce
 hwprobe.yml evexvnni-ran 2151f9dcf23e28b8
-hwprobe.yml referee 42140d4421caec55
+hwprobe.yml referee 9de604442317ec39
 scrub.yml (beside the jobs) 74a58a6f61072aff
 scrub.yml (its text) baee2377fa525f88
 scrub.yml infra-names 7fd8317a7331761b

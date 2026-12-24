@@ -37,6 +37,10 @@ declared values: 3384 declared differences, both sides as computed; 10197 values
 sse arithmetic: 217913 values and flags computed over 30039 cases of 290 vectors (606 more computed to stop, and they do; 442 where x86isa is computed to differ); findings 0
 integer cases: 16011661 fields computed over 167778 cases of 1741 vectors, 507123 of them moved by the instruction; 3502 more cases stop; 95027 undefined fields and 171 drawn low parts, the same as the model's; findings 0
 ```
+**By vector:** `docs/THIRD.tsv` names another run, 51507026065. It is of the same tree (d7fc1f82) and was made to list this computation vector by vector. Its rows hold 204,451 of the
+205,769 cases. The other 1,318 belong to the 14 vectors that neither checker reads (`-` in its second column: CPUID, the draws, MXCSR's load and store, the interrupt flag, UD1), whose
+zeros say that nothing was counted there, and not that nothing is missing.
+
 The two shifts by 16, read off the model's records by the manual's rule: the source word whole in memory in all 186 cases, CF the destination's bit 0 (SHLD) or bit 15 (SHRD); 66 different operand pairs, CF seen both ways in both.
 
 ## 3. WHAT THIS RUN DOES NOT SAY

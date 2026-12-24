@@ -154,9 +154,9 @@ def textbook(op, seeds, kseed, defect=None):
     if fam == "pmovm2":
         return pack([((1 << w) - 1) if (kseed[ks] >> j) & 1 else 0 for j in range(n)], w, keep, ln)
     field = 16 if w == 32 else 8
-    if defect == "r-field-wide":
-        field *= 2
-    return pack([kseed[ks] & ((1 << field) - 1)] * n, w, keep, ln)
+    if defect in ("r-field-wide", "w7-field-short"):
+        field = field * 2 if defect == "r-field-wide" else field - 1
+    return pack([kseed[ks] & ((1 << field) - 1) | (defect == "w8-field-odd")] * n, w, keep, ln)
 
 
 WRONG = [
@@ -166,6 +166,8 @@ WRONG = [
     ("(w4) k0 read as k0's value, not as no write mask", "w4-k0-as-value"),
     ("(w5) VPMOVM2* or VPBROADCASTM* keeping DEST's bits at and above len", "w5-high-kept"),
     ("(w6) vpblendmd's element width read as bytes (a mask bit per byte)", "w6-d-as-bytes"),
+    ("(w7) VPBROADCASTM*'s field one bit short (D720: no row had that bit set)", "w7-field-short"),
+    ("(w8) VPBROADCASTM*'s field with bit 0 set whatever the mask holds (D720)", "w8-field-odd"),
 ]
 
 ROWS = []
@@ -196,6 +198,17 @@ def build():
         v = dict(seeds)
         v[dst] = textbook(op, seeds, kseed)
         ROWS.append((op[0], op, seeds, kseed, f, (v, list(kseed))))
+    for op in OPS:                                                  # D720: after every older row, the field's HIGHEST bit alone
+        if op[1] != "pbcstm":
+            continue
+        near = random.Random("row_%s_near" % op[0])
+        seeds = {r: bytes(near.getrandbits(8) for _ in range(64)) for r in REGS}
+        kseed = [near.getrandbits(64) for _ in range(8)]
+        field = 16 if op[3] == 32 else 8
+        kseed[op[8]] = 1 << (field - 1) | 0xA5C3 << field
+        v = dict(seeds)
+        v[op[5]] = textbook(op, seeds, kseed)
+        ROWS.append((op[0] + "_near", op, seeds, kseed, 0, (v, list(kseed))))
 
 
 def disagreements(defect):
@@ -340,7 +353,7 @@ def anchors_block():
     lines = [BEGIN]
     for name, op, seeds, kseed, f, (wr, _wk) in ROWS:
         _fn, fam, mn, w, ln, dst, s1, s2, ks, wm, z, text = op
-        n = len(BYTES[name]) // 2
+        n = len(BYTES[op[0]]) // 2
         regs = ", ".join(AA.hx(seeds[r]) for r in REGS)
         kk = ", ".join("0x%016x" % x for x in kseed)
         lines += ["", "set_option maxRecDepth 8000 in", "theorem d574_%s_pin :" % name[2:],
@@ -374,7 +387,7 @@ def summary():
     for _name, op, *_ in ROWS:
         n[op[2]] = n.get(op[2], 0) + 1
     return ("rows %d functions %d plant %s plant-op %s\n" % (len(ROWS), len(OPS), PLANT_ROW, OPS[0][0])
-            + "set BY: %d rows, one function each (%s); %d write-masked, %d zero-masked, %d with a memory source"
+            + "set BY: %d rows, one function each and six near ones (%s); %d write-masked, %d zero-masked, %d with a memory source"
             % (len(ROWS), ", ".join("%s %d" % kv for kv in n.items()), sum(1 for op in OPS if op[9]),
                sum(1 for op in OPS if op[10]), sum(1 for op in OPS if op[1] == "blend" and op[7] is None)))
 
@@ -388,7 +401,9 @@ def selftest():
         ok = ok and cond
 
     build()
-    arm(len(ROWS) == len(OPS) == len({r[0] for r in ROWS}) == 56, "56 rows, one function each, names distinct (%d)" % len(ROWS))
+    near = [r for r in ROWS if r[0].endswith("_near")]
+    arm(len(OPS) == 56 and [r[0] for r in ROWS] == [op[0] for op in OPS] + [op[0] + "_near" for op in OPS if op[1] == "pbcstm"] and len(near) == 6,
+        "56 rows, one function each, and after them a near row for each of the six VPBROADCASTM* (%d)" % len(ROWS))
     arm(sorted(BYTES) == sorted(op[0] for op in OPS), "BYTES has exactly one entry per function")
     eb = {op[0]: bytearray.fromhex(BYTES.get(op[0], "00" * 8)) for op in OPS}
     arm(all(eb[op[0]][0] == 0x62 for op in OPS), "every row's bytes are an EVEX encoding (0x62)")
@@ -424,7 +439,7 @@ def selftest():
         "every VPMOVM2* source k has element 0's bit set and element 1's clear, and every bit at and above len/w set (%d)"
         % len(pm))
     pb = [r for r in ROWS if r[1][1] == "pbcstm"]
-    arm(len(pb) == 6 and all(0 < r[3][r[1][8]] & ((1 << (16 if r[1][3] == 32 else 8)) - 1)
+    arm(len(pb) == 12 and all(0 < r[3][r[1][8]] & ((1 << (16 if r[1][3] == 32 else 8)) - 1)
                              < (1 << (16 if r[1][3] == 32 else 8)) - 1
                              and (r[3][r[1][8]] >> (16 if r[1][3] == 32 else 8)) & 0xFFFF for r in pb),
         "every VPBROADCASTM* source k has a field neither 0 nor all ones, and nonzero bits above the field (%d)" % len(pb))
@@ -438,10 +453,12 @@ def selftest():
     for label, defect in WRONG:
         dis = disagreements(defect)
         arm(len(dis) > 0, "%s: refused on %d row(s), e.g. %s" % (label, len(dis), dis[0] if dis else "NONE"))
+    arm(disagreements("w7-field-short") == [r[0] for r in near] == disagreements("w8-field-odd"),
+        "a field one bit short, and one with bit 0 always set, are refused by the six near rows and by no other (D720)")
     # a REACH arm, not a P3 wrong model: only silicon can refute a textbook that reads past VPBROADCASTM*'s field, and
     # it can do so only if every such row's source carries bits above the field (D574 §4's fourth WRONG IF)
     dis = disagreements("r-field-wide")
-    arm(len(dis) == len(pb) == 6, "a VPBROADCASTM* reading twice its field disagrees on every one of its rows (%d of %d), so"
+    arm(len(dis) == len(pb) == 12, "a VPBROADCASTM* reading twice its field disagrees on every one of its rows (%d of %d), so"
         " silicon can refute a textbook that reads past the field" % (len(dis), len(pb)))
     try:
         import oracle_availability as OA

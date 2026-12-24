@@ -61,8 +61,10 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
 form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity.  D713 found that
 158 of the 220 widths of the table are read by no pin, so a wrong one was invisible wherever the form takes no broadcast; A10 is their referee, and Z2's silicon
 sets are the second one for the forms that they ask.  A5 sees a broadcast WIDTH only where
-EVEX.W is W0 or W1.  The rows are the SDM's, read by hand (D555), and both other origins are TABLES (x86isa's
-catalogue, LLVM's): none of this is a processor's reading, which Z4-B's silicon set supplies.
+EVEX.W is W0 or W1.  The rows are the SDM's, read by hand (D555), and the three other origins are TABLES (x86isa's
+catalogue, LLVM's, XED's): none of this is a processor's reading, which Z4-B's silicon set supplies.
+A10 compares SETS, one a mnemonic (D719): two forms of one mnemonic whose widths were exchanged would read the same.  No mnemonic has two widths
+today, in the table or in XED's.  And it asks the table, not `stepEvexMask`, which reads it.
 
 Usage:
     check_evex_elem.py              the gate (A1-A10)
@@ -71,7 +73,7 @@ Usage:
     check_evex_elem.py --selftest   every arm against a plant that must red it, and a control that must not
 Exit codes: 0 ok · 1 red · 2 refused (an input is missing or unreadable; never a verdict).
 """
-import collections, os, re, subprocess, sys
+import collections, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -579,6 +581,10 @@ def derive_extract(listing):
 # ── A10 ────────────────────────────────────────────────────────────────────────────────────────────────
 XED_TYPE = re.compile(r"(?:^|:)z?[iufbx]+(\d+)(?=:|$)")
 XED_MASK = re.compile(r"=MASK(?:1|NOT0)\(\):rw?:mskw")
+# D719: mnemonics that name a form and, beside it, a value of the syntax that no instruction spells. `bcast true .b` would be a floating-point broadcast of a byte;
+# the SDM has them for a doubleword and a quadword only (`bcastReg`), and the model gives the value the integer form's name.
+NOFORM_BESIDE = {"vpbroadcastb", "vpbroadcastw"}
+XED_KREG = re.compile(r"REG\d=MASK_[RBN]\(\):")            # a mask register that is an operand of its own, in ModRM or VEX.vvvv: no opmask
 
 
 def xed_entries(text):
@@ -592,9 +598,10 @@ def xed_entries(text):
         if not ops or len(pats) != len(ops):
             raise Refused(f"XED entry {name}: {len(pats)} patterns and {len(ops)} operand lines")
         for o in ops:
+            for w in o.split():                       # each operand of the mask type is the opmask or a mask register, in a spelling that is known
+                if ":mskw" in w and not XED_MASK.search(w) and not XED_KREG.match(w):
+                    raise Refused(f"XED entry {name}: an operand of the mask type in a spelling that is not read: {w[:80]}")
             if not XED_MASK.search(o):
-                if "mskw" in o and "MASK_NOT0" in o:
-                    raise Refused(f"XED entry {name}: an opmask in another spelling: {o.strip()[:120]}")
                 out.append((name, "-"))
                 continue
             dst = o.split()[0]
@@ -635,6 +642,8 @@ def load_xed(path=XED_EXTRACT):
     for line in open(path, encoding="utf-8"):
         if not line.startswith("#") and line.strip():
             m, ws = line.rstrip("\n").split("\t")
+            if m in ents:
+                raise Refused(f"{os.path.relpath(path, ROOT)}: two lines for {m}")
             ents[m] = set(ws.split(" "))
     if not ents:
         raise Refused(f"{os.path.relpath(path, ROOT)} has no entries — refusing, not reading zero")
@@ -642,13 +651,17 @@ def load_xed(path=XED_EXTRACT):
 
 
 def a10_check(rows, ents):
-    """(reds, mnemonics compared, those whose every XED entry writes a mask register) of the emitted rows' MASK column."""
+    """(reds, mnemonics compared, those whose every XED entry writes a mask register) of the emitted rows' MASK column. A name of NOFORM_BESIDE is asked without its `noForm`, and is red when it has none."""
     table = collections.defaultdict(set)
     for r in rows:
         table[r[0]].add(r[1])
     reds, same, kdst = [], [], []
     for m in sorted(table):
         t, x = table[m], ents.get(m)
+        if m in NOFORM_BESIDE:
+            if "noForm" not in t or t == {"noForm"}:
+                reds.append((m, sorted(t), "NOFORM_BESIDE names it, and it has no `noForm` beside a form"))
+            t = t - {"noForm"}
         if t == {"noForm"}:
             if x:
                 reds.append((m, "no EVEX form", sorted(x)))
@@ -659,8 +672,7 @@ def a10_check(rows, ents):
         if x == {"k"}:
             kdst.append(m)
             continue
-        tw, xw = {w for w in t if w.isdigit()}, {w for w in x if w.isdigit()}
-        if tw != xw:
+        if t != x:                                    # the whole answers (D719): `-`, `k` or `noForm` beside a width is a difference too
             reds.append((m, sorted(t), sorted(x)))
         else:
             same.append(m)
@@ -741,6 +753,7 @@ def gate():
             print(f"     {x[0]}: {x[1]} · {x[2]}")
     else:
         print(f"✅ A10 XED: the opmask's element width of all {len(same)} mnemonics is that of the destination in XED's tables")
+    print(f"   A10 sets aside the `noForm` of {len(NOFORM_BESIDE)}: a value of the syntax that no instruction spells, beside a form of the same name: {' '.join(sorted(NOFORM_BESIDE))}")
     if kdst:
         print(f"   EXCLUDED from A10: {len(kdst)} whose EVEX form writes a mask register (the model refuses that arm): {' '.join(kdst)}")
 
@@ -815,7 +828,7 @@ def gate():
         nf = sum(len(v) for v in llvm.values())
         print(f"✅ A7 LLVM: the broadcast set and the `{{k1}}` set of all {len(full)} mnemonics agree with {ver} "
               f"({nf} EVEX memory forms, {nlines} lines assembled)")
-    print("   NOT CHECKED: the mask WIDTH (LLVM reads `{k1}`'s presence, not its granularity; Z2's silicon sets referee it)")
+    print("   NOT CHECKED by A7: the mask WIDTH (LLVM reads `{k1}`'s presence, not its granularity; A10 asks XED for it, and Z2's silicon sets referee the forms they run)")
     return 1 if red else 0
 
 
@@ -885,7 +898,11 @@ def selftest():
             ("a form without an opmask", ent("VPSADBW", ["REG0=ZMM_R3():w:zu16 REG1=ZMM_N3():r:zu8"]), [("vpsadbw", "-")]),
             ("a VEX entry is not read", ent("VPADDB", [z], "AVX2"), [])):
         arm(f"A10 {what}", xed_entries(text) == want)
+    arm("A10 a mask register that is an operand is no opmask", xed_entries(ent("VPMOVM2B", ["REG0=ZMM_R3():w:zu8 REG1=MASK_B():r:mskw"])) == [("vpmovm2b", "-")])
     for what, text in (("a destination with no type", ent("VPADDB", ["REG0=ZMM_R3():w REG1=MASK1():r:mskw"])),
+                       ("an opmask in a spelling that is not read", ent("VPADDB", ["REG0=ZMM_R3():w:zu8 REG1=MASK_NOT0():r:mskw"])),
+                       ("another such, beside an entry that is read", ent("VPADDB", [z, z.replace("MASK1()", "MASK7()")])),
+                       ("an opmask that is only written", ent("VPADDB", [z.replace(":r:mskw", ":w:mskw")])),
                        ("an operand line without a pattern", ent("VPADDB", [z]).replace("PATTERN:    EVV\n", ""))):
         try:
             xed_entries(text)
@@ -897,8 +914,35 @@ def selftest():
     arm("A10 control: equal, the compare set aside, a kind without a form passed", a10_check(T, X) == ([], ["vpackssdw", "vpaddb", "vpsadbw"], ["vpcmpeqb"]))
     for what, rs, x in (("a width one more", [("vpaddb", "9", "-")], X), ("the source's width for the destination's", [("vpackssdw", "32", "32")], X),
                         ("an opmask on a form that takes none", [("vpsadbw", "64", "-")], X), ("no opmask on a form that takes one", [("vpaddb", "-", "-")], X),
-                        ("a mnemonic that XED lacks", [("vpnew", "8", "-")], X), ("no form, and XED has one", [("vpaddb", "noForm", "noForm")], X)):
+                        ("a mnemonic that XED lacks", [("vpnew", "8", "-")], X), ("no form, and XED has one", [("vpaddb", "noForm", "noForm")], X),
+                        ("a form with no opmask beside the width (D719)", [("vpaddb", "8", "-"), ("vpaddb", "-", "-")], X), ("a form refused beside the width", [("vpaddb", "8", "-"), ("vpaddb", "noForm", "noForm")], X),
+                        ("XED has a form with no opmask beside the width", [("vpaddb", "8", "-")], {"vpaddb": {"8", "-"}}), ("XED has a mask register beside the width", [("vpaddb", "8", "-")], {"vpaddb": {"8", "k"}})):
         arm(f"A10 plant: {what} reds", bool(a10_check(rs, x)[0]))
+    B, BX = [("vpbroadcastb", "8", "-"), ("vpbroadcastb", "noForm", "noForm")], {"vpbroadcastb": {"8"}}
+    arm("A10 a value that no instruction spells is set aside for a mnemonic that is named", a10_check(B, BX) == ([], ["vpbroadcastb"], []))
+    for what, rs in (("a named mnemonic with another width beside its `noForm`", [("vpbroadcastb", "16", "-"), B[1]]), ("a named mnemonic that has no `noForm` any more", B[:1]), ("a named mnemonic with no form left", B[1:])):
+        arm(f"A10 plant: {what} reds", bool(a10_check(rs, BX)[0]))
+    # D719: the two functions that had no arm. A directory of two tables, one mnemonic in both, and the file that is made of them.
+    with tempfile.TemporaryDirectory(prefix="x86lean-a10-") as td:
+        put = lambda f, s: open(os.path.join(td, f), "w", encoding="utf-8").write(s)
+        put("a-isa.xed.txt", ent("VPADDB", [z]) + ent("VPSADBW", ["REG0=ZMM_R3():w:zu16 REG1=ZMM_N3():r:zu8"]))
+        put("b-isa.xed.txt", ent("VPADDB", [z.replace("zu8", "zu16")]))
+        put("c-isa.xed.txt", ent("PADDB", ["REG0=XMM_R():rw:dq:u8"], "SSE2"))
+        put("notes.txt", ent("VPFAKE", [z]))
+        text = derive_xed(td, "0" * 40)
+        arm("A10 the extract: one line a mnemonic over the tables, and only their EVEX entries", [x for x in text.split("\n") if x and x[0] != "#"] == ["vpaddb\t16 8", "vpsadbw\t-"] and "c-isa" not in text and "a-isa.xed.txt " in text)
+        put("x.tsv", text)
+        arm("A10 the file reads back as the entries that made it", load_xed(os.path.join(td, "x.tsv")) == {"vpaddb": {"16", "8"}, "vpsadbw": {"-"}})
+        put("two.tsv", text + "vpaddb\t8\n")
+        put("none.tsv", "# columns\n")
+        os.mkdir(os.path.join(td, "bare"))
+        for what, go in (("a mnemonic that stands twice in the file", lambda: load_xed(os.path.join(td, "two.tsv"))), ("a file with no entry", lambda: load_xed(os.path.join(td, "none.tsv"))),
+                         ("a file that is not there", lambda: load_xed(os.path.join(td, "gone.tsv"))), ("a directory with no table", lambda: derive_xed(os.path.join(td, "bare"), "0" * 40))):
+            try:
+                go()
+                arm(f"A10 plant: {what} is REFUSED", False)
+            except Refused:
+                arm(f"A10 plant: {what} is REFUSED", True)
 
     # ⭐ Row 280 (D575): A4's population is what the census credits at AVX-512, derived (`demand_census.evex_credits`), so a
     # credit table added to the census is in A4's population or in its exclusions by construction, never in neither.
