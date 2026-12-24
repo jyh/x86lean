@@ -372,6 +372,7 @@ Tests.FlagsKept @ku 18204
 Tests.TheoremsUsed @ku 35201
 X86.Sys @ku 46
 # D716 (row 461): the NEW module's ku, from run 51516485538 at 9059ce8f, the count its ku-delta verdict printed (sealed under 400,000: missed)
-Tests.Numbers @ku 705714
+# D735 (row 489): `count_with_bit_63` takes a word that can fail, and the module reads 708,449: run 51598054028 at de4823f9, the count its ku-delta verdict printed (run 51575034436 at e091a02d, before D735, did not name it)
+Tests.Numbers @ku 708449
 # D723 and D726 (rows 469 and 473): the NEW module's ku, read on yukon with ku_delta's own measure (182,025 before D726's two theorems, 491,219 before D728's); the count is exact, so a run that prints another is a finding
 Tests.LeakParts @ku 540800
