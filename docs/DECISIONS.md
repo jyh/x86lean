@@ -49637,6 +49637,11 @@ paper planted one error at a time behind the sentences in which this repository 
    - **XADD of one register with itself.** The order of its two writes decides the result. The model writes SRC and then DEST, as the SDM says, and `step_xadd_reg_reg` states it for any two registers, the same one included; no vector runs it, so x86isa was never asked.
 3. **Its first run found two errors, both in it:** the point at which a repeated string form moves on, which the model's comment warns of, and what `.` means after an address-size prefix in the assembler's text.
 
+4. **Row 425, the rest: XED's flag tables** (12-23, paris z118; intelxed/xed at 65b44abb, its data files, read once by hand and used by nothing here). Which of CF, PF, AF, ZF, SF and OF does each table call undefined, and which does the model, at any of record 65's 198,590 cases? Of 298 mnemonics 292 have the same set.
+   - **XED has one more: AF after SBB.** The manual says that all six are set "according to the result", as for ADC, where XED says so too. x86isa and K compute it, and K's rule is the model's. So XED's table is the odd one of five. No probe row asks a processor.
+   - **The model has more at five.** CF after SHL and SHR by the width or more, and CF, PF, SF and ZF after SHLD and SHRD by more than the width: the manual's words, and XED's one clause for "a count other than 1" has no place for them. RDRAND's CF is no undefined flag: it says whether there was a number, which no model can know.
+   - Not compared: at which count OF is undefined. XED does not say what a count of 0 does.
+
 **What a green does not say:** one seat wrote this and the model from one manual. No processor has read these rows: x86isa was the referee of these forms, and the self-test holds the judge and the reader, not the rules.
 
 ## D676 — Row 429 (O4): XADD and XCHG stored at the address that they had just loaded, when the register is the address's own (12-23, paris z108)
@@ -50316,6 +50321,8 @@ Every limit in a function of another file that a build runs, moved by one step, 
 - P1: on this tree the job is green, in less than ten minutes.
 - P2: with two planted faults, a temporary directory without its prefix and a line in scripts/delta_accept.txt that does not parse, the first step and the last are red and every step between them has run.
 - P3: a judge that needs the planted job runs its first step and is red in its last; one that needs the green job is green.
+
+**READ (12-23, run 51478669859): P1, P2 and P3 HELD.** The job is green in 6 min 17 s. With the two faults its first step is red 55 s after the job began, the last one too, and all between them ran. One step more was red than was named here: the self-test of scripts/delta_accept.py reads the shipped file as well. The judge behind the planted job gave its verdict and is red in its last step; the other one is green. More than half of the time is the drift gate's self-test, 3 to 3.5 minutes.
 
 **What it does not do.** The measured halves of the three slow self-tests (`kernel-cost-selftest`'s nine arms, the two `-redfirst` jobs) need Lean and stay where they are. Check 19 does not read a job that waits for a judge in its turn.
 
