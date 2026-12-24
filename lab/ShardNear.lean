@@ -1,4 +1,4 @@
-import Pins.Tests_AnchorsAes
-import Pins.Tests_AnchorsSha
+import Pins.Tests_Numbers
+import Pins.Tests_NumbersInst
 import Moved.Drive
-unsafe def main (args : List String) : IO UInt32 := Moved.drivePins [("Tests.AnchorsAes", T_Tests_AnchorsAes), ("Tests.AnchorsSha", T_Tests_AnchorsSha)] Mv.siteRows args
+unsafe def main (args : List String) : IO UInt32 := Moved.drivePins [("Tests.Numbers", T_Tests_Numbers), ("Tests.NumbersInst", T_Tests_NumbersInst)] Mv.siteRows args
