@@ -51503,3 +51503,11 @@ ASKED every rc 0 errors 0
 - **P2:** `Tests.AnchorsKcmp` elaborates by `decide`; no file of the model changes.
 - **P3:** gemini's replay over the new block: the right model gives the mask in all of them; `low32-eq` is red in 3 rows and `ptestm-low32` in 2; and by halves every form of the compares and tests on words, doublewords and quadwords is red, 15 of 15 six times (9 to 12 of 15 before).
 - **P4, the K:** `Tests.AnchorsKcmp` grows by 10 to 18 % in ku, and no other module moves.
+
+**READ (12-24, the same hour).**
+- **P2 HELD:** 180 rows by `decide`, no error, in 6 seconds; no file of the model changed.
+- **P3 HELD:** the right model gives the mask in 1,381 of 1,381 rows (1,360 before); `low32-eq` is red in 3 rows, `ptestm-low32` in 2, and by halves it is 15 of 15 forms, six times. What stays without a red are BROADCAST forms of a quadword (`{1toN}`): eq, neq, VPTESTM and VPTESTNM by the low half, and eq, neq and the four unsigned orders by the high half. The model steps the same element function for it; A11 holds it, and no processor row does.
+- **P4 HELD:** 1,941,377 to 2,180,578 ku, 12.3 %.
+- **P1:** the probe is run 51652949339, below.
+
+**Row 500 (from D738), with this build:** a number of functions that stood without its rows. AnchorsEvexFma's 288 is compared since D740: its bracket is a product, and 287 there is red for the rows and for the functions. AnchorsCmp's 64 was not. Its bracket gives the split by form now, `64 functions and 416 rows of the legacy forms, 384 functions and 2,312 rows of the VEX forms`; 63 is red, and so is a row less. No code moved, and the count of numbers read stays 63.

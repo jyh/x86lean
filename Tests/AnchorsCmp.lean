@@ -16,9 +16,9 @@ open X86
 CMPPS / CMPPD / CMPSS / CMPSD at 0-7, register and memory, against a processor's reading
 
 ⚠️ THE VEX FORMS HAVE NO DIFFERENTIAL PARTNER: ACL2 x86isa refuses every one of them under both CR4 arms while the VEX
-path is live in the same runs (D436 §1).  The 2,728 rows below (2,720 of D436, eight of D689) — run by `hwprobe/cmp_probe.c` on Intel and AMD
+path is live in the same runs (D436 §1).  The 2,728 rows below (64 functions and 416 rows of the legacy forms, 384 functions and 2,312 rows of the VEX forms) — run by `hwprobe/cmp_probe.c` on Intel and AMD
 processors, derived by `hwprobe/mk_cmp_rows.py` (D436 §2's bit structure, held to SDM Vol. 2A Table 1-2 read through LLVM's
-measured spellings) — are their only check, and every row is pinned.  The legacy 64 functions (predicates 0-7) are also
+measured spellings) — are their only check, and every row is pinned.  D689 brought eight of them.  The legacy forms (predicates 0-7) are also
 part A's differential forms.
 
 The pre-state is the probe's (`hwprobe/cmp_ops.S`, D361's frame): YMM1-3, RAX, MXCSR and the six flags from the row, the
