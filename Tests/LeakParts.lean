@@ -6,7 +6,8 @@ runs agree wherever the model does not declare a bit undefined. Until D723 it le
 segment bases, and one of its nine parts had a wrong step that showed it firing.
 
 `silent_check_fixes_the_state` is the population: it names no field that is compared, so a field that joins `Cpu` and
-not the check turns it red. The plants are the other half: the differential only ever sees the check silent, and each
+not the check turns it red. The registers and the watched bytes, which the check compares by name and by text, have the two
+theorems after it. The plants are the other half: the differential only ever sees the check silent, and each
 plant is a wrong step on which one part, and no other, makes it speak.
 
 Not asked here: which FLAGS differ (they are derived, and swept by `x86lean-diff undefined-column`), and memory outside
@@ -25,7 +26,7 @@ deriving instance ReflBEq, LawfulBEq for YmmHi, ZmmHi, ZmmExt, Xmms, Mmxs, Sys, 
 /-! ### The population -/
 
 /-- ⭐ When the check is silent, the two runs are ONE state but for the general registers, the flags, the memory and the
-oracle's bits. The first and the third have a part of the check each (below); the flags are derived. -/
+oracle's bits. The first and the third have a part of the check each, and a theorem each below (D726); the flags are derived. -/
 theorem silent_check_fixes_the_state (f : Instr → Cpu → Cpu) (i : Instr) (s : Cpu) (ws : List Window)
     (h : undefinedLeakedBy f i s ws = false) :
     let a := f i { s with oracle := zeroOracle }
@@ -52,6 +53,157 @@ theorem silent_check_fixes_the_state (f : Instr → Cpu → Cpu) (i : Instr) (s 
   show Cpu.mk a.regs a.rip a.flags a.mem a.fsBase a.gsBase a.xmm a.mxcsr a.mmx a.kmask a.sys a.oracle a.ms
     = Cpu.mk a.regs b.rip a.flags a.mem b.fsBase b.gsBase b.xmm b.mxcsr b.mmx b.kmask b.sys { b.oracle with bits := a.oracle.bits } b.ms
   rw [← ho', ← hs', ← hr, ← hf, ← hg, ← hx, ← hc, ← hm, ← hk, ← hy]
+
+/-! ### The two parts that compare names and text -/
+
+/-- What stands before the point of a register's name. -/
+def stem (s : String) : List Char := s.toList.takeWhile (· != '.')
+
+theorem stem_of_a_name (r : GPR) : stem (r.name .q) = (r.name .q).toList := by cases r <;> decide
+
+theorem stem_of_a_part (r : GPR) (n : Nat) : stem (partName r n) = (r.name .q).toList := by
+  unfold partName
+  split
+  · exact stem_of_a_name r
+  · have h : (s!"{r.name .q}.lo{n}").toList = (r.name .q).toList ++ '.' :: ('l' :: 'o' :: (toString n).toList) := by
+      simp [String.toList_append, toString]
+    have hn : ∀ c ∈ (r.name .q).toList, (c != '.') = true := by cases r <;> decide
+    unfold stem
+    rw [h, List.takeWhile_append_of_pos hn]
+    exact List.append_nil _
+
+theorem a_name_has_one_register (r r' : GPR) (h : (r.name .q).toList = (r'.name .q).toList) : r = r' := by
+  revert h; cases r <;> cases r' <;> decide
+
+/-- Two lists of names drawn from one list, each name saying whom it came from: equal lists, equal functions. -/
+theorem filterMap_eq_of_owner {α β γ : Type} (own : β → γ) (key : α → γ) (hk : ∀ a a', key a = key a' → a = a')
+    (l : List α) (f g : α → Option β) (hf : ∀ a b, f a = some b → own b = key a) (hg : ∀ a b, g a = some b → own b = key a)
+    (h : l.filterMap f = l.filterMap g) (a : α) (ha : a ∈ l) : f a = g a := by
+  have go : ∀ (f g : α → Option β), (∀ a b, f a = some b → own b = key a) → (∀ a b, g a = some b → own b = key a) →
+      l.filterMap f = l.filterMap g → ∀ b, f a = some b → g a = some b := by
+    intro f g hf hg h b hb
+    have hm : b ∈ l.filterMap g := h ▸ List.mem_filterMap.mpr ⟨a, ha, hb⟩
+    obtain ⟨a', _, hb'⟩ := List.mem_filterMap.mp hm
+    have : a' = a := hk _ _ ((hg _ _ hb').symm.trans (hf _ _ hb))
+    exact this ▸ hb'
+  cases hfa : f a with
+  | some b => exact (go f g hf hg h b hfa).symm
+  | none =>
+    cases hga : g a with
+    | none => rfl
+    | some b => rw [go g f hg hf h.symm b hga] at hfa; cases hfa
+
+theorem mem_all (r : GPR) : r ∈ GPR.all := by cases r <;> simp [GPR.all]
+
+/-- ⭐ When the check is silent, a register that the instruction does not declare is the same in both runs, and one that it
+declares with `n` low bits is the same above them. -/
+theorem silent_check_fixes_the_registers (f : Instr → Cpu → Cpu) (i : Instr) (s : Cpu) (ws : List Window)
+    (h : undefinedLeakedBy f i s ws = false) (r : GPR) :
+    let x := (f i { s with oracle := zeroOracle }).regs.get r
+    let y := (f i { s with oracle := onesOracle }).regs.get r
+    match (declaredUndefParts i s).lookup r with
+    | none => x = y
+    | some n => x >>> n = y >>> n := by
+  intro x y
+  simp only [undefinedLeakedBy, Bool.not_eq_false', Bool.and_eq_true, beq_iff_eq] at h
+  have hr : movedRegs (declaredUndefParts i s) (f i { s with oracle := zeroOracle }) (f i { s with oracle := onesOracle })
+      = declaredUndefRegs i s := by simp only [h]
+  unfold movedRegs declaredUndefRegs at hr
+  have e := filterMap_eq_of_owner stem (fun r : GPR => (r.name .q).toList) a_name_has_one_register GPR.all _ _ ?_ ?_ hr r (mem_all r)
+  rotate_left
+  · intro r b hb
+    simp only at hb
+    split at hb
+    · cases hb
+    · split at hb
+      · cases hb
+        split
+        · exact stem_of_a_part r _
+        · exact stem_of_a_name r
+      · cases hb; exact stem_of_a_name r
+  · intro r b hb
+    cases hl : (declaredUndefParts i s).lookup r with
+    | none => rw [hl] at hb; cases hb
+    | some n => rw [hl] at hb; cases hb; exact stem_of_a_part r n
+  by_cases hxy : x = y
+  · split
+    · exact hxy
+    · rw [hxy]
+  · have hne : (x == y) = false := by simpa using hxy
+    change (if (x == y) = true then none else _) = _ at e
+    rw [hne] at e
+    cases hl : (declaredUndefParts i s).lookup r with
+    | none => rw [hl] at e; simp at e
+    | some n =>
+      rw [hl] at e
+      simp only [Bool.false_eq_true, if_false, Option.map_some, Option.some.injEq] at e
+      show x >>> n = y >>> n
+      by_cases hs : (x >>> n == y >>> n) = true
+      · simpa using hs
+      · change (if (x >>> n == y >>> n) = true then partName r n else r.name .q) = _ at e
+        rw [if_neg hs] at e
+        by_cases h64 : n = 64
+        · subst h64
+          apply BitVec.eq_of_toNat_eq
+          simp only [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+          rw [Nat.div_eq_of_lt x.isLt, Nat.div_eq_of_lt y.isLt]
+        · exfalso
+          have : (r.name .q).toList.length < (partName r n).toList.length := by
+            unfold partName; rw [if_neg h64]
+            simp [String.toList_append, toString]
+          rw [← e] at this
+          exact Nat.lt_irrefl _ this
+
+/-- The text of a byte, and what a digit of it is worth. -/
+def digits (v : BitVec 8) : List Char := (hex8 v).toList
+def undigit (c : Char) : Nat := if c.toNat < 58 then c.toNat - 48 else c.toNat - 87
+
+/-- Every byte has two digits, and they say the byte. One sweep of the 256 answers both. -/
+theorem two_digits_say_the_byte : ∀ v : BitVec 8,
+    (digits v).length = 2 ∧ ((digits v).map undigit).foldl (fun a d => 16 * a + d) 0 = v.toNat := by decide +kernel
+
+theorem digits_inj (v w : BitVec 8) (h : digits v = digits w) : v = w :=
+  BitVec.eq_of_toNat_eq (by rw [← (two_digits_say_the_byte v).2, ← (two_digits_say_the_byte w).2, h])
+
+theorem flatten_with_nothing_between {α : Type} : ∀ l : List (List α), (l.intersperse []).flatten = l.flatten
+  | [] => rfl
+  | [_] => rfl
+  | a :: b :: l => by
+    have := flatten_with_nothing_between (b :: l)
+    simp only [List.intersperse, List.flatten_cons, List.nil_append] at this ⊢
+    rw [this]
+
+theorem join_toList (l : List String) : (String.intercalate "" l).toList = (l.map String.toList).flatten := by
+  simp [String.toList_intercalate, List.intercalate, flatten_with_nothing_between]
+
+theorem bytes_of_text (l : List Nat) (p q : Nat → BitVec 8)
+    (h : (l.map fun j => digits (p j)).flatten = (l.map fun j => digits (q j)).flatten) : ∀ j ∈ l, p j = q j := by
+  induction l with
+  | nil => intro j hj; cases hj
+  | cons a l ih =>
+    simp only [List.map_cons, List.flatten_cons] at h
+    obtain ⟨h1, h2⟩ := List.append_inj h ((two_digits_say_the_byte _).1.trans (two_digits_say_the_byte _).1.symm)
+    intro j hj
+    cases hj with
+    | head => exact digits_inj _ _ h1
+    | tail _ hj => exact ih h2 j hj
+
+theorem window_text_says_its_bytes (m m' : Mem) (w : Window) (h : renderWindow m w = renderWindow m' w) (j : Nat) (hj : j < w.len) :
+    m.read (w.base + BitVec.ofNat 64 j) = m'.read (w.base + BitVec.ofNat 64 j) := by
+  have h' := congrArg String.toList h
+  simp only [renderWindow, String.toList_append, toString, List.append_assoc, List.append_cancel_left_eq, join_toList, List.map_map] at h'
+  exact bytes_of_text (List.range w.len) (fun j => m.read (w.base + BitVec.ofNat 64 j)) (fun j => m'.read (w.base + BitVec.ofNat 64 j))
+    (by simpa [digits, Function.comp_def] using h') j (List.mem_range.mpr hj)
+
+/-- ⭐ When the check is silent, every byte of every watched window is the same in both runs. -/
+theorem silent_check_fixes_the_windows (f : Instr → Cpu → Cpu) (i : Instr) (s : Cpu) (ws : List Window)
+    (h : undefinedLeakedBy f i s ws = false) (w : Window) (hw : w ∈ ws) (j : Nat) (hj : j < w.len) :
+    (f i { s with oracle := zeroOracle }).mem.read (w.base + BitVec.ofNat 64 j)
+      = (f i { s with oracle := onesOracle }).mem.read (w.base + BitVec.ofNat 64 j) := by
+  simp only [undefinedLeakedBy, Bool.not_eq_false', Bool.and_eq_true, beq_iff_eq] at h
+  have hm : ws.map (renderWindow (f i { s with oracle := zeroOracle }).mem)
+      = ws.map (renderWindow (f i { s with oracle := onesOracle }).mem) := by simp only [h]
+  exact window_text_says_its_bytes _ _ w (List.map_inj_left.mp hm w hw) j hj
 
 /-! ### A plant for each part -/
 
