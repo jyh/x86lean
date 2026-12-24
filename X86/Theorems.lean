@@ -1745,8 +1745,8 @@ theorems below never have to see that branch. -/
   simp only [bitScanStep, Cpu.setFlags]
   split <;> simp
 
-/-- ⭐ ZF IS SET FROM THE SOURCE IN BOTH BRANCHES — including the branch where
-the DESTINATION is undefined.  That is the whole of what `bsf`/`bsr` promise
+/-- ⭐ ZF IS SET FROM THE SOURCE IN BOTH BRANCHES — including the branch that
+writes no DESTINATION (D346).  That is the whole of what `bsf`/`bsr` promise
 about their flags at a zero source, and it holds whatever the oracle says. -/
 @[simp] theorem bitScanStep_zf (rev : Bool) (a : Val) (nr : BitVec 64) :
     (bitScanStep rev sz dst a nr s).flags.zf = Value.isZero sz a := by

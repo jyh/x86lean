@@ -173,6 +173,9 @@ def bextr_ctls(w):
 # D709: length 63 of a source with bit 63 set, the longest length that still cuts a quadword. A model that stops cutting one step early keeps bit 63 there, and no
 # older row, no theorem and no case of the differential asked it (D708, site 39).
 NEAR_CTL = 63 << 8
+# D730: the length is a BYTE of the control. Bit 16 alone above it: modulo 256 the length is 8, modulo 257 it is 7. The older control with ones above bit 15 can not tell,
+# for six bytes of 0xFF cancel modulo 257 (D713, site 333).
+BYTE_CTL = 0x10804
 
 
 def bzhi_idxs(w):
@@ -309,6 +312,10 @@ def build():
         if kind == "bextr" and w == 64:
             r, written, undef = bmi(kind, w, ONES, NEAR_CTL)
             ROWS.append(("%s_ones_s0l63" % form, fn, CANARY, ONES, NEAR_CTL, 0, r, CANARY, 1, written & ~undef, ARITH & ~undef))
+    for form, fn, _bs, w, kind in OPS:
+        if kind == "bextr":
+            r, written, undef = bmi(kind, w, ONES, BYTE_CTL)
+            ROWS.append(("%s_ones_bit16_s4l8" % form, fn, CANARY, ONES, BYTE_CTL, 0, r, CANARY, 1, written & ~undef, ARITH & ~undef))
 
 
 # The third control's row (D334): a W1c row whose comparison is MASKED, so the plant asks that a defined flag of a

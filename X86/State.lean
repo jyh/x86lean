@@ -320,9 +320,9 @@ def undefBit (s : Cpu) : Bool × Cpu :=
 
 /-- Draw `n` undefined bits as the low `n` bits of a value.
 
-⛔ P1 BATCH 14 IS THE FIRST CALLER, AND IT IS THE FIRST TIME AN ORACLE BIT IS
-ALLOWED TO REACH A REGISTER.  `bsf`/`bsr` at a zero source leave the DESTINATION
-undefined (SDM Vol. 2A), not merely a flag.  Everything the surrounding
+⛔ P1 BATCH 14 WAS THE FIRST CALLER, AND IT WAS THE FIRST TIME AN ORACLE BIT WAS
+ALLOWED TO REACH A REGISTER: `bsf`/`bsr` at a zero source, until D346 made that
+destination unmodified; `shld`/`shrd` above the width since batch 18.  Everything the surrounding
 machinery assumed about undefined regions being flags had to be widened to
 admit it — deliberately and in one place, `X86.undefinedRegs`, so that an
 oracle bit reaching any register NO FORM DECLARES undefined is still the leak it

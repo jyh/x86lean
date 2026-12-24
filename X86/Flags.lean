@@ -362,8 +362,8 @@ def bitCount (sz : Size) (src dest : Val) (pfU afU sfU ofU : Bool) (f : Flags) :
 
 /-- BSF and BSR (SDM Vol. 2A): "ZF ← (SRC = 0); CF, OF, SF, AF and PF are
 undefined."  ⚠️ Five of the six flags are undefined and the SIXTH is the only
-thing the instruction promises about its flags — and at a zero source the
-DESTINATION is undefined too, which `step` handles with the oracle. -/
+thing the instruction promises about its flags.  At a zero source the
+DESTINATION is unmodified: `step` writes no register there (D346). -/
 def bitScan (sz : Size) (src : Val) (cfU pfU afU sfU ofU : Bool) (f : Flags) : Flags :=
   { f with
     zf := Value.isZero sz src

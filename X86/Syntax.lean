@@ -1200,9 +1200,9 @@ whole content of the group and the reason these are not one function with a
 flag:
 * `popcnt` answers **0** — there are no set bits.
 * `lzcnt`/`tzcnt` answer the **OPERAND WIDTH** — 64, 32 or 16, and set CF.
-* `bsf`/`bsr` leave the **DESTINATION UNDEFINED** and set ZF.  This is the first
-  form in this AST whose undefined region is a REGISTER rather than a flag; see
-  the note on `step` and `X86.undefinedRegs`.
+* `bsf`/`bsr` leave the **DESTINATION UNMODIFIED** and set ZF (D346).  Until then
+  they were the first form in this AST whose undefined region is a REGISTER rather
+  than a flag; SHLD and SHRD are that now, see `X86.undefinedRegs`.
 * `blsi` answers **0** and is not a count at all — it isolates the lowest set
   bit, `(-src) AND src`. -/
 inductive BitCntKind where

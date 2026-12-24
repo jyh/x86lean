@@ -1580,7 +1580,7 @@ def vectors : List Vec :=
   --
   -- ⚠️ AND THE ZERO SOURCE SEPARATES THEM AGAIN, differently: `lzcnt` and
   -- `tzcnt` answer the WIDTH and set CF, while `bsf` and `bsr` leave the
-  -- DESTINATION UNDEFINED and set ZF.  Four instructions on two opcodes, and
+  -- DESTINATION UNMODIFIED (D346) and set ZF.  Four instructions on two opcodes, and
   -- every pair of them differs somewhere in this vector table.
   , { id := "popcnt_rr_w", mnemonic := "popcnt", asm := "popcntw %cx, %ax"
     , bytes := "66f30fb8c1", instr := ⟨.bitcnt .popcnt .w .rax (R .rcx), 5⟩ }
@@ -5255,6 +5255,9 @@ def vectors : List Vec :=
     , bytes := "660fa40310", instr := ⟨.dshift .shld .w (M .rbx) .rax (.imm8 16), 5⟩ }
   , { id := "shrd_mi16_w", mnemonic := "shrd", asm := "shrdw $16, %ax, (%rbx)"
     , bytes := "660fac0310", instr := ⟨.dshift .shrd .w (M .rbx) .rax (.imm8 16), 5⟩ }
+  -- ⭐ D730 (row 467): MOVQ mm, m64 as 0F 6E with REX.W. No assembler writes it (GNU as and LLVM take 0F 6F), so its text is its bytes; `step` takes it, and no pin and no case did.
+  , { id := "mmx_movq_ld_w", mnemonic := "movq", asm := ".byte 0x48, 0x0f, 0x6e, 0x2b"
+    , bytes := "480f6e2b", instr := ⟨.mmovgld .q .m5 { base := some .rbx }, 4⟩ }
   ]
 
 
@@ -6921,7 +6924,7 @@ def divideStates (signed byRdx : Bool) (base : Nat) : List Cpu :=
 dword by 31 or a quadword by 63. The count stands in XMM1, XMM3, MM1 and at 0x2000 and 0x2010, its upper half 0, because x86isa reads all 128 bits of it. The
 operands, in XMM0, XMM2, XMM5, MM0 and MM2, have an end bit set at both ends of a lane. -/
 def packedCountStates (base : Nat) : List Cpu :=
-  withIndex base (([15, 16, 31, 32, 63, 64] : List (BitVec 64)).zipIdx.map fun (n, j) =>
+  withIndex base (([15, 16, 31, 32, 63, 64, 0x8000000000000000] : List (BitVec 64)).zipIdx.map fun (n, j) =>
     let a : BitVec 64 := 0x8001C0035A5B9001
     let b : BitVec 64 := 0x7FFE9001A5A50003
     let s := mkPre a n j
@@ -6936,6 +6939,10 @@ def isPackedCountVec (v : Vec) : Bool :=
   match v.instr.op with
   | .vshiftx .. | .vshiftm .. | .mmshiftx .. | .mmshiftm .. => true
   | _ => false
+
+/-- D730: a sum WITH the carry of exactly 2^n - 1, at each width n and at the pairs RAX with RCX and RAX with the quadword at RBX: CF stays clear. -/
+def adcSumStates (base : Nat) : List Cpu :=
+  withIndex base [mkPre 0x5A5A5A5A5A5A5A5A 0xA5A5A5A5A5A5A5A4 1]
 
 /-- ⭐ D681 (row 432): a byte shifted or rotated by exactly 7, the last count at which CF is defined: it comes out 1 in the first state and 0 in the second,
 where it was 1. -/
@@ -7000,6 +7007,18 @@ def fpPairStates (dbl : Bool) (base : Nat) : List Cpu :=
   fpLimitStates base (if dbl then fpLimits64.map fun (x, y) => (0x1F80, q 0x4000000000000000 x, q 0x3FF0000000000000 y)
     else fpLimits32.map fun (x, y) => (0x1F80, q 0x4040000040000000 (d 0x3F800000 x), q 0x3F8000003F800000 (d 0x40000000 y)))
 
+/-- D730: a product under the least normal number whose rounding carries into the next power of two, 2^-127 (1 - 2^-46) or 2^-1023 (1 - 2^-104), so tiny all the same; and a
+signalling NaN with IE alone unmasked, so #XM. -/
+def fpCarryStates (dbl : Bool) (base : Nat) : List Cpu :=
+  let q (hi lo : BitVec 64) : BitVec 128 := (hi.setWidth 128 <<< 64) ||| lo.setWidth 128
+  let d (hi lo : BitVec 32) : BitVec 64 := (hi.setWidth 64 <<< 32) ||| lo.setWidth 64
+  fpLimitStates base (if dbl then
+      [ (0x1F80, q 0x4000000000000000 0x20AFFFFFFFFFFFFE, q 0x3FF0000000000000 0x1F40000000000001)
+      , (0x1F00, q 0x4000000000000000 0x7FF0000000000001, q 0x3FF0000000000000 0x3FF0000000000000) ]
+    else
+      [ (0x1F80, q 0x4040000040000000 (d 0x3F800000 0x217FFFFE), q 0x3F8000003F800000 (d 0x40000000 0x1E000001))
+      , (0x1F00, q 0x4040000040000000 (d 0x3F800000 0x7F800001), q 0x3F8000003F800000 (d 0x40000000 0x3F800000)) ])
+
 /-- D683: the states of a conversion to an integer: every register holds the source. -/
 def fpToIntStates (dbl : Bool) (base : Nat) : List Cpu :=
   fpLimitStates base (if dbl then fpToInt64.map fun (mx, v) => (mx, v.setWidth 128, v.setWidth 128) else fpToInt32.map fun (mx, v) => (mx, v.setWidth 128, v.setWidth 128))
@@ -7014,7 +7033,7 @@ def fpZeroStates (dbl : Bool) (base : Nat) (xAtRbx : Bool := false) : List Cpu :
   let nz : BitVec 128 := if dbl then 0x8000000000000000 else 0x80000000
   fpLimitStates base [(0x1F80, 0, nz), (0x1F80, nz, 0)] xAtRbx
 
-/-- D678, D681, D683, D687: the states that come after the uncoupled ones, for the forms that have any. -/
+/-- D678, D681, D683, D687, D730: the states that come after the uncoupled ones, for the forms that have any. -/
 def edgeStates (v : Vec) (base : Nat) : List Cpu :=
   if isBranchEdgeVec v then branchEdgeStates base
   else if isBitEdgeVec v then bitEdgeStates base
@@ -7024,8 +7043,9 @@ def edgeStates (v : Vec) (base : Nat) : List Cpu :=
     | .muldiv .div .. => divideStates false false base
     | .muldiv .idiv _ (.reg .rdx _) => divideStates true true base
     | .muldiv .idiv .. => divideStates true false base
-    | .varith _ sz _ _ => fpPairStates (sz == .q) base
-    | .vparith _ dbl _ _ => fpPairStates dbl base
+    | .bin .adc .. => adcSumStates base
+    | .varith _ sz _ _ => let ss := fpPairStates (sz == .q) base; ss ++ fpCarryStates (sz == .q) (base + ss.length)
+    | .vparith _ dbl _ _ => let ss := fpPairStates dbl base; ss ++ fpCarryStates dbl (base + ss.length)
     | .vcvtt2si dbl _ _ _ => fpToIntStates dbl base
     | .vcvt2si dbl _ _ _ => fpToIntStates dbl base
     | .vcvtsd2ss _ _ => fpNarrowStates base

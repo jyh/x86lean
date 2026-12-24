@@ -56,7 +56,7 @@ A shift with a non-zero masked count draws exactly **three** bits in the order *
 *whether or not each is undefined at that count* — and the logic group draws exactly **one** (AF).
 ⛔⛔ *This read "**The count may not vary with the operands** … it is what makes a disagreement
 BISECTABLE" until 2026-09-12. **FALSE AGAINST THE SOURCE (D213):** a CL shift draws 0 or 3 bits by the
-masked count, `bsf`/`bsr` draw a destination's width only at a zero source, `shld`/`shrd` draw 0, 2 or
+masked count, `bsf`/`bsr` drew a destination's width only at a zero source (until D346), `shld`/`shrd` draw 0, 2 or
 6+width.* **The rule that holds is narrower:** once an instruction's branch is decided its draws are
 unconditional — a bit is drawn for a flag whether or not that flag is undefined at these operands —
 so the draw count does not depend on WHICH flags are undefined. **Evidence class: a design rule and

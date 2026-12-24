@@ -50978,3 +50978,14 @@ The program learned three things for it: a number in a condition moves together 
 - **P3:** the 205,769 old cases are record 70's bytes.
 - **P4:** in the lab copy with one number moved, 175 in, 341 in, 2085 in, 3499 out and 131 are each seen by a new case, and by no older one.
 - **P5:** an AMD and an Intel processor read the four new BEXTR rows as wanted; the wrong rule "length modulo 257" is refused by them and by no older row.
+
+## D731 — BSF and BSR at a zero source (D346): the sentences that still said "undefined", and the arm that D346 made possible; SEALED before the build (12-24, paris z130)
+**The finding** is gemini's (line 264, LOW): X86/Value.lean said that `step` draws BSF's destination from the oracle at a zero source. Since D346 it writes no register there.
+
+**The copies.** A search by lines found the sentence's neighbours in Value.lean, Syntax.lean, Theorems.lean, Tests/Coverage.lean and Main.lean. A search over the text with its line ends removed found six more: Flags.lean, State.lean, Serialize.lean, Tests/Vectors.lean and two in Main.lean. Each is cured where it stands; docs/COSIM-DESIGN.md and the two TACAS drafts say "until D346" now. Tests/Nonvacuity.lean calls its paragraph batch 14's record, and stays.
+
+**One of them was more than a sentence.** Main.lean said that a model which writes BSF's destination at a zero source "is not WRONG", so there was no arm for it. Since D346 it is wrong. Four theorems of Tests/Nonvacuity.lean refuse such a model, and no arm of the self-test asked the differential. New arm: `wrongBitScanZeroUpper`, the 32-bit forms clear bits 63:32 at a zero source. It is the one other rule that the manual names (Vol. 2A, BSF, footnote 1, "some older processors").
+
+**PREDICTIONS:**
+- **P1:** the self-test catches the arm in RAX, in `bsf_rr_d`, `bsf_rm_d`, `bsr_rr_d` and `bsr_rm_d` alone. Over all states of the emission that is 7 cases in each, 28 in all, counted in D728's records: ZF set, and the upper half of RAX not zero.
+- **P2:** no record moves by this decision, for nothing but comments, one printed sentence of docs/COVERAGE.md and the arm changes.

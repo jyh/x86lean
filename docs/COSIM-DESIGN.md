@@ -179,7 +179,7 @@ binaries execute them, and that is the order in which a wrong answer costs most:
 2. The forms where the SDM was already found wrong — `cmpxchg` at `.d`, `shld`/`shrd` at count 0
    (D53, D54). Two models and a manual disagree there and the manual lost; silicon is the witness
    that closes it.
-3. The undefined-bit forms — `bsf`/`bsr` at a zero source, `shld`/`shrd` above the width, the
+3. The undefined-bit forms — `bsf`/`bsr` at a zero source (unmodified since D346), `shld`/`shrd` above the width, the
    multiply/divide flags — **on two machines**, per §2.
 4. The nine BMI mnemonics, last, at 0.017% of one column.
 
@@ -442,7 +442,7 @@ about an undefined bit; kenai alone is a defined-behaviour oracle only, and §5'
 reachable from this fork at any price. It should stop being listed as a deliverable of it.
 ⭐ One nuance worth having, since kenai is **AMD** and every oracle here is a reading of an
 **Intel** manual: AMD and Intel genuinely differ on some Intel-UNDEFINED results (`bsf`/`bsr` at
-a zero source is the standard example — AMD documents the destination as preserved). So kenai is
+a zero source was the standard example — AMD documents the destination as preserved, and Intel's 093US does too, D346). So kenai is
 a **more** interesting single witness than an Intel box would be — and correspondingly more
 dangerous, because an AMD-specific behaviour recorded as *"the answer"* is precisely the refusal-
 into-claim conversion §2 forbids. Whichever arm is built, **the oracle-assigned bits must stay

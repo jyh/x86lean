@@ -1244,7 +1244,7 @@ theorem pre_states_sweep_cf :
 /-! ### P1 BATCH 14 — the zero source, and the encodings that do not exist
 
 ⭐ THE ZERO SOURCE IS THE ONLY STATE IN WHICH FOUR OF THIS BATCH'S SIX FORMS SAY
-ANYTHING UNUSUAL: `bsf`/`bsr` leave the destination undefined there, and
+ANYTHING UNUSUAL: `bsf`/`bsr` leave the destination unmodified there (D346), and
 `lzcnt`/`tzcnt` answer the operand width and set CF there.  Batch 14 claimed it
 needed no new pre-state because `preStates`' diagonal arm already reaches it.
 ⛔ THAT CLAIM IS ASSERTED HERE RATHER THAN BELIEVED — it is exactly the shape of
@@ -1266,7 +1266,7 @@ theorem bit_counting_reaches_a_zero_memory_source :
 
 /-- ⚠️ AND A NON-ZERO SOURCE IS REACHED AS WELL, in both shapes.  Without this
 the two theorems above would be satisfied by a pre-state set that was ALL zeros,
-in which `bsf` is undefined everywhere and nothing is tested. -/
+in which `bsf` writes no register anywhere and its index is not tested. -/
 theorem bit_counting_reaches_a_nonzero_source :
     ((preStates 1 8).any (fun s => s.regs.rcx != 0)
       && (preStates 1 8).any (fun s => s.regs.rbx == 0x2000 && s.readMem .q 0x2000 != 0)) = true := by

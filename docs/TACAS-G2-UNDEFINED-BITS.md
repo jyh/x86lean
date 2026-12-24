@@ -57,7 +57,7 @@ citation and this file used to lean on the weaker one**.)
 the order CF, OF, AF, *whether or not each is undefined at that count*; the logic group draws exactly
 one. ⛔ *This continued "**The count may not vary with the operands** … it is what makes a disagreement
 bisectable" until 2026-09-12, and it is FALSE against the source (D213): the count varies with the
-masked count, with a zero `bsf` source, and with a division's fault path.* **The weaker claim the code
+masked count, with a zero `bsf` source (until D346), and with a division's fault path.* **The weaker claim the code
 comments make:** the count never depends on the oracle's own BITS, so the two opposite-oracle runs of
 D6 take the same branch — **that, not bisection, is why it is a validation choice.** ⚠️ Evidence: one
 example theorem (`cursor_independent_of_bits`), no general theorem, ~~no gate~~ a per-case check since

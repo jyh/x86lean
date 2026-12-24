@@ -285,9 +285,9 @@ other's mirror
 `popcnt`, `lzcnt`, `tzcnt`, `bsf` and `bsr` all answer a question about WHICH
 bits of the source are set, and the SDM answers it three different ways at a
 zero source: `popcnt` says 0, `lzcnt`/`tzcnt` say the OPERAND WIDTH, and
-`bsf`/`bsr` say the destination is UNDEFINED.  Each is written here as a total
-function so that `step` never has to invent a value, and the undefined one is
-handled in `step` by the oracle rather than by a made-up number here.
+`bsf`/`bsr` leave the destination UNMODIFIED.  Each is written here as a total
+function, and `step` does not call the last two at a zero source: it writes no
+register there (D346; until then it drew the destination from the oracle).
 
 ⚠️ ALL THREE RECURSE ON A FUEL ARGUMENT rather than on the value.  The kernel
 must be able to REDUCE these — every characterization theorem below and every
@@ -325,9 +325,9 @@ def clz (sz : Size) (v : Val) : Nat := clzN (trunc sz v) sz.bits
 source (SDM Vol. 2A, TZCNT). -/
 def ctz (sz : Size) (v : Val) : Nat := ctzN (trunc sz v) sz.bits
 
-/-- BSF's index: the position of the LOWEST set bit.  ⚠️ Defined only where the
-source is non-zero — at a zero source the SDM leaves the DESTINATION undefined
-and `step` draws it from the oracle instead of calling this. -/
+/-- BSF's index: the position of the LOWEST set bit.  ⚠️ Called only where the
+source is non-zero: at a zero source the DESTINATION is unmodified (SDM Vol. 2A,
+BSF) and `step` writes no register instead of calling this (D346). -/
 def bitScanForward (sz : Size) (v : Val) : Nat := ctz sz v
 
 /-- BSR's index: the position of the HIGHEST set bit.  ⚠️ Note this is NOT

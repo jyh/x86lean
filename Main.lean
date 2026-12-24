@@ -73,10 +73,11 @@ def preStateSeed : UInt64 := 0x9E3779B97F4A7C15
 /-- One emitted case. -/
 def caseLines (v : Vec) (idx : Nat) (pre : Cpu) (stepFn : Instr → Cpu → Cpu) : List String :=
   let post := stepFn v.instr pre
-  -- ⛔ P1 BATCH 14: the undefined SET, not the undefined FLAGS.  `bsf`/`bsr` at
-  -- a zero source leave the destination REGISTER undefined, and a record that
-  -- named only flags would have made every such case an unexplained
-  -- disagreement in `rax` — the differential's gate failing on the model being
+  -- ⛔ P1 BATCH 14: the undefined SET, not the undefined FLAGS.  A form can leave
+  -- a REGISTER undefined (`bsf`/`bsr` at a zero source until D346, `shld`/`shrd`
+  -- above the width since batch 18), and a record that named only flags would have
+  -- made every such case an unexplained disagreement in a register — the
+  -- differential's gate failing on the model being
   -- RIGHT.  `undefinedRegs` is cross-checked against the AST-level declaration
   -- by `undefinedLeaked`, so widening the record here does not widen what can
   -- be explained away; see the note in `X86/Serialize.lean`.
@@ -297,9 +298,10 @@ def flagNames : List String := flagFields.map (·.name)
 
 This list used to be `flagNames`, and the comment beside it read "so a
 disagreement in a flag can be tested against the undefined set while a
-disagreement in a register never is".  P1 BATCH 14 made that false: `bsf`/`bsr`
-at a zero source leave the DESTINATION REGISTER undefined (SDM Vol. 2A), so a
-register disagreement can be legitimate.
+disagreement in a register never is".  P1 BATCH 14 made that false: a form can
+leave its DESTINATION REGISTER undefined (`bsf`/`bsr` at a zero source until D346,
+`shld`/`shrd` above the width since batch 18), so a register disagreement can be
+legitimate.
 
 ⚠️ IT IS STILL A CLOSED LIST, and deliberately.  Dropping the guard entirely and
 testing only `a.undef.contains k` would give the same answer today — the record
@@ -2164,16 +2166,27 @@ def wrongMovbeNoReversal (i : Instr) (s : Cpu) : Cpu :=
 
 /-! ### P1 BATCH 14 — the bit-counting group
 
-⭐ THERE IS NO ARM FOR THE UNDEFINED DESTINATION, AND THAT IS CORRECT.  A model
-that writes a different value into `bsf`'s destination at a zero source is not
-WRONG — the SDM leaves it undefined, `classify` files the disagreement as
-`undefined-region`, and `driveWrong` excludes that class from its hits by
-design.  The undefined destination is held up by `Tests/Nonvacuity.lean` (two
-oracles must differ there, and must AGREE at a non-zero source) and by
-`X86.undefinedLeaked`, which requires the DERIVED undefined registers to equal
-the AST-level DECLARATION on every case.  Probing a claim in the place that can
-actually see it is the point; an arm here would have been a probe that could
-only ever report a pass. -/
+⭐ THE ZERO SOURCE HAS AN ARM SINCE D346: `wrongBitScanZeroUpper`.  Until D346 the
+destination was undefined there, so a model that wrote another value was not
+WRONG: `classify` files such a disagreement as `undefined-region`, `driveWrong`
+excludes that class from its hits by design, and an arm could only ever have
+reported a pass.  Now `bsf` and `bsr` write no register at a zero source, a model
+that writes one is wrong, and `Tests/Nonvacuity.lean` says so by theorem
+(`bsf_dest_unmodified_at_zero_source` and its three neighbours). -/
+
+/-- BSF AND BSR CLEARING BITS 63:32 OF THE DESTINATION AT A ZERO SOURCE, in the
+32-bit form alone: the one other rule that the manual names (SDM Vol. 2A, BSF,
+footnote 1, "some older processors").  A 32-bit write clears the upper half, so
+this is also what a model gets that writes the old value back instead of writing
+nothing. -/
+def wrongBitScanZeroUpper (i : Instr) (s : Cpu) : Cpu :=
+  match i.op with
+  | .bitcnt k .d dst src =>
+      let t := step i s
+      if (k == .bsf || k == .bsr) && Value.isZero .d (s.readOperand .d (s.rip + BitVec.ofNat 64 i.len) src)
+      then t.setReg .d dst (t.getReg .d dst)
+      else t
+  | _ => step i s
 
 /-- ⭐⭐ BSR REPORTING THE COUNT OF LEADING ZEROS INSTEAD OF THE INDEX OF THE
 TOP SET BIT — the confusion the encoding invites, because `lzcnt` IS `bsr` with
@@ -6283,6 +6296,7 @@ def selftestArms : List (String × (Instr → Cpu → Cpu) × String) :=
   -- width the narrow vectors exist to defend.
   , ("bsr reports leading zeros instead of the top bit's index",
      wrongBsrIsLzcnt, "rax")
+  , ("bsf and bsr clear the upper half at a zero source (D346)", wrongBitScanZeroUpper, "rax")
   , ("lzcnt takes ZF from the source, as bsf does", wrongLzcntZfFromSource, "zf")
   , ("blsi sets CF when the source IS zero", wrongBlsiCfSense, "cf")
   , ("popcnt counts the whole register, not the operand",
@@ -7218,8 +7232,8 @@ three-operand rows, whose `r,m,r` shape broke a memory-destination gate that \
 had been repaired twice (see D36, D37); 14 — the bit-counting group \
 POPCNT/LZCNT/TZCNT/BSF/BSR/BLSI, six mnemonics on one operand shape whose flag \
 rules agree on almost nothing, and the first UNDEFINED DESTINATION in the \
-model: `bsf`/`bsr` at a zero source leave the destination REGISTER undefined \
-rather than unmodified, so the oracle-leak check had to learn the difference \
+model: `bsf`/`bsr` at a zero source left the destination REGISTER undefined \
+until D346 made it unmodified, so the oracle-leak check had to learn the difference \
 between an oracle bit that is admitted and one that is not (see D40); 15 — the \
 string group MOVS/STOS/LODS/CMPS/SCAS at all four widths, the first forms in \
 the model with NO OPERAND FIELD (their addresses are RSI and RDI by opcode) and \

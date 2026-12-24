@@ -204,6 +204,22 @@ def selftest():
         ("the W1c block is NOT in Tests/Anchors.lean (it moved; a copy there would be metered twice)",
          extract(text, BEGIN_C, END_C) is None),
     ]
+    # D730: BEXTR's length is the control's second byte. The rule is said again here with the modulus as a number: 256 gives every row's expectation, and 257 is refused by
+    # the four rows whose control has bit 16 alone above the byte, and by no other: the older control with ones above bit 15 gives the same length either way.
+    kind_w = {fn: (k, w) for _f, fn, _b, w, k in M.OPS}
+    rows = [r for r in M.ROWS if kind_w[r[1]][0] == "bextr"]
+
+    def bextr(r, modulus):
+        w = kind_w[r[1]][1]
+        src, start, length = r[3] & ((1 << w) - 1), r[4] & 0xFF, (r[4] >> 8) % modulus
+        return (src >> start) & ((1 << length) - 1)
+
+    miss = sorted(r[0] for r in rows if bextr(r, 257) != r[6])
+    arms += [
+        ("BEXTR's length modulo 256 gives each of the %d rows' expectations" % len(rows), len(rows) > 100 and all(bextr(r, 256) == r[6] for r in rows)),
+        ("the wrong rule `length modulo 257` is refused by the four rows of D730 and by no older one: %s" % " ".join(miss),
+         miss == sorted("bextr%s_ones_bit16_s4l8" % f for f in ("q_rr", "q_rm", "l_rr", "l_rm"))),
+    ]
     ok = True
     for name, good in arms:
         print(("  ✔ " if good else "  ✖ ") + name)
