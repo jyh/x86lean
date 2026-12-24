@@ -51269,7 +51269,7 @@ theorem shiftOut_class   (h0 : 0 < d) (h1 : d < 2 ^ j) (hz : 1 ≤ z) :
 ```
 In words: between `m` and `m + 1` units there is no number of the format and no midpoint, so every value strictly between them rounds the same, value and flags. The fourth is what the second rests on: what `roundPack` reads of such a value does not depend on `d` or `j`. It was asked at 136,800 values.
 
-**The condition is exact.** Under it, 204,583,680 comparisons and none red. Outside it the answer moves with `d` in each case but those that overflow in every mode, and 6 at an exponent of one bit. What it keeps out is one binade: an `m` of too few bits, whose upper neighbour may carry into the first normal number, where "tiny after rounding" turns.
+**The condition is exact.** Under it, 204,583,680 comparisons and none red. Outside it the answer moves with `d` in each case but those that overflow in every mode, and 6 at an exponent of one bit. What it keeps out is an `m` of `mw + 1` bits or fewer, of two kinds (gemini's read, 12-24; this sentence named the first alone): `m = 2^(mw+1) - 1` at `e = -bias - mw`, whose upper neighbour carries into the first normal number, where "tiny after rounding" turns; and every such `m` at each `e` above that, where the format has a number or a midpoint between `m` and `m + 1` units.
 
 **The third was not foreseen.** A stand-in of two units (lines 2211, 2215, 4827, 4835, one more) under a subtraction from the power of two itself, `8 * 2^mw - 2`, is a midpoint and not between two. It rounds the same because the tie goes to the even neighbour, the power of two. The second theorem does not say it.
 
@@ -51280,7 +51280,7 @@ In words: between `m` and `m + 1` units there is no number of the format and no 
 | 2041 in, 2043 in and out | a quotient `q` of at least `mw + 3` bits and its sticky bit | scale where the division is exact, else sticky at `m = q` |
 | 2207 in and out, 4823 in and out | the larger term, 4 times it or one less, `mw + 2` bits at least | sticky |
 | 4831 in, 4833 in and out | the same with the addend, which may be a denormal | sticky, by the second arm of its condition |
-| 2211 in, 2215 in, 4827 in, 4835 in | twice the larger term, or one less | sticky; the tie at the power of two |
+| 2211 in, 2215 in, 4827 in, 4835 in | twice the larger term, or one less | sticky; the tie at the power of two; 4835 with a denormal addend by the THIRD arm, the one row that needs it (gemini's read) |
 
 At the small formats all 14 are the same function at every pair and triple of finite operands that is not a zero, up to 11 bits for two and 8 for three (13,538,184 cases a row at the least), and at binary32 and binary64 on cases made at the edges. The moves that a pin had seen (2041 out, 2211 out, 4827 out, 4831 out) are seen here too.
 
@@ -51295,6 +51295,7 @@ At the small formats all 14 are the same function at every pair and triple of fi
 The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own words and stood under "every argument" all the same. 2441 stood under the lemma on `roundPack`, which `cvtToInt` does not call: it rounds by `shiftOut` and `roundsUp`. All 11 are under a condition now, 26 where there were 15, and 254 are left. The calls keep it: `truncToInt`, `truncFlags` and `cvtToInt` are given binary32 or binary64 and 32 or 64, and a down-convert narrows. **How the rest were looked at:** 80 of the 265 stand on a definition with a free number, format or integer; these 11 came from them. The other 69 were gone through by number and rule, the source opened again for five of their definitions, and the 13 of the two `Bound` files asked by numbers or held by D741's factors. The 185 others, on definitions with no such argument, were not looked at again.
 
 **SEALED, in the place of P1 and P2:**
+- **READ by gemini, 12-24:** each of the four holds at every format by a proof on paper, and by 1,425,070 comparisons in a mirror of its own; the 14 rows follow. Not yet the kernel's word.
 - **P1b:** the four theorems hold as they stand, and by them the 14 rows at every format. WRONG IF one wants another side condition.
 - **P1c:** the 254 hold at every argument.
 - **P2b:** the 26 hold under a condition, the 11 under the ones above, and every call keeps it.
@@ -51313,7 +51314,7 @@ The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own wor
 | the callers cut it | 14 | in one bit: 63, 127 or 511; line 4991 in the top bit of each lane of the length | the length or the count is another one |
 | `floorExp` saturates | 5 | both are 4096 or more from 0, on the same side | |
 | `shiftOut` and the root | 3 | 2109, 2113: in the half alone, and the rest stays on the same side of it. 2609: the last bit of the root is lost | |
-| `EvexLen.bits` | 3 | by one; each quotient that the callers take is the same | the length is another one |
+| `EvexLen.bits` | 3 | by one; each quotient that the callers take is the same (by 2, by 8 to 128, and `bits * from / to`) | the length is another one |
 | the view of MXCSR | 3 | in bit 0, IE | |
 | the start of a draw | 2 | in bits at or above the count that is drawn | 64 bits are drawn |
 | the sign, `sgn` and `sgn64` | 2 | at a NaN alone | |
