@@ -138,10 +138,20 @@ def runTac (tac : TSyntax `Lean.Parser.Tactic.tacticSeq) (p : Expr) : MetaM Expr
     s.restore; Core.setMessageLog log
     runTac1 tac (← written p)
 
-/-- The place where the question is put: none is the number itself, `whole` the whole body. -/
+/-- How many applications stand between the number and `e`. -/
+partial def up (e : Expr) : Nat :=
+  if isHole e then 0 else match e with
+  | .mdata _ e | .proj _ _ e => up e
+  | .lam _ _ b _ => up b
+  | .letE _ _ v b _ => if hasHole v then up v else up b
+  | .app .. => match (#[e.getAppFn] ++ e.getAppArgs).find? hasHole with | some x => 1 + up x | none => 0
+  | _ => 0
+
+/-- The place where the question is put: none is the number itself, `whole` the whole body, `up k` the k-th application around it. -/
 def placed (at? : Option Name) (e : Expr) : MetaM Bool := do
   let some c := at? | return false
   if c == `whole then return true
+  if let .num `up k := c then return e.isApp && up e == k
   let hit (x : Expr) : MetaM Bool := do
     let some n := x.getAppFn.constName? | return false
     if !x.isApp then return false
@@ -176,12 +186,23 @@ def sameRow (n : Nat) (out : Bool) (at? : Option Name) (cond : Bool) (tac : TSyn
   addDecl (.thmDecl { name := nm, levelParams := v.levelParams, type := ← instantiateMVars thm, value := ← instantiateMVars p })
   return s!"{d}\t{if rec' then "its body, the calls of itself as they stand" else "the definition"}{if cond then ", under its condition" else ""}"
 
-syntax "same_row " num ident ("if_called")? ("at " ident)? " by " tacticSeq : command
+syntax samePlace := ident <|> num
+syntax "same_row " num ident ("if_called")? ("at " samePlace)? " by " tacticSeq : command
+/-- `at 2` is the second application around the number; else a name. -/
+def place (a : TSyntax `Moved.Static.samePlace) : TermElabM Name := do
+  match a.raw[0].isNatLit? with
+  | some k => return .num `up k
+  | none =>
+    let i : Ident := ⟨a.raw[0]⟩
+    if i.getId == `matcher then return `match
+    if i.getId == `whole then return `whole
+    named i
+
 elab_rules : command
-  | `(same_row $n:num $w:ident $[if_called%$c]? $[at $a:ident]? by $tac:tacticSeq) => liftTermElabM do
+  | `(same_row $n:num $w:ident $[if_called%$c]? $[at $a:samePlace]? by $tac:tacticSeq) => liftTermElabM do
     unless w.getId == `in' || w.getId == `out do throwError "in' or out"
     say s!"row {n.getNat} {w.getId}"
-    let r ← sameRow n.getNat (w.getId == `out) (← a.mapM fun a => if a.getId == `matcher then pure `match else if a.getId == `whole then pure `whole else named a) c.isSome tac
+    let r ← sameRow n.getNat (w.getId == `out) (← a.mapM place) c.isSome tac
     say "  proved"
     IO.println s!"SAME\t{n.getNat}\t{if w.getId == `out then "out" else "in"}\t{r}"
 
@@ -207,6 +228,36 @@ elab "same_many " f:str c:("if_called")? " by " tac:tacticSeq : command => liftT
       return false)
     if ok then good := good + 1
   IO.println s!"MANY\t{all} rows, {good} proved"
+
+/-- `same_climb "FILE" K by TAC`: each row of FILE, asked at the number, then at the 1st, .. K-th application around it; the first place where TAC closes it has the theorem.
+A row that none closes is printed with its goals and is no error: `same_every` says what is missing. -/
+elab "same_climb " f:str k:num c:("if_called")? " by " tac:tacticSeq : command => liftTermElabM do
+  let mut good : Nat := 0
+  let mut all : Nat := 0
+  for l in (← IO.FS.readFile f.getString).splitOn "\n" do
+    let [a, b] := l.splitOn " " | continue
+    let some n := a.toNat? | continue
+    if (← getEnv).contains (.str (.num `Same n) b) then continue
+    all := all + 1
+    let mut told := s!"OPEN\t{n}\t{b}"
+    let mut ok := false
+    for h in [0:k.getNat + 1] do
+      let last ← IO.mkRef ""
+      let st ← saveState
+      let r ← tryCatchRuntimeEx (withCurrHeartbeats do
+        let r ← sameRow n (b == "out") (if h == 0 then none else some (.num `up h)) c.isSome tac (fun p => do last.set (toString (← ppExpr p)))
+        return some r) (fun ex => do
+        let m := ((← ex.toMessageData.toString).takeWhile (· != '\n')).toString
+        let env ← getEnv
+        st.restore; setEnv env
+        if (← last.get) == "" then last.set s!"NOT ASKED {m}"
+        return none)
+      if let some r := r then
+        IO.println s!"SAME\t{n}\t{b}\tat {h}\t{r}"; ok := true; break
+      let t := " ".intercalate ((((← last.get).split Char.isWhitespace).toList.map (·.toString)).filter (· ≠ ""))
+      told := told ++ s!"\n  @{h} {(t.take 900).toString}"
+    if ok then good := good + 1 else IO.println told
+  IO.println s!"CLIMB\t{all} rows, {good} proved"
 
 /-- Every definition of the model that `step` reaches, with the value that the compiler reads. -/
 def reached : MetaM (Array Name) := do return reach (← getEnv) (fun m => m.getRoot == `X86) #[`X86.step]
