@@ -1,4 +1,4 @@
-# D708, read 2026-12-23: each comparison that `step` reaches, moved one step in and one step out. pins and cases: how many read it / how many see it moved (a pin list stops at 6 for each process, a case list at 3). Corrected the same evening after two non-author reads (lines 239 and 240, D712): 297 in and 9 out are gaps; the words of 20 other reasons.
+# D708, read 2026-12-23: each comparison that `step` reaches, moved one step in and one step out. pins and cases: how many read it / how many see it moved (a pin list stops at 6 for each process, a case list at 3). Corrected the same evening after two non-author reads (lines 239 and 240, D712): 297 in and 9 out are gaps; the words of 20 other reasons. A third read (line 244): 489 and 491 out are the same function and not held by a theorem; 63 and 65 name one theorem each.
 site	way	module	definition	comparison	pins	cases	class	why
 1	in	Semantics	step	x &&& d = 0	1/1	0/0	seen	pin
 1	out	Semantics	step	x &&& d = 0	1/1	0/0	seen	pin
@@ -63,9 +63,9 @@ site	way	module	definition	comparison	pins	cases	class	why
 61	in	Semantics	stepEnv	c = 1	1/1	0/0	seen	pin
 61	out	Semantics	stepEnv	c = 1	1/1	0/0	seen	pin
 63	in	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/2	91/3	seen	pin
-63	out	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/0	91/0	theorem	step_cli_faults, step_sti_faults
+63	out	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/0	91/0	theorem	step_cli_faults
 65	in	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/2	91/3	seen	pin
-65	out	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/0	91/0	theorem	step_cli_faults, step_sti_faults
+65	out	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/0	91/0	theorem	step_sti_faults
 67	in	Sys	Sys.popf	y.cpl = 0	4/1	91/3	seen	pin
 67	out	Sys	Sys.popf	y.cpl = 0	4/3	91/3	seen	pin
 69	in	Sys	Sys.popf	y.cpl ≤ y.iopl	4/2	91/3	seen	pin
@@ -489,9 +489,9 @@ site	way	module	definition	comparison	pins	cases	class	why
 487	in	Semantics	stepEvex	i = X86.zhalfIdx imm	16/5	0/0	seen	pin
 487	out	Semantics	stepEvex	i = X86.zhalfIdx imm	16/5	0/0	seen	pin
 489	in	Semantics	stepEvex	imm.toNat / 16 = 0	86/2	0/0	seen	pin
-489	out	Semantics	stepEvex	imm.toNat / 16 = 0	86/0	0/0	theorem	rndscaleLane_zero
+489	out	Semantics	stepEvex	imm.toNat / 16 = 0	86/0	0/0	same	scale 0 then takes the general branch: the same fold of the vector, over a lane that rndscaleLane_zero proves equal
 491	in	Semantics	stepEvex	imm.toNat / 16 = 0	15/1	0/0	seen	pin
-491	out	Semantics	stepEvex	imm.toNat / 16 = 0	15/0	0/0	theorem	rndscaleLane_zero
+491	out	Semantics	stepEvex	imm.toNat / 16 = 0	15/0	0/0	same	scale 0 then takes the general branch: the same fold of the vector, over a lane that rndscaleLane_zero proves equal
 493	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.bexp64 x = 0	12/6	0/0	seen	pin
 493	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.bexp64 x = 0	12/5	0/0	seen	pin
 495	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.frac64 x = 0	8/6	0/0	seen	pin
