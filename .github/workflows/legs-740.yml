@@ -1,0 +1,34 @@
+name: legs-740
+
+# D735 on hosted machines: P3 (the count of PSLLW cut to 63 bits in the source) and P4 (the emission of record 71's tree and of this one, hashed). Never merged.
+on:
+  push:
+    branches: ['paris/legs-740']
+permissions:
+  contents: read
+env:
+  ELAN: https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+jobs:
+  p3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 -u lab/p3.py fe216610
+  p4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { at: ['80c5475b', 'fe216610'] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: curl -sSfL "$ELAN" | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: |
+          git checkout -q ${{ matrix.at }}; git log -1 --format=%h
+          rc=0; lake build x86lean-diff > build.log 2>&1 || rc=$?; grep -A12 -E 'error|Build completed' build.log | cut -c1-300 | head -60; [ $rc = 0 ] || exit $rc
+          .lake/build/bin/x86lean-diff emit lean.txt; .lake/build/bin/x86lean-diff emit-acl2 cases.lsp
+          grep -c '^CASE ' lean.txt; ls -l lean.txt cases.lsp; echo "P4 ${{ matrix.at }}"; sha256sum lean.txt cases.lsp
