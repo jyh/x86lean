@@ -50367,3 +50367,25 @@ The model is right at both. The drives of D683, D684 and D704 could not see them
 - **P2:** `Tests/AnchorsCvt.lean` elaborates by `decide`; no file of the model changes.
 - **P3:** with either limit moved IN THE MODEL (value and flags), the module of today is refused at the pins of the two functions and at no other, and with the pins of yesterday the model and every test module are built. WRONG IF one of yesterday's is refused: then there was no gap, or a smaller one.
 - **P4, the K:** `Tests.AnchorsCvt` in ku by 0.5 to 2 %. A register row of a scalar form, not the module's mean row: D693 took the price of another kind of row, and missed.
+
+## D708 — Row 453 (O4): every comparison of the model, moved one step IN THE MODEL; the count and the predictions, SEALED before anything is built or run (12-23, paris z119)
+**The question.** D707 found two limits of the model that no row, no theorem and no case asked. Every drive before it moved the rule that makes the rows. How many more are there?
+
+**The design, changed from row 453's.** The row wanted a script that rewrites the text of four files. Instead a Lean program reads the definitions as they were elaborated and writes a second copy of each, in which every comparison of two numbers first asks a switch. The kernel checks each copy, so a limit inside a type can not be moved by mistake, and no file of the model changes. One build serves for all; the switch is a number that the program sets at run time.
+
+**The count** (branch `paris/r453-moved-limits`, `lab/Count.lean`; no copy compiled yet). `step` reaches **364** comparisons: 209 in Semantics, 74 in SoftFloat, 46 in Bound and Bound14, 17 in Flags, 18 in five other files. By kind: 231 equalities, 127 orders (`<`, `≤`, signed or not), 6 `min` or `max`. Each is moved both ways, one step in and one step out: **728 moved models**. All copies are type correct and none is held back. A second count, by the text of each definition, differs in 61 of them, and the differences are of these kinds: `==` on sizes, on operations and on Booleans; the `…Within` predicates, which `step` never reads; `i32to64`, which only a test reads; and definitions that the text count did not find.
+
+**What it does not ask:** the arms of a `match` on a literal (one: the rounding mode in `roundLane`), a subtraction of naturals that stops at 0, a literal that no comparison reads (a shift count, a mask), `==` on a constructor or a Boolean, and the comparisons that a `deriving` clause makes.
+
+**Seen** means one of two things:
+1. a pin: a closed, decidable theorem of `Tests` is false in the moved model;
+2. a case of the differential: a field of the state after the step differs, and at that vector, field and state nothing is undefined and nothing is declared.
+
+A moved model that neither sees is read by a person and gets one of three names: the same function in other words; held by a theorem over every input, named; a gap, which gets rows as in D707.
+
+**Sealed:**
+- **P1, the control:** with nothing moved, every pin is true and every case is as the model has it. WRONG IF one is not: then the copy is not the model, and nothing below counts.
+- **P2, D707's four sites** (`w ≤ k` one step in and `f.mw ≤ k` one step out, in `truncToInt` and in `truncFlags`): each is seen by the pins of today, by d436_vcvttsd2si_w1_pins and d436_vcvttss2si_w1_pins and no other pin, and by no pin of yesterday's module and no case.
+- **P3:** of the 728, 50 to 120 are seen by nothing. WRONG outside that.
+- **P4:** of those, 5 to 25 are gaps; the most of the rest are the same function in other words, first the working widths of `faddsub`, `ffma` and `shiftOut`.
+- **P5:** no pin and no case that sees a moved model shows the model of today to be wrong. A gap's rows can still do that, on a processor.
