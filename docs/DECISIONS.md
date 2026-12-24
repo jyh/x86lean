@@ -50600,6 +50600,7 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 
 They get theorems where the rule can be said over every input, and rows where a processor should say it (row 461).
 
+**CORRECTED (D722, 12-23):** 708 the same function and 144 gaps, of 21 kinds; D721 had 711 and 141.
 **CORRECTED (D721, 12-23):** 711 the same function and 141 gaps, of 18 kinds still. Two non-author reads found three rows filed as "the same function" that are not.
 
 **What the drive got wrong on its way:**
@@ -50642,11 +50643,11 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - **P2:** with each of the 138 moved, the statement that is meant for it fails, but for the polarity of PCMPxSTRx (1 of them), which waits for processor rows.
 - **P3:** no file of the model changes, and the module stays under 400,000 ku.
 
-**READ (12-23, on this box).** **P1 HELD:** all 27 theorems hold of the model as it stands, on the standard axioms alone (`propext`, `Quot.sound`, and `Classical.choice` in three). So no gap of D713 hid a wrong answer. **P2 HELD, and past its exception:** with each of the 138 moved, a statement fails, the polarity of PCMPxSTRx too (imm8 0x90 beside 0x10). The nine closed statements were run as they are; of the others, which speak of every state, the drive ran an instance each (`Tests/NumbersInst.lean` on the lab branch, 13 of them). **P3:** no file of the model changed; its ku waits for the full CI.
+**READ (12-23, on this box).** **P1 HELD:** all 27 theorems hold of the model as it stands, on the standard axioms alone (`propext`, `Quot.sound`, and `Classical.choice` in three). So no gap of D713 hid a wrong answer. **P2 HELD, and past its exception:** with each of the 138 moved, a statement fails, the polarity of PCMPxSTRx too (imm8 0x80 beside 0x00; until D722 this said 0x90 beside 0x10, which does not show it). Nine statements are closed or range over one byte, and were run as they are. Of the other 18, which speak of every state, 13 instances hold 15 (`Tests/NumbersInst.lean` on the lab branch); three had none, and none of the three is for a gap. **P3:** no file of the model changed; its ku waits for the full CI.
 
 **One instance was wrong before it was right.** I had written that VRNDSCALEPD takes 1.25 to 1.5 at scale 1. It is a tie, and it goes to 1.0, as at scale 0; the control said so. With 1.5, which is exact at scale 1 and goes to 2 at scale 0, the two scales come apart.
 
-**What it leaves:** these are rules of the manual, said by hand. A processor has not been asked for VZEROALL's other thirteen registers, for the reserved bits of the four immediates, or for the SNaN's payload bit in these four functions.
+**What it leaves:** these are rules of the manual, said by hand. A processor has not been asked for VZEROALL's other thirteen registers, nor for bits 511:256 of any, for the reserved bits of the four immediates, or for the SNaN's payload bit in these four functions.
 
 ## D717 — Row 462 (O4): two lanes of VSCALEFPD's near row told nothing (12-23, paris z121)
 **The finding** (gemini, beside its read of line 245). D709's row `sd_vscalefpd_z_2_1_3_near` has eight lanes that were to tell a shift of 2048 or more from one past every range. In lanes 2 and 6 (a denormal of 2^48 units and more, by 2050; the greatest denormal, by 2048.5) the result is infinity either way. The row saw its gap by the other six.
@@ -50745,3 +50746,35 @@ The model is right at all three.
 - **P3:** an AMD and an Intel with AVX-512 read the six rows as wanted.
 
 **READ so far (12-23).** **P1 and P2 HELD:** in the lab copy, with 561 pins true and nothing moved, each of the two numbers is seen by its three near pins and by no other; before the rows, by none of three. P3 waits for runs 51523126878 and 51523130824.
+
+## D722 — Line 258 (O4): two more of D713's reasons were wrong and both were open gaps; 14 near rows in two sets, SEALED before anything elaborates (12-23, paris z124)
+**The reads** (reader-gemini's page on `Tests/Numbers.lean`, D713 and D716 at 9059ce8f; gemini's score of it, with a drive and a reading of its own). The model is right at every place that they name.
+
+**Two moved models that D713's table calls "the same function" are not,** and nothing would have said so:
+- **3633, the count of VPSLL, VPSRL and VPSRA from memory under EVEX, cut to 63 bits:** the table's reason was "a widening", but it is a cut, of 128 bits to 64. A count of 2^63 + 1 would shift by 1. The 48 functions have 192 rows, and none has bit 63 of its count set. The rows with the count in a register do (16 of 192).
+- **4489, a doubleword of VPCONFLICTD without its bit 31:** the table's reason was "cut off before it is written", but it is compared, not written. Two doublewords that differ in bit 31 alone would read as equal. None of the 78 rows has such a pair.
+
+**A third is a form without a vector:** 131, MOVQ mm, m64 (REX.W 0F 6E), which `step` takes; the vectors have its 32-bit twin alone. It joins row 467, whose vectors wait for the next record. So D713's table reads 708 and 144.
+
+**14 near rows,** after every older row, which stay byte for byte as they were:
+
+| set | rows | what they ask |
+|---|---|---|
+| AW (`evexs`) | 8, one a mnemonic with a count in memory, lengths in turn | a count of 2^63 + 1 |
+| BN (`evexcd`) | 6, VPCONFLICTD at each length, from a register and from memory | each even doubleword has a neighbour that differs in bit 31 alone, and the highest doubleword is doubleword 0 once more |
+
+The second half of BN's rows is the first item of row 467: from memory, no row had a conflict at the highest doubleword (3719, 32 made 33). Each set's self-test has the wrong rule, or the two, and wants it refused by the near rows and by no other. The probe took a row's own bytes at RBX already (D487).
+
+**The rest of the page:**
+- **D716 named a wrong pair** (0x90 beside 0x10). The statement and its instance, over all 256 bytes, are right. Corrected there.
+- **Six comments of `Tests/Numbers.lean` said more than their statements.** They say now what is stated, and where the rest is held.
+- **A statement with the model's own function on both sides does not hold that function.** True, and it was not meant to. For the numbers that the page names one step away, D713's table has the pin: `f.mw + 1` made `f.mw` (2085, VexSilM.d394_vmulsd_m_pins), the masks of `alignedVex` (5889 and 5891, both ways), the 8 of VMPSADBW's low field (5717) and the 4s of `mpsadbwLane` (Tail), BEXTR's three 256s one less (Bmi), and the 32 of the register form of VPCONFLICTD (3717, EvexCd). The others that it names (a field halved, two fields swapped, a lane dropped) were not driven here; gemini read that pins hold them.
+- **Bits 511:256 of VZEROALL** were read of no register, as the page says. Set CV reads all of them (D718).
+
+**Why the same mistake three times.** A reason in the table is a sentence that a person wrote over many rows of one shape, and the shape was right for most of them. Two reads found three, one more read found three more. The next step is no fourth reading: each row filed as "the same function" is to be driven, over states made of single bits, equal neighbours and values at the edge of a width (row 472).
+
+**Sealed:**
+- **P1:** the 14 functions with a near row hold of the model as it stands (`Tests.AnchorsEvexShift`, `Tests.AnchorsEvexCd`), and `Tests.Numbers` elaborates as it did.
+- **P2:** in the lab copy 3633 is seen by the eight functions with a near row and by no other, 4489 by the six, and 3719 by the three from memory. Before the rows: by none.
+- **P3:** an AMD and an Intel with AVX-512 read the 14 rows as wanted.
+- **P4:** the two modules together grow by 700,000 to 1,400,000 ku (47,514,025 and 10,117,520 are registered).
