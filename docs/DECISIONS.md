@@ -50891,7 +50891,7 @@ What the first drive had, said here and counted nowhere: 142 of the 144 gaps and
 | `aesSbox`, one entry | STOOD, 560 states | not opened |
 | `Bound.rsqrtLane`, the sign of the result at a source of zero or a denormal | **NEVER** | a lane with the sign set and the exponent 0, in RSQRTPS or RSQRTSS |
 
-⚠️ **The last one is a question about the drive and not about the row.** Such a lane is minus zero, which the pool was meant to hold. If no instruction on binary32 lanes ever got one, a NEVER of the floating-point definitions is worth less than it looks. Not opened here: row 487.
+⚠️ **The last one is a question about the drive and not about the row.** Such a lane is minus zero, which the pool was meant to hold. If no instruction on binary32 lanes ever got one, a NEVER of the floating-point definitions is worth less than it looks. Not opened here: row 487. **OPENED (z132): the pool holds it, and no RSQRTPS was ever run. D734.**
 
 ## D726 — Row 473 (O4): the two parts of the leak check that the population theorem leaves out, said as theorems; SEALED before anything elaborates (12-23, paris z127)
 **The question.** `silent_check_fixes_the_state` (D723) says that a silent check makes the two runs one state but for the general registers, the flags, the memory and the oracle's bits. The registers and the memory have a part of the check each, and each has a plant. But the check compares **names** and **text** there: the names of the registers that differ, and the watched bytes written out as digits. That a silent check means equal registers and equal bytes is said by nothing. Two registers with one name, or two bytes with one text, would let a leak pass.
@@ -51058,3 +51058,20 @@ The program learned three things for it: a number in a condition moves together 
 
 ## D733 — Row 485 (O37): the prover of the pre-push hook runs in Scrub (12-24, paris z131)
 CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a change to the hook went green unread (gemini, line 263, on #288). `.githooks/prove_pre_push.sh` is a step of the job `private-paths` now, as in saltbench. It pushes into a scratch bare remote that it makes, with no network. **Measured here:** rc 0 under `dash` with an empty HOME and no git identity, 67 seconds on a loaded box, 31 of them on the processor. **Red first:** with a hook that ends at its first line, 105 of its arms fail, rc 1. The job's hash in `scripts/ci_jobs.txt` was written again after its diff was read: one step more, with no condition and no excuse.
+
+## D734 — Row 487 (O4): the drive of D725 never ran an instruction whose constructor nobody steps; the cause read, the mend SEALED before it runs (12-24, paris z132)
+**The question** (D725, its last table): why the drive never gave `Bound.rsqrtLane` a source with the sign set and the exponent 0.
+
+**The cause is not the pool.** The pool of 32-bit lanes makes minus zero by a rule of its own, one lane in twenty. The number that D725 asked about is read at every source whose exponent is 0, plus zero too, and it was read at none. So the function was not called: **no RSQRTPS, RSQRTSS, RCPPS or RCPSS, legacy or VEX, was among the drive's instructions.**
+- A is made of the instructions of every vector and of those that a pin gives to `step`. The reference model refuses these forms, so no vector has one; the pin `d449_lane_pins` calls the lane function itself; and the theorems on `step` speak of any state, so they run nothing.
+- B changes one field of an instruction of A. It never changes the constructor, so a constructor that A lacks is lacking in B too.
+
+**What it says of D725.** Its class NEVER was "at no state did the number answer otherwise at a read". It holds a second thing that the record did not say: a number in a definition that no driven instruction calls. Of the 1,252 rows 53 stand in 24 definitions whose every row is NEVER; 25 of the 53 are no subtraction. Those are the ones to look at. No FOUND and no STOOD changes.
+
+**The mend, in the lab** (`paris/r474-same-theorems`, never merged): the program lists the constructors of the three instruction types that no instruction of A names, makes one instruction for each with every field at its default (an address is `(%rbx)`, whose bytes the states hold), and takes the neighbours of those three times over: population C. It runs at 60 states, over the same 1,252 rows.
+
+**Sealed, before the list is printed and before C runs:**
+- **P1:** the list has `vrcp`, `vexrcp` and `vexrcp256`, and 3 to 40 constructors in all. WRONG if one of the three is missing: then the cause above is not the cause.
+- **P2, the control:** with nothing moved, the copy ends as the model does at every state of C; and the row on `rsqrtLane`, which a pin sees, is FOUND. WRONG under either, and then C counts for nothing.
+- **P3:** of the 708, 0 to 4 are FOUND by C.
+- **P4:** at most 20 of the 377 rows that were NEVER have a read in C that would answer otherwise.
