@@ -237,4 +237,5 @@ theorem elem_w (e : EvexOp) (w : Nat) (h : e.elem.bcast = some w) : w = 32 ∨ w
 same_calls X86.bcastEvexView by first | (apply kcmp_w; assumption) | (apply ksel_w; assumption) | (apply elem_w; assumption)
 same_calls X86.vbinFlags by first | keeps | exact min_minmax _ (by assumption)
 
+same_conditions but X86.step
 same_axioms

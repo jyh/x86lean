@@ -268,7 +268,7 @@ partial def walkCalls (d : Name) (arity : Nat) (g : Name) (tac : TSyntax `Lean.P
     else
       if !c.isConst then walk c
       for a in as do walk a
-  | _ => pure ()
+  | _ => throwError "a call of {d} in {g} stands where this does not look: {e.ctorName}"
 
 /-- The two rows of a subtraction: `b ≤ a` where it stands. -/
 syntax "same_le " num ("if_called")? " := " term : command
@@ -327,6 +327,28 @@ elab "same_calls " f:ident " by " tac:tacticSeq : command => liftTermElabM do
   IO.println s!"CALLS\t{d}\t{n} proved, {open'} open"
   if open' > 0 then throwError "{open'} call(s) of {d} open"
   if n == 0 then throwError "no call of {d}: the name is wrong, or nothing reaches it"
+
+/-- `same_conditions but N ..`: each condition that `same_if` declares here is asked of every call of its definition, by a `same_calls` that proved at least one. One that is not is named, and is
+red; so is an exception that has its calls after all, or no condition. -/
+elab "same_conditions" ex:("but " ident+)? : command => liftTermElabM do
+  let env ← getEnv
+  let out ← match ex with
+    | some x => x.raw[1].getArgs.mapM fun f => named ⟨f⟩
+    | none => pure #[]
+  let asked (d : String) : Bool := env.constants.map₂.toList.any fun (c, ci) => ci matches .thmInfo _ && match c with
+    | .num (.str (.str `Calls x) _) _ => x == d
+    | _ => false
+  let mut n : Nat := 0
+  let mut bad : Array String := #[]
+  for (c, _) in env.constants.map₂.toList do
+    let .str `Hyp d := c | continue
+    n := n + 1
+    let free := out.any (·.toString == d)
+    if asked d == free then bad := bad.push s!"{d}{if free then " (named as an exception, and its calls are proved)" else ""}"
+  for d in out do unless env.contains (hypName d) do bad := bad.push s!"{d} (an exception without a condition)"
+  if n == 0 then throwError "no condition to ask"
+  IO.println s!"CONDITIONS\t{n} declared, {out.size} asked of no call by name"
+  unless bad.isEmpty do throwError "conditions and calls do not agree: {bad.toList}"
 
 /-- What every theorem of this file rests on. A lemma with an error in it is a `sorry`, and a row that uses it says SAME all the same: here it is red. -/
 elab "same_axioms" : command => liftTermElabM do

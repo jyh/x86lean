@@ -349,5 +349,6 @@ same_if X86.vpmovdnAux := fun _ _ t _ _ => 1 ≤ t
 same_calls X86.dnLane by keeps
 same_calls X86.vpmovdnAux by first | keeps | (cases k <;> decide)
 
+same_conditions
 same_axioms
 same_every "lab/same-sub.txt"
