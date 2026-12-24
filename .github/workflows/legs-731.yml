@@ -1,0 +1,59 @@
+name: legs-731
+
+# D707 (row 452): the ten rows of the truncating conversions. The pins as they are; and with each of the two limits moved in the model, the module of today, which must be
+# refused, and every test module with the pins of yesterday, which must be built. Never merged.
+on:
+  push:
+    branches: ['paris/legs-731']
+permissions:
+  contents: read
+jobs:
+  as-is:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build Tests.AnchorsCvt 2>&1 | grep -A12 -E 'error|Build completed' | cut -c1-300 | head -40
+        shell: bash -eo pipefail {0}
+  today-wrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 lab/move.py wrap
+      - run: |
+          rc=0; lake build Tests.AnchorsCvt > log.txt 2>&1 || rc=$?; python3 lab/which.py log.txt; echo "TODAY wrap rc $rc"; test $rc != 0
+  yesterday-wrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 lab/move.py wrap && cp lab/AnchorsCvt.lean Tests/AnchorsCvt.lean
+      - run: |
+          rc=0; lake build X86 Tests > log.txt 2>&1 || rc=$?; tail -3 log.txt | cut -c1-300; python3 lab/which.py log.txt; echo "YESTERDAY wrap rc $rc"; test $rc = 0
+  today-late:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 lab/move.py late
+      - run: |
+          rc=0; lake build Tests.AnchorsCvt > log.txt 2>&1 || rc=$?; python3 lab/which.py log.txt; echo "TODAY late rc $rc"; test $rc != 0
+  yesterday-late:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: python3 lab/move.py late && cp lab/AnchorsCvt.lean Tests/AnchorsCvt.lean
+      - run: |
+          rc=0; lake build X86 Tests > log.txt 2>&1 || rc=$?; tail -3 log.txt | cut -c1-300; python3 lab/which.py log.txt; echo "YESTERDAY late rc $rc"; test $rc = 0
