@@ -1,6 +1,9 @@
 import X86
 /-! D716 (row 461): the numbers of the model that no pin, no case and no gate asked (D713), each held by the manual's rule, said without the model's own number.
 
+A statement here asks its own gap and no more. Where it says that the bits above a field are not read, or has a function of the model on both sides, the rest of
+that function is held by the pins (D722 has the list). `pcmpstr_refuses` is no rule of the manual: it says which part of it the model has.
+
 Where a rule can be said over every input it is said so. The last section has values, worked out by hand from the manual.
 A lab copy of the model with one number moved at a time fails each of them: 138 of 138 (`paris/r458-moved-numbers`, Tests/NumbersInst.lean).
 LANE. Personal lane, public sources only: Intel SDM Vol. 2 (each instruction's own page) and FIPS 197. -/
@@ -52,7 +55,7 @@ theorem vzeroall_keeps_the_upper_sixteen (h : Live s) (r : XmmReg) : (step ⟨.v
 theorem low3 (i : BitVec 8) : (i &&& 7).toNat % 8 = i.toNat % 8 := by revert i; decide
 theorem low6 (i : BitVec 8) : (i &&& 63).toNat % 8 = i.toNat % 8 ∧ (i &&& 63).toNat / 8 % 8 = i.toNat / 8 % 8 := by revert i; decide
 
-/-- SDM Vol. 2B, MPSADBW: imm8[2:0] alone is read. -/
+/-- SDM Vol. 2B, MPSADBW: no bit of imm8 above bit 2 is read. -/
 theorem mpsadbw_reads_three_bits (imm : BitVec 8) (dst src : XmmReg) :
     step ⟨.mpsadbw imm dst src, len⟩ s = step ⟨.mpsadbw (imm &&& 7) dst src, len⟩ s := by
   simp only [step, low3]; rfl
@@ -61,12 +64,12 @@ theorem vmpsadbw_reads_three_bits (imm : BitVec 8) (dst a b : XmmReg) :
     step ⟨.vex (.vexmpsadbw imm dst a b), len⟩ s = step ⟨.vex (.vexmpsadbw (imm &&& 7) dst a b), len⟩ s := by
   simp only [step, stepVex, low3]; rfl
 
-/-- VMPSADBW at 256 bits: imm8[2:0] for the low lane, imm8[5:3] for the high one. -/
+/-- VMPSADBW at 256 bits: no bit of imm8 above bit 5 is read. Which lane takes which three bits is held by the pins of Tests.AnchorsTail. -/
 theorem vmpsadbw256_reads_six_bits (imm : BitVec 8) (dst a b : XmmReg) :
     step ⟨.vex (.vexmpsadbw256 imm dst a b), len⟩ s = step ⟨.vex (.vexmpsadbw256 (imm &&& 63) dst a b), len⟩ s := by
   simp only [step, stepVex, low6]; rfl
 
-/-- SDM Vol. 2A, BEXTR: START is bits 7:0 of the control and LEN bits 15:8. -/
+/-- SDM Vol. 2A, BEXTR: no bit of the control above bit 15 is read. Which byte is START and which is LEN is held by the pins of Tests.AnchorsBmi. -/
 theorem bextr_reads_sixteen_bits (sz : Size) (v ctl : Val) : Value.bextr sz v ctl = Value.bextr sz v (ctl &&& 0xFFFF) := by
   have h : (ctl &&& 0xFFFF).toNat = ctl.toNat % 65536 := by
     rw [BitVec.toNat_and]; exact Nat.and_two_pow_sub_one_eq_mod ctl.toNat 16
@@ -89,7 +92,7 @@ theorem alignedEvex_is_mod (len : EvexLen) (a : BitVec 64) : alignedEvex len a =
   have h6 : a.toNat &&& 63 = a.toNat % 64 := Nat.and_two_pow_sub_one_eq_mod a.toNat 6
   rw [Bool.eq_iff_iff]; cases len <;> simp [alignedEvex, EvexLen.bits, ← BitVec.toNat_inj, h4, h5, h6]
 
-/-- RDTSC and its kin: a 32-bit register of theirs is 32 undefined bits, no more and no fewer. -/
+/-- The draw behind a 32-bit register of RDTSC and its kin spends 32 undefined bits, no more and no fewer. -/
 theorem draw32_spends_32 (r : GPR) : (s.draw32 r).oracle.cursor = s.oracle.cursor + 32 := by
   simp [Cpu.draw32, Cpu.undefVal, Cpu.setReg]
 
@@ -100,7 +103,7 @@ theorem xgetbv_above_one_stops (h : Live s) (hc : 1 < (s.regs.get .rcx).toNat % 
   have h1 : (s.regs.get .rcx).setWidth 32 ≠ 1#32 := by intro e; have := congrArg BitVec.toNat e; simp at this; omega
   simp [step, stepEnv, h, h0, h1, Cpu.halt]
 
-/-- VPCONFLICTD from memory reads every doubleword of the length, the highest among them. -/
+/-- VPCONFLICTD from memory is the rule over all 4, 8 or 16 doublewords of the length. That the rule reads the highest one is held by D722's rows. -/
 theorem vpconflictd_mem_counts (h : Live s) (n : EvexLen) (dst : ZReg) (ea : Ea) (hl : ea.lock = false) :
     step ⟨.evex (.pconflictm n dst ea), len⟩ s =
       let nr := s.rip + BitVec.ofNat 64 len
@@ -166,7 +169,7 @@ theorem broadcastm_even :
 def simd (mxcsr : BitVec 32) : Cpu := { oracle := Oracle.zero, mxcsr := mxcsr }
 
 set_option maxRecDepth 20000 in
-/-- SDM Vol. 1 §11.5.1: flag i raised with its mask (bit 7 + i) clear is #XM, for each of the six alone; with every mask set it is a sticky bit. -/
+/-- SDM Vol. 1 §11.5.1: flag i raised with its mask (bit 7 + i) clear stops the machine, for each of the six alone; with every mask set it does not, and the flag's bit is set. -/
 theorem each_exception_alone : (List.range 6).all (fun i =>
     ((simd (0x1F80 ^^^ (0x80 <<< i))).withSimd (1 <<< i) id).ms.isSome
     && ((simd 0x1F80).withSimd (1 <<< i) id).ms.isNone && ((simd 0x1F80).withSimd (1 <<< i) id).mxcsr == (0x1F80 ||| (1 <<< i))) = true := by decide

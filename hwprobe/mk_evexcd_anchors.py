@@ -68,7 +68,7 @@ def block():
         for i, (nm, _op, off, seeds, f, want) in enumerate(rows):
             sep = "," if i + 1 < len(rows) else ""
             nb = ln // 8
-            memin = M.REF[M.MID + off:M.MID + off + nb]
+            memin = M.mem_of(nm, off)[M.MID + off:M.MID + off + nb]
             regs = ", ".join(hx(seeds[r]) for r in M.REGS)
             lines.append("    (%s, 0x%03x, %d, %s, %s, false)%s  -- %s" % (regs, f, off, hx(memin), hx(want[0][d]), sep, nm))
         lines.append("  ] : List (%s)).all" % TY)

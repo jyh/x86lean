@@ -420,7 +420,7 @@ def count_of(op, regs, mem, addr, defect):
     elif defect == "lane-count":
         c = [int.from_bytes(bytes(mem[addr + 16 * i:addr + 16 * i + 8]), "little") for i in range(ln // 128)]
     else:
-        c = [int.from_bytes(bytes(mem[addr:addr + 8]), "little")] * (ln // 128)
+        c = [int.from_bytes(bytes(mem[addr:addr + 8]), "little") & ((1 << (63 if defect == "m-bit63" else 64)) - 1)] * (ln // 128)
     return [x & 0xff for x in c] if defect == "low8" else c
 
 
@@ -473,6 +473,7 @@ WRONG = [
     ("(f) the byte shift moving bytes across 128-bit lanes (a whole-vector shift)", "whole"),
     ("(g) an imm form's destination in 16-31 aliased onto 0-15 (EVEX.V' dropped)", "alias-v"),
     ("(h) the variable shift taking every element's count from element 0", "el0"),
+    ("(i) bit 63 of a count from memory lost (D722: no row had it set)", "m-bit63"),
 ]
 
 ROWS = []
@@ -529,6 +530,13 @@ def build():
             vals[0], vals[1] = 1, 33          # element 0 differs from element 1: wrong rule (h) is visible in every row
             s[b][:] = pk(vals, 4)
             add("s0", op, 0, s)
+    # D722: after every older row, one for each mnemonic with a count in memory: 2^63 + 1, whose low 63 bits are a count of 1
+    for k, mn in enumerate(m for m in ORDER if m in ESHIFT):
+        op = next(o for o in OPS if o[0] == "s_%s_%s_xm_18_17" % (mn, "xyz"[k % 3]))
+        near = random.Random("row_%s_c63" % op[0])
+        seeds = {r: bytes(near.getrandbits(8) | (1 if i == 0 else 0) for i in range(64)) for r in REGS}
+        seed = b"".join(c.to_bytes(8, "little") + bytes(near.getrandbits(8) for _ in range(8)) for c in ((1 << 63) + 1, 2, 3, 4))
+        ROWS.append(("%s_c63" % op[0], op, 0, seeds, 0, seed, step(op, seeds, 0, seed)))
 
 
 def disagreements(defect):
@@ -613,6 +621,9 @@ def selftest():
     for label, d in WRONG:
         dis = disagreements(d)
         say(len(dis) > 0, "%s disagrees on %d rows (first: %s)" % (label, len(dis), dis[0] if dis else "-"))
+    near = [r[0] for r in ROWS if r[0].endswith("_c63")]
+    say(len(near) == 8 and [r[0] for r in ROWS][-8:] == near and {r[1][1] for r in ROWS[-8:]} == set(ESHIFT) and {r[1][3] for r in ROWS[-8:]} == {128, 256, 512}
+        and disagreements("m-bit63") == near, "a lost bit 63 of a count from memory is refused by the 8 last rows, one a mnemonic and at each length, and by no other (D722)")
     wr = [r for r in ROWS if r[1][3] < 512]
     seen = [r for r in wr if not any(r[6][0][r[1][4]][r[1][3] // 8:]) and any(r[3][r[1][4]][r[1][3] // 8:])]
     say(wr and len(seen) == len(wr), "every register write below 512 bits reads its upper bits ZERO over a non-zero seed "

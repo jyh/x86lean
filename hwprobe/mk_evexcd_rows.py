@@ -122,7 +122,7 @@ def step(op, regs, buf, off, defect=None):
             out[8 * j:8 * j + 8] = e.to_bytes(8, "little")
     else:
         kl = ln // 32
-        for j in range(kl):
+        for j in range(kl - (defect == "m-top" and shape == "m" and mn == "vpconflictd")):
             x = _d(src, j)
             if mn == "vpconflictd":
                 e = 0
@@ -130,7 +130,7 @@ def step(op, regs, buf, off, defect=None):
                 hi = j + 1 if defect == "self" else (kl if defect == "later" else j)
                 rng = range(j + 1, kl) if defect == "later" else range(lo, hi)
                 for k in rng:
-                    if _d(src, k) == x:
+                    if (_d(src, k) ^ x) & (M32 >> (defect == "bit31")) == 0:
                         e |= 1 << k
                 e &= M32
             else:
@@ -173,9 +173,18 @@ WRONG = [
     ("(g1) a destination in 16-31 written to 0-15 (EVEX.R' dropped)", "alias-r"),
     ("(g2) the r/m register in 16-31 read from 0-15 (EVEX.X dropped)", "alias-x"),
     ("(h) bits 511:len KEPT (no EVEX zeroing)", "keep-high"),
+    ("(i) the conflict compared without bit 31 (D722: no row had such a pair)", "bit31"),
+    ("(j) VPCONFLICTD of a source in memory whose highest dword is left out (D722: no row had a conflict there)", "m-top"),
 ]
 
 ROWS = []
+SEED = {}  # D722: a row's own 64 bytes at RBX, by the row's name; every other row reads REF
+
+
+def mem_of(name, off):
+    b = bytearray(REF)
+    b[MID + off:MID + off + 64] = SEED.get(name, REF[MID + off:MID + off + 64])
+    return bytes(b)
 
 
 def _dw(vals):
@@ -237,12 +246,32 @@ def build():
                     or bytes(want[1]) != bytes(other[1]):
                 raise SystemExit("⛔ the two derivations disagree on %s_%s" % (op[0], tag))
             ROWS.append(("%s_%s" % (op[0], tag), op, off, seeds, f, want))
+    # D722: after every older row, VPCONFLICTD at each length and shape. Each even dword has a neighbour that differs from it in bit 31 alone, so no
+    # two of them are equal; but the highest dword is dword 0 once more, the one conflict of the row
+    SEED.clear()
+    for op in OPS:
+        if op[0] not in ["d_vpconflictd_%s_%s" % (w, s) for w in "xyz" for s in ("r_18_17", "m_18")]:
+            continue
+        name = op[0] + "_near"
+        near = random.Random("row_" + name)
+        seeds = {r: bytes(near.getrandbits(8) | (1 if i == 0 else 0) for i in range(64)) for r in REGS}
+        vals = [near.getrandbits(32) for _ in range(8)]
+        vals = [vals[i // 2] ^ (i % 2) << 31 for i in range(16)]
+        vals[op[2] // 32 - 1] = vals[0]
+        if op[3] == "r":
+            seeds[op[5]] = _dw(vals)
+        else:
+            SEED[name] = _dw(vals)
+        want, other = step(op, seeds, mem_of(name, 0), 0), rule(op, seeds, mem_of(name, 0), 0)
+        if any(bytes(want[0][r]) != bytes(other[0][r]) for r in REGS) or want[1] != other[1]:
+            raise SystemExit("⛔ the two derivations disagree on %s" % name)
+        ROWS.append((name, op, 0, seeds, 0, want))
 
 
 def disagreements(defect):
     out = []
     for name, op, off, seeds, _f, want in ROWS:
-        got = step(op, seeds, REF, off, defect)
+        got = step(op, seeds, mem_of(name, off), off, defect)
         if got[0] != want[0] or got[1] != want[1]:
             out.append(name)
     return out
@@ -279,8 +308,9 @@ def header(plant=False, plant_mem=False, plant_op=False):
         if plant_mem and name == PLANT_MEM_ROW:
             woff, wlen = MID + off, 1
             wb = bytes([REF[MID + off] ^ 1]) + bytes(63)
-        out.append('  {"%s", %s, %s_at, %d, 0, 0x%03x, {%s}, {%s}, %d, %d, {%s}},'
-                   % (name, op[0], op[0], off, f, A.q(z), A.q(bytes(o)), woff, wlen, A.q(wb)))
+        sd = ", %d, 64, {%s}" % (MID + off, A.q(SEED[name])) if name in SEED else ""
+        out.append('  {"%s", %s, %s_at, %d, 0, 0x%03x, {%s}, {%s}, %d, %d, {%s}%s},'
+                   % (name, op[0], op[0], off, f, A.q(z), A.q(bytes(o)), woff, wlen, A.q(wb), sd))
     out.append("};")
     out.append("static const struct zop ZOPS[] = {")
     for i, op in enumerate(OPS):
@@ -438,7 +468,12 @@ def selftest():
     seen = [r for r in wr if not any(r[5][0][r[1][4]][r[1][2] // 8:]) and any(r[3][r[1][4]][r[1][2] // 8:])]
     say(wr and len(seen) == len(wr), "every write below 512 bits reads its upper bits ZERO over a non-zero seed "
         "(%d of %d)" % (len(seen), len(wr)))
-    say(all(bytes(r[5][1]) == REF for r in ROWS), "no row writes memory (%d rows; the buffer is compared whole)" % len(ROWS))
+    say(all(bytes(r[5][1]) == mem_of(r[0], r[2]) for r in ROWS), "no row writes memory (%d rows; the buffer is compared whole)" % len(ROWS))
+    near = [r[0] for r in ROWS if r[0].endswith("_near")]
+    say(len(near) == 6 and [r[0] for r in ROWS][-6:] == near and {(r[1][2], r[1][3]) for r in ROWS[-6:]} == {(ln, s) for ln in (128, 256, 512) for s in "rm"}
+        and sorted(SEED) == sorted(r[0] for r in ROWS[-6:] if r[1][3] == "m") and disagreements("bit31") == near
+        and disagreements("m-top") == [n for n in near if n in SEED],
+        "a comparison without bit 31 is refused by the 6 last rows, one for each length and shape, a lost highest dword of memory by the 3 of memory, and neither by any other (D722)")
     for p in (PLANT_ROW, PLANT_MEM_ROW):
         say(any(r[0] == p for r in ROWS), "the plant row %s exists" % p)
     gn = ebx_guard_names()

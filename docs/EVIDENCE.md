@@ -25,16 +25,16 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 116 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 114 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 167 | 167 | 0 | 79,422 |
 | x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
-| processors alone | 4,462 | 1,493 | 2,969 | 257,517 |
-| **nothing of these** | 236 | 26 | 210 | 526 |
+| processors alone | 4,333 | 1,493 | 2,840 | 255,263 |
+| **nothing of these** | 365 | 26 | 339 | 2,780 |
 
-**One of the two alone** holds 5,754 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,625 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
@@ -179,10 +179,22 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vpbroadcastmw2d` `k,y`, EVEX, 0 in the corpus
 - `vpbroadcastmw2d` `k,z`, EVEX, 2 in the corpus
 - `vpcmpgtq` `y,y,y`, VEX or legacy, 8 in the corpus
+- `vpconflictd` `m,x`, EVEX, 0 in the corpus
+- `vpconflictd` `m,y`, EVEX, 0 in the corpus
+- `vpconflictd` `m,z`, EVEX, 0 in the corpus
+- `vpconflictd` `x,x`, EVEX, 0 in the corpus
+- `vpconflictd` `y,y`, EVEX, 0 in the corpus
+- `vpconflictd` `z,z`, EVEX, 2 in the corpus
 - `vpermilpd` `i,x,x`, VEX or legacy, 2 in the corpus
 - `vphaddsw` `x,x,x`, VEX or legacy, 3 in the corpus
 - `vphaddsw` `y,y,y`, VEX or legacy, 3 in the corpus
 - `vphminposuw` `x,x`, VEX or legacy, 7 in the corpus
+- `vplzcntd` `m,x`, EVEX, 0 in the corpus
+- `vplzcntd` `m,y`, EVEX, 0 in the corpus
+- `vplzcntd` `m,z`, EVEX, 0 in the corpus
+- `vplzcntd` `x,x`, EVEX, 0 in the corpus
+- `vplzcntd` `y,y`, EVEX, 0 in the corpus
+- `vplzcntd` `z,z`, EVEX, 2 in the corpus
 - `vpmaxsb` `y,y,y`, VEX or legacy, 3 in the corpus
 - `vpmovm2b` `k,x`, EVEX, 0 in the corpus
 - `vpmovm2b` `k,y`, EVEX, 0 in the corpus
@@ -196,6 +208,123 @@ The model covers each. No vector runs it, and no set that a processor has read a
 - `vpmovm2w` `k,x`, EVEX, 0 in the corpus
 - `vpmovm2w` `k,y`, EVEX, 0 in the corpus
 - `vpmovm2w` `k,z`, EVEX, 0 in the corpus
+- `vpslld` `i,m,x`, EVEX, 0 in the corpus
+- `vpslld` `i,m,y`, EVEX, 0 in the corpus
+- `vpslld` `i,m,z`, EVEX, 0 in the corpus
+- `vpslld` `i,x,x`, EVEX, 16 in the corpus
+- `vpslld` `i,y,y`, EVEX, 36 in the corpus
+- `vpslld` `i,z,z`, EVEX, 147 in the corpus
+- `vpslld` `m,x,x`, EVEX, 0 in the corpus
+- `vpslld` `m,y,y`, EVEX, 0 in the corpus
+- `vpslld` `m,z,z`, EVEX, 0 in the corpus
+- `vpslld` `x,x,x`, EVEX, 0 in the corpus
+- `vpslld` `x,y,y`, EVEX, 0 in the corpus
+- `vpslld` `x,z,z`, EVEX, 0 in the corpus
+- `vpslldq` `i,m,x`, EVEX, 0 in the corpus
+- `vpslldq` `i,m,y`, EVEX, 0 in the corpus
+- `vpslldq` `i,m,z`, EVEX, 0 in the corpus
+- `vpslldq` `i,x,x`, EVEX, 0 in the corpus
+- `vpslldq` `i,y,y`, EVEX, 0 in the corpus
+- `vpslldq` `i,z,z`, EVEX, 14 in the corpus
+- `vpsllq` `i,m,x`, EVEX, 0 in the corpus
+- `vpsllq` `i,m,y`, EVEX, 0 in the corpus
+- `vpsllq` `i,m,z`, EVEX, 0 in the corpus
+- `vpsllq` `i,x,x`, EVEX, 0 in the corpus
+- `vpsllq` `i,y,y`, EVEX, 0 in the corpus
+- `vpsllq` `i,z,z`, EVEX, 30 in the corpus
+- `vpsllq` `m,x,x`, EVEX, 0 in the corpus
+- `vpsllq` `m,y,y`, EVEX, 0 in the corpus
+- `vpsllq` `m,z,z`, EVEX, 0 in the corpus
+- `vpsllq` `x,x,x`, EVEX, 0 in the corpus
+- `vpsllq` `x,y,y`, EVEX, 0 in the corpus
+- `vpsllq` `x,z,z`, EVEX, 0 in the corpus
+- `vpsllvd` `x,x,x`, EVEX, 0 in the corpus
+- `vpsllvd` `y,y,y`, EVEX, 0 in the corpus
+- `vpsllvd` `z,z,z`, EVEX, 5 in the corpus
+- `vpsllw` `i,m,x`, EVEX, 0 in the corpus
+- `vpsllw` `i,m,y`, EVEX, 0 in the corpus
+- `vpsllw` `i,m,z`, EVEX, 0 in the corpus
+- `vpsllw` `i,x,x`, EVEX, 0 in the corpus
+- `vpsllw` `i,y,y`, EVEX, 19 in the corpus
+- `vpsllw` `i,z,z`, EVEX, 128 in the corpus
+- `vpsllw` `m,x,x`, EVEX, 0 in the corpus
+- `vpsllw` `m,y,y`, EVEX, 0 in the corpus
+- `vpsllw` `m,z,z`, EVEX, 0 in the corpus
+- `vpsllw` `x,x,x`, EVEX, 0 in the corpus
+- `vpsllw` `x,y,y`, EVEX, 0 in the corpus
+- `vpsllw` `x,z,z`, EVEX, 0 in the corpus
+- `vpsrad` `i,m,x`, EVEX, 0 in the corpus
+- `vpsrad` `i,m,y`, EVEX, 0 in the corpus
+- `vpsrad` `i,m,z`, EVEX, 0 in the corpus
+- `vpsrad` `i,x,x`, EVEX, 32 in the corpus
+- `vpsrad` `i,y,y`, EVEX, 62 in the corpus
+- `vpsrad` `i,z,z`, EVEX, 807 in the corpus
+- `vpsrad` `m,x,x`, EVEX, 0 in the corpus
+- `vpsrad` `m,y,y`, EVEX, 0 in the corpus
+- `vpsrad` `m,z,z`, EVEX, 0 in the corpus
+- `vpsrad` `x,x,x`, EVEX, 0 in the corpus
+- `vpsrad` `x,y,y`, EVEX, 0 in the corpus
+- `vpsrad` `x,z,z`, EVEX, 0 in the corpus
+- `vpsravd` `x,x,x`, EVEX, 0 in the corpus
+- `vpsravd` `y,y,y`, EVEX, 0 in the corpus
+- `vpsravd` `z,z,z`, EVEX, 166 in the corpus
+- `vpsraw` `i,m,x`, EVEX, 0 in the corpus
+- `vpsraw` `i,m,y`, EVEX, 0 in the corpus
+- `vpsraw` `i,m,z`, EVEX, 0 in the corpus
+- `vpsraw` `i,x,x`, EVEX, 6 in the corpus
+- `vpsraw` `i,y,y`, EVEX, 12 in the corpus
+- `vpsraw` `i,z,z`, EVEX, 177 in the corpus
+- `vpsraw` `m,x,x`, EVEX, 0 in the corpus
+- `vpsraw` `m,y,y`, EVEX, 0 in the corpus
+- `vpsraw` `m,z,z`, EVEX, 0 in the corpus
+- `vpsraw` `x,x,x`, EVEX, 0 in the corpus
+- `vpsraw` `x,y,y`, EVEX, 0 in the corpus
+- `vpsraw` `x,z,z`, EVEX, 0 in the corpus
+- `vpsrld` `i,m,x`, EVEX, 0 in the corpus
+- `vpsrld` `i,m,y`, EVEX, 0 in the corpus
+- `vpsrld` `i,m,z`, EVEX, 3 in the corpus
+- `vpsrld` `i,x,x`, EVEX, 13 in the corpus
+- `vpsrld` `i,y,y`, EVEX, 9 in the corpus
+- `vpsrld` `i,z,z`, EVEX, 157 in the corpus
+- `vpsrld` `m,x,x`, EVEX, 0 in the corpus
+- `vpsrld` `m,y,y`, EVEX, 0 in the corpus
+- `vpsrld` `m,z,z`, EVEX, 0 in the corpus
+- `vpsrld` `x,x,x`, EVEX, 0 in the corpus
+- `vpsrld` `x,y,y`, EVEX, 0 in the corpus
+- `vpsrld` `x,z,z`, EVEX, 0 in the corpus
+- `vpsrldq` `i,m,x`, EVEX, 0 in the corpus
+- `vpsrldq` `i,m,y`, EVEX, 0 in the corpus
+- `vpsrldq` `i,m,z`, EVEX, 0 in the corpus
+- `vpsrldq` `i,x,x`, EVEX, 1 in the corpus
+- `vpsrldq` `i,y,y`, EVEX, 7 in the corpus
+- `vpsrldq` `i,z,z`, EVEX, 12 in the corpus
+- `vpsrlq` `i,m,x`, EVEX, 0 in the corpus
+- `vpsrlq` `i,m,y`, EVEX, 0 in the corpus
+- `vpsrlq` `i,m,z`, EVEX, 8 in the corpus
+- `vpsrlq` `i,x,x`, EVEX, 1 in the corpus
+- `vpsrlq` `i,y,y`, EVEX, 4 in the corpus
+- `vpsrlq` `i,z,z`, EVEX, 140 in the corpus
+- `vpsrlq` `m,x,x`, EVEX, 0 in the corpus
+- `vpsrlq` `m,y,y`, EVEX, 0 in the corpus
+- `vpsrlq` `m,z,z`, EVEX, 8 in the corpus
+- `vpsrlq` `x,x,x`, EVEX, 0 in the corpus
+- `vpsrlq` `x,y,y`, EVEX, 0 in the corpus
+- `vpsrlq` `x,z,z`, EVEX, 0 in the corpus
+- `vpsrlvd` `x,x,x`, EVEX, 1 in the corpus
+- `vpsrlvd` `y,y,y`, EVEX, 0 in the corpus
+- `vpsrlvd` `z,z,z`, EVEX, 0 in the corpus
+- `vpsrlw` `i,m,x`, EVEX, 0 in the corpus
+- `vpsrlw` `i,m,y`, EVEX, 0 in the corpus
+- `vpsrlw` `i,m,z`, EVEX, 1 in the corpus
+- `vpsrlw` `i,x,x`, EVEX, 1 in the corpus
+- `vpsrlw` `i,y,y`, EVEX, 13 in the corpus
+- `vpsrlw` `i,z,z`, EVEX, 206 in the corpus
+- `vpsrlw` `m,x,x`, EVEX, 0 in the corpus
+- `vpsrlw` `m,y,y`, EVEX, 0 in the corpus
+- `vpsrlw` `m,z,z`, EVEX, 8 in the corpus
+- `vpsrlw` `x,x,x`, EVEX, 0 in the corpus
+- `vpsrlw` `x,y,y`, EVEX, 0 in the corpus
+- `vpsrlw` `x,z,z`, EVEX, 0 in the corpus
 - `vrangepd` `i,m,x,x`, EVEX, 0 in the corpus
 - `vrangepd` `i,m,y,y`, EVEX, 0 in the corpus
 - `vrangepd` `i,m,z,z`, EVEX, 0 in the corpus
@@ -285,9 +414,9 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 | rows | lines | in the corpus |
 |---:|---:|---:|
-| 1 | 447 | 144 |
-| 2 to 5 | 2,021 | 511 |
-| 6 to 20 | 1,771 | 788 |
+| 1 | 421 | 128 |
+| 2 to 5 | 1,956 | 506 |
+| 6 to 20 | 1,733 | 774 |
 | more | 214 | 123 |
 
 9 lines more are held by a set whose rows are written in C.
@@ -351,8 +480,8 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-780 lines: 10 that stand on both, 534 that stand on processors alone, 236 that stand on nothing.
-Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
+909 lines: 10 that stand on both, 534 that stand on processors alone, 365 that stand on nothing.
+Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 389 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; not so for `vpconflictd` `x,x{%k}{z}`, `vpconflictd` `z,z{%k}`, `vplzcntd` `x,x{%k}{z}`, `vplzcntd` `z,z{%k}`, `vpslld` `i,x,x{%k}{z}`, `vpslld` `i,z,z{%k}`, `vpsllq` `i,x,x{%k}{z}`, `vpsllq` `i,z,z{%k}`, `vpsllvd` `x,x,x{%k}{z}`, `vpsllvd` `z,z,z{%k}`, `vpsllw` `i,x,x{%k}{z}`, `vpsllw` `i,z,z{%k}`, `vpsrad` `i,x,x{%k}{z}`, `vpsrad` `i,z,z{%k}`, `vpsravd` `x,x,x{%k}{z}`, `vpsravd` `z,z,z{%k}`, `vpsraw` `i,x,x{%k}{z}`, `vpsraw` `i,y,y{%k}`, `vpsraw` `i,z,z{%k}`, `vpsrld` `i,x,x{%k}{z}`, `vpsrld` `i,z,z{%k}`, `vpsrlq` `i,x,x{%k}{z}`, `vpsrlq` `i,z,z{%k}`, `vpsrlvd` `x,x,x{%k}{z}`, `vpsrlvd` `z,z,z{%k}`, `vpsrlw` `i,x,x{%k}{z}`, `vpsrlw` `i,z,z{%k}`.
 
 ## Forms with no tier in COVERAGE.md
 
