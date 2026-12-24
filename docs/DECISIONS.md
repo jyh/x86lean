@@ -51116,9 +51116,11 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P3:** with PSLLW's count cut to 63 bits in a copy, `count_with_bit_63` is red; it was green over 0x8000.
 - **P4:** the emission is record 71's, byte for byte, because no vector and no state moves.
 
-**READ (12-24), but for P2.**
+**READ (12-24).**
 - **P1 HELD** at fe216610: 200 jobs, no error; the axiom gate is clean over 14,789 and 11,285 declarations. Beside `count_with_bit_63` and the pins the one new theorem is `a_clear_mask_alone_runs`.
 - **P3 HELD** on a hosted machine (run 51584912467, job p3), and that job is RED, because my control was not clean: over X86.Semantics alone eight other theorems of Tests/Numbers.lean miss an import, in all three arms alike. Beyond those eight, nothing is red today; with the count cut to 63 bits, `count_with_bit_63` alone; and with the old word 0x8000 over the cut model, nothing.
+- **P2 HELD** at fe216610 (run 51583503631): an AMD EPYC 7763 and an Intel Core i7-8700B read all 28 rows as wanted, 4 of BEXTR, 16 of RORX and 8 with flags pending. MXCSR stays 0x003F in those eight, and the probe that holds them came to its sum (970 rows, 0 disagreements), so no SIGFPE ended it. So a part of each maker runs these eight packed forms where x86isa stops: the flags set before, beside their clear masks, stop none of them.
+- **P4 HELD** (the same run as P3, jobs p4): at 80c5475b, record 71's commit, and at fe216610 the emission has 205,972 cases and the same bytes: `lean.txt` is 17e41bc8d40557e52abedc523b8b9d56ea91114a3ab43a9899c9e143eaac7607 and `cases.lsp` is e028ec430dfba0028d60e23114e1ae59395b39367a106bde400a786293925bd4, at both. The first is the file that record 71's comparison read.
 
 ## D736 — gemini's five findings on D735 (O4, O114): the eight rows with flags pending get a theorem of their own, three scalar forms are asked too, and the trust page had two copies of the corrected sentence; SEALED before the build and the probe (12-24, paris z137)
 **From gemini's read of D735** (0 high, 1 medium, 4 low), each read at today's tree and found so.
@@ -51132,9 +51134,10 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P2:** an AMD and an Intel processor read all 31 rows of D735 and D736 as wanted: 4 of BEXTR, 16 of RORX, 11 with flags pending. No probe ends by SIGFPE.
 - **P3:** the prose gate is green with no record added.
 
-**READ (12-24), but for P2.**
+**READ (12-24), but for the Intel half of P2.**
 - **P1 HELD, at the second build.** The first was red at `d736_pending_scalar_pins`: a square root needs the deeper recursion limit that D293 gave the two SQRT families, and the generator gives it now. Then 200 jobs, no error, and `git diff f4bef5cf -- Tests/Anchors.lean` is 27 lines more and none less: the two theorems. The axiom gate is clean over 14,789 and 11,289 declarations.
 - **P3 HELD:** `check_prose_lean.py` gives 0 findings; .prose-lean-reads is untouched.
+- **P2, the AMD half, HELD** at b9177f86 (run 51586783558): an EPYC 7763 reads all 31 rows as wanted, the three scalar forms among them, and MXCSR stays 0x003F in the eleven.
 
 ## D737 — Row 496 (O4, O114): the numbers of rows that the modules and the probes' README give are compared too; nine were behind, and a count of mine in D734 was wrong (12-24, paris z138)
 **Why.** gemini found eight numbers of rows behind their generators (its read of D732), and nothing read them: D732's comparison knows a number by the name of its SET, and these stand beside a module, a table or a generator. Nothing about the model or a processor was wrong by them. More rows had been read than the texts say.
@@ -51158,3 +51161,5 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 **Not done here:** the lab branch of D727 and D734 is not public, so nobody outside can open those theorems (a row of its own). The prover of the hook drives a call that no real push makes (D733's MEDIUM): with row 482, which changes the same two files.
 
 **Not read by the comparison:** any other page; a number that stands after its set's name by more than 60 letters or before it; a module whose header gives no number.
+
+**BUILT (12-24)** at 61ee2efa: 200 jobs, no error. The axiom gate is clean over 14,789 and 11,289 declarations, D736's numbers, because no statement moved.
