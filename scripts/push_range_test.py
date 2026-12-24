@@ -89,7 +89,7 @@ def scenario(D):
     if len(bs) != 1:
         print(f"FAIL: found {len(bs)} 'Scan the pushed delta' run block(s) in {WF}; want one")
         return 2
-    td = tempfile.mkdtemp(prefix="push-range-")
+    td = tempfile.mkdtemp(prefix="x86lean-push-range-")
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
                GIT_COMMITTER_EMAIL="t@example.invalid", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_CEILING_DIRECTORIES=td)
@@ -281,7 +281,7 @@ def main():
     # row 318: git hands a hook GIT_DIR and GIT_INDEX_FILE, and any caller can export them; a git call here that inherits them builds these
     #   scratch repositories inside the CALLER's. So a repository is planted under those two names, and it must not change.
     #   The victim's own build could write there as well, so a second repository, `outer`, stands under the two names while it is built.
-    td = tempfile.mkdtemp(prefix="push-range-victim-")
+    td = tempfile.mkdtemp(prefix="x86lean-push-range-victim-")
     try:
         return max(planted(td), step_cases(td))
     finally:
