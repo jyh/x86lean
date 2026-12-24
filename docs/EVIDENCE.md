@@ -25,127 +25,22 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 123 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 124 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 167 | 167 | 0 | 79,422 |
 | x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
-| processors alone | 4,592 | 1,519 | 3,073 | 257,438 |
-| **nothing of these** | 106 | 0 | 106 | 605 |
+| processors alone | 4,698 | 1,519 | 3,179 | 258,043 |
+| **nothing of these** | 0 | 0 | 0 | 0 |
 
-**One of the two alone** holds 5,884 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,990 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
-- `vpcmpb` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpd` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpeqb` `m,y,k`, EVEX, 94 in the corpus
-- `vpcmpeqb` `m,y,k{%k}`, EVEX, 22 in the corpus
-- `vpcmpeqb` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpeqb` `y,y,k`, EVEX, 17 in the corpus
-- `vpcmpeqb` `z,z,k`, EVEX, 21 in the corpus
-- `vpcmpeqb` `z,z,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpeqd` `z,z,k`, EVEX, 13 in the corpus
-- `vpcmpeqq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpeqq` `z,z,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpequb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpequd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpequq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpequw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpeqw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpgtb` `x,x,k`, EVEX, 2 in the corpus
-- `vpcmpgtb` `y,y,k`, EVEX, 1 in the corpus
-- `vpcmpgtb` `y,y,k{%k}`, EVEX, 12 in the corpus
-- `vpcmpgtb` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpgtd` `m,z,k`, EVEX, 2 in the corpus
-- `vpcmpgtd` `z,z,k`, EVEX, 3 in the corpus
-- `vpcmpgtq` `z,z,k`, EVEX, 1 in the corpus
-- `vpcmpgtw` `z,z,k`, EVEX, 33 in the corpus
-- `vpcmpleb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpled` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpleq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpleub` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpleud` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpleuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpleuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmplew` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpltb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltb` `z,z,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpltd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltub` `m,x,k`, EVEX, 0 in the corpus
-- `vpcmpltub` `x,x,k`, EVEX, 24 in the corpus
-- `vpcmpltub` `y,y,k`, EVEX, 70 in the corpus
-- `vpcmpltub` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpltud` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpltud` `y,y,k`, EVEX, 0 in the corpus
-- `vpcmpltud` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltuq` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpltuq` `y,y,k`, EVEX, 0 in the corpus
-- `vpcmpltuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltuw` `x,x,k`, EVEX, 0 in the corpus
-- `vpcmpltuw` `y,y,k`, EVEX, 2 in the corpus
-- `vpcmpltuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpltw` `z,z,k`, EVEX, 4 in the corpus
-- `vpcmpneqb` `z,z,k`, EVEX, 18 in the corpus
-- `vpcmpneqd` `z,z,k`, EVEX, 12 in the corpus
-- `vpcmpneqq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnequb` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpnequd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnequq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnequw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpneqw` `z,z,k`, EVEX, 2 in the corpus
-- `vpcmpnleb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnled` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleq` `m,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleub` `z,z,k`, EVEX, 43 in the corpus
-- `vpcmpnleud` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnleuw` `y,y,k{%k}`, EVEX, 0 in the corpus
-- `vpcmpnleuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnlew` `z,z,k`, EVEX, 8 in the corpus
-- `vpcmpnltb` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltd` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltub` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltud` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltuq` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltuw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpnltw` `z,z,k`, EVEX, 0 in the corpus
-- `vpcmpq` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpub` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpud` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpuq` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpuw` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpcmpw` `i,z,z,k`, EVEX, 0 in the corpus
-- `vpmovb2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovb2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovb2m` `z,k`, EVEX, 28 in the corpus
-- `vpmovd2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovd2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovd2m` `z,k`, EVEX, 0 in the corpus
-- `vpmovq2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovq2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovq2m` `z,k`, EVEX, 0 in the corpus
-- `vpmovw2m` `x,k`, EVEX, 0 in the corpus
-- `vpmovw2m` `y,k`, EVEX, 0 in the corpus
-- `vpmovw2m` `z,k`, EVEX, 12 in the corpus
-- `vptestmb` `z,z,k`, EVEX, 1 in the corpus
-- `vptestmd` `m,z,k`, EVEX, 8 in the corpus
-- `vptestmd` `z,z,k`, EVEX, 43 in the corpus
-- `vptestmd` `z,z,k{%k}`, EVEX, 16 in the corpus
-- `vptestmq` `z,z,k`, EVEX, 4 in the corpus
-- `vptestmw` `z,z,k`, EVEX, 18 in the corpus
-- `vptestnmb` `x,x,k{%k}`, EVEX, 0 in the corpus
-- `vptestnmb` `z,z,k`, EVEX, 23 in the corpus
-- `vptestnmd` `z,z,k`, EVEX, 18 in the corpus
-- `vptestnmq` `z,z,k`, EVEX, 0 in the corpus
-- `vptestnmw` `m,y,k{%k}`, EVEX, 0 in the corpus
-- `vptestnmw` `z,z,k`, EVEX, 0 in the corpus
+None.
 
 ## Forms that one vendor's processors have read
 
@@ -155,8 +50,8 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 | rows | lines | in the corpus |
 |---:|---:|---:|
-| 1 | 432 | 129 |
-| 2 to 5 | 2,044 | 499 |
+| 1 | 471 | 145 |
+| 2 to 5 | 2,111 | 520 |
 | 6 to 20 | 1,854 | 802 |
 | more | 252 | 151 |
 
@@ -222,7 +117,7 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-650 lines: 10 that stand on both, 534 that stand on processors alone, 106 that stand on nothing.
+544 lines: 10 that stand on both, 534 that stand on processors alone.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md
