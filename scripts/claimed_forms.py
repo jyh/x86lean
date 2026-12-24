@@ -514,6 +514,7 @@ CLAIMS_NO_ROW = {
     "addps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "addpd_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "sqrtps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
+    "sqrtps_m": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "cmpps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "cmppd_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
     "cvtpd2ps_m_unal": "SIMD: the P1 roster excludes xmm operands by derivation; counted in the P2 roster",
