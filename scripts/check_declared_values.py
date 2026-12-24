@@ -388,14 +388,17 @@ def judge(lean, oracle, decl, R):
     return bad, n
 
 
-def made(R, states=40):
-    """Records that obey the rules, over drawn pre-states with the values the rules turn on: (lean, oracle, declared)."""
+def made(R, states=40, most=600):
+    """Records that obey the rules, over drawn pre-states with the values the rules turn on: (lean, oracle, declared). `states` for each vector, and more until its two
+    sides have differed once, `most` at the most: a rule that never differs there is a finding of the self-test, not a draw's bad luck."""
     import random
-    rnd = random.Random(673)
     hot = [0, 0x7fc0000000000000, 0x7f8000007f800000, 0xffc00000, 0x7ff0000000000001, 0x8000000080000000, 1 << 63, 3, (1 << 64) - 1, 0x7f800001, 1 << 20]
     lean, oracle, decl = {}, {}, {}
     for v, rule in R.items():
-        for s in range(states):
+        rnd = random.Random('673 ' + v)      # a stream for each vector: one shared stream gave every later vector other states when a rule was added (D711)
+        for s in range(most):
+            if s >= states and any(k[0] == v for k in decl):
+                break
             q = lambda: rnd.choice(hot) if rnd.random() < .6 else rnd.getrandbits(64)
             f = {x: hexw(q(), 64) for x in ('rcx', 'rdx')}
             if v.startswith(('bt', 'lock')):  # a bit offset on both sides of the base, inside the window and outside it

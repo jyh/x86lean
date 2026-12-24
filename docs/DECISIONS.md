@@ -50529,3 +50529,5 @@ For the rotate, two theorems beside the shift's: a count of 0 spends nothing, a 
 - **P3:** the drive sees site 297 in by d438_estri00_r_pins and d438_estri00_m_pins, and by no other pin. It sees site 9 out by cursor_rotate_zero_spends_nothing, and by no other.
 
 **READ so far (12-23):** **P2 HELD.** **P3 HELD, as sealed:** with nothing moved 1,195 pins of twelve modules are true; 297 in is seen by the two PCMPESTRI pins alone, 9 out by cursor_rotate_zero_spends_nothing alone. **Each of the 20 gaps is seen now.** P1 waits for the probe.
+
+**D711 and D712, two debts paid on this box (12-23).** The census is taken again with the six vectors. `check_declared_values.py --selftest` drew every vector's made records from one stream, so a new rule gave each later vector other states, and one of them never differed: 11 of 28 arms. Each vector has a stream of its own now, and is drawn until its two sides have differed once (600 states at the most): 28 of 28, a rule put in front moves none of the 3,040 other records, and a rule that never differs is still found. Owed to record 70: docs/THIRD.tsv, docs/FORM-COVERAGE.md, docs/EVIDENCE.*, README.md.
