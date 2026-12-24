@@ -21,6 +21,17 @@ set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 derive_vary X86.Instr
 
+deriving instance Inhabited for X86.VHalf, X86.VQuadKind
+-- a default address is one whose bytes the vectors' states hold
+instance (priority := high) : Inhabited Ea := ⟨{ base := some .rbx }⟩
+@[noinline] def everyVex : Array VexOp := every_ctor X86.VexOp
+@[noinline] def everyEvex : Array EvexOp := every_ctor X86.EvexOp
+@[noinline] def everyOp : Array Op := every_ctor X86.Op
+
+/-- The constructors of `Op`, `VexOp` and `EvexOp` that an instruction's text names. -/
+def heads (key : String) : List String :=
+  (key.splitToList fun c => !(c.isAlphanum || c == '.' || c == '_')).filter fun t => t.startsWith "X86.Op." || t.startsWith "X86.VexOp." || t.startsWith "X86.EvexOp."
+
 /-- A number of `w` bits from the pool. -/
 def lane (w : Nat) (r : UInt64) : Nat :=
   let q := mix r; let k := (mix (r + 1)).toNat % w; let m := 2 ^ w

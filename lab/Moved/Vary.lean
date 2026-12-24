@@ -70,4 +70,16 @@ elab "derive_vary " t:ident : command => do
   deriveOne n done
   logInfo m!"types {(← done.get).size}"
 
+/-- One value for each constructor of `T`, every field its default: a drive over instructions that somebody wrote never runs a constructor that nobody stepped (row 487). -/
+elab "every_ctor " t:ident : term => do
+  let n ← realizeGlobalConstNoOverloadWithInfo t
+  let some (.inductInfo iv) := (← getEnv).find? n | throwError "{n} is not an inductive type"
+  let mut xs : Array Term := #[]
+  for c in iv.ctors do
+    let some ci := (← getEnv).find? c | throwError "no {c}"
+    let k ← forallTelescopeReducing ci.type fun ys _ => return ys.size
+    let hs ← (Array.range k).mapM fun _ => `(default)
+    xs := xs.push (← `($(mkCIdent c) $hs*))
+  elabTerm (← `((#[$xs,*] : Array $(mkCIdent n)))) none
+
 end Moved

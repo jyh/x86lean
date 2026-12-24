@@ -324,6 +324,29 @@ unsafe def main (args : List String) : IO UInt32 := do
         unless at'.contains key do
           at' := at'.insert key 0
           P := P.push ⟨key, y, #[x.states[0]!], s!"near {x.origin}"⟩
+  -- row 487: the constructors that no instruction of A names; C is one instruction for each, and the neighbours of those, twice over
+  let mut named : Std.HashMap String Nat := {}
+  for x in A do for t in Fuzz.heads x.key do named := named.insert t (named.getD t 0 + 1)
+  let every : Array Op := Fuzz.everyOp ++ Fuzz.everyVex.map Op.vex ++ Fuzz.everyEvex.map Op.evex
+  let lost := every.filter fun o => (Fuzz.heads (toString (repr o))).any fun t => !named.contains t
+  if pop == "K" then
+    for (t, c) in named.toList do IO.println s!"HEAD\t{t}\t{c}"
+    for o in lost do IO.println s!"LOST\t{((toString (repr o)).replace "\n" " ")}"
+    IO.println s!"K\tconstructors {every.size}\tnamed {named.size}\tlost {lost.size}\tA {A.size}"
+    return 0
+  if pop == "C" then
+    P := #[]
+    let s0 := (statesFor allVectors[0]! 0x9E3779B97F4A7C15 8).toArray
+    let mut front : Array Instr := lost.map fun o => ⟨o, 4⟩
+    for _ in [0:3] do
+      let mut next : Array Instr := #[]
+      for y in front do
+        let key := toString (repr y)
+        unless at'.contains key do
+          at' := at'.insert key 0
+          P := P.push ⟨key, y, #[s0[0]!, s0[s0.size / 2]!, s0[s0.size - 1]!], "constructor"⟩
+          next := next ++ Vary.vary (mix (seed + hash key)) y
+      front := next
   let per := if pop == "B" then sb else sa
   IO.println s!"POP\t{pop}\tpins {ps.size}\tfalse {bad}\tcalls {calls}\tA {A.size}\there {P.size}\tms {(← IO.monoMsNow) - t0}"
   let size := 2 * Mv.siteRows.length + 2
