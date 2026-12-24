@@ -15,7 +15,7 @@ and the WANT, the destination's 512 bits. Each function maps to its own arm: `im
     python3 hwprobe/mk_evexs_anchors.py --predict D  the theorems a wrong rule D of mk_evexs_rows.py reds (red backwards)
     python3 hwprobe/mk_evexs_anchors.py --selftest the check refuses a planted row, a dropped row and a lost marker
 ⚠️ `--check` is TRANSPORT: it shows the Lean table is this generator's output. What makes the rows right is
-mk_evexs_rows.py's textbook (P2's eight wrong rules refused) and the processors' reading; what makes the MODEL right is
+mk_evexs_rows.py's textbook (P2's eight wrong rules and D722's one refused) and the processors' reading; what makes the MODEL right is
 the kernel.
 """
 import os

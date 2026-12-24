@@ -246,7 +246,7 @@ def build():
                     or bytes(want[1]) != bytes(other[1]):
                 raise SystemExit("⛔ the two derivations disagree on %s_%s" % (op[0], tag))
             ROWS.append(("%s_%s" % (op[0], tag), op, off, seeds, f, want))
-    # D722: after every older row, VPCONFLICTD at each length and shape. Each even dword has a neighbour that differs from it in bit 31 alone, so no
+    # D722: after every older row, VPCONFLICTD at each length and shape. Each even dword but the last has a neighbour that differs from it in bit 31 alone, so no
     # two of them are equal; but the highest dword is dword 0 once more, the one conflict of the row
     SEED.clear()
     for op in OPS:

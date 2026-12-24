@@ -16,7 +16,7 @@ and no form writes memory.
     python3 hwprobe/mk_evexcd_anchors.py --selftest the check refuses a planted row, a dropped row and a lost marker
 
 ⚠️ `--check` is TRANSPORT: it shows the Lean table is this generator's output. What makes the rows right is
-mk_evexcd_rows.py's two derivations and nine wrong rules and the processors' reading; what makes the MODEL right is the
+mk_evexcd_rows.py's two derivations and eleven wrong rules and the processors' reading; what makes the MODEL right is the
 kernel.
 """
 import os

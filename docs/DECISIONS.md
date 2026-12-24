@@ -50776,7 +50776,7 @@ The model is right at all three.
 | set | rows | what they ask |
 |---|---|---|
 | AW (`evexs`) | 8, one a mnemonic with a count in memory, lengths in turn | a count of 2^63 + 1 |
-| BN (`evexcd`) | 6, VPCONFLICTD at each length, from a register and from memory | each even doubleword has a neighbour that differs in bit 31 alone, and the highest doubleword is doubleword 0 once more |
+| BN (`evexcd`) | 6, VPCONFLICTD at each length, from a register and from memory | each even doubleword but the last has a neighbour that differs in bit 31 alone, and the highest doubleword is doubleword 0 once more |
 
 The second half of BN's rows is the first item of row 467: from memory, no row had a conflict at the highest doubleword (3719, 32 made 33). Each set's self-test has the wrong rule, or the two, and wants it refused by the near rows and by no other. The probe took a row's own bytes at RBX already (D487).
 
@@ -51021,3 +51021,9 @@ The program learned three things for it: a number in a condition moves together 
 - **LOW 3 and LOW 4:** "the 56 rows below" in Tests/AnchorsKsel.lean, and the 138 gaps in Tests/Numbers.lean, D716 and D718, are D713's figures from before D721.
 - **LOW 5:** D720's title said "before anything is built", and its counts had been read by a program that needs the library built.
 - **From gemini, who scored the page:** the kinds of gap are the different reasons in the table, 21 with D721 and 24 with D722, where D713's corrections said 18 and 21. And docs/EVIDENCE.md fell from 122 sets read by both vendors to 116 with D721, because the rows of six sets had changed, five with D718 and one with D721, and no processor had read the new ones when the page was written; neither D721 nor its commit said so. Since D722 all 124 are read.
+
+**§3, line 267 (reader-gemini on D722; gemini scored it 0 high, 0 medium, 4 low; 12-24).** The 14 near rows are right by both hands. What was wrong was words, each looked up at today's tree and cured:
+- **Three comments of Tests/Numbers.lean said more than their theorems:** `broadcastm_even` is of `bcstmBits` and not of the step's cut of the mask, `count_with_bit_63` left PSRLW out and spoke of every word where one is not 0, and `snan_high_payload` is two values and not a rule. `pcmpstr_ignores_bit_7` is of the rule: the message of a halt names the whole imm8.
+- **D722's table and mk_evexcd_rows.py:** the last even doubleword has no such neighbour, for the one above it is doubleword 0 once more.
+- **Two old counts of wrong rules** in the headers of mk_evexcd_anchors.py (eleven) and mk_evexs_anchors.py (eight and one).
+- **Noted, and not mended:** D722 says 315 pins, and the two modules that it names hold 305. Where the other ten stood is not on record.

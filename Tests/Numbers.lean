@@ -134,7 +134,8 @@ theorem vrndscalepd_mem_scale (h : Live s) (n : EvexLen) (dst : ZReg) (ea : Ea) 
   have hi : (imm >>> 4).toNat = imm.toNat / 16 := by simp [Nat.shiftRight_eq_div_pow]
   rw [hi]; by_cases h0 : imm.toNat / 16 = 0 <;> cases n <;> simp [step, stepEvex, Op.lockIllegal, Op.anyLocked, EvexOp.anyLocked, Op.lockable, h, hl, EvexLen.bits, h0, rndscaleVec_is_scale_0]
 
-/-- SDM Vol. 2B, §4.1, of both values of imm8[7]: "This bit currently has no defined effect, should be 0." The model reads nothing of it. -/
+/-- SDM Vol. 2B, §4.1, of both values of imm8[7]: "This bit currently has no defined effect, should be 0." `pcmpstrRule` reads nothing of it. (Where
+the model has no rule the step halts, and its message names the whole imm8.) -/
 theorem pcmpstr_ignores_bit_7 (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) :
     pcmpstrRule imm a b la lb = pcmpstrRule (imm &&& 0x7F) a b la lb := by
   have h : ∀ i : BitVec 8, (i &&& 0x7F).toNat % 4 = i.toNat % 4 ∧ (i &&& 0x7F).toNat / 4 % 4 = i.toNat / 4 % 4
@@ -154,7 +155,8 @@ theorem pcmpstr_refuses (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) :
 /-! ## Values, by hand from the manual -/
 
 set_option maxRecDepth 20000 in
-/-- An SNaN whose highest payload bit is set (the bit under the quiet bit, SDM Vol. 1 §4.8.3.4) is quieted and raises IE, in both formats: the quiet bit is set and the payload stays. -/
+/-- Two SNaNs whose highest payload bit is set (the bit under the quiet bit, SDM Vol. 1 §4.8.3.4), one in each format: ROUND, VRNDSCALE, VGETEXP and VGETMANT quiet it and raise IE; the quiet
+bit is set and the payload stays. -/
 theorem snan_high_payload :
     ((List.range 4).all (fun m => roundLane false m 0x7FA00000 == (0x7FE00000, 1) && roundLane true m 0xFFF4000000000001 == (0xFFFC000000000001, 1)
       && rndscaleLane false 3 m 0x7FA00000 == (0x7FE00000, 1) && rndscaleLane true 3 m 0xFFF4000000000001 == (0xFFFC000000000001, 1))
@@ -162,7 +164,8 @@ theorem snan_high_payload :
     && getmantLane false 0 0x7FA00000 == (0x7FE00000, 1) && getmantLane true 0 0xFFF4000000000001 == (0xFFFC000000000001, 1)) = true := by decide
 
 set_option maxRecDepth 20000 in
-/-- SDM Vol. 2C, VPBROADCASTM: the mask's low byte (or word), zero-extended, in each element; an even mask, and one whose low byte is 0. -/
+/-- SDM Vol. 2C, VPBROADCASTM: the mask's low byte (or word), zero-extended, in each element; an even mask, and one whose low byte is 0. Said of `bcstmBits`, which writes the elements;
+the width that `stepKSel` gives it is asked by the near rows of Tests/AnchorsKsel.lean (D721). -/
 theorem broadcastm_even :
     bcstmBits 64 8 2 0x102 = 2 ||| (2 <<< 64) ∧ bcstmBits 64 8 2 0x100 = 0 ∧ bcstmBits 32 16 4 0x18000 = 0x8000 * (1 ||| (1 <<< 32) ||| (1 <<< 64) ||| (1 <<< 96)) := by decide
 
@@ -176,7 +179,7 @@ theorem each_exception_alone : (List.range 6).all (fun i =>
     && ((simd 0x1F80).withSimd (1 <<< i) id).ms.isNone && ((simd 0x1F80).withSimd (1 <<< i) id).mxcsr == (0x1F80 ||| (1 <<< i))) = true := by decide
 
 set_option maxRecDepth 20000 in
-/-- SDM Vol. 2B, PSLLW: the count is all 64 low bits, so 2^63 + 1 clears every word; PSRAW fills with the sign. -/
+/-- SDM Vol. 2B, PSLLW, PSRLW and PSRAW: the count is all 64 low bits, so 2^63 + 1 clears the one word that is not 0, to the left and to the right, and PSRAW fills it with its sign. -/
 theorem count_with_bit_63 :
     let s := ((simd 0x1F80).setXmm .x0 0x8000).setXmm .x1 0x8000000000000001
     (step ⟨.vshiftx .sll .w16 .x0 .x1, 4⟩ s).getXmm .x0 = 0 ∧ (step ⟨.vshiftx .srl .w16 .x0 .x1, 4⟩ s).getXmm .x0 = 0
