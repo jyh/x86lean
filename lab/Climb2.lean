@@ -657,6 +657,7 @@ theorem round_b0 (f : SoftFloat.Fmt) (rc : Nat) (neg : Bool) (m : Nat) (e : Int)
   all_goals first | rfl | (dsimp only; first | rfl | decide | decide +kernel)
 theorem de_b0 (c : Bool) : (if c = true then SoftFloat.fDE else 0 : BitVec 32).getLsbD 0 = false := by cases c <;> decide
 theorem dt_b0 (c d : Bool) : (if d = true then (if c = true then SoftFloat.fDE else 0) ||| SoftFloat.fTiny else (if c = true then SoftFloat.fDE else 0) : BitVec 32).getLsbD 0 = false := by cases c <;> cases d <;> decide
+theorem or_b0 {p q : BitVec 32} (hp : p.getLsbD 0 = false) (hq : q.getLsbD 0 = false) : (p ||| q).getLsbD 0 = false := by rw [BitVec.getLsbD_or, hp, hq]; rfl
 theorem tail_b0 {f : SoftFloat.Fmt} {rc : Nat} {n : Bool} {m : Nat} {e : Int} {r : BitVec 64} {fl : BitVec 32} {c : Bool} (h : SoftFloat.roundPack f rc n m e = (r, fl)) : (fl ||| (if c = true then SoftFloat.fDE else 0 : BitVec 32)).getLsbD 0 = false := by
   have t := round_b0 f rc n m e
   rw [h] at t
@@ -666,7 +667,7 @@ theorem fadd_b0 (f : SoftFloat.Fmt) (rc : Nat) (sub : Bool) (a b : BitVec 64) (h
   unfold SoftFloat.faddsub
   simp only [ha, hi, sa, hb, Bool.false_and, Bool.or_false, Bool.false_eq_true, if_false]
   repeat' first
-    | ((try dsimp only); first | with_reducible exact de_b0 _ | with_reducible exact dt_b0 _ _ | with_reducible exact tail_b0 (by assumption) | decide | decide +kernel)
+    | ((try dsimp only); first | with_reducible exact de_b0 _ | with_reducible exact dt_b0 _ _ | with_reducible exact tail_b0 (by assumption) | with_reducible exact or_b0 (round_b0 _ _ _ _ _) (de_b0 _) | decide | decide +kernel)
     | with_reducible refine b0_ite ?_ ?_
     | split
 theorem and33 (d : BitVec 32) (h : d.getLsbD 0 = false) : d &&& numBv.In 32#32 = d &&& 32#32 := by
@@ -704,6 +705,8 @@ theorem unp_low (w : Nat) (x y : BitVec 128) : ∀ n, n * w ≤ 64 → (priv% X8
     show (priv% X86.vunpackAux) w 0 (numTop.Out x) (numTop.Out y) n ||| (((numTop.Out x).extractLsb' ((0 + n) * w) w).setWidth 128) <<< (2 * n * w) ||| (((numTop.Out y).extractLsb' ((0 + n) * w) w).setWidth 128) <<< ((2 * n + 1) * w)
       = (priv% X86.vunpackAux) w 0 x y n ||| ((x.extractLsb' ((0 + n) * w) w).setWidth 128) <<< (2 * n * w) ||| ((y.extractLsb' ((0 + n) * w) w).setWidth 128) <<< ((2 * n + 1) * w)
     rw [unp_low w x y n (by omega), out_ext x (by rw [Nat.zero_add]; omega), out_ext y (by rw [Nat.zero_add]; omega)]
+theorem mm_unp (w : Nat) (x y : BitVec 128) (h : 128 / (2 * w) * w ≤ 64) : (X86.vunpack w false (numTop.Out x) (numTop.Out y)).setWidth 64 = (X86.vunpack w false x y).setWidth 64 :=
+  congrArg (BitVec.setWidth 64) (by unfold X86.vunpack; simp only [Bool.false_eq_true, if_false]; exact unp_low w x y _ h)
 theorem bits_low (g : Bool → Bool → Bool) {a a' b b' r r' : BitVec 128} (ea : a.setWidth 64 = a'.setWidth 64) (eb : b.setWidth 64 = b'.setWidth 64)
     (h : ∀ i, i < 64 → r.getLsbD i = g (a.getLsbD i) (b.getLsbD i)) (h' : ∀ i, i < 64 → r'.getLsbD i = g (a'.getLsbD i) (b'.getLsbD i)) : r.setWidth 64 = r'.setWidth 64 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
@@ -802,18 +805,32 @@ theorem rot_out (sz : Size) (c : BitVec 8) : Flags.rotMasked sz (numTop.Out c) =
 theorem mmx_haddw : mmxApply .haddw 0 0 ≠ ((vbinApply .haddw (numTop.Out ((0 : BitVec 64).setWidth 128)) (numTop.Out ((0 : BitVec 64).setWidth 128))).setWidth 64) := by decide
 same_if X86.mmxApply := fun k _ _ => k.mmxTaken = true
 same_row 969 out if_called at whole by
-  cases k <;> first
+  cases k
+  case unpcklb => exact mm_unp 8 _ _ (by decide)
+  case unpckhb => exact mm_unp 8 _ _ (by decide)
+  case unpcklw => exact mm_unp 16 _ _ (by decide)
+  case unpckhw => exact mm_unp 16 _ _ (by decide)
+  case unpckld => exact mm_unp 32 _ _ (by decide)
+  case unpckhd => exact mm_unp 32 _ _ (by decide)
+  all_goals first
     | exact absurd cond (by decide)
     | with_reducible exact mm_xor _ _
     | exact lanes2_low _ (out_low _ (by decide)) (out_low _ (by decide)) (fun n h => by omega) _
     | exact congrArg (fun v => v.setWidth 64) (unp_low _ _ _ _ (by decide))
     | exact mm_xor _ _ | exact mm_andn _ _ | exact mm_and _ _ | exact mm_or _ _
     | exact pack_mm (mm_packus _ _) | exact pack_mm (mm_packsswb _ _) | exact pack_mm (mm_packss _ _)
+    | skip
 same_calls X86.mmxApply by first | assumption | simpa using h | simp_all
 same_row 4283 in' at 4 by (refine ite_else fun hn => ?_; refine ite_else fun hi => ?_; exact reduce_core _ _ _ _ hn hi)
+open Lean Meta Elab in
+/-- `cases_amt`: the two kinds of a count, one after the other -/
+elab "cases_amt" : tactic => Tactic.liftMetaTactic fun g => g.withContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if (← instantiateMVars d.type).isConstOf ``X86.ShiftAmt then
+      return (← g.cases d.fvarId).toList.map (·.mvarId)
+  throwError "no count here"
 /-- the count of a shift: the immediate as it stands, CL by the count modulo 32 or 64 -/
-macro "everyS" : tactic => `(tactic| (rcases ‹ShiftAmt› with _ | _
-                                      · first | with_reducible rfl | (dsimp only; done) | (simp only; done)
-                                      · first | (dsimp only; first | rw [rot_in] | rw [rot_out] | rw [count_in] | rw [count_out]) | (simp only [rot_in, rot_out, count_in, count_out]; done)))
+macro "everyS" : tactic => `(tactic| (cases_amt <;> first | with_reducible rfl | (dsimp only; done) | (dsimp only; first | rw [rot_in] | rw [rot_out] | rw [count_in] | rw [count_out])))
 same_climb_lets "lab/same-open-SHARD.txt" 6 by everyS
 same_axioms
