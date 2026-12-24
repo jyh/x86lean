@@ -6,8 +6,8 @@ runs agree wherever the model does not declare a bit undefined. Until D723 it le
 segment bases, and one of its nine parts had a wrong step that showed it firing.
 
 `silent_check_fixes_the_state` is the population: it names no field that is compared, so a field that joins `Cpu` and
-not the check turns it red. The plants are the other half: a check that never fires would satisfy the first theorem's
-neighbours in the differential for ever.
+not the check turns it red. The plants are the other half: the differential only ever sees the check silent, and each
+plant is a wrong step on which one part, and no other, makes it speak.
 
 Not asked here: which FLAGS differ (they are derived, and swept by `x86lean-diff undefined-column`), and memory outside
 the watched windows.
@@ -44,11 +44,8 @@ theorem silent_check_fixes_the_state (f : Instr → Cpu → Cpu) (i : Instr) (s 
   have hg : a.gsBase = b.gsBase := by simp only [a, b, h']
   have hr : a.rip = b.rip := by simp only [a, b, h']
   have ho : a.oracle.cursor = b.oracle.cursor := by simp only [a, b, h']
-  have hs : (match a.ms, b.ms with | none, none => true | some x, some y => x == y | _, _ => false) = true := by
-    simp only [a, b, h']
   have hs' : a.ms = b.ms := by
-    revert hs
-    cases a.ms <;> cases b.ms <;> simp
+    cases ha : a.ms <;> cases hb : b.ms <;> simp only [a, b] at ha hb <;> simp_all
   have ho' : a.oracle = { b.oracle with bits := a.oracle.bits } := by
     show Oracle.mk a.oracle.bits a.oracle.cursor = Oracle.mk a.oracle.bits b.oracle.cursor
     exact congrArg _ ho
