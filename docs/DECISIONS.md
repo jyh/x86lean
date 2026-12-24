@@ -51247,7 +51247,7 @@ No `.lean` file moved.
 **SEALED for the theorems, before one is asked:**
 - **P1:** all 265 hold at every argument. WRONG IF the kernel refuses one because it is false: then its rule is wrong, and so may others under the same rule be. ***WRONG for 11 rows, found by numbers before a theorem was asked: D742.***
 - **P2:** all 15 hold under a condition, and every call of those definitions keeps it.
-- **P3:** for each of the 50 there is an argument at which the moved definition gives another value. WRONG IF one of them is the same function after all.
+- **P3:** for each of the 50 there is an argument at which the moved definition gives another value. WRONG IF one of them is the same function after all. ***HELD by numbers, 50 of 50: D743.***
 
 **What it does not say:** that a rule is true of its rows. The script checks that each row is counted once, and the arithmetic of the rules that are finite or are about numbers. No `.lean` file moved.
 
@@ -51300,3 +51300,33 @@ The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own wor
 - **P2b:** the 26 hold under a condition, the 11 under the ones above, and every call keeps it.
 
 **On the lab branch** `paris/r474-same-theorems`: `lab/sticky.c`, `lab/sticky_real.py`, `lab/cond.py`, and the corrected `lab/rules.py` with its table (a8d9d983). No `.lean` file moved.
+
+## D743 — Row 504 (c), its first half (O4, O114): P3 of D741 HELD by numbers: each of the 50 moved definitions gives another value at a written argument, and the two values differ only where the rule says (12-24, paris z146)
+**The question.** D741 filed 50 rows as "the definition's value moves, and each caller cuts the difference". The program of D727 can not prove such a row, so before another statement is written: is it so for each of the 50, and where do the two values differ? No Lean ran (the disk hold). **Nothing here is a proof.**
+
+**How.** `lab/seatc.py` on the lab branch (1db87120) has each definition in Python with the number that moves as a parameter, and asks 6,000 arguments a row. Its table, `lab/SEATC-2026-12-24.tsv`, has one argument for each row with both values. None of the 50 is the same function, so none goes to another seat.
+
+| rule | rows | the two values differ | the same at every argument asked where |
+|---|---|---|---|
+| a lane mask | 14 | in bits at or above the lane alone; the flags are the same | the format is binary64 |
+| `Fmt.w` (2151) | 1 | by one, at every format | |
+| the callers cut it | 14 | in one bit: 63, 127 or 511; line 4991 in the top bit of each lane of the length | the length or the count is another one |
+| `floorExp` saturates | 5 | both are 4096 or more from 0, on the same side | |
+| `shiftOut` and the root | 3 | 2109, 2113: in the half alone, and the rest stays on the same side of it. 2609: the last bit of the root is lost | |
+| `EvexLen.bits` | 3 | by one; each quotient that the callers take is the same | the length is another one |
+| the view of MXCSR | 3 | in bit 0, IE | |
+| the start of a draw | 2 | in bits at or above the count that is drawn | 64 bits are drawn |
+| the sign, `sgn` and `sgn64` | 2 | at a NaN alone | |
+| IMUL | 1 | in the high half, at or above its size | the size is 64 |
+| an implicit length | 1 | 17 for 16, where no byte is 0 | |
+| `dwordAt` | 1 | in bit 31, at every argument | |
+
+**One step further for `floorExp`:** its one caller adds the value to an exponent and rounds. In D742's mirror of `roundPack`, at both formats, every mode and both signs, 4096, 5000, 8191, 8192 and 8193 give one answer, and so do their negatives (90,048 asked).
+
+**What holds the script to the model:** the source text of each row must stand in its file exactly once, and the exits of the seven lane definitions that name the mask are counted. Three moves that may not show were asked by the same code and none did; five claims or moves made wrong on purpose are red. **What does not:** that the mirror reads that text rightly is one person's reading. That the callers cut the difference stays D741's reading; it was not asked here, but for the quotients and `floorExp`.
+
+**What it gives the theorems.** The column "differ" is the statement that each row wants of its definition: a weaker equality, "the same below bit k" or "the same but for the half". The second half of (c) is each call under it, and that is still not priced.
+
+**SEALED:** ***P3b:*** each entry of that column holds at every argument of its definition, for 2609 from a root of 0 with the steps that `fsqrt` gives, for `sgn` under 2^32 and for `sgn64` under 2^64. WRONG IF the kernel refuses one because it is false.
+
+No `.lean` file moved.
