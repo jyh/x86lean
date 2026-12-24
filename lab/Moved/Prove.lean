@@ -241,7 +241,7 @@ elab "same_many " f:str c:("if_called")? " by " tac:tacticSeq : command => liftT
 
 /-- `same_climb "FILE" K by TAC`: each row of FILE, asked at the number, then at the 1st, .. K-th application around it; the first place where TAC closes it has the theorem.
 A row that none closes is printed with its goals and is no error: `same_every` says what is missing. -/
-elab "same_climb " f:str k:num c:("if_called")? " by " tac:tacticSeq : command => liftTermElabM do
+def climb (f : TSyntax `str) (lo hi k : Nat) (c : Bool) (tac : TSyntax `Lean.Parser.Tactic.tacticSeq) : TermElabM Unit := do
   let mut good : Nat := 0
   let mut all : Nat := 0
   for l in (← IO.FS.readFile f.getString).splitOn "\n" do
@@ -251,13 +251,13 @@ elab "same_climb " f:str k:num c:("if_called")? " by " tac:tacticSeq : command =
     all := all + 1
     let mut told := s!"OPEN\t{n}\t{b}"
     let mut ok := false
-    for h in [0:k.getNat + 1 + 6] do
-      let lets := h > k.getNat
-      let j := if lets then h - k.getNat else h
+    for h in [lo:hi] do
+      let lets := h > k
+      let j := if lets then h - k else h
       let last ← IO.mkRef ""
       let st ← saveState
       let r ← tryCatchRuntimeEx (withCurrHeartbeats do
-        let r ← sameRow n (b == "out") (if h == 0 then none else some (.num (if lets then `lets else `up) j)) c.isSome tac (fun p => do last.set (toString (← ppExpr p)))
+        let r ← sameRow n (b == "out") (if h == 0 then none else some (.num (if lets then `lets else `up) j)) c tac (fun p => do last.set (toString (← ppExpr p)))
         return some r) (fun ex => do
         let m := ((← ex.toMessageData.toString).takeWhile (· != '\n')).toString
         let env ← getEnv
@@ -271,6 +271,9 @@ elab "same_climb " f:str k:num c:("if_called")? " by " tac:tacticSeq : command =
       told := told ++ s!"\n  @{if lets then "let" else ""}{j} {(t.take 1500).toString}"
     if ok then good := good + 1 else IO.println told
   IO.println s!"CLIMB\t{all} rows, {good} proved"
+elab "same_climb " f:str k:num c:("if_called")? " by " tac:tacticSeq : command => liftTermElabM (climb f 0 (k.getNat + 1) k.getNat c.isSome tac)
+/-- The same at the `let`s alone, the first K nodes around the number: a body behind a `let` is long, and wants a tactic of its own. -/
+elab "same_climb_lets " f:str k:num c:("if_called")? " by " tac:tacticSeq : command => liftTermElabM (climb f 1 (k.getNat + 1) 0 c.isSome tac)
 
 /-- Every definition of the model that `step` reaches, with the value that the compiler reads. -/
 def reached : MetaM (Array Name) := do return reach (← getEnv) (fun m => m.getRoot == `X86) #[`X86.step]
