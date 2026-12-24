@@ -1,0 +1,40 @@
+name: lab482
+# Rows 482 and 497: the five tests of the hook and its gates, CI's own steps on scratch branches, and five planted faults, each asked of the prover of before and of after. Never merged. Each job ends green either way: READ its output.
+on:
+  push:
+    branches: ['paris/lab-482']
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [paths, subject, range, shapes, wf482, real, exit0, first-ref, last-ref, tag-no-scan, tag-no-subject]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: ask
+        env: { WHAT: '${{ matrix.what }}', OLD: fef5de93, WAS: 474acf3a }
+        run: |
+          ask() {
+            n=$1; shift; rc=0; t=$(date +%s); "$@" > out.txt 2>&1 || rc=$?
+            echo "ASKED $n rc $rc in $(( $(date +%s) - t )) s; ok lines $(grep -c '^  ok   ' out.txt), FAIL lines $(grep -c 'FAIL' out.txt)"
+            { grep -E 'FAIL|NOT AS WANTED|^ASKED|own output|PASS' out.txt || true; } | cut -c1-300 | tail -25; echo "-- its last lines"; tail -3 out.txt | cut -c1-300
+          }
+          git config --global user.name lab; git config --global user.email lab@example.invalid
+          case "$WHAT" in
+            paths)   ask paths python3 scripts/check_private_paths.py --self-test ;;
+            subject) ask subject python3 scripts/check_pr_descriptions.py --self-test ;;
+            range)   ask range python3 scripts/push_range_test.py ;;
+            shapes)  ask shapes python3 scripts/push_shapes_test.py ;;
+            wf482)   ask wf482 python3 lab/wf482.py "$OLD" "$(git rev-parse HEAD~1)" ;;
+            *) python3 lab/mut497.py "$WHAT"
+               ask "$WHAT-now" sh .githooks/prove_pre_push.sh
+               git show "$WAS:.githooks/prove_pre_push.sh" > .githooks/prove_pre_push.sh
+               if [ "$WHAT" = exit0 ]; then python3 lab/mut497.py exit0; fi
+               ask "$WHAT-before" sh .githooks/prove_pre_push.sh ;;
+          esac
+          echo ASKED-END
