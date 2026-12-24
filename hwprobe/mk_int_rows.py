@@ -111,6 +111,9 @@ OPS = [
     ("rorxl_rm_i7", "i_rorxl_rm_i7", "c4637bf00307", 32, "rorx"),    # rorxl $7, (%rbx), %r8d
     ("movntiq_mr", "i_movntiq_mr", "480fc303", 64, "movnti"),    # movntiq %rax, (%rbx)       store RAX to [RBX]
     ("movntil_mr", "i_movntil_mr", "0fc303", 32, "movnti"),      # movntil %eax, (%rbx)
+    # D735: imm8 bits 7 and 6 set at once, over a count of 5. In every older RORX row bit 7 is 0.
+    ("rorxq_rr_i197", "i_rorxq_rr_i197", "c463fbf0c1c5", 64, "rorx"),  # rorxq $197, %rcx, %r8   imm8 AND 3FH = 5
+    ("rorxl_rr_i197", "i_rorxl_rr_i197", "c4637bf0c1c5", 32, "rorx"),  # rorxl $197, %ecx, %r8d  imm8 AND 1FH = 5
 ]
 
 # ADD-CARRY's operand pairs (a = DEST, b = SRC): zero, all-ones, the sign boundary, a sum of exactly all-ones (which
@@ -176,6 +179,8 @@ NEAR_CTL = 63 << 8
 # D730: the length is a BYTE of the control. Bit 16 alone above it: modulo 256 the length is 8, modulo 257 it is 7. The older control with ones above bit 15 can not tell,
 # for six bytes of 0xFF cancel modulo 257 (D713, site 333).
 BYTE_CTL = 0x10804
+# D735: the length's own top bit, control bit 15, over a length of 132. In 7 bits it is 4. The older rows ask the lengths 0, 1, 8, 10, 16, 32, 63, 64 and 255, and 255 cut to 127 is past both widths too.
+TOP_CTL = 0x8400
 
 
 def bzhi_idxs(w):
@@ -316,6 +321,10 @@ def build():
         if kind == "bextr":
             r, written, undef = bmi(kind, w, ONES, BYTE_CTL)
             ROWS.append(("%s_ones_bit16_s4l8" % form, fn, CANARY, ONES, BYTE_CTL, 0, r, CANARY, 1, written & ~undef, ARITH & ~undef))
+    for form, fn, _bs, w, kind in OPS:
+        if kind == "bextr":
+            r, written, undef = bmi(kind, w, ONES, TOP_CTL)
+            ROWS.append(("%s_ones_s0l132" % form, fn, CANARY, ONES, TOP_CTL, 0, r, CANARY, 1, written & ~undef, ARITH & ~undef))
 
 
 # The third control's row (D334): a W1c row whose comparison is MASKED, so the plant asks that a defined flag of a

@@ -53,6 +53,7 @@ declared values: 3384 declared differences, both sides as computed; 10206 values
 sse arithmetic: 218081 values and flags computed over 30063 cases of 290 vectors (630 more computed to stop, and they do; 442 where x86isa is computed to differ); findings 0
 integer cases: 16017613 fields computed over 167840 cases of 1741 vectors, 507355 of them moved by the instruction; 3502 more cases stop; 95027 undefined fields and 171 drawn low parts, the same as the model's; findings 0
 ```
+Fifteen vectors have no third computation (a dash in docs/THIRD.tsv): record 70's fourteen, and `mmx_movq_ld_w`, new here. For that form x86isa speaks alone.
 
 ## 4. WHAT THIS RUN DOES NOT SAY
 - BEXTR: x86isa refuses it. Its four new rows are asked of processors (hwprobe), and are pinned in Tests/AnchorsBmi.lean.

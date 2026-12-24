@@ -391,6 +391,18 @@ AT(i_rorxl_rm_i7_at)
         rorxl $7, (%rbx), %r8d          /* source [RBX] */
         POST_MUL
 
+FN(i_rorxq_rr_i197)
+        PRE
+AT(i_rorxq_rr_i197_at)
+        rorxq $197, %rcx, %r8           /* source RCX (D735) */
+        POST_MUL
+
+FN(i_rorxl_rr_i197)
+        PRE
+AT(i_rorxl_rr_i197_at)
+        rorxl $197, %ecx, %r8d           /* source RCX (D735) */
+        POST_MUL
+
 FN(i_movntiq_mr)
         PRE
 AT(i_movntiq_mr_at)

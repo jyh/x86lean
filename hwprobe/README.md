@@ -29,7 +29,7 @@ rules), `int_probe.c` (reads CPUID leaf 7 and refuses without BMI2 and ADX, refu
 are the only check of the model's MULX numbers. ADCX/ADOX rows are read here too, and are carried by the differential vectors.
 
 **D334 (W1c)** adds ANDN, BEXTR, BLSMSK, BLSR, BZHI, PDEP, PEXT, RORX and MOVNTI on the same path — x86isa refuses all
-nine, so every one of their 888 rows is pinned, generated into a module of its own, `Tests/AnchorsBmi.lean`, so it is metered as its own kernel unit. Three things are new:
+nine, so every one of their rows (888 in D334, 914 with those of D709, D730 and D735) is pinned, generated into a module of its own, `Tests/AnchorsBmi.lean`, so it is metered as its own kernel unit. Three things are new:
 the probe also requires BMI1 and SSE2 (CPUID.(7,0):EBX bit 3, CPUID.1:EDX bit 26) and refuses without them; each row
 carries a FLAG MASK — the six arithmetic flags less those the SDM leaves undefined for the form (AF/PF, and SF for BEXTR) —
 and the probe compares only those while printing all six, so each leg's readings of the undefined bits are on record; and

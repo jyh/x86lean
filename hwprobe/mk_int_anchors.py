@@ -220,6 +220,25 @@ def selftest():
         ("the wrong rule `length modulo 257` is refused by the four rows of D730 and by no older one: %s" % " ".join(miss),
          miss == sorted("bextr%s_ones_bit16_s4l8" % f for f in ("q_rr", "q_rm", "l_rr", "l_rm"))),
     ]
+    # D735: the length's bit 7, and RORX's dropped bit 7. A wrong rule each, refused by the new rows and by no older one.
+    miss = sorted(r[0] for r in rows if bextr(r, 128) != r[6])
+    arms.append(("the wrong rule `length modulo 128` is refused by the four rows of D735 and by no older one: %s" % " ".join(miss),
+                 miss == sorted("bextr%s_ones_s0l132" % f for f in ("q_rr", "q_rm", "l_rr", "l_rm"))))
+    imm = {fn: bytearray.fromhex(bs)[-1] for _f, fn, bs, _w, k in M.OPS if k == "rorx"}
+    ror = [r for r in M.ROWS if r[1] in imm]
+
+    def rorx(r, dropped):        # `dropped` are the bits of imm8 that the rule does not read; the shifts take what is left as it is
+        w = kind_w[r[1]][1]
+        src, y = r[3] & ((1 << w) - 1), imm[r[1]] & ~dropped
+        return ((src >> y) | (src << max(w - y, 0))) & ((1 << w) - 1)
+
+    keeps = {w: sorted(r[0] for r in ror if kind_w[r[1]][1] == w and rorx(r, 0xFF & ~(w - 1) & ~0x80) != r[6]) for w in (64, 32)}
+    arms += [
+        ("RORX with every bit of imm8 above the count dropped gives each of the %d rows' expectations" % len(ror),
+         len(ror) > 80 and all(rorx(r, 0xFF & ~(kind_w[r[1]][1] - 1)) == r[6] for r in ror)),
+        ("the wrong rule `imm8's bit 7 is read` is refused by rows of D735 alone, %d and %d of them" % (len(keeps[64]), len(keeps[32])),
+         all(k and all("_i197_" in n for n in k) for k in keeps.values())),
+    ]
     ok = True
     for name, good in arms:
         print(("  ✔ " if good else "  ✖ ") + name)

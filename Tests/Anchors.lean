@@ -3183,77 +3183,83 @@ theorem b3_cvtsd2ss_pins :
       b0Agrees t mx fl ((t.getXmm .x1).setWidth 64) r) = true := by decide
 
 theorem b5_mulps_pins :
-  ([  -- 1 of hwprobe's 12 rows
-    (0x1f80, 0x7f8000003fc000003fc000003fc00000, 0x00000000400000004000000040000000, 0xffc00000404000004040000040400000, 0x01)  -- mulps_indef@3 · x86isa differs
+  ([  -- 2 of hwprobe's 13 rows
+    (0x1f80, 0x7f8000003fc000003fc000003fc00000, 0x00000000400000004000000040000000, 0xffc00000404000004040000040400000, 0x01),  -- mulps_indef@3 · x86isa differs
+    (0x003f, 0x3fc000003fc000003fc000003fc00000, 0x40000000400000004000000040000000, 0x40400000404000004040000040400000, 0x00)  -- mulps_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .mul false .x0 .x1, 3⟩ (b5Pre mx a b)
       b5Agrees t mx fl (t.getXmm .x0) r) = true := by decide
 
 theorem b5_mulpd_pins :
-  ([  -- 3 of hwprobe's 10 rows
+  ([  -- 4 of hwprobe's 11 rows
     (0x1f80, 0x3ff80000000000007ff0000000000789, 0x40000000000000003ff0000000000000, 0x40080000000000007ff8000000000789, 0x01),  -- mulpd_loud@0 · no vector reaches
     (0x1f80, 0x7ff00000000007893ff8000000000000, 0x3ff00000000000004000000000000000, 0x7ff80000000007894008000000000000, 0x01),  -- mulpd_loud@1 · no vector reaches
-    (0x1f80, 0x7ff00000000000003ff8000000000000, 0x00000000000000004000000000000000, 0xfff80000000000004008000000000000, 0x01)  -- mulpd_indef@1 · x86isa differs
+    (0x1f80, 0x7ff00000000000003ff8000000000000, 0x00000000000000004000000000000000, 0xfff80000000000004008000000000000, 0x01),  -- mulpd_indef@1 · x86isa differs
+    (0x003f, 0x3ff80000000000003ff8000000000000, 0x40000000000000004000000000000000, 0x40080000000000004008000000000000, 0x00)  -- mulpd_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .mul true .x0 .x1, 4⟩ (b5Pre mx a b)
       b5Agrees t mx fl (t.getXmm .x0) r) = true := by decide
 
 theorem b5_addps_pins :
-  ([  -- 5 of hwprobe's 12 rows
+  ([  -- 6 of hwprobe's 13 rows
     (0x1f80, 0x7fc000007f7fffff3fc000003f800000, 0x007fffff7f7fffff4000000033800000, 0x7fc000007f800000406000003f800000, 0x28),  -- addps_mix/nearest · no vector reaches
     (0x3f80, 0x7fc000007f7fffff3fc000003f800000, 0x007fffff7f7fffff4000000033800000, 0x7fc000007f7fffff406000003f800000, 0x28),  -- addps_mix/down · no vector reaches
     (0x5f80, 0x7fc000007f7fffff3fc000003f800000, 0x007fffff7f7fffff4000000033800000, 0x7fc000007f800000406000003f800001, 0x28),  -- addps_mix/up · no vector reaches
     (0x7f80, 0x7fc000007f7fffff3fc000003f800000, 0x007fffff7f7fffff4000000033800000, 0x7fc000007f7fffff406000003f800000, 0x28),  -- addps_mix/zero · no vector reaches
-    (0x1f80, 0x7f8000003fc000003fc000003fc00000, 0xff800000400000004000000040000000, 0xffc00000406000004060000040600000, 0x01)  -- addps_indef@3 · x86isa differs
+    (0x1f80, 0x7f8000003fc000003fc000003fc00000, 0xff800000400000004000000040000000, 0xffc00000406000004060000040600000, 0x01),  -- addps_indef@3 · x86isa differs
+    (0x003f, 0x3fc000003fc000003fc000003fc00000, 0x40000000400000004000000040000000, 0x40600000406000004060000040600000, 0x00)  -- addps_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .add false .x0 .x1, 3⟩ (b5Pre mx a b)
       b5Agrees t mx fl (t.getXmm .x0) r) = true := by decide
 
 theorem b5_addpd_pins :
-  ([  -- 7 of hwprobe's 10 rows
+  ([  -- 8 of hwprobe's 11 rows
     (0x1f80, 0x7fefffffffffffff3ff0000000000000, 0x7fefffffffffffff3ca0000000000000, 0x7ff00000000000003ff0000000000000, 0x28),  -- addpd_mix/nearest · no vector reaches
     (0x3f80, 0x7fefffffffffffff3ff0000000000000, 0x7fefffffffffffff3ca0000000000000, 0x7fefffffffffffff3ff0000000000000, 0x28),  -- addpd_mix/down · no vector reaches
     (0x5f80, 0x7fefffffffffffff3ff0000000000000, 0x7fefffffffffffff3ca0000000000000, 0x7ff00000000000003ff0000000000001, 0x28),  -- addpd_mix/up · no vector reaches
     (0x7f80, 0x7fefffffffffffff3ff0000000000000, 0x7fefffffffffffff3ca0000000000000, 0x7fefffffffffffff3ff0000000000000, 0x28),  -- addpd_mix/zero · no vector reaches
     (0x1f80, 0x3ff00000000000007ff0000000000789, 0x40000000000000003ff0000000000000, 0x40080000000000007ff8000000000789, 0x01),  -- addpd_loud@0 · no vector reaches
     (0x1f80, 0x7ff00000000007893ff0000000000000, 0x3ff00000000000004000000000000000, 0x7ff80000000007894008000000000000, 0x01),  -- addpd_loud@1 · no vector reaches
-    (0x1f80, 0x7ff00000000000003ff0000000000000, 0xfff00000000000004000000000000000, 0xfff80000000000004008000000000000, 0x01)  -- addpd_indef@1 · x86isa differs
+    (0x1f80, 0x7ff00000000000003ff0000000000000, 0xfff00000000000004000000000000000, 0xfff80000000000004008000000000000, 0x01),  -- addpd_indef@1 · x86isa differs
+    (0x003f, 0x3ff00000000000003ff0000000000000, 0x40000000000000004000000000000000, 0x40080000000000004008000000000000, 0x00)  -- addpd_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .add true .x0 .x1, 4⟩ (b5Pre mx a b)
       b5Agrees t mx fl (t.getXmm .x0) r) = true := by decide
 
 theorem b5_subps_pins :
-  ([  -- 5 of hwprobe's 12 rows
+  ([  -- 6 of hwprobe's 13 rows
     (0x1f80, 0x7fc000007f7fffff404000003f800000, 0x007fffffff7fffff3f80000030000000, 0x7fc000007f800000400000003f800000, 0x28),  -- subps_mix/nearest · no vector reaches
     (0x3f80, 0x7fc000007f7fffff404000003f800000, 0x007fffffff7fffff3f80000030000000, 0x7fc000007f7fffff400000003f7fffff, 0x28),  -- subps_mix/down · no vector reaches
     (0x5f80, 0x7fc000007f7fffff404000003f800000, 0x007fffffff7fffff3f80000030000000, 0x7fc000007f800000400000003f800000, 0x28),  -- subps_mix/up · no vector reaches
     (0x7f80, 0x7fc000007f7fffff404000003f800000, 0x007fffffff7fffff3f80000030000000, 0x7fc000007f7fffff400000003f7fffff, 0x28),  -- subps_mix/zero · no vector reaches
-    (0x1f80, 0x7f800000404000004040000040400000, 0x7f8000003f8000003f8000003f800000, 0xffc00000400000004000000040000000, 0x01)  -- subps_indef@3 · x86isa differs
+    (0x1f80, 0x7f800000404000004040000040400000, 0x7f8000003f8000003f8000003f800000, 0xffc00000400000004000000040000000, 0x01),  -- subps_indef@3 · x86isa differs
+    (0x003f, 0x40400000404000004040000040400000, 0x3f8000003f8000003f8000003f800000, 0x40000000400000004000000040000000, 0x00)  -- subps_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .sub false .x0 .x1, 3⟩ (b5Pre mx a b)
       b5Agrees t mx fl (t.getXmm .x0) r) = true := by decide
 
 theorem b5_subpd_pins :
-  ([  -- 7 of hwprobe's 10 rows
+  ([  -- 8 of hwprobe's 11 rows
     (0x1f80, 0x7fefffffffffffff3ff0000000000000, 0xffefffffffffffff3c30000000000000, 0x7ff00000000000003ff0000000000000, 0x28),  -- subpd_mix/nearest · no vector reaches
     (0x3f80, 0x7fefffffffffffff3ff0000000000000, 0xffefffffffffffff3c30000000000000, 0x7fefffffffffffff3fefffffffffffff, 0x28),  -- subpd_mix/down · no vector reaches
     (0x5f80, 0x7fefffffffffffff3ff0000000000000, 0xffefffffffffffff3c30000000000000, 0x7ff00000000000003ff0000000000000, 0x28),  -- subpd_mix/up · no vector reaches
     (0x7f80, 0x7fefffffffffffff3ff0000000000000, 0xffefffffffffffff3c30000000000000, 0x7fefffffffffffff3fefffffffffffff, 0x28),  -- subpd_mix/zero · no vector reaches
     (0x1f80, 0x40080000000000007ff0000000000789, 0x3ff00000000000003ff0000000000000, 0x40000000000000007ff8000000000789, 0x01),  -- subpd_loud@0 · no vector reaches
     (0x1f80, 0x7ff00000000007894008000000000000, 0x3ff00000000000003ff0000000000000, 0x7ff80000000007894000000000000000, 0x01),  -- subpd_loud@1 · no vector reaches
-    (0x1f80, 0x7ff00000000000004008000000000000, 0x7ff00000000000003ff0000000000000, 0xfff80000000000004000000000000000, 0x01)  -- subpd_indef@1 · x86isa differs
+    (0x1f80, 0x7ff00000000000004008000000000000, 0x7ff00000000000003ff0000000000000, 0xfff80000000000004000000000000000, 0x01),  -- subpd_indef@1 · x86isa differs
+    (0x003f, 0x40080000000000004008000000000000, 0x3ff00000000000003ff0000000000000, 0x40000000000000004000000000000000, 0x00)  -- subpd_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .sub true .x0 .x1, 4⟩ (b5Pre mx a b)
       b5Agrees t mx fl (t.getXmm .x0) r) = true := by decide
 
 theorem b5_divps_pins :
-  ([  -- 9 of hwprobe's 14 rows
+  ([  -- 10 of hwprobe's 15 rows
     (0x1f80, 0x7fc000007f7fffff400000003f800000, 0x007fffff3f0000003f80000040400000, 0x7fc000007f800000400000003eaaaaab, 0x28),  -- divps_mix/nearest · no vector reaches
     (0x1f80, 0x4000000040000000400000007f800123, 0x3f8000003f8000003f8000003f800000, 0x4000000040000000400000007fc00123, 0x01),  -- divps_loud@0 · no vector reaches
     (0x1f80, 0x40000000400000007f80012340000000, 0x3f8000003f8000003f8000003f800000, 0x40000000400000007fc0012340000000, 0x01),  -- divps_loud@1 · no vector reaches
@@ -3262,17 +3268,19 @@ theorem b5_divps_pins :
     (0x1f80, 0x4000000040000000007fffff7fc00000, 0x3f8000003f8000003f800000007fffff, 0x4000000040000000007fffff7fc00000, 0x02),  -- divps_de_split · no vector reaches
     (0x1f80, 0x4000000040000000007fffff007fffff, 0x3f8000003f8000003f80000000000000, 0x4000000040000000007fffff7f800000, 0x06),  -- divps_ze_de · no vector reaches
     (0x1f80, 0x400000004000000040000000007fffff, 0x3f8000003f8000003f80000000000000, 0x4000000040000000400000007f800000, 0x04),  -- divps_ze_only · no vector reaches
-    (0x1f80, 0x00000000400000004000000040000000, 0x000000003f8000003f8000003f800000, 0xffc00000400000004000000040000000, 0x01)  -- divps_indef@3 · x86isa differs
+    (0x1f80, 0x00000000400000004000000040000000, 0x000000003f8000003f8000003f800000, 0xffc00000400000004000000040000000, 0x01),  -- divps_indef@3 · x86isa differs
+    (0x003f, 0x40000000400000004000000040000000, 0x3f8000003f8000003f8000003f800000, 0x40000000400000004000000040000000, 0x00)  -- divps_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .div false .x0 .x1, 3⟩ (b5Pre mx a b)
       b5Agrees t mx fl (t.getXmm .x0) r) = true := by decide
 
 theorem b5_divpd_pins :
-  ([  -- 3 of hwprobe's 12 rows
+  ([  -- 4 of hwprobe's 13 rows
     (0x1f80, 0x40000000000000007ff0000000000789, 0x3ff00000000000003ff0000000000000, 0x40000000000000007ff8000000000789, 0x01),  -- divpd_loud@0 · no vector reaches
     (0x1f80, 0x7ff00000000007894000000000000000, 0x3ff00000000000003ff0000000000000, 0x7ff80000000007894000000000000000, 0x01),  -- divpd_loud@1 · no vector reaches
-    (0x1f80, 0x00000000000000004000000000000000, 0x00000000000000003ff0000000000000, 0xfff80000000000004000000000000000, 0x01)  -- divpd_indef@1 · x86isa differs
+    (0x1f80, 0x00000000000000004000000000000000, 0x00000000000000003ff0000000000000, 0xfff80000000000004000000000000000, 0x01),  -- divpd_indef@1 · x86isa differs
+    (0x003f, 0x40000000000000004000000000000000, 0x3ff00000000000003ff0000000000000, 0x40000000000000004000000000000000, 0x00)  -- divpd_pending003f · x86isa differs
   ] : List (BitVec 32 × BitVec 128 × BitVec 128 × BitVec 128 × BitVec 32)).all
     (fun (mx, a, b, r, fl) =>
       let t := step ⟨.vparith .div true .x0 .x1, 4⟩ (b5Pre mx a b)

@@ -256,7 +256,10 @@ _B5_R_NEXT: list[str] = [
 _B7_X = ["cvtpd2ps_sticky1fbf"]
 _B7_R = ["cvtpd2ps_tiny/nearest", "cvtpd2ps_tiny/down", "cvtpd2ps_mix/up", "cvtpd2ps_tiny/up", "cvtpd2ps_mix/zero", "cvtpd2ps_tiny/zero", "cvtpd2ps_loud@0", "cvtpd2ps_loud@1", "cvtpd2ps_den@1"]
 PPENDING: set[str] = {"p_sqrtps"}
+# D735: six flags set beside six clear masks, over exact lanes. x86isa refuses there (it asks the sticky bit), as it does at D294's preset OE.
+_D735_X = ["%s_pending003f" % m for m in ("mulps", "mulpd", "addps", "addpd", "subps", "subpd", "divps", "divpd")]
 PPINNED = {n: _X for n in _B5_X}
+PPINNED.update({n: _X for n in _D735_X})
 PPINNED.update({n: _R for n in _B5_R})
 PPINNED.update({n: _X for n in _B7_X})
 PPINNED.update({n: _R for n in _B7_R})

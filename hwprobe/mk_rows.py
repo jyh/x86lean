@@ -725,6 +725,15 @@ def build_packed():
             ind = {"div": (0, 0), "mul": (inf, 0), "sub": (inf, inf), "add": (inf, ninf)}[op]
             row("indef@%d" % (n - 1), [ex] * (n - 1) + [ind], 0x1F80)
     build_b7()
+    # D735, after every older row: all six flags set beside six clear masks, over exact lanes. The SDM (Vol. 2A, LDMXCSR) says that nothing is raised until an instruction
+    # causes the exception itself; ACL2 x86isa refuses here. A processor that raised #XM would end the probe by SIGFPE, so the row can not pass by silence.
+    for op in ("mul", "add", "sub", "div"):
+        for fmt, suf in ((F32, "ps"), (F64, "pd")):
+            w = 1 + fmt[0] + fmt[1]
+            A, B = (sum(x << (w * i) for i in range(128 // w)) for x in cases[fmt]["exact"][op])
+            v, f = packed(op, fmt, 0, A, B)
+            assert f == 0
+            PROWS.append(("%s%s_pending003f" % (op, suf), "p_%s%s" % (op, suf), 0x003F, A, B, v, f))
 
 
 def main():

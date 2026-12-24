@@ -197,8 +197,9 @@ TEETH
 Until this batch every undefined region in the model was a FLAG, and the leak
 check could be stated in one line: the two oracle runs must agree on everything
 that is not a flag.  `bsf`/`bsr` at a zero source broke that — the SDM then left
-the DESTINATION REGISTER undefined (it is unmodified since D346, and `shld`/`shrd`
-above the width are the forms that need this now) — and the tempting repair was to
+the DESTINATION REGISTER undefined (it is unmodified since D346; the forms that need
+this now are the ones that `declaredUndefParts` names: SHLD and SHRD above the width,
+RDTSC, RDTSCP, CPUID, XGETBV, RDRAND and RDSEED) — and the tempting repair was to
 widen the derived set to registers and be done.
 
 ⛔ THAT REPAIR WOULD HAVE GUTTED THE CHECK.  If the undefined registers are

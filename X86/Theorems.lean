@@ -1723,8 +1723,8 @@ variable {sz : Size} {dst : GPR} {src : Operand}
 
 /-! ### The shared BSF/BSR body, framed once
 
-`bitScanStep` branches on the source, and BOTH branches write the destination
-and RIP and touch nothing else.  Framing it here once means the six `step`
+`bitScanStep` branches on the source.  Both branches write the flags and RIP; the
+one at a zero source writes no register (D346), the other the destination.  Framing it here once means the six `step`
 theorems below never have to see that branch. -/
 
 @[simp] theorem bitScanStep_mem (rev : Bool) (a : Val) (nr : BitVec 64) :

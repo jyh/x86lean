@@ -70,7 +70,7 @@ theorem vmpsadbw256_reads_six_bits (imm : BitVec 8) (dst a b : XmmReg) :
     step ⟨.vex (.vexmpsadbw256 imm dst a b), len⟩ s = step ⟨.vex (.vexmpsadbw256 (imm &&& 63) dst a b), len⟩ s := by
   simp only [step, stepVex, low6]; rfl
 
-/-- SDM Vol. 2A, BEXTR: no bit of the control above bit 15 is read. Which byte is START and which is LEN is held by the pins of Tests.AnchorsBmi. -/
+/-- `Value.bextr`, the rule of BEXTR (SDM Vol. 2A): no bit of the control above bit 15 is read. Which byte is START and which is LEN is held by the pins of Tests.AnchorsBmi. -/
 theorem bextr_reads_sixteen_bits (sz : Size) (v ctl : Val) : Value.bextr sz v ctl = Value.bextr sz v (ctl &&& 0xFFFF) := by
   have h : (ctl &&& 0xFFFF).toNat = ctl.toNat % 65536 := by
     rw [BitVec.toNat_and]; exact Nat.and_two_pow_sub_one_eq_mod ctl.toNat 16
@@ -78,7 +78,7 @@ theorem bextr_reads_sixteen_bits (sz : Size) (v ctl : Val) : Value.bextr sz v ct
   have h2 : ctl.toNat % 65536 / 256 % 256 = ctl.toNat / 256 % 256 := by omega
   simp only [Value.bextr, h, h1, h2]
 
-/-- ADC's CF: the sum of the two operands and the carry reaches 2^n. -/
+/-- `Flags.adcCF`, the rule of ADC's CF: the sum of the two operands and the carry reaches 2^n. -/
 theorem adcCF_is_the_carry (sz : Size) (a b : Val) (cin : Bool) :
     Flags.adcCF sz a b cin = true ↔ 2 ^ sz.bits ≤ Value.uval sz a + Value.uval sz b + cin.toNat := by
   cases cin <;> simp [Flags.adcCF]
@@ -97,7 +97,7 @@ theorem alignedEvex_is_mod (len : EvexLen) (a : BitVec 64) : alignedEvex len a =
 theorem draw32_spends_32 (r : GPR) : (s.draw32 r).oracle.cursor = s.oracle.cursor + 32 := by
   simp [Cpu.draw32, Cpu.undefVal, Cpu.setReg]
 
-/-- XGETBV reads all of ECX: there is no register above 1. -/
+/-- XGETBV stops at every ECX above 1, for the model has no register there. That bits 63:32 of RCX are not read is in the statement. -/
 theorem xgetbv_above_one_stops (h : Live s) (hc : 1 < (s.regs.get .rcx).toNat % 2 ^ 32) :
     (step ⟨.env .xgetbv, len⟩ s).ms ≠ none := by
   have h0 : (s.regs.get .rcx).setWidth 32 ≠ 0#32 := by intro e; have := congrArg BitVec.toNat e; simp at this; omega
@@ -111,7 +111,7 @@ theorem vpconflictd_mem_counts (h : Live s) (n : EvexLen) (dst : ZReg) (ea : Ea)
       (s.setZmmEvex n dst (conflictVec (match n with | .l128 => 4 | .l256 => 8 | .l512 => 16) (s.readEvex n (ea.addr s nr)))).setRip nr := by
   cases n <;> simp [step, stepEvex, Op.lockIllegal, Op.anyLocked, EvexOp.anyLocked, Op.lockable, h, hl, EvexLen.bits]
 
-/-- The scale 0 is no case of its own: the vector rule of VROUNDPD is VRNDSCALEPD's at scale 0. -/
+/-- The scale 0 is no case of its own: `rndscaleVec`, the vector rule at scale 0, is `rndscaleLane` at scale 0 in each quadword. -/
 theorem rndscaleVec_is_scale_0 (k mode : Nat) (v : BitVec 512) :
     rndscaleVec k mode v = elemVec 64 k fun j => rndscaleLane true 0 mode (elemAt 64 v j) := by
   simp [rndscaleVec, elemVec, elemAt, C10a.rndscaleLane_zero]
@@ -143,7 +143,7 @@ theorem pcmpstr_ignores_bit_7 (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) 
   obtain ⟨h1, h2, h3, h4⟩ := h imm
   simp only [pcmpstrRule, h1, h2, h3, h4]
 
-/-- What the model answers: bytes (imm8[0] = 0), equal any or equal each (imm8[2] = 0), the least index or the bit mask (imm8[6] = 0). It refuses all else. -/
+/-- Where `pcmpstrRule` has an answer: bytes (imm8[0] = 0), equal any or equal each (imm8[2] = 0), the least index or the bit mask (imm8[6] = 0). It refuses all else. -/
 theorem pcmpstr_refuses (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) :
     (pcmpstrRule imm a b la lb).isNone = (imm.getLsbD 0 || imm.getLsbD 2 || imm.getLsbD 6) := by
   have h : ∀ i : BitVec 8, (!(i.toNat % 4 == 0 || i.toNat % 4 == 2) || !(i.toNat / 4 % 4 == 0 || i.toNat / 4 % 4 == 2) || i.toNat / 64 % 2 != 0)
@@ -155,8 +155,8 @@ theorem pcmpstr_refuses (imm : BitVec 8) (a b : BitVec 128) (la lb : Nat) :
 /-! ## Values, by hand from the manual -/
 
 set_option maxRecDepth 20000 in
-/-- Two SNaNs whose highest payload bit is set (the bit under the quiet bit, SDM Vol. 1 §4.8.3.4), one in each format: ROUND, VRNDSCALE, VGETEXP and VGETMANT quiet it and raise IE; the quiet
-bit is set and the payload stays. -/
+/-- Two SNaNs whose highest payload bit is set (the bit under the quiet bit, SDM Vol. 1 §4.8.3.4), one in each format: the lane rules of ROUND, VRNDSCALE (at scale 3),
+VGETEXP and VGETMANT (at imm8[3:0] = 0) quiet each and raise IE; the quiet bit is set and the payload stays. -/
 theorem snan_high_payload :
     ((List.range 4).all (fun m => roundLane false m 0x7FA00000 == (0x7FE00000, 1) && roundLane true m 0xFFF4000000000001 == (0xFFFC000000000001, 1)
       && rndscaleLane false 3 m 0x7FA00000 == (0x7FE00000, 1) && rndscaleLane true 3 m 0xFFF4000000000001 == (0xFFFC000000000001, 1))
@@ -173,17 +173,26 @@ theorem broadcastm_even :
 def simd (mxcsr : BitVec 32) : Cpu := { oracle := Oracle.zero, mxcsr := mxcsr }
 
 set_option maxRecDepth 20000 in
-/-- SDM Vol. 1 §11.5.1: flag i raised with its mask (bit 7 + i) clear stops the machine, for each of the six alone; with every mask set it does not, and the flag's bit is set. -/
+/-- SDM Vol. 1 §11.5.1, of `withSimd` at one state: flag i raised with its mask (bit 7 + i) clear stops the machine, for each of the six alone; with every mask set it does not, and the flag's bit is set. -/
 theorem each_exception_alone : (List.range 6).all (fun i =>
     ((simd (0x1F80 ^^^ (0x80 <<< i))).withSimd (1 <<< i) id).ms.isSome
     && ((simd 0x1F80).withSimd (1 <<< i) id).ms.isNone && ((simd 0x1F80).withSimd (1 <<< i) id).mxcsr == (0x1F80 ||| (1 <<< i))) = true := by decide
 
 set_option maxRecDepth 20000 in
-/-- SDM Vol. 2B, PSLLW, PSRLW and PSRAW: the count is all 64 low bits, so 2^63 + 1 clears the one word that is not 0, to the left and to the right, and PSRAW fills it with its sign. -/
+/-- SDM Vol. 2B, PSLLW, PSRLW and PSRAW: the count is all 64 low bits, so 2^63 + 1 clears the one word that is not 0, to the left and to the right, and PSRAW fills it with its sign. The word
+is 0x8001: a count cut to 63 bits is 1, and leaves 0x0002, 0x4000 and 0xC000 (D735; of 0x8000 a shift to the left by one leaves 0 too). -/
 theorem count_with_bit_63 :
-    let s := ((simd 0x1F80).setXmm .x0 0x8000).setXmm .x1 0x8000000000000001
+    let s := ((simd 0x1F80).setXmm .x0 0x8001).setXmm .x1 0x8000000000000001
     (step ⟨.vshiftx .sll .w16 .x0 .x1, 4⟩ s).getXmm .x0 = 0 ∧ (step ⟨.vshiftx .srl .w16 .x0 .x1, 4⟩ s).getXmm .x0 = 0
     ∧ (step ⟨.vshiftx .sra .w16 .x0 .x1, 4⟩ s).getXmm .x0 = 0xFFFF := by decide
+
+set_option maxRecDepth 20000 in
+/-- A clear mask stops nothing by itself (SDM Vol. 2A, LDMXCSR). ADDSS runs with IE alone unmasked and a quiet NaN, which raises nothing; and with all six
+flags set beside six clear masks and an exact sum, 4 + 1. x86isa stops at the second (D735), so no case of the differential can ask it. -/
+theorem a_clear_mask_alone_runs :
+    let q := step ⟨.varith .add .d .x0 .x1, 4⟩ (((simd 0x1F00).setXmm .x0 0x40800000).setXmm .x1 0x7FC00001)
+    let p := step ⟨.varith .add .d .x0 .x1, 4⟩ (((simd 0x003F).setXmm .x0 0x40800000).setXmm .x1 0x3F800000)
+    q.ms.isNone = true ∧ q.getXmm .x0 = 0x7FC00001 ∧ q.mxcsr = 0x1F00 ∧ p.ms.isNone = true ∧ p.getXmm .x0 = 0x40A00000 ∧ p.mxcsr = 0x003F := by decide
 
 set_option maxRecDepth 20000 in
 /-- Tininess after rounding (SDM Vol. 1 §4.9.1.5): 2^-127 less a half unit of 24 bits rounds up to 2^-127, a binade under the least normal, so UE and PE are raised. -/

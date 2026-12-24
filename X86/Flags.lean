@@ -360,9 +360,10 @@ def bitCount (sz : Size) (src dest : Val) (pfU afU sfU ofU : Bool) (f : Flags) :
     zf := Value.isZero sz dest
     pf := pfU, af := afU, sf := sfU, of := ofU }
 
-/-- BSF and BSR (SDM Vol. 2A): "ZF ← (SRC = 0); CF, OF, SF, AF and PF are
-undefined."  ⚠️ Five of the six flags are undefined and the SIXTH is the only
-thing the instruction promises about its flags.  At a zero source the
+/-- BSF and BSR: ZF := (SRC = 0).  The other five are drawn.  The SDM called them
+undefined until its edition 093US, which defines them (PF from the source, the other
+four cleared) and says that some older processors leave them unmodified; AMD's manual
+calls all five undefined, so ZF is the one flag that both promise (D346).  At a zero source the
 DESTINATION is unmodified: `step` writes no register there (D346). -/
 def bitScan (sz : Size) (src : Val) (cfU pfU afU sfU ofU : Bool) (f : Flags) : Flags :=
   { f with

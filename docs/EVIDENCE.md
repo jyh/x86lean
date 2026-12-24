@@ -25,22 +25,59 @@ A set is said for a form if one of its rows runs it, on a processor that read ev
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 124 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 122 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
-| x86isa and processors | 167 | 167 | 0 | 79,422 |
-| x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
-| processors alone | 4,698 | 1,519 | 3,179 | 258,043 |
-| **nothing of these** | 0 | 0 | 0 | 0 |
+| x86isa and processors | 128 | 128 | 0 | 53,113 |
+| x86isa alone | 1,331 | 1,331 | 0 | 11,318,771 |
+| processors alone | 4,660 | 1,481 | 3,179 | 257,543 |
+| **nothing of these** | 38 | 38 | 0 | 500 |
 
-**One of the two alone** holds 5,990 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,991 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
 The model covers each. No vector runs it, and no set that a processor has read as it stands today.
 
-None.
+- `andnl` `m,r32,r32`, VEX or legacy, 0 in the corpus
+- `andnl` `r32,r32,r32`, VEX or legacy, 2 in the corpus
+- `andnq` `m,r64,r64`, VEX or legacy, 0 in the corpus
+- `andnq` `r64,r64,r64`, VEX or legacy, 2 in the corpus
+- `bextrl` `r32,m,r32`, VEX or legacy, 0 in the corpus
+- `bextrl` `r32,r32,r32`, VEX or legacy, 0 in the corpus
+- `bextrq` `r64,m,r64`, VEX or legacy, 0 in the corpus
+- `bextrq` `r64,r64,r64`, VEX or legacy, 0 in the corpus
+- `blsmskl` `m,r32`, VEX or legacy, 0 in the corpus
+- `blsmskl` `r32,r32`, VEX or legacy, 40 in the corpus
+- `blsmskq` `m,r64`, VEX or legacy, 0 in the corpus
+- `blsmskq` `r64,r64`, VEX or legacy, 16 in the corpus
+- `blsrl` `m,r32`, VEX or legacy, 0 in the corpus
+- `blsrl` `r32,r32`, VEX or legacy, 4 in the corpus
+- `blsrq` `m,r64`, VEX or legacy, 0 in the corpus
+- `blsrq` `r64,r64`, VEX or legacy, 0 in the corpus
+- `bzhil` `r32,m,r32`, VEX or legacy, 0 in the corpus
+- `bzhil` `r32,r32,r32`, VEX or legacy, 33 in the corpus
+- `bzhiq` `r64,m,r64`, VEX or legacy, 0 in the corpus
+- `bzhiq` `r64,r64,r64`, VEX or legacy, 5 in the corpus
+- `movntil` `r32,m`, VEX or legacy, 0 in the corpus
+- `movntiq` `r64,m`, VEX or legacy, 0 in the corpus
+- `mulxl` `m,r32,r32`, VEX or legacy, 0 in the corpus
+- `mulxl` `r32,r32,r32`, VEX or legacy, 0 in the corpus
+- `mulxq` `m,r64,r64`, VEX or legacy, 0 in the corpus
+- `mulxq` `r64,r64,r64`, VEX or legacy, 0 in the corpus
+- `pdepl` `m,r32,r32`, VEX or legacy, 0 in the corpus
+- `pdepl` `r32,r32,r32`, VEX or legacy, 0 in the corpus
+- `pdepq` `m,r64,r64`, VEX or legacy, 0 in the corpus
+- `pdepq` `r64,r64,r64`, VEX or legacy, 0 in the corpus
+- `pextl` `m,r32,r32`, VEX or legacy, 0 in the corpus
+- `pextl` `r32,r32,r32`, VEX or legacy, 0 in the corpus
+- `pextq` `m,r64,r64`, VEX or legacy, 0 in the corpus
+- `pextq` `r64,r64,r64`, VEX or legacy, 0 in the corpus
+- `rorxl` `i,m,r32`, VEX or legacy, 0 in the corpus
+- `rorxl` `i,r32,r32`, VEX or legacy, 268 in the corpus
+- `rorxq` `i,m,r64`, VEX or legacy, 0 in the corpus
+- `rorxq` `i,r64,r64`, VEX or legacy, 130 in the corpus
 
 ## Forms that one vendor's processors have read
 
@@ -52,8 +89,8 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 |---:|---:|---:|
 | 1 | 486 | 151 |
 | 2 to 5 | 2,096 | 514 |
-| 6 to 20 | 1,854 | 802 |
-| more | 252 | 151 |
+| 6 to 20 | 1,836 | 797 |
+| more | 232 | 147 |
 
 10 lines more are held by a set whose rows are written in C.
 A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
@@ -117,7 +154,7 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-544 lines: 10 that stand on both, 534 that stand on processors alone.
+582 lines: 10 that stand on both, 534 that stand on processors alone, 38 that stand on nothing.
 Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md

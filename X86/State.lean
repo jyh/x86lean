@@ -425,7 +425,9 @@ came to blow a heartbeat limit. -/
 /-- ⭐⭐ RAISE SIMD EXCEPTION FLAGS, THEN CONTINUE (D266). `fl` is ORed into MXCSR's
 sticky bits and `k` runs on the result. If a raised flag is UNMASKED (mask bit = flag
 bit + 7), the step refuses instead, from the UNCHANGED state: #XM is not modelled, and
-x86isa halts there too, so the two agree on the refusal. No pre-state unmasks.
+x86isa halts there too, so the two agree on the refusal. 24 pre-states of the differential unmask one (D730).
+⛔ Only `fl` is asked, never the sticky bits that MXCSR has already: SDM Vol. 2A, LDMXCSR: a flag that software sets beside a clear mask raises nothing until an
+instruction causes that exception itself. x86isa ORs first and tests the sticky bit, so there it refuses an exact sum (D735).
 ⭐ D658: with UM clear a processor signals underflow on a tiny result even when it is EXACT (D657, both vendors). `fl` tells such a result by its
 bit 16 (`SoftFloat.fTiny`), which `fl >>> 12` lays on UE for the test alone: MXCSR gets the six flags and never that bit.
 ⭐⭐ D432 (§4 F3 (B)): AND IT REFUSES UNDER MXCSR.DAZ (bit 6) OR MXCSR.FTZ (bit 15), first. `ldmxcsr` can set

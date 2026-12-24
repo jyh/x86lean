@@ -51024,7 +51024,7 @@ The program learned three things for it: a number in a condition moves together 
 - **P2 HELD:** 3,384 declared differences, as in record 70.
 - **P3 HELD:** the 205,769 old cases are record 70's bytes, on the model's side and in the file that x86isa reads.
 - **P4 HELD:** each number moved in the source, and the two emissions compared: 175 one in is seen by 9 new cases, 341 by 15, 2085 by 7, 131 by 21, 3499 one out by 24, and none of the five by an older case.
-- **P5 HELD:** the four new BEXTR rows read 0xFF, a length of 8, on an AMD EPYC 9V45, an AMD EPYC 7763, an Intel Xeon Platinum 8573C and an Intel Xeon 6975P-C. The wrong rule is refused by these four rows and by no older one of the 182 (an arm of mk_int_anchors.py's self-test).
+- **P5 HELD:** the four new BEXTR rows read 0xFF, a length of 8, on an AMD EPYC 9V45, an AMD EPYC 7763, an Intel Xeon Platinum 8573C and an Intel Xeon 6975P-C. The wrong rule is refused by these four rows and by none of the 178 older ones (an arm of mk_int_anchors.py's self-test). The readings are in runs 51560500100, 51560552002, 51560555482 and 51563881060.
 
 **What the run found, and it was ours:** the third computation of the floating-point cases (scripts/check_sse_arith.py) said "it runs" of the 24 states with IE unmasked, where the model and x86isa both stop. No earlier case had an exception unmasked, and the checker had no rule for one. It has the manual's now, for all six exceptions, and for an exact tiny result under a clear UM. Of seven new arms five were red before it.
 
@@ -51095,3 +51095,23 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 - **P4 HELD, at its lower edge:** of the 377 none has such a read. The one NEVER row that C reads is the seen one.
 
 **So the missing instructions cost D725 one row, and its answer on the 708 stands.** My worry above was wider than the thing: every constructor is run now, and 23 of the 24 definitions still have NEVER in each of their rows here. For those the drive does not say which it is, a number that is read and gives the same, or one that is not read: it writes down the first kind of read alone. `noted`, which the program has and does not print, would tell the two apart.
+
+## D735 — Rows 489 and 493 (O4, O114): two dropped bits get a row, a test that could not fail is mended, and x86isa asks the sticky bit where the manual asks the instruction; SEALED before the build and the probe (12-24, paris z135)
+**From gemini's scores of lines 271 to 276.** Each finding was read at today's tree first.
+1. **BEXTR's length, bit 7 of its byte** (control bit 15). A model that takes seven bits gave every one of the 182 rows' answers. A row more at each of the four functions: control 0x8400 over ones, a length of 132, all ones; in seven bits it is 4, and 0xF.
+2. **RORX's imm8, bit 7.** It must be dropped, and it was 0 in every row. Two functions more, `rorxq` and `rorxl` by 197 (0xC5), a count of 5; eight rows each.
+3. **`count_with_bit_63` could not fail to the left.** Its word was 0x8000, and a shift by one clears that too. The word is 0x8001.
+4. **Thirteen sentences** of X86 and Tests that said more than their statements, or what was true until D346; and in place: D730's P5 (178 older rows, and the runs), record 71 (a vector with no third computation).
+
+**x86isa was asked by hand first,** 84 cases and then 54, for two states that no case has: an exception unmasked where the step RUNS.
+- **IE alone unmasked, and a quiet NaN:** x86isa runs ADD, SUB, MUL, DIV and SQRT, and stops at MIN and MAX, which raise IE of any NaN, as the manual says.
+- **All six flags set beside six clear masks, and an exact result: x86isa STOPS** at ADD, SUB, MUL, DIV and SQRT, and runs MIN and MAX. The manual (Vol. 2A, LDMXCSR) says that a flag set by software beside a clear mask raises nothing until an instruction causes that exception itself. x86isa puts the new flags into MXCSR and then asks MXCSR's sticky bit against the mask, so an old flag counts as a new one. With one flag at a time, over nine forms, it stops at 21 of 54. D294 had met the same at a preset OE. The three files where it stands are the same bytes at upstream's head today.
+- So this state is no case for the differential. The processors are asked: eight rows more in `hwprobe/mk_rows.py`, all pinned. The model's side has `withSimd_zero` at every state, and `a_clear_mask_alone_runs` at these two.
+
+**Not done here:** the first state as cases of the differential (24 forms), so that `check_sse_arith.py` has a clear mask over which a case runs. It moves the vectors, so it goes with the next record.
+
+**PREDICTIONS:**
+- **P1:** the tree builds with no error, and no theorem but `count_with_bit_63` and the pins had to change.
+- **P2:** an AMD and an Intel processor read all 28 new rows as wanted: 4 of BEXTR, 16 of RORX, 8 with flags pending. No probe ends by SIGFPE.
+- **P3:** with PSLLW's count cut to 63 bits in a copy, `count_with_bit_63` is red; it was green over 0x8000.
+- **P4:** the emission is record 71's, byte for byte, because no vector and no state moves.
