@@ -48989,7 +48989,7 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 ## D661 — The cost gates are asked before a K, batch by batch (O4; 12-22, paris z101)
 
 ### 1. The reading
-- A hosted run over the whole stack (CI 51154662979, base ed25d1cd, T0 through D658) read six units over one batch's allowance in ku. It is a sum of many batches, so it does not say which one owes what.
+- A hosted run over the whole stack (CI 51154662979, base ed25d1cd, T0 with the branches that stood on it that day) read six units over one batch's allowance in ku. It is a sum of many batches, so it does not say which one owes what.
 - Run 51175402719 read the six at ten commits of the stack, one machine a commit. ku is exact (D187), so one reading each is the reading. **The control:** its two ends are CI's own twelve figures.
 
 | unfoldings added | X86.State | X86.Serialize | Tests.Vectors | Tests.Nonvacuity | Tests.Anchors | Tests.AnchorsEvexGather |
