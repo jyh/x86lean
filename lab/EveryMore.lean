@@ -58,13 +58,15 @@ theorem add_one_out (sz : Size) (a r : Val) : Flags.addOF sz a (numBv.Out 1) r =
 /-! CALLEE-LOW and SIGN: every field of a binary32, and of a binary64 all but the sign, stands below bit 63. -/
 theorem in_and {w : Nat} (x c : BitVec w) (h : c.toNat < 2 ^ (w - 1)) : numTop.In x &&& c = x &&& c := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [BitVec.getLsbD_and, BitVec.getLsbD_and]
+  -- `numTop.In` is reducible and an `&&&` itself, so each side is named
+  rw [show (numTop.In x &&& c).getLsbD i = ((numTop.In x).getLsbD i && c.getLsbD i) by rw [BitVec.getLsbD_and], show (x &&& c).getLsbD i = (x.getLsbD i && c.getLsbD i) by rw [BitVec.getLsbD_and]]
   by_cases k : i < w - 1
   · rw [in_bit _ _ k]
   · rw [show c.getLsbD i = false from Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (by omega)))]; simp
 theorem out_and {w : Nat} (x c : BitVec w) (h : c.toNat < 2 ^ (w - 1)) : numTop.Out x &&& c = x &&& c := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [BitVec.getLsbD_and, BitVec.getLsbD_and]
+  -- `numTop.In` is reducible and an `&&&` itself, so each side is named
+  rw [show (numTop.Out x &&& c).getLsbD i = ((numTop.Out x).getLsbD i && c.getLsbD i) by rw [BitVec.getLsbD_and], show (x &&& c).getLsbD i = (x.getLsbD i && c.getLsbD i) by rw [BitVec.getLsbD_and]]
   by_cases k : i < w - 1
   · rw [out_bit _ _ (by omega)]
   · rw [show c.getLsbD i = false from Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (by omega)))]; simp

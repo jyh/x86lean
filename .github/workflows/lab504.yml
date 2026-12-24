@@ -12,17 +12,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: ['0', '1', '2', '3', more]
+        what: ['0', '1', '2', '3']
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false, fetch-depth: 1 }
       - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: lake build EveryLemmas > build.txt 2>&1 || { echo "ASKED build rc 1"; grep -A12 '^error' build.txt | head -c 12000; echo ASKED-END; echo STOP=1 >> "$GITHUB_ENV"; }
+      - run: lake build EveryMore > build.txt 2>&1 || { echo "ASKED build rc 1"; grep -A12 '^error' build.txt | head -c 12000; echo ASKED-END; echo STOP=1 >> "$GITHUB_ENV"; }
       - name: ask
         if: env.STOP != '1'
         run: |
           rc=0
-          [ ${{ matrix.what }} = more ] && { lake env lean lab/EveryMore.lean > f.txt 2>&1 || rc=$?; echo "ASKED more rc $rc errors $(grep -c 'error' f.txt)"; head -c 60000 f.txt; echo; echo ASKED-END; exit 0; }
           sed "s/SHARD/${{ matrix.what }}/" lab/Climb2.lean > lab/Climb1.lean
           lake env lean lab/Climb1.lean > out.txt 2>&1 || rc=$?
           echo "ASKED ${{ matrix.what }} rc $rc errors $(grep -c 'error' out.txt)"; head -c 200000 out.txt; echo; echo ASKED-END
