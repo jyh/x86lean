@@ -54,8 +54,9 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
   A10 XED          the MASK column against Intel XED's instruction tables (extracted to `docs/xed-evex-mask.tsv`, D715), per
                    mnemonic, as SETS: an entry that reads an opmask selects elements of its destination's type, and that
                    type is written in the entry (`REG0=ZMM_R3():w:zu8`).  RED: a width that XED's entries lack, or the
-                   reverse; a mnemonic that XED lacks; a `noForm` mnemonic that XED has.  EXCLUDED, printed: a mnemonic
-                   whose every entry writes a mask register (the EVEX compares), for no element of a vector is selected.
+                   reverse; a mnemonic that XED lacks; a `noForm` mnemonic that XED has.  An entry that writes a mask register
+                   (the EVEX compares) selects bits of its result, one an element compared, so it is read at its SOURCES'
+                   type, `k8` to `k64` (D739; no such mnemonic was compared before), and as `k` where two sources differ.
 
 ⚠️ WHAT THIS GATE DOES NOT CLAIM.  Until D715 the mask WIDTH had no second origin here: x86isa's classes do not say whether a
 form takes `{k}` (VMOVDQA32 is E9NF beside VMOVD), and LLVM reads `{k1}`'s PRESENCE, not its granularity.  D713 found that
@@ -579,39 +580,59 @@ def derive_extract(listing):
 
 
 # ── A10 ────────────────────────────────────────────────────────────────────────────────────────────────
-XED_TYPE = re.compile(r"(?:^|:)z?[iufbx]+(\d+)(?=:|$)")
-XED_MASK = re.compile(r"=MASK(?:1|NOT0)\(\):rw?:mskw")
-# D719: mnemonics that name a form and, beside it, a value of the syntax that no instruction spells. `bcast true .b` would be a floating-point broadcast of a byte;
+XED_TYPE = re.compile(r"(?:^|:)z?[iuf](8|16|32|64|128)(?=:|$)")
+# Every spelling of an operand of the mask kind in the twelve tables (D739): an opmask, or a mask register that is an operand of its own (in ModRM or VEX.vvvv). Any other is REFUSED.
+XED_MASK = re.compile(r"REG\d=MASK(?:1|NOT0)\(\):rw?:mskw(?::TXT=ZEROSTR)?")
+XED_KREG = re.compile(r"REG\d=MASK_[RBN]\(\):(?:r|w|rw):mskw(?::u(?:8|16|32|64))?(?::TXT=SAESTR)?")
+XED_ANSWER = re.compile(r"-|k|k?(?:8|16|32|64)")
+# D719: values of the syntax that no instruction spells, under the name of a form that stands. `bcast true .b` would be a floating-point broadcast of a byte;
 # the SDM has them for a doubleword and a quadword only (`bcastReg`), and the model gives the value the integer form's name.
-NOFORM_BESIDE = {"vpbroadcastb", "vpbroadcastw"}
-XED_KREG = re.compile(r"REG\d=MASK_[RBN]\(\):")            # a mask register that is an operand of its own, in ModRM or VEX.vvvv: no opmask
+# D739: by the VALUE and not by the mnemonic, or a real form that the table refused by mistake would be set aside with them.
+NOFORM_BESIDE = {"vpbroadcastb": ("bcast true b", "bcastm true b"), "vpbroadcastw": ("bcast true w", "bcastm true w")}
+BESIDE_REPR = re.compile(r"X86\.EvexOp\.(\w+) (true|false) \(?X86\.Size\.(\w+)\)?(?= |$)")
+
+
+def beside_value(rep):
+    """`bcast true b` of an emitted row's fourth column, `X86.EvexOp.bcast true (X86.Size.b) …`; None for any other kind of value."""
+    m = BESIDE_REPR.match(rep)
+    return " ".join(m.groups()) if m else None
 
 
 def xed_entries(text):
-    """[(mnemonic, what its opmask selects)] of one XED table: an element width, `k` (the destination is a mask register) or `-` (no opmask)."""
+    """[(mnemonic, what its opmask selects)] of one XED table: the width of an element of the destination; `k` and the width of an element of the sources, where the destination is a mask register
+    (`k` alone where they have two); or `-` (no opmask)."""
     out = []
     for b in re.findall(r"^\{\n(.*?)^\}", text, re.M | re.S):
         if not re.search(r"^EXTENSION\s*:\s*AVX512EVEX\s*$", b, re.M):
             continue
-        name = re.search(r"^ICLASS\s*:\s*(\S+)", b, re.M).group(1).lower()
-        pats, ops = re.findall(r"^PATTERN\s*:(.*)$", b, re.M), re.findall(r"^OPERANDS\s*:(.*)$", b, re.M)
+        names = re.findall(r"^ICLASS\s*:\s*(\S+)", b, re.M)
+        if len(names) != 1:
+            raise Refused(f"an EVEX entry of XED with {len(names)} ICLASS lines: {b.strip()[:80]!r}")
+        name = names[0].lower()
+        pats, ops = re.findall(r"^PATTERN[ \t]*:(.*)$", b, re.M), re.findall(r"^OPERANDS[ \t]*:(.*)$", b, re.M)
         if not ops or len(pats) != len(ops):
             raise Refused(f"XED entry {name}: {len(pats)} patterns and {len(ops)} operand lines")
         for o in ops:
-            for w in o.split():                       # each operand of the mask type is the opmask or a mask register, in a spelling that is known
-                if ":mskw" in w and not XED_MASK.search(w) and not XED_KREG.match(w):
-                    raise Refused(f"XED entry {name}: an operand of the mask type in a spelling that is not read: {w[:80]}")
-            if not XED_MASK.search(o):
+            ws = o.split()
+            if not ws:
+                raise Refused(f"XED entry {name}: an operand line with no operand")
+            for w in ws:                              # each operand of the mask kind is the opmask or a mask register, in a spelling that is known
+                if ("MASK" in w or "mskw" in w) and not XED_MASK.fullmatch(w) and not XED_KREG.fullmatch(w):
+                    raise Refused(f"XED entry {name}: an operand of the mask kind in a spelling that is not read: {w[:80]}")
+            if not any(XED_MASK.fullmatch(w) for w in ws):
                 out.append((name, "-"))
                 continue
-            dst = o.split()[0]
-            if dst.startswith("REG0=MASK_R()"):
-                out.append((name, "k"))
+            t = XED_TYPE.findall(ws[0])
+            wrote = {"w", "rw"} & set(ws[0].split(":"))
+            if ws[0].startswith("REG0=MASK_R()") and wrote:
+                src = {x for w in ws[1:] if "MASK" not in w and not w.startswith("IMM") for x in XED_TYPE.findall(w) or ["none"]}
+                if not src or "none" in src:
+                    raise Refused(f"XED entry {name}: no element type read off a source of a result in a mask register: {o.strip()[:120]}")
+                out.append((name, "k" + (src.pop() if len(src) == 1 else "")))
                 continue
-            t = XED_TYPE.findall(dst)
-            if not t or ":w" not in dst and ":rw" not in dst:
+            if len(t) != 1 or not wrote:
                 raise Refused(f"XED entry {name}: no element type read off its destination: {o.strip()[:120]}")
-            out.append((name, t[-1]))
+            out.append((name, t[0]))
     return out
 
 
@@ -631,7 +652,7 @@ def derive_xed(d, sha):
     head = ["# What the opmask of each EVEX mnemonic selects, by Intel XED's instruction tables, derived by `scripts/check_evex_elem.py --extract-xed` (D715). Do not edit.",
             f"# source: github.com/intelxed/xed {sha} datafiles/; sha256/16 of each file: {' · '.join(src)}",
             "# licence: Apache-2.0 (PROVENANCE.md); facts, one line a mnemonic",
-            f"# columns: mnemonic, its entries' answers: the width of an element of the destination, `k` for a destination that is a mask register, `-` for an entry without an opmask  ({len(ents)} mnemonics)"]
+            f"# columns: mnemonic, its entries' answers: the width of an element of the destination; `k` and the width of an element of the sources where the destination is a mask register (`k` alone: its sources have two); `-` for an entry without an opmask  ({len(ents)} mnemonics)"]
     return "\n".join(head + [f"{m}\t{' '.join(sorted(ents[m]))}" for m in sorted(ents)]) + "\n"
 
 
@@ -641,27 +662,37 @@ def load_xed(path=XED_EXTRACT):
     ents = {}
     for line in open(path, encoding="utf-8"):
         if not line.startswith("#") and line.strip():
-            m, ws = line.rstrip("\n").split("\t")
-            if m in ents:
-                raise Refused(f"{os.path.relpath(path, ROOT)}: two lines for {m}")
-            ents[m] = set(ws.split(" "))
+            f = line.rstrip("\n").split("\t")
+            ws = f[-1].split(" ")
+            if len(f) != 2 or not re.fullmatch(r"[a-z0-9]+", f[0]) or not all(XED_ANSWER.fullmatch(w) for w in ws) or ws != sorted(set(ws)):
+                raise Refused(f"{os.path.relpath(path, ROOT)}: a line that is not a mnemonic, one tab and its answers: {line[:80]!r}")
+            if f[0] in ents:
+                raise Refused(f"{os.path.relpath(path, ROOT)}: two lines for {f[0]}")
+            ents[f[0]] = set(ws)
     if not ents:
         raise Refused(f"{os.path.relpath(path, ROOT)} has no entries — refusing, not reading zero")
     return ents
 
 
-def a10_check(rows, ents):
-    """(reds, mnemonics compared, those whose every XED entry writes a mask register) of the emitted rows' MASK column. A name of NOFORM_BESIDE is asked without its `noForm`, and is red when it has none."""
-    table = collections.defaultdict(set)
+def a10_check(rows, ents, beside=NOFORM_BESIDE):
+    """(reds, mnemonics compared, those of them whose every XED entry writes a mask register) of the emitted rows' MASK column. A row is set aside where it refuses a value that `beside` names under its
+    mnemonic, and no other row is; a value that is named and that no row refuses is red, and so is a mnemonic that has left the table."""
+    table, refused = collections.defaultdict(set), collections.defaultdict(set)
     for r in rows:
-        table[r[0]].add(r[1])
+        v = beside_value(r[3]) if r[0] in beside and r[1] == "noForm" else None
+        if v in beside.get(r[0], ()):
+            refused[r[0]].add(v)
+        else:
+            table[r[0]].add(r[1])
     reds, same, kdst = [], [], []
+    for m in sorted(beside):
+        lost = [v for v in beside[m] if v not in refused[m]]
+        if lost:
+            reds.append((m, sorted(table.get(m, ())), f"NOFORM_BESIDE names a value that no row refuses: {', '.join(lost)}"))
+        if m not in table:
+            reds.append((m, "no form", "NOFORM_BESIDE names it, and no form of it is left beside the value"))
     for m in sorted(table):
         t, x = table[m], ents.get(m)
-        if m in NOFORM_BESIDE:
-            if "noForm" not in t or t == {"noForm"}:
-                reds.append((m, sorted(t), "NOFORM_BESIDE names it, and it has no `noForm` beside a form"))
-            t = t - {"noForm"}
         if t == {"noForm"}:
             if x:
                 reds.append((m, "no EVEX form", sorted(x)))
@@ -669,13 +700,12 @@ def a10_check(rows, ents):
         if x is None:
             reds.append((m, sorted(t), "XED has no such mnemonic"))
             continue
-        if x == {"k"}:
-            kdst.append(m)
-            continue
-        if t != x:                                    # the whole answers (D719): `-`, `k` or `noForm` beside a width is a difference too
+        k = all(a[0] == "k" for a in x)               # a result in a mask register: the table's width is that of the elements compared (D739)
+        if t != ({a[1:] for a in x} if k else x):     # the whole answers (D719): `-`, `k` or `noForm` beside a width is a difference too
             reds.append((m, sorted(t), sorted(x)))
         else:
             same.append(m)
+            kdst += [m] if k else []
     return reds, same, kdst
 
 
@@ -752,10 +782,10 @@ def gate():
         for x in reds:
             print(f"     {x[0]}: {x[1]} · {x[2]}")
     else:
-        print(f"✅ A10 XED: the opmask's element width of all {len(same)} mnemonics is that of the destination in XED's tables")
-    print(f"   A10 sets aside the `noForm` of {len(NOFORM_BESIDE)}: a value of the syntax that no instruction spells, beside a form of the same name: {' '.join(sorted(NOFORM_BESIDE))}")
+        print(f"✅ A10 XED: the opmask's element width of all {len(same)} mnemonics is that of the destination in XED's tables, or of the sources where the result is a mask")
+    print(f"   A10 sets aside the `noForm` of {sum(map(len, NOFORM_BESIDE.values()))} values of the syntax that no instruction spells, beside a form of the same name: {' · '.join(f'{m} ({", ".join(v)})' for m, v in sorted(NOFORM_BESIDE.items()))}")
     if kdst:
-        print(f"   EXCLUDED from A10: {len(kdst)} whose EVEX form writes a mask register (the model refuses that arm): {' '.join(kdst)}")
+        print(f"   A10 reads {len(kdst)} at their sources' width, for their EVEX form writes a mask register (the model refuses that arm): {' '.join(kdst)}")
 
     listing = listing_path()
     if listing:
@@ -894,7 +924,9 @@ def selftest():
             ("a pack selects at the narrow type that it writes", ent("VPACKSSDW", ["REG0=XMM_R3():w:dq:i16 REG1=MASK1():r:mskw:TXT=ZEROSTR REG2=XMM_N3():r:dq:i32"]), [("vpackssdw", "16")]),
             ("a store's destination is memory", ent("VEXTRACTI32X4", ["MEM0:w:dq:u32 REG0=MASK1():r:mskw REG1=ZMM_R3():r:zu32 IMM0:r:b"]), [("vextracti32x4", "32")]),
             ("a gather's opmask is read and written", ent("VPGATHERQQ", ["REG0=ZMM_R3():w:zu64 REG1=MASKNOT0():rw:mskw MEM0:r:q:u64"]), [("vpgatherqq", "64")]),
-            ("a compare writes a mask register", ent("VPCMPEQB", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_N3():r:zu8"]), [("vpcmpeqb", "k")]),
+            ("a compare writes a mask register, and is read at its sources' type", ent("VPCMPEQB", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_N3():r:zu8 MEM0:r:zd:u8 IMM0:r:b"]), [("vpcmpeqb", "k8")]),
+            ("a compare of doublewords", ent("VPCMPD", ["REG0=MASK_R():w:mskw:TXT=SAESTR REG1=MASK1():r:mskw REG2=ZMM_N3():r:zi32"]), [("vpcmpd", "k32")]),
+            ("a result in a mask register over two types of source", ent("VPSHUFBITQMB", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_N3():r:zu64 REG3=ZMM_B3():r:zu8"]), [("vpshufbitqmb", "k")]),
             ("a form without an opmask", ent("VPSADBW", ["REG0=ZMM_R3():w:zu16 REG1=ZMM_N3():r:zu8"]), [("vpsadbw", "-")]),
             ("a VEX entry is not read", ent("VPADDB", [z], "AVX2"), [])):
         arm(f"A10 {what}", xed_entries(text) == want)
@@ -903,25 +935,42 @@ def selftest():
                        ("an opmask in a spelling that is not read", ent("VPADDB", ["REG0=ZMM_R3():w:zu8 REG1=MASK_NOT0():r:mskw"])),
                        ("another such, beside an entry that is read", ent("VPADDB", [z, z.replace("MASK1()", "MASK7()")])),
                        ("an opmask that is only written", ent("VPADDB", [z.replace(":r:mskw", ":w:mskw")])),
+                       ("an opmask with no type", ent("VPADDB", [z.replace(":r:mskw:TXT=ZEROSTR", ":r")])),
+                       ("an opmask of another type", ent("VPADDB", [z.replace(":r:mskw", ":r:u64")])),
+                       ("a mask register that is an operand, with no type", ent("VPMOVM2B", ["REG0=ZMM_R3():w:zu8 REG1=MASK_B():r"])),
+                       ("a destination of a type that is not known", ent("VPADDB", [z.replace("zu8", "zbf16", 1)])),
+                       ("a destination that is read alone, of the length `wrd`", ent("VPADDB", [z.replace("REG0=ZMM_R3():w:zu8", "MEM0:r:wrd:u8")])),
+                       ("a compare whose source has no type", ent("VPCMPEQB", ["REG0=MASK_R():w:mskw REG1=MASK1():r:mskw REG2=ZMM_N3():r"])),
+                       ("an entry without ICLASS", ent("VPADDB", [z]).replace("ICLASS:      VPADDB\n", "")),
+                       ("an operand line with no operand", ent("VPADDB", [""])),
                        ("an operand line without a pattern", ent("VPADDB", [z]).replace("PATTERN:    EVV\n", ""))):
         try:
             xed_entries(text)
             arm(f"A10 plant: {what} is REFUSED", False)
         except Refused:
             arm(f"A10 plant: {what} is REFUSED", True)
-    X = {"vpaddb": {"8"}, "vpackssdw": {"16"}, "vpcmpeqb": {"k"}, "vpsadbw": {"-"}, "vpslldq": {"-"}}
+    X = {"vpaddb": {"8"}, "vpackssdw": {"16"}, "vpcmpeqb": {"k8"}, "vpsadbw": {"-"}, "vpslldq": {"-"}, "vpcmpd": {"k32", "32"}, "vpshufbitqmb": {"k"}}
     T = [("vpaddb", "8", "-"), ("vpackssdw", "16", "32"), ("vpcmpeqb", "8", "-"), ("vpsadbw", "-", "-"), ("vpsignb", "noForm", "noForm")]
-    arm("A10 control: equal, the compare set aside, a kind without a form passed", a10_check(T, X) == ([], ["vpackssdw", "vpaddb", "vpsadbw"], ["vpcmpeqb"]))
+    a10 = lambda rs, x, beside={}: a10_check([r if len(r) > 3 else r + ("X86.EvexOp.bin (X86.VBinKind.addb)",) for r in rs], x, beside)
+    arm("A10 control: equal, the compare read at its sources' width, a kind without a form passed", a10(T, X) == ([], ["vpackssdw", "vpaddb", "vpcmpeqb", "vpsadbw"], ["vpcmpeqb"]))
     for what, rs, x in (("a width one more", [("vpaddb", "9", "-")], X), ("the source's width for the destination's", [("vpackssdw", "32", "32")], X),
                         ("an opmask on a form that takes none", [("vpsadbw", "64", "-")], X), ("no opmask on a form that takes one", [("vpaddb", "-", "-")], X),
+                        ("a compare at another width than its sources' (D739)", [("vpcmpeqb", "16", "-")], X), ("a compare without an opmask", [("vpcmpeqb", "-", "-")], X), ("a compare that is no form", [("vpcmpeqb", "noForm", "noForm")], X),
+                        ("a compare whose sources have two widths", [("vpshufbitqmb", "8", "-")], X), ("XED has a vector beside the mask register", [("vpcmpd", "32", "-")], X),
                         ("a mnemonic that XED lacks", [("vpnew", "8", "-")], X), ("no form, and XED has one", [("vpaddb", "noForm", "noForm")], X),
                         ("a form with no opmask beside the width (D719)", [("vpaddb", "8", "-"), ("vpaddb", "-", "-")], X), ("a form refused beside the width", [("vpaddb", "8", "-"), ("vpaddb", "noForm", "noForm")], X),
                         ("XED has a form with no opmask beside the width", [("vpaddb", "8", "-")], {"vpaddb": {"8", "-"}}), ("XED has a mask register beside the width", [("vpaddb", "8", "-")], {"vpaddb": {"8", "k"}})):
+        arm(f"A10 plant: {what} reds", bool(a10(rs, x)[0]))
+    # D719, and by the value since D739: the twelve rows of the two mnemonics as Lean prints them, `bcast` and `bcastm` at both flags and `bcastg`, at .b and .w.
+    N, bv = {"b": "8", "w": "16"}, lambda c, sz, form: ("vpbroadcast" + sz, N[sz] if form else "noForm", "-" if form else "noForm", f"X86.EvexOp.{c} (X86.Size.{sz}) (X86.EvexLen.l512) (X86.ZReg.lo (X86.XmmReg.x0))")
+    B = [bv(c, sz, c[-4:] != "true") for sz in "bw" for c in ("bcast false", "bcast true", "bcastm false", "bcastm true", "bcastg")]
+    BX, at = {"vpbroadcastb": {"8"}, "vpbroadcastw": {"16"}}, lambda i, r: B[:i] + [r] + B[i + 1:]
+    arm("A10 a value that no instruction spells is set aside for a mnemonic that is named", a10_check(B, BX) == ([], sorted(BX), []))
+    arm("A10 a value's name is read with and without the brackets, and no longer name for it", [beside_value(x) for x in ("X86.EvexOp.bcast true X86.Size.b X86.EvexLen.l512", "X86.EvexOp.bcastm true (X86.Size.w) (", "X86.EvexOp.bcast true (X86.Size.bb) (", "X86.EvexOp.bcastg (X86.Size.b) (")] == ["bcast true b", "bcastm true w", "bcast true bb", None])
+    for what, rs, x in (("a REAL form of a named mnemonic that is refused, from a general register", at(4, bv("bcastg", "b", False)), BX), ("the same at .w", at(9, bv("bcastg", "w", False)), BX), ("the same from a vector register", at(0, bv("bcast false", "b", False)), BX),
+                        ("the same from memory", at(7, bv("bcastm false", "w", False)), BX), ("a named mnemonic with another width", at(0, (B[0][0], "16", "-", B[0][3])), BX), ("a named value that has a form now", at(1, bv("bcast true", "b", True)), BX),
+                        ("a named value that has left the table", B[:3] + B[4:], BX), ("a named mnemonic that has left the table", B[:5], BX), ("a named mnemonic with no form left", [r for r in B if r[1] != "8"], BX)):
         arm(f"A10 plant: {what} reds", bool(a10_check(rs, x)[0]))
-    B, BX = [("vpbroadcastb", "8", "-"), ("vpbroadcastb", "noForm", "noForm")], {"vpbroadcastb": {"8"}}
-    arm("A10 a value that no instruction spells is set aside for a mnemonic that is named", a10_check(B, BX) == ([], ["vpbroadcastb"], []))
-    for what, rs in (("a named mnemonic with another width beside its `noForm`", [("vpbroadcastb", "16", "-"), B[1]]), ("a named mnemonic that has no `noForm` any more", B[:1]), ("a named mnemonic with no form left", B[1:])):
-        arm(f"A10 plant: {what} reds", bool(a10_check(rs, BX)[0]))
     # D719: the two functions that had no arm. A directory of two tables, one mnemonic in both, and the file that is made of them.
     with tempfile.TemporaryDirectory(prefix="x86lean-a10-") as td:
         put = lambda f, s: open(os.path.join(td, f), "w", encoding="utf-8").write(s)
@@ -935,6 +984,13 @@ def selftest():
         arm("A10 the file reads back as the entries that made it", load_xed(os.path.join(td, "x.tsv")) == {"vpaddb": {"16", "8"}, "vpsadbw": {"-"}})
         put("two.tsv", text + "vpaddb\t8\n")
         put("none.tsv", "# columns\n")
+        for i, bad in enumerate(("vpaddb 8", "vpaddb\t8\t16", "vpaddb\t", "vpaddb\t8  16", "vpaddb\t24", "vpaddb\tzmm", "VPADDB\t8", "vpaddb\t8 8", "  # a note", "vpaddb\tk24")):
+            put(f"bad{i}.tsv", "vpsadbw\t-\n" + bad + "\n")
+            try:
+                load_xed(os.path.join(td, f"bad{i}.tsv"))
+                arm(f"A10 plant: a line of the file that is not one, {bad!r}, is REFUSED", False)
+            except Refused:
+                arm(f"A10 plant: a line of the file that is not one, {bad!r}, is REFUSED", True)
         os.mkdir(os.path.join(td, "bare"))
         for what, go in (("a mnemonic that stands twice in the file", lambda: load_xed(os.path.join(td, "two.tsv"))), ("a file with no entry", lambda: load_xed(os.path.join(td, "none.tsv"))),
                          ("a file that is not there", lambda: load_xed(os.path.join(td, "gone.tsv"))), ("a directory with no table", lambda: derive_xed(os.path.join(td, "bare"), "0" * 40))):

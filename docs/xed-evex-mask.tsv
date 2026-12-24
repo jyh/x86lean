@@ -1,7 +1,7 @@
 # What the opmask of each EVEX mnemonic selects, by Intel XED's instruction tables, derived by `scripts/check_evex_elem.py --extract-xed` (D715). Do not edit.
 # source: github.com/intelxed/xed 65b44abb914477fa25fbe78f0dcc6abd4d6586f1 datafiles/; sha256/16 of each file: avx512-foundation-isa.xed.txt e9bc0522be4c1a3a · bitalg-isa.xed.txt d03367e293bd9d91 · gfni-evex-isa.xed.txt 0c9bd40a43a83e9e · ifma-isa.xed.txt cc2287d66a1daf8b · skx-isa.xed.txt fc7473c61c8b1393 · vaes-evex-isa.xed.txt b0a1de12165dbc0b · vbmi-isa.xed.txt 027ade69a563c202 · vbmi2-isa.xed.txt e91f378c82343071 · vconflict-isa.xed.txt 111eeca84c5509eb · vnni-isa.xed.txt f91129774f2bfd8d · vpopcntdq-512-isa.xed.txt f234dfb3b4f695cb · vpopcntdq-vl-isa.xed.txt 994b1b08fb9758a8
 # licence: Apache-2.0 (PROVENANCE.md); facts, one line a mnemonic
-# columns: mnemonic, its entries' answers: the width of an element of the destination, `k` for a destination that is a mask register, `-` for an entry without an opmask  (527 mnemonics)
+# columns: mnemonic, its entries' answers: the width of an element of the destination; `k` and the width of an element of the sources where the destination is a mask register (`k` alone: its sources have two); `-` for an entry without an opmask  (527 mnemonics)
 vaddpd	64
 vaddps	32
 vaddsd	64
@@ -30,10 +30,10 @@ vbroadcasti64x2	64
 vbroadcasti64x4	64
 vbroadcastsd	64
 vbroadcastss	32
-vcmppd	k
-vcmpps	k
-vcmpsd	k
-vcmpss	k
+vcmppd	k64
+vcmpps	k32
+vcmpsd	k64
+vcmpss	k32
 vcomisd	-
 vcomiss	-
 vcompresspd	64
@@ -160,10 +160,10 @@ vfnmsub231pd	64
 vfnmsub231ps	32
 vfnmsub231sd	64
 vfnmsub231ss	32
-vfpclasspd	k
-vfpclassps	k
-vfpclasssd	k
-vfpclassss	k
+vfpclasspd	k64
+vfpclassps	k32
+vfpclasssd	k64
+vfpclassss	k32
 vgatherdpd	64
 vgatherdps	32
 vgatherqpd	64
@@ -263,22 +263,22 @@ vpbroadcastmw2d	-
 vpbroadcastq	64
 vpbroadcastw	16
 vpclmulqdq	-
-vpcmpb	k
-vpcmpd	k
-vpcmpeqb	k
-vpcmpeqd	k
-vpcmpeqq	k
-vpcmpeqw	k
-vpcmpgtb	k
-vpcmpgtd	k
-vpcmpgtq	k
-vpcmpgtw	k
-vpcmpq	k
-vpcmpub	k
-vpcmpud	k
-vpcmpuq	k
-vpcmpuw	k
-vpcmpw	k
+vpcmpb	k8
+vpcmpd	k32
+vpcmpeqb	k8
+vpcmpeqd	k32
+vpcmpeqq	k64
+vpcmpeqw	k16
+vpcmpgtb	k8
+vpcmpgtd	k32
+vpcmpgtq	k64
+vpcmpgtw	k16
+vpcmpq	k64
+vpcmpub	k8
+vpcmpud	k32
+vpcmpuq	k64
+vpcmpuw	k16
+vpcmpw	k16
 vpcompressb	8
 vpcompressd	32
 vpcompressq	64
@@ -461,14 +461,14 @@ vpsubusw	16
 vpsubw	16
 vpternlogd	32
 vpternlogq	64
-vptestmb	k
-vptestmd	k
-vptestmq	k
-vptestmw	k
-vptestnmb	k
-vptestnmd	k
-vptestnmq	k
-vptestnmw	k
+vptestmb	k8
+vptestmd	k32
+vptestmq	k64
+vptestmw	k16
+vptestnmb	k8
+vptestnmd	k32
+vptestnmq	k64
+vptestnmw	k16
 vpunpckhbw	8
 vpunpckhdq	32
 vpunpckhqdq	64

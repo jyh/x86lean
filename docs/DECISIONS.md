@@ -50724,7 +50724,7 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - record 70's page left POPFQ out of the 14 vectors that no checker reads, and called a throwaway commit's tree d7fc1f82's.
 
 ## D720 — Row 464 (O4): the `undefined` column, moved like the rest of the model, and its leak check with each part taken out; SEALED before anything is built or run (12-23, paris z123)
-**CORRECTED (D731, 12-24):** the title says too much. The counts under A were read before the seal, by a program that needs the library built (`lab/CountUnd.lean`); the predictions were sealed before a pin or a case was asked. That program is on the lab's branch on the backup tier, and no branch at the forge has it.
+**CORRECTED (D731, 12-24):** the title says too much. The counts under A were read before the seal, by a program that needs the library built (`lab/CountUnd.lean`); the predictions were sealed before a pin or a case was asked. That program is on the lab's branch, at the forge since 12-24: `paris/r474-same-theorems`, f8da8a35.
 **The question.** The column says where the model does not commit. The comparator excuses a difference there, so a wrong column hides a wrong answer. D708 and D713 moved what `step` reaches, and the column's own definitions are not among that. D713 also asked only whether the state after the step differs: a moved number that changes which bits are DRAWN, and no bit of that case, was filed as "seen by nothing".
 
 **Three sets are asked:**
@@ -50763,7 +50763,7 @@ The model is right at all three.
 **Now** each of the six VPBROADCASTM functions has a near row after all older rows, whose mask has the highest bit of its field alone, with other bits above the field. The field is even too, which was one of D713's gaps. The self-test has two wrong rules more, a field one bit short and a field whose bit 0 is always set: each is refused by the six near rows and by no other. The 56 older rows are byte for byte as they were.
 
 **The table** (`lab/READ-NUM-2026-12-23.tsv`) is corrected for these three, and in the reasons of 17 more: RCP14 at 2^105 + 1 gives one unit more at 28 significands, inside the bound; the binary32 callers do pass bits above the lane, and the write cuts them off; two operands of VFPCLASS are not read at all. Of the 714, gemini did not drive about 25 helpers one by one, and 459 rows had one reader and not two.
-**CORRECTED (D731, 12-24):** the corrected table is on the lab's branch on the backup tier. The branch at the forge, `paris/r458-moved-numbers` at a0b6b6f8, has the table as it was before (714 and 138).
+**CORRECTED (D731, 12-24):** the corrected table is on the lab's branch, at the forge since 12-24: `paris/r474-same-theorems`, f8da8a35. An older branch, `paris/r458-moved-numbers` at a0b6b6f8, has the table as it was before (714 and 138).
 
 **Sealed:**
 - **P1:** the six pins hold of the model as it stands (`Tests.AnchorsKsel`). Read before this was written: it elaborates, no error.
@@ -51172,12 +51172,27 @@ CI ran the checkers that `.githooks/pre-push` calls and never the hook, so a cha
 
 **Two siblings that the read did not name.** AnchorsEvexSae (150, it has 152) and AnchorsTail (888, it has 929) had the same dated sentence and gave no number of their own, so nothing compared them. They have the same form now, and 49 numbers are read, where the row expected 47.
 
-**A number of functions was behind too.** AnchorsEvexRs said 214 functions, and it has 216 since D718. The comparison read the rows of `214 functions, 856 rows` and passed over the 214. It reads both now: ten headers have the form, and the other nine were right.
+**A number of functions was behind too.** AnchorsEvexRs said 214 functions, and it has 216 since D718. The comparison read the rows of `214 functions, 856 rows` and passed over the 214. It reads both now: nine headers have the form, with ten numbers of functions (AnchorsEvexKb has two), and the other nine numbers were right.
 
 **What an older reading said stays that reading's:** `agree on every row` and `260 of 260` are said of D438's 260, D441's 888, D584's 150 and D586's 640, with their notes. hwprobe/READINGS.tsv has the processors that read today's rows.
 
 **Red first, in memory.** The new self-test over the old `below` is red in three arms, and over the old `behind` in two. The new comparison over the old headers names the three, and the 214. Six changes to the new code are each red.
 
-**Not read, as before:** a module whose header gives no number, and a number of functions that stands without its rows (AnchorsCmp's 64, AnchorsEvexFma's 288).
+**Not read, as before:** a module whose header gives no number, a number of functions that stands without its rows (AnchorsCmp's 64, AnchorsEvexFma's 288), and the parts in the brackets: 13 headers have them, all 13 add up (gemini's read), and nothing asks.
 
 **BUILT (12-24):** 200 jobs, no error, over these files. The axiom gate is clean over 14,789 and 11,289 declarations, D737's numbers, because no statement moved.
+
+## D739 — Row 475 (O4, O114): arm A10 sets a refused value aside by the VALUE, asks the compares too, and refuses a table that it cannot read (12-24, paris z141)
+**Why.** Two readers of D719 (gemini, one low; reader-gemini, three medium) found four ways past the arm that holds the model's opmask widths to XED's tables. Each was found so at the code.
+1. **By the mnemonic.** VPBROADCASTB and VPBROADCASTW have a `noForm` beside their form, for `bcast true .b` is a value of the syntax that no instruction spells. The arm set that `noForm` aside by the name. Had the arm of a REAL form been refused by mistake, `.bcastg .b` say, the set was the same and the arm green. It is by the value now, four of them: `bcast true` and `bcastm true` at .b and .w. A value that is named and that no row refuses is red, and so is a mnemonic that has left the table.
+2. **The compares were not asked at all.** Every XED entry of VPCMPEQB writes a mask register, so no element of its destination is selected, and the arm left it out. A wrong width of ours there was silent. The opmask selects bits of that result, one an element compared, so XED has the answer in the SOURCES. The extract says `k8` to `k64` for 32 of the 33 such mnemonics; the 33rd, VPSHUFBITQMB, has sources of two types and keeps `k`, which equals no width. No mnemonic is excluded from A10 now.
+3. **The file.** A line with no tab, or two, ended with exit 1, which says red and not refused. An empty answer, an unknown word and an order that the writer does not give were taken. Each is REFUSED.
+4. **XED's own text.** An entry without `ICLASS` ended with exit 1, and an opmask operand without its type `:mskw` was read as no opmask. Every operand of the mask kind has one of eight spellings in the twelve tables, 2,931 entries. Those are named, and any other is REFUSED; so are an unknown element type, a destination that is not written, and an operand line with no operand.
+
+**The extract** was derived again from XED at the commit that it names. The old code gives the committed file byte for byte from those twelve tables, so the tables are the ones of D715; the new code moves the 32 answers and the line that names the columns.
+
+**Red first.** Under the new arms, the old comparison is red in nine, the fault that gemini described among them, and the two old readers end with an exception. Fourteen changes to the new code are red. A fifteenth is not, and can not be: `any` for `all` where an answer that begins with `k` is stripped makes no set that a table could equal.
+
+⛔ **NOT RUN HERE when this was written:** the gate itself, which asks Lean for the table's rows (the disk of the machine was too full for it by the rule of the day). Its self-test is green, 117 arms, with the rows as Lean prints them written by hand. **PREDICTION, for the full CI at this commit:** A10 is green over every mnemonic, the compares among them, with no exclusion, and names the four values.
+
+**With it:** record 70 names RDTSC among its 14 vectors that no checker reads. D720 and D721 say where the lab stands at the forge. D738 has the right number of headers, and says that the parts in their brackets are compared with nothing.
