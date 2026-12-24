@@ -50233,11 +50233,19 @@ The first two are older than the page: `form_sweep.py` had them since the silico
 - The order of the steps of `build`: the census tables sent before the census makes them, and the coverage table written before two gates that read it.
 - The other jobs, which checks 1 to 8 and 11 to 15 guard by shape: `skip: 'true'` in the gate of the 20 shards, one shard in place of 20, `if: false` or `continue-on-error` on any job, a command behind `#`.
 
-**The cure, and why it is the last of its kind.** Three rounds each cured the shapes that were found, and the next reader found others. So check 18 knows no shape. `scripts/ci_jobs.txt` has the hash of each job of each workflow, and of what stands beside the jobs, 24 lines; the order of the steps is in the hash. A job that moves, a new one and one that goes are red by name. `check_ci_shards.py --write-commands` writes both lists and prints each job whose hash it moves. The words are hashed as they are written: PyYAML reads `yes:` as `on:` and GitHub does not.
+**The cure, and why it is the last of its kind.** Three rounds each cured the shapes that were found, and the next reader found others. So check 18 knows no shape. `scripts/ci_jobs.txt` has the hash of each job of each workflow, and of what stands beside the jobs; the order of the steps is in the hash. A job that moves, a new one and one that goes are red by name. `check_ci_shards.py --write-commands` writes both lists and prints each job whose hash it moves. The words are hashed as they are written: PyYAML reads `yes:` as `on:` and GitHub does not.
 
 **Driven.** 19 plants, 13 of them the reader's edits rebuilt here (the reader's own scripts are gone from the disk). Of eleven mutants of the new code ten were red at once. The eleventh took out the gate's own call of the check, and no arm saw it: each arm calls its function itself. That was true of all the checks of this file, so one more arm reads the file and asks that the gate calls each `check_` function, with a plant for each. The self-test has 259 arms (227 before).
 
-⛔ **What it does not do.** It says that an edit was written twice, not that somebody read it. `hwprobe.yml` is not in the list: each new set of rows changes it. A comment of YAML is in no hash, nor is a setting at GitHub. LOW-2 of the reader (`|| true`, `! true` and a here-document count as a run of a gate for check 17) is left as it stands, for in ci.yml and scrub.yml such an edit moves a hash now.
+⛔ **What it does not do.** It says that an edit was written twice, not that somebody read it. A comment of YAML is in no hash, nor is a setting at GitHub. LOW-2 of the reader (`|| true`, `! true` and a here-document count as a run of a gate for check 17) is left as it stands, for in ci.yml and scrub.yml such an edit moves a hash now.
+
+**READ (reader-gemini, line 221: 0 HIGH, 2 MEDIUM, 2 LOW; gemini scored it) AND CURED (12-23, paris z117).** Edits of a workflow alone were still green.
+- `hwprobe.yml` was left out, since each new set of rows changes it. A job in it with the name of a required check, or `|| true` behind a probe (gemini), moved nothing. No file is left out now: a new set of rows writes the list again, with the one command that a new gate needs.
+- A parse loses some of what is written: a key that stands twice (the last one wins), an empty text where nothing stood, and what an anchor is called. So the text of each file is hashed as well, without its lines of comment.
+- A new workflow that is empty had no line and was passed over; its text has one now.
+- The arm that asks whether the gate calls each check took `check_x(...)[:0]` for a call. The call must stand alone.
+
+Each new plant was green before. And one thing more, that the full CI of the stack found (51463212449): five temporary directories of these scripts had no `x86lean-` in their names, by which a job that was killed is found again; the two of this branch are named.
 
 ## D702 — Row 447 (O4): cases said to be computed that nobody computed, and two words that said more than was done; the run is SEALED below (12-23, paris z117)
 **What a reader found in D695** (reader-gemini, line 217: 1 HIGH, 2 MEDIUM, 2 LOW, 1 NOTE; each held when asked again here).

@@ -456,7 +456,7 @@ def whole_run(script, v, asm, length, pre, post, *more):
     """For a checker's self-test: its own command over a run of one case. True if it writes that case's list and, with one register wrong on both sides, rc 1 and none."""
     import os, subprocess, tempfile
     got = []
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(prefix="x86lean-") as d:
         at = lambda n: os.path.join(d, n)
         line = lambda k, f: k + ' ' + ' '.join(f'{a}={b}' for a, b in f.items()) + '\n'
         for x in (post, {k: 'f' * len(w) if k in ('xmm0', 'rax') else w for k, w in post.items()}):

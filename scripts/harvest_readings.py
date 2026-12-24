@@ -409,7 +409,7 @@ def selftest():
     say([vendor(x) for x in ("AMD EPYC", "Intel(R) Xeon(R)", "VirtualApple", "")] == ["AMD", "Intel", None, None], "a processor of neither vendor has no vendor")
     a, b = ("a_probe", "0" * 16, "AMD EPYC 1"), ("a_probe", "1" * 16, "Intel(R) 2")
     v = ("51", "ab" * 6, "2026-12-23")
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory(prefix="x86lean-") as td:
         f = os.path.join(td, "r.tsv")
 
         def put(t):
@@ -425,7 +425,7 @@ def selftest():
     say(st == {"a_probe": {"AMD EPYC 1": v}, "c_probe": {}}, "a reading of other rows does not speak for the set, and a set with no reading is said")
     one = {"probe": sets["probe"]}
     h = rows_of(one, ROOT)["probe"]
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory(prefix="x86lean-") as td:
         for d in ("hwprobe", "scripts"):
             shutil.copytree(os.path.join(ROOT, d), os.path.join(td, d), ignore=shutil.ignore_patterns("__pycache__"))    # contents, never a link: the arms write
         same = rows_of(one, td)["probe"]

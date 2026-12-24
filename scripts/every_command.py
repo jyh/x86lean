@@ -95,7 +95,7 @@ def selftest():
         print(("  ✔ " if ok else "  ⛔ ") + what)
         good = good and bool(ok)
     me = os.path.abspath(__file__)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(prefix="x86lean-") as tmp:
         os.mkdir(os.path.join(tmp, "scripts"))
         for nm, body in (("ok", "import sys; print('ok says', *sys.argv[1:])"), ("red", "import sys; print('red says', sys.argv[1]); sys.exit(int(sys.argv[1]))"),
                          ("err", "import sys; print('to stderr', file=sys.stderr); sys.exit(1)"), ("die", "import os; os.kill(os.getpid(), 9)"),
