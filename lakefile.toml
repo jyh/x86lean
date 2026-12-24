@@ -55,3 +55,84 @@ root = "Main"
 [[lean_exe]]
 name = "x86lean-axioms"
 root = "AxiomGate"
+
+# LAB (row 453): the limits of the model, moved in the model. Never on the stack.
+[[lean_lib]]
+name = "Moved"
+srcDir = "lab"
+globs = ["Moved.+", "Model", "Cases", "CaseCopies", "Probe", "ProbeCopies", "Und", "UndCopies", "Pins.+", "Yesterday.+"]
+
+[[lean_exe]]
+name = "runcases"
+root = "RunCases"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard0"
+root = "Shard0"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard1"
+root = "Shard1"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard2"
+root = "Shard2"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard3"
+root = "Shard3"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard4"
+root = "Shard4"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard5"
+root = "Shard5"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard6"
+root = "Shard6"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard7"
+root = "Shard7"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard8"
+root = "Shard8"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard9"
+root = "Shard9"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard10"
+root = "Shard10"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "shard11"
+root = "Shard11"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "runprobe"
+root = "RunProbe"
+srcDir = "lab"
+
+[[lean_exe]]
+name = "runund"
+root = "RunUnd"
+srcDir = "lab"

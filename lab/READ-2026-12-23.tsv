@@ -1,0 +1,730 @@
+# D708, read 2026-12-23: each comparison that `step` reaches, moved one step in and one step out. pins and cases: how many read it / how many see it moved (a pin list stops at 6 for each process, a case list at 3).
+site	way	module	definition	comparison	pins	cases	class	why
+1	in	Semantics	step	x &&& d = 0	1/1	0/0	seen	pin
+1	out	Semantics	step	x &&& d = 0	1/1	0/0	seen	pin
+3	in	Semantics	step	x &&& ~~~d = 0	1/1	0/0	seen	pin
+3	out	Semantics	step	x &&& ~~~d = 0	1/1	0/0	seen	pin
+5	in	Semantics	step	s.sys.cpl = 0	2/2	0/0	seen	pin
+5	out	Semantics	step	s.sys.cpl = 0	2/2	0/0	seen	pin
+7	in	Semantics	step	n = 0	29/10	8891/3	seen	pin
+7	out	Semantics	step	n = 0	29/3	8891/3	seen	pin
+9	in	Semantics	step	n = 0	12/6	8253/3	seen	pin
+9	out	Semantics	step	n = 0	12/0	8253/0	same	a count of 0 is asked before, or the general branch gives the operand
+11	in	Semantics	step	c = 0	6/4	186/3	seen	pin
+11	out	Semantics	step	c = 0	6/3	186/3	seen	pin
+13	in	Semantics	step	cnt' = 0	5/2	279/3	seen	pin
+13	out	Semantics	step	cnt' = 0	5/3	279/3	seen	pin
+15	in	Semantics	step	cnt' = 0	2/0	250/3	seen	case only: loope_rel8/54 rip
+15	out	Semantics	step	cnt' = 0	2/0	250/3	seen	case only: loope_rel8/53 rip
+17	in	Semantics	step	cnt' = 0	1/0	250/3	seen	case only: loopne_rel8/1 rip
+17	out	Semantics	step	cnt' = 0	1/0	250/3	seen	case only: loopne_rel8/0 rip
+19	in	Semantics	step	cx = 0	7/4	3500/3	seen	pin
+19	out	Semantics	step	cx = 0	7/3	3500/3	seen	pin
+21	in	Semantics	step	X86.Value.trunc sz acc = X86.Value.trunc sz tmp	3/1	1860/3	seen	pin
+21	out	Semantics	step	X86.Value.trunc sz acc = X86.Value.trunc sz tmp	3/1	1860/3	seen	pin
+23	in	Semantics	step	tmp = acc	0/0	186/3	seen	case only: cmpxchg8b_m/13 rdx
+23	out	Semantics	step	tmp = acc	0/0	186/3	seen	case only: cmpxchg8b_m/13 rdx
+25	in	Semantics	step	n = 0	12/2	2850/3	seen	pin
+25	out	Semantics	step	n = 0	12/2	2850/3	seen	pin
+27	in	Semantics	step	sz.bits < n	9/0	2475/0	column	the sweep of the undefined column
+27	out	Semantics	step	sz.bits < n	9/2	2475/0	seen	pin
+29	in	Flags	Flags.dshiftFlags	n = 1	6/1	2304/0	seen	pin
+29	out	Flags	Flags.dshiftFlags	n = 1	6/1	2304/0	seen	pin
+31	in	Value	Value.isZero	X86.Value.trunc sz v = 0	177/26	53570/3	seen	pin
+31	out	Value	Value.isZero	X86.Value.trunc sz v = 0	177/24	53570/3	seen	pin
+33	in	Syntax	dshiftMemUndefined	sz.bits < n	0/0	950/0	theorem	step_dshift_mem_undefined_refuses
+33	out	Syntax	dshiftMemUndefined	sz.bits < n	0/0	950/0	GAP	SHLD and SHRD on 16-bit memory at a count of 16
+35	in	Flags	Flags.bzhi	sz.bits - 1 < n	4/4	0/0	seen	pin
+35	out	Flags	Flags.bzhi	sz.bits - 1 < n	4/4	0/0	seen	pin
+37	in	Value	Value.bzhi	n < sz.bits	4/4	0/0	seen	pin
+37	out	Value	Value.bzhi	n < sz.bits	4/0	0/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+39	in	Value	Value.bextr	len < 64	4/0	0/0	GAP	BEXTR at length 63
+39	out	Value	Value.bextr	len < 64	4/0	0/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+41	in	Flags	Flags.adcCF	2 ^ sz.bits ≤ X86.Value.uval sz a + X86.Value.uval sz b + if cin = true then 1 else 0	5/1	4500/3	seen	pin
+41	out	Flags	Flags.adcCF	2 ^ sz.bits ≤ X86.Value.uval sz a + X86.Value.uval sz b + if cin = true then 1 else 0	5/1	4500/3	seen	pin
+43	in	Value	Value.divPairS	dv = 0	4/0	1450/3	seen	case only: idiv_b/0 rip
+43	out	Value	Value.divPairS	dv = 0	4/0	1450/3	seen	case only: idiv_b/0 rip
+45	in	Value	Value.divPairS	q < -lim	4/0	1215/3	seen	case only: idiv_b/97 rax
+45	out	Value	Value.divPairS	q < -lim	4/0	1215/3	seen	case only: idiv_b/26 rip
+47	in	Value	Value.divPairS	lim - 1 < q	4/1	917/3	seen	pin
+47	out	Value	Value.divPairS	lim - 1 < q	4/0	917/3	seen	case only: idiv_b/95 rip
+49	in	Value	Value.divPairU	dv = 0	6/1	1740/3	seen	pin
+49	out	Value	Value.divPairU	dv = 0	6/1	1740/3	seen	pin
+51	in	Value	Value.divPairU	2 ^ sz.bits ≤ q	5/1	1369/3	seen	pin
+51	out	Value	Value.divPairU	2 ^ sz.bits ≤ q	5/0	1369/3	seen	case only: div_b/105 rip
+53	in	Value	Value.imulOverflow	X86.Value.sval sz a * X86.Value.sval sz b = X86.Value.sval sz (X86.Value.imulPair sz a b).fst	4/4	2712/3	seen	pin
+53	out	Value	Value.imulOverflow	X86.Value.sval sz a * X86.Value.sval sz b = X86.Value.sval sz (X86.Value.imulPair sz a b).fst	4/4	2712/3	seen	pin
+55	in	Value	Value.mulOverflow	(X86.Value.mulPair sz a b).snd = 0	7/1	1356/3	seen	pin
+55	out	Value	Value.mulOverflow	(X86.Value.mulPair sz a b).snd = 0	7/0	1356/3	seen	case only: mul_b/0 cf
+57	in	Flags	Flags.subCF	X86.Value.uval sz a < X86.Value.uval sz b	30/3	11521/3	seen	pin
+57	out	Flags	Flags.subCF	X86.Value.uval sz a < X86.Value.uval sz b	30/2	11521/3	seen	pin
+59	in	Semantics	stepEnv	c = 0	2/1	0/0	seen	pin
+59	out	Semantics	stepEnv	c = 0	2/1	0/0	seen	pin
+61	in	Semantics	stepEnv	c = 1	1/1	0/0	seen	pin
+61	out	Semantics	stepEnv	c = 1	1/1	0/0	seen	pin
+63	in	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/2	91/3	seen	pin
+63	out	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/0	91/0	theorem	step_cli_faults, step_sti_faults
+65	in	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/2	91/3	seen	pin
+65	out	Semantics	stepSysFlag	s.sys.cpl ≤ s.sys.iopl	3/0	91/0	theorem	step_cli_faults, step_sti_faults
+67	in	Sys	Sys.popf	y.cpl = 0	4/1	91/3	seen	pin
+67	out	Sys	Sys.popf	y.cpl = 0	4/3	91/3	seen	pin
+69	in	Sys	Sys.popf	y.cpl ≤ y.iopl	4/2	91/3	seen	pin
+69	out	Sys	Sys.popf	y.cpl ≤ y.iopl	4/0	91/0	theorem	Sys.popf_keeps
+71	in	Semantics	canonical	v >>> 47 = 0	68/27	6874/3	seen	pin
+71	out	Semantics	canonical	v >>> 47 = 0	68/27	6874/3	seen	pin
+73	in	Semantics	canonical	v >>> 47 = 131071	10/2	1020/3	seen	pin
+73	out	Semantics	canonical	v >>> 47 = 131071	10/3	1020/3	seen	pin
+75	in	Flags	Flags.rotFlags	n = 0	5/1	1827/3	seen	pin
+75	out	Flags	Flags.rotFlags	n = 0	5/0	1827/0	same	a count of 0 is asked before, or the general branch gives the operand
+77	in	Flags	Flags.rotFlags	n = 0	1/0	1642/3	seen	case only: ror_r_one_b/1 cf
+77	out	Flags	Flags.rotFlags	n = 0	1/0	1642/0	same	a count of 0 is asked before, or the general branch gives the operand
+79	in	Flags	Flags.rotFlags	t = 0	3/2	2124/3	seen	pin
+79	out	Flags	Flags.rotFlags	t = 0	3/0	2124/3	seen	case only: rcl_r_cl_b/124 cf
+81	in	Flags	Flags.rotFlags	t = 0	3/2	1998/3	seen	pin
+81	out	Flags	Flags.rotFlags	t = 0	3/0	1998/2	seen	case only: rcr_r_cl_w/129 cf
+83	in	Flags	Flags.rotFlags	n = 0	12/1	7591/3	seen	pin
+83	out	Flags	Flags.rotFlags	n = 0	12/0	7591/0	same	a count of 0 is asked before, or the general branch gives the operand
+85	in	Flags	Flags.rotFlags	n = 1	12/1	7591/0	seen	pin
+85	out	Flags	Flags.rotFlags	n = 1	12/1	7591/0	seen	pin
+87	in	Flags	Flags.rotResult	t = 0	3/2	2289/3	seen	pin
+87	out	Flags	Flags.rotResult	t = 0	3/0	2289/3	seen	case only: rcl_r_cl_b/42 rax
+89	in	Flags	Flags.rotResult	t = 0	3/2	2164/3	seen	pin
+89	out	Flags	Flags.rotResult	t = 0	3/0	2164/0	same	a count of 0 is asked before, or the general branch gives the operand
+91	in	Flags	Flags.shiftFlags	sz.bits ≤ n	8/0	2626/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+91	out	Flags	Flags.shiftFlags	sz.bits ≤ n	8/0	2626/3	seen	case only: sar_r_cl_b/99 cf
+93	in	Flags	Flags.shiftFlags	sz.bits ≤ n	17/0	5535/0	column	the sweep of the undefined column
+93	out	Flags	Flags.shiftFlags	sz.bits ≤ n	17/0	5535/0	column	the sweep of the undefined column
+95	in	Flags	Flags.shiftFlags	n = 1	24/4	8161/0	seen	pin
+95	out	Flags	Flags.shiftFlags	n = 1	24/2	8161/0	seen	pin
+97	in	Flags	Flags.sbbCF	X86.Value.uval sz a < X86.Value.uval sz b + if cin = true then 1 else 0	1/1	3625/3	seen	pin
+97	out	Flags	Flags.sbbCF	X86.Value.uval sz a < X86.Value.uval sz b + if cin = true then 1 else 0	1/0	3625/3	seen	case only: sbb_rr_b/0 cf
+99	in	Flags	Flags.addCF	2 ^ sz.bits ≤ X86.Value.uval sz a + X86.Value.uval sz b	17/3	4836/3	seen	pin
+99	out	Flags	Flags.addCF	2 ^ sz.bits ≤ X86.Value.uval sz a + X86.Value.uval sz b	17/0	4836/3	seen	case only: add_q/35 cf
+101	in	Semantics	valignrApply	31 < imm.toNat	66/0	0/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+101	out	Semantics	valignrApply	31 < imm.toNat	66/5	0/0	seen	pin
+103	in	Semantics	vshufpsAux	i < 2	38/13	186/3	seen	pin
+103	out	Semantics	vshufpsAux	i < 2	38/13	186/3	seen	pin
+105	in	Semantics	vshiftdqApply	15 < cnt	67/0	372/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+105	out	Semantics	vshiftdqApply	15 < cnt	67/6	372/0	seen	pin
+107	in	Semantics	mxcsrMove	v &&& 4294770688#32 = 0#32	14/6	202/3	seen	pin
+107	out	Semantics	mxcsrMove	v &&& 4294770688#32 = 0#32	14/6	202/3	seen	pin
+109	in	Semantics	mxcsrMove	v &&& 131072#32 = 0#32	6/4	118/3	seen	pin
+109	out	Semantics	mxcsrMove	v &&& 131072#32 = 0#32	6/4	118/3	seen	pin
+111	in	Semantics	mmxAlignr	16 ≤ imm.toNat	2/0	0/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+111	out	Semantics	mmxAlignr	16 ≤ imm.toNat	2/0	0/0	GAP	PALIGNR on MMX registers at 15
+113	in	Semantics	vshiftLane	w ≤ cnt	458/0	6435/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+113	out	Semantics	vshiftLane	w ≤ cnt	458/23	6435/3	seen	pin
+115	in	Semantics	vbinApply	x = y	0/0	930/3	seen	case only: mmx_pcmpeqb_rm/0 mm2
+115	out	Semantics	vbinApply	x = y	0/0	930/3	seen	case only: mmx_pcmpeqb_rr/0 mm0
+117	in	Semantics	vbinApply	x = y	0/0	1023/3	seen	case only: pcmpeqw_x/0 xmm0
+117	out	Semantics	vbinApply	x = y	0/0	1023/3	seen	case only: pcmpeqw_x/0 xmm0
+119	in	Semantics	vbinApply	x = y	0/0	1023/3	seen	case only: pcmpeqd_x/0 xmm0
+119	out	Semantics	vbinApply	x = y	0/0	1023/3	seen	case only: pcmpeqd_x/0 xmm0
+121	in	Semantics	vbinApply	y <s x	1/0	1209/3	seen	case only: mmx_pcmpgtb_rm/0 mm2
+121	out	Semantics	vbinApply	y <s x	1/1	1209/3	seen	pin
+123	in	Semantics	vbinApply	y <s x	0/0	930/3	seen	case only: vpcmpgtw_xxx/0 xmm0
+123	out	Semantics	vbinApply	y <s x	0/0	930/3	seen	case only: pcmpgtw_x/0 xmm0
+125	in	Semantics	vbinApply	y <s x	0/0	930/3	seen	case only: vpcmpgtd_xxx/0 xmm0
+125	out	Semantics	vbinApply	y <s x	0/0	930/3	seen	case only: pcmpgtd_x/0 xmm0
+127	in	Semantics	vbinApply	x < y	14/6	186/0	seen	pin
+127	out	Semantics	vbinApply	x < y	14/0	186/0	same	a tie: both branches give the same value
+129	in	Semantics	vbinApply	x < y	14/8	186/3	seen	pin
+129	out	Semantics	vbinApply	x < y	14/0	186/0	same	a tie: both branches give the same value
+131	in	Semantics	vbinApply	y <s x	16/8	0/0	seen	pin
+131	out	Semantics	vbinApply	y <s x	16/0	0/0	same	a tie: both branches give the same value
+133	in	Semantics	vbinApply	x <s y	16/8	0/0	seen	pin
+133	out	Semantics	vbinApply	x <s y	16/0	0/0	same	a tie: both branches give the same value
+135	in	Semantics	vbinApply	x + y < x	14/8	186/3	seen	pin
+135	out	Semantics	vbinApply	x + y < x	14/6	186/3	seen	pin
+137	in	Semantics	vbinApply	x + y < x	14/6	186/3	seen	pin
+137	out	Semantics	vbinApply	x + y < x	14/6	186/3	seen	pin
+139	in	Semantics	vbinApply	x < y	16/9	0/0	seen	pin
+139	out	Semantics	vbinApply	x < y	16/0	0/0	same	a tie: both branches give the same value
+141	in	Semantics	vbinApply	y < x	16/8	0/0	seen	pin
+141	out	Semantics	vbinApply	y < x	16/0	0/0	same	a tie: both branches give the same value
+143	in	Semantics	vbinApply	x < y	14/6	0/0	seen	pin
+143	out	Semantics	vbinApply	x < y	14/0	0/0	same	a tie: both branches give the same value
+145	in	Semantics	vbinApply	y < x	14/5	0/0	seen	pin
+145	out	Semantics	vbinApply	y < x	14/0	0/0	same	a tie: both branches give the same value
+147	in	Semantics	vbinApply	x <s y	21/6	0/0	seen	pin
+147	out	Semantics	vbinApply	x <s y	21/0	0/0	same	a tie: both branches give the same value
+149	in	Semantics	vbinApply	y <s x	14/6	0/0	seen	pin
+149	out	Semantics	vbinApply	y <s x	14/0	0/0	same	a tie: both branches give the same value
+151	in	Semantics	vbinApply	x < y	21/6	0/0	seen	pin
+151	out	Semantics	vbinApply	x < y	21/0	0/0	same	a tie: both branches give the same value
+153	in	Semantics	vbinApply	y < x	72/12	0/0	seen	pin
+153	out	Semantics	vbinApply	y < x	72/0	0/0	same	a tie: both branches give the same value
+155	in	Semantics	vbinApply	y <s 0	6/6	0/0	seen	pin
+155	out	Semantics	vbinApply	y <s 0	6/6	0/0	seen	pin
+157	in	Semantics	vbinApply	y = 0	6/6	0/0	seen	pin
+157	out	Semantics	vbinApply	y = 0	6/6	0/0	seen	pin
+159	in	Semantics	vbinApply	y <s 0	8/8	0/0	seen	pin
+159	out	Semantics	vbinApply	y <s 0	8/8	0/0	seen	pin
+161	in	Semantics	vbinApply	y = 0	8/8	0/0	seen	pin
+161	out	Semantics	vbinApply	y = 0	8/8	0/0	seen	pin
+163	in	Semantics	vbinApply	y <s 0	6/6	0/0	seen	pin
+163	out	Semantics	vbinApply	y <s 0	6/6	0/0	seen	pin
+165	in	Semantics	vbinApply	y = 0	6/6	0/0	seen	pin
+165	out	Semantics	vbinApply	y = 0	6/6	0/0	seen	pin
+167	in	Semantics	vbinApply	y <s x	1/1	0/0	seen	pin
+167	out	Semantics	vbinApply	y <s x	1/1	0/0	seen	pin
+169	in	Semantics	vbinApply	y <s x	1/1	0/0	seen	pin
+169	out	Semantics	vbinApply	y <s x	1/0	0/0	same	a tie: both branches give the same value
+171	in	Semantics	vbinApply	x = y	0/0	279/3	seen	case only: vpcmpeqq_xxx/0 xmm0
+171	out	Semantics	vbinApply	x = y	0/0	279/3	seen	case only: vpcmpeqq_y1y1y0/0 xmm0
+173	in	Semantics	usatDW	65535 < v	12/1	0/0	seen	pin
+173	out	Semantics	usatDW	65535 < v	12/0	0/0	same	a tie: both branches give the same value
+175	in	Semantics	phaddswRule	-32768 max min 32767 v	3/3	0/0	seen	pin
+175	out	Semantics	phaddswRule	-32768 max min 32767 v	3/3	0/0	seen	pin
+177	in	Semantics	phaddswRule	32767 min v	3/3	0/0	seen	pin
+177	out	Semantics	phaddswRule	32767 min v	3/3	0/0	seen	pin
+179	in	Semantics	phaddswRule	i < 4	3/3	0/0	seen	pin
+179	out	Semantics	phaddswRule	i < 4	3/3	0/0	seen	pin
+181	in	Semantics	ssatB	v <s 65408	42/12	558/0	seen	pin
+181	out	Semantics	ssatB	v <s 65408	42/0	558/0	same	a tie: both branches give the same value
+183	in	Semantics	ssatB	127 <s v	42/11	558/0	seen	pin
+183	out	Semantics	ssatB	127 <s v	42/0	558/0	same	a tie: both branches give the same value
+185	in	Semantics	ssatW	v <s 4294934528	58/14	558/0	seen	pin
+185	out	Semantics	ssatW	v <s 4294934528	58/0	558/0	same	a tie: both branches give the same value
+187	in	Semantics	ssatW	32767 <s v	58/14	558/0	seen	pin
+187	out	Semantics	ssatW	32767 <s v	58/0	558/0	same	a tie: both branches give the same value
+189	in	Semantics	vsadLane	q ≤ p	16/0	0/0	same	a tie: both branches give the same value
+189	out	Semantics	vsadLane	q ≤ p	16/9	0/0	seen	pin
+191	in	SoftFloat	SoftFloat.fcmp	f.mag a = f.mag b	716/23	13493/3	seen	pin
+191	out	SoftFloat	SoftFloat.fcmp	f.mag a = f.mag b	716/21	13493/3	seen	pin
+193	in	SoftFloat	SoftFloat.fcmp	f.mag a < f.mag b	715/12	8481/3	seen	pin
+193	out	SoftFloat	SoftFloat.fcmp	f.mag a < f.mag b	715/0	8481/0	same	an equal magnitude has given eq before
+195	in	SoftFloat	SoftFloat.Fmt.isZero	f.mag x = 0	1804/59	25137/3	seen	pin
+195	out	SoftFloat	SoftFloat.Fmt.isZero	f.mag x = 0	1804/59	25137/3	seen	pin
+197	in	SoftFloat	SoftFloat.Fmt.isNaN	f.expo x = ↑(1 <<< f.ew) - 1	1825/59	26430/3	seen	pin
+197	out	SoftFloat	SoftFloat.Fmt.isNaN	f.expo x = ↑(1 <<< f.ew) - 1	1825/59	26430/3	seen	pin
+199	in	SoftFloat	SoftFloat.Fmt.isNaN	f.mant x = 0	1763/59	5010/3	seen	pin
+199	out	SoftFloat	SoftFloat.Fmt.isNaN	f.mant x = 0	1763/59	5010/3	seen	pin
+201	in	Semantics	vpackusAux	255 < w.toNat	12/4	362/3	seen	pin
+201	out	Semantics	vpackusAux	255 < w.toNat	12/0	362/0	same	a tie: both branches give the same value
+203	in	Bound	Bound.rsqrtLane	X86.Bound.bexp x = 0	1/1	0/0	seen	pin
+203	out	Bound	Bound.rsqrtLane	X86.Bound.bexp x = 0	1/1	0/0	seen	pin
+205	in	Bound	Bound.rsqrtLane	X86.Bound.bexp x = 255	1/1	0/0	seen	pin
+205	out	Bound	Bound.rsqrtLane	X86.Bound.bexp x = 255	1/1	0/0	seen	pin
+207	in	Bound	Bound.rsqrtLane	X86.Bound.frac x = 0	1/1	0/0	seen	pin
+207	out	Bound	Bound.rsqrtLane	X86.Bound.frac x = 0	1/0	0/0	GAP	RSQRTPS and RSQRTSS of +infinity
+209	in	Bound	Bound.rsqrtLane	X86.Bound.sgn x = 0	1/1	0/0	seen	pin
+209	out	Bound	Bound.rsqrtLane	X86.Bound.sgn x = 0	1/0	0/0	GAP	RSQRTPS and RSQRTSS of +infinity
+211	in	Bound	Bound.rsqrtLane	X86.Bound.sgn x = 1	1/1	0/0	seen	pin
+211	out	Bound	Bound.rsqrtLane	X86.Bound.sgn x = 1	1/1	0/0	seen	pin
+213	in	Bound	Bound.rsqrtCanon	X86.Bound.rsqrtQ0 x < 16777216	13/3	0/0	seen	pin
+213	out	Bound	Bound.rsqrtCanon	X86.Bound.rsqrtQ0 x < 16777216	13/0	0/0	same	at a quotient of 2^24 both branches give the same exponent and a fraction of 0
+215	in	Bound	Bound.rsqrtM2	X86.Bound.bexp x % 2 = 1	14/8	0/0	seen	pin
+215	out	Bound	Bound.rsqrtM2	X86.Bound.bexp x % 2 = 1	14/8	0/0	seen	pin
+217	in	Bound	Bound.bsqrtGo	lo + 1 < hi	27/7	0/0	seen	pin
+217	out	Bound	Bound.bsqrtGo	lo + 1 < hi	27/0	0/0	same	the answer is the same and never comes: the fuel is n + 1
+219	in	Bound	Bound.bsqrtGo	(lo + hi) / 2 * ((lo + hi) / 2) ≤ n	27/7	0/0	seen	pin
+219	out	Bound	Bound.bsqrtGo	(lo + hi) / 2 * ((lo + hi) / 2) ≤ n	27/1	0/0	seen	pin
+221	in	Bound	Bound.rcpLane	X86.Bound.bexp x = 0	1/1	0/0	seen	pin
+221	out	Bound	Bound.rcpLane	X86.Bound.bexp x = 0	1/1	0/0	seen	pin
+223	in	Bound	Bound.rcpLane	X86.Bound.bexp x = 255	1/1	0/0	seen	pin
+223	out	Bound	Bound.rcpLane	X86.Bound.bexp x = 255	1/1	0/0	seen	pin
+225	in	Bound	Bound.rcpLane	X86.Bound.frac x = 0	1/1	0/0	seen	pin
+225	out	Bound	Bound.rcpLane	X86.Bound.frac x = 0	1/1	0/0	seen	pin
+227	in	Bound	Bound.rcpCanon	X86.Bound.frac x = 0	15/6	0/0	seen	pin
+227	out	Bound	Bound.rcpCanon	X86.Bound.frac x = 0	15/4	0/0	seen	pin
+229	in	Bound	Bound.rcpCanon	X86.Bound.bexp x ≤ 253	12/4	0/0	seen	pin
+229	out	Bound	Bound.rcpCanon	X86.Bound.bexp x ≤ 253	12/0	0/0	same	at exponent 254 the term added is 254 - 254
+231	in	Bound	Bound.rcpCanon	X86.Bound.bexp x ≤ 252	13/4	0/0	seen	pin
+231	out	Bound	Bound.rcpCanon	X86.Bound.bexp x ≤ 252	13/1	0/0	seen	pin
+233	in	Semantics	phminposuwRule	wd i < b.fst	2/0	0/0	GAP	PHMINPOSUW, a word one below the least so far
+233	out	Semantics	phminposuwRule	wd i < b.fst	2/2	0/0	seen	pin
+235	in	Semantics	mpsadbwLane	q ≤ p	9/0	0/0	same	a tie: both branches give the same value
+235	out	Semantics	mpsadbwLane	q ≤ p	9/6	0/0	seen	pin
+237	in	Semantics	roundLane	v / 2 ^ (w - 1) % 2 = 1	85/18	0/0	seen	pin
+237	out	Semantics	roundLane	v / 2 ^ (w - 1) % 2 = 1	85/18	0/0	seen	pin
+239	in	Semantics	roundLane	e = emax	85/15	0/0	seen	pin
+239	out	Semantics	roundLane	e = emax	85/15	0/0	seen	pin
+241	in	Semantics	roundLane	f = 0	41/16	0/0	seen	pin
+241	out	Semantics	roundLane	f = 0	41/16	0/0	seen	pin
+243	in	Semantics	roundLane	f / 2 ^ (m - 1) = 0	34/15	0/0	seen	pin
+243	out	Semantics	roundLane	f / 2 ^ (m - 1) = 0	34/15	0/0	seen	pin
+245	in	Semantics	roundLane	mag = 0	85/17	0/0	seen	pin
+245	out	Semantics	roundLane	mag = 0	85/10	0/0	seen	pin
+247	in	Semantics	roundLane	bias + m ≤ e	85/0	0/0	same	at the limit no fraction bit is left, and the value is returned
+247	out	Semantics	roundLane	bias + m ≤ e	85/16	0/0	seen	pin
+249	in	Semantics	roundLane	e < bias	85/15	0/0	seen	pin
+249	out	Semantics	roundLane	e < bias	85/18	0/0	seen	pin
+251	in	Semantics	roundLane	e = bias - 1	40/8	0/0	seen	pin
+251	out	Semantics	roundLane	e = bias - 1	40/13	0/0	seen	pin
+253	in	Semantics	roundLane	f = 0	29/12	0/0	seen	pin
+253	out	Semantics	roundLane	f = 0	29/12	0/0	seen	pin
+255	in	Semantics	roundLane	fr = 0	85/18	0/0	seen	pin
+255	out	Semantics	roundLane	fr = 0	85/12	0/0	seen	pin
+257	in	Semantics	roundLane	half < fr	35/1	0/0	seen	pin
+257	out	Semantics	roundLane	half < fr	35/13	0/0	seen	pin
+259	in	Semantics	roundLane	fr = half	34/11	0/0	seen	pin
+259	out	Semantics	roundLane	fr = half	34/12	0/0	seen	pin
+261	in	Semantics	roundLane	tr / 2 ^ k % 2 = 1	33/11	0/0	seen	pin
+261	out	Semantics	roundLane	tr / 2 ^ k % 2 = 1	33/13	0/0	seen	pin
+263	in	Semantics	pcmpstrRule	fmt = 0	10/2	0/0	seen	pin
+263	out	Semantics	pcmpstrRule	fmt = 0	10/2	0/0	seen	pin
+265	in	Semantics	pcmpstrRule	fmt = 2	8/6	0/0	seen	pin
+265	out	Semantics	pcmpstrRule	fmt = 2	8/6	0/0	seen	pin
+267	in	Semantics	pcmpstrRule	agg = 0	10/6	0/0	seen	pin
+267	out	Semantics	pcmpstrRule	agg = 0	10/6	0/0	seen	pin
+269	in	Semantics	pcmpstrRule	agg = 2	3/3	0/0	seen	pin
+269	out	Semantics	pcmpstrRule	agg = 2	3/3	0/0	seen	pin
+271	in	Semantics	pcmpstrRule	out = 0	10/6	0/0	seen	pin
+271	out	Semantics	pcmpstrRule	out = 0	10/6	0/0	seen	pin
+273	in	Semantics	pcmpstrRule	agg = 0	10/6	0/0	seen	pin
+273	out	Semantics	pcmpstrRule	agg = 0	10/6	0/0	seen	pin
+275	in	Semantics	pcmpstrRule	j < lb	7/6	0/0	seen	pin
+275	out	Semantics	pcmpstrRule	j < lb	7/2	0/0	seen	pin
+277	in	Semantics	pcmpstrRule	byte a i = byte b j	7/6	0/0	seen	pin
+277	out	Semantics	pcmpstrRule	byte a i = byte b j	7/6	0/0	seen	pin
+279	in	Semantics	pcmpstrRule	j < la	3/3	0/0	seen	pin
+279	out	Semantics	pcmpstrRule	j < la	3/3	0/0	seen	pin
+281	in	Semantics	pcmpstrRule	j < lb	3/3	0/0	seen	pin
+281	out	Semantics	pcmpstrRule	j < lb	3/3	0/0	seen	pin
+283	in	Semantics	pcmpstrRule	byte a j = byte b j	3/3	0/0	seen	pin
+283	out	Semantics	pcmpstrRule	byte a j = byte b j	3/3	0/0	seen	pin
+285	in	Semantics	pcmpstrRule	pol = 1	10/4	0/0	seen	pin
+285	out	Semantics	pcmpstrRule	pol = 1	10/6	0/0	seen	pin
+287	in	Semantics	pcmpstrRule	pol = 3	6/1	0/0	seen	pin
+287	out	Semantics	pcmpstrRule	pol = 3	6/1	0/0	seen	pin
+289	in	Semantics	pcmpstrRule	r2 = 0	10/6	0/0	seen	pin
+289	out	Semantics	pcmpstrRule	r2 = 0	10/6	0/0	seen	pin
+291	in	Semantics	pcmpstrRule	lb < 16	10/6	0/0	seen	pin
+291	out	Semantics	pcmpstrRule	lb < 16	10/6	0/0	seen	pin
+293	in	Semantics	pcmpstrRule	la < 16	10/6	0/0	seen	pin
+293	out	Semantics	pcmpstrRule	la < 16	10/6	0/0	seen	pin
+295	in	Semantics	pcmpImplicitLen	BitVec.setWidth 8 (x >>> (8 * i)) = 0	8/6	0/0	seen	pin
+295	out	Semantics	pcmpImplicitLen	BitVec.setWidth 8 (x >>> (8 * i)) = 0	8/6	0/0	seen	pin
+297	in	Semantics	pcmpExplicitLen	16 min v.natAbs	2/0	0/0	same	a tie: both branches give the same value
+297	out	Semantics	pcmpExplicitLen	16 min v.natAbs	2/2	0/0	seen	pin
+299	in	Semantics	vhaddpsAll	i < 2	3/3	0/0	seen	pin
+299	out	Semantics	vhaddpsAll	i < 2	3/3	0/0	seen	pin
+301	in	SoftFloat	SoftFloat.fdiv	n % mb = 0	59/13	925/3	seen	pin
+301	out	SoftFloat	SoftFloat.fdiv	n % mb = 0	59/13	925/3	seen	pin
+303	in	SoftFloat	SoftFloat.roundPack	sN max sS	1077/59	6068/3	seen	pin
+303	out	SoftFloat	SoftFloat.roundPack	sN max sS	1077/50	6068/3	seen	pin
+305	in	SoftFloat	SoftFloat.roundPack	sS ≤ sN	1077/0	6068/0	same	at sS = sN the exponent field is 0 on both branches
+305	out	SoftFloat	SoftFloat.roundPack	sS ≤ sN	1077/0	6068/0	same	at sS = sN + 1 the exponent field is -1, taken to 0
+307	in	SoftFloat	SoftFloat.roundPack	bits < top	1077/41	6068/3	seen	pin
+307	out	SoftFloat	SoftFloat.roundPack	bits < top	1077/21	6068/3	seen	pin
+309	in	SoftFloat	SoftFloat.roundPack	qn' = 2 ^ (f.mw + 1)	1076/8	5919/3	seen	pin
+309	out	SoftFloat	SoftFloat.roundPack	qn' = 2 ^ (f.mw + 1)	1076/16	5919/3	seen	pin
+311	in	SoftFloat	SoftFloat.roundPack	lead < 1 - ↑(X86.SoftFloat.bias f)	1076/20	5919/3	seen	pin
+311	out	SoftFloat	SoftFloat.roundPack	lead < 1 - ↑(X86.SoftFloat.bias f)	1076/17	5919/3	seen	pin
+313	in	SoftFloat	SoftFloat.roundPack	r = 0	254/37	1687/3	seen	pin
+313	out	SoftFloat	SoftFloat.roundPack	r = 0	254/30	1687/3	seen	pin
+315	in	SoftFloat	SoftFloat.roundPack	r = 0	1074/57	4548/3	seen	pin
+315	out	SoftFloat	SoftFloat.roundPack	r = 0	1074/54	4548/3	seen	pin
+317	in	SoftFloat	SoftFloat.roundPack	rc = 0	268/44	274/3	seen	pin
+317	out	SoftFloat	SoftFloat.roundPack	rc = 0	268/39	274/3	seen	pin
+319	in	SoftFloat	SoftFloat.roundPack	rc = 1	234/41	187/3	seen	pin
+319	out	SoftFloat	SoftFloat.roundPack	rc = 1	234/22	187/3	seen	pin
+321	in	SoftFloat	SoftFloat.roundPack	rc = 2	154/42	125/3	seen	pin
+321	out	SoftFloat	SoftFloat.roundPack	rc = 2	154/37	125/3	seen	pin
+323	in	SoftFloat	SoftFloat.roundsUp	r = 0	1101/53	7055/3	seen	pin
+323	out	SoftFloat	SoftFloat.roundsUp	r = 0	1101/53	7055/3	seen	pin
+325	in	SoftFloat	SoftFloat.roundsUp	rc = 0	1029/59	5588/3	seen	pin
+325	out	SoftFloat	SoftFloat.roundsUp	rc = 0	1029/53	5588/3	seen	pin
+327	in	SoftFloat	SoftFloat.roundsUp	half < r	757/38	1540/3	seen	pin
+327	out	SoftFloat	SoftFloat.roundsUp	half < r	757/50	1540/3	seen	pin
+329	in	SoftFloat	SoftFloat.roundsUp	r = half	652/49	1061/3	seen	pin
+329	out	SoftFloat	SoftFloat.roundsUp	r = half	652/49	1061/3	seen	pin
+331	in	SoftFloat	SoftFloat.roundsUp	q % 2 = 1	209/49	101/3	seen	pin
+331	out	SoftFloat	SoftFloat.roundsUp	q % 2 = 1	209/50	101/3	seen	pin
+333	in	SoftFloat	SoftFloat.roundsUp	rc = 1	970/59	4048/3	seen	pin
+333	out	SoftFloat	SoftFloat.roundsUp	rc = 1	970/53	4048/3	seen	pin
+335	in	SoftFloat	SoftFloat.roundsUp	rc = 2	698/53	2736/3	seen	pin
+335	out	SoftFloat	SoftFloat.roundsUp	rc = 2	698/47	2736/3	seen	pin
+337	in	SoftFloat	SoftFloat.shiftOut	s.toNat min m.log2 + 2	1039/59	5917/3	seen	pin
+337	out	SoftFloat	SoftFloat.shiftOut	s.toNat min m.log2 + 2	1039/0	5917/0	same	past the leading bit by one more the quotient stays 0 and the remainder stays below half
+339	in	SoftFloat	SoftFloat.shiftOut	s ≤ 0	1101/0	7055/0	same	a shift by 0: no remainder, and half is not read
+339	out	SoftFloat	SoftFloat.shiftOut	s ≤ 0	1101/49	7055/3	seen	pin
+341	in	SoftFloat	SoftFloat.sig	e = 0	1020/47	5254/3	seen	pin
+341	out	SoftFloat	SoftFloat.sig	e = 0	1020/39	5254/3	seen	pin
+343	in	SoftFloat	SoftFloat.Fmt.isInf	f.expo x = ↑(1 <<< f.ew) - 1	1024/59	6238/0	seen	pin
+343	out	SoftFloat	SoftFloat.Fmt.isInf	f.expo x = ↑(1 <<< f.ew) - 1	1024/59	6238/0	seen	pin
+345	in	SoftFloat	SoftFloat.Fmt.isInf	f.mant x = 0	537/59	0/0	seen	pin
+345	out	SoftFloat	SoftFloat.Fmt.isInf	f.mant x = 0	537/59	0/0	seen	pin
+347	in	SoftFloat	SoftFloat.Fmt.isDenormal	f.expo x = 0	1820/60	24622/3	seen	pin
+347	out	SoftFloat	SoftFloat.Fmt.isDenormal	f.expo x = 0	1820/60	24622/3	seen	pin
+349	in	SoftFloat	SoftFloat.Fmt.isDenormal	f.mant x = 0	1660/52	13953/3	seen	pin
+349	out	SoftFloat	SoftFloat.Fmt.isDenormal	f.mant x = 0	1660/51	13953/3	seen	pin
+351	in	SoftFloat	SoftFloat.faddsub	rc = 1	115/14	196/3	seen	pin
+351	out	SoftFloat	SoftFloat.faddsub	rc = 1	115/29	196/3	seen	pin
+353	in	SoftFloat	SoftFloat.faddsub	d.natAbs ≤ k	249/0	2056/0	same	exact instead of a sticky bit
+353	out	SoftFloat	SoftFloat.faddsub	d.natAbs ≤ k	249/0	2056/0	same	a sticky bit where the small term is below two units, and half is two or more
+355	in	SoftFloat	SoftFloat.faddsub	0 ≤ d	248/0	1172/0	same	at d = 0 both branches shift by 0
+355	out	SoftFloat	SoftFloat.faddsub	0 ≤ d	248/36	1172/3	seen	pin
+357	in	SoftFloat	SoftFloat.faddsub	0 < d	120/0	1372/0	same	read only where |d| is above k
+357	out	SoftFloat	SoftFloat.faddsub	0 < d	120/0	1372/0	same	read only where |d| is above k
+359	in	SoftFloat	SoftFloat.faddsub	v = 0	249/26	2056/3	seen	pin
+359	out	SoftFloat	SoftFloat.faddsub	v = 0	249/27	2056/3	seen	pin
+361	in	SoftFloat	SoftFloat.faddsub	rc = 1	96/14	287/3	seen	pin
+361	out	SoftFloat	SoftFloat.faddsub	rc = 1	96/24	287/3	seen	pin
+363	in	SoftFloat	SoftFloat.faddsub	v < 0	247/14	1945/1	seen	pin
+363	out	SoftFloat	SoftFloat.faddsub	v < 0	247/0	1945/0	same	v = 0 has been answered before
+365	in	SoftFloat	SoftFloat.f32to64	e = 255	28/17	663/3	seen	pin
+365	out	SoftFloat	SoftFloat.f32to64	e = 255	28/17	663/3	seen	pin
+367	in	SoftFloat	SoftFloat.f32to64	m = 0	27/8	58/3	seen	pin
+367	out	SoftFloat	SoftFloat.f32to64	m = 0	27/8	58/2	seen	pin
+369	in	SoftFloat	SoftFloat.f32to64	e = 0	28/8	610/2	seen	pin
+369	out	SoftFloat	SoftFloat.f32to64	e = 0	28/8	610/0	seen	pin
+371	in	SoftFloat	SoftFloat.f32to64	m = 0	17/8	44/2	seen	pin
+371	out	SoftFloat	SoftFloat.f32to64	m = 0	17/8	44/0	seen	pin
+373	in	SoftFloat	SoftFloat.f32to64	e = 0	28/8	610/3	seen	pin
+373	out	SoftFloat	SoftFloat.f32to64	e = 0	28/8	610/3	seen	pin
+375	in	SoftFloat	SoftFloat.truncFlags	e = 2 ^ f.ew - 1	57/0	1297/0	same	an infinity or a NaN is out of range by its exponent too
+375	out	SoftFloat	SoftFloat.truncFlags	e = 2 ^ f.ew - 1	57/0	1297/0	same	the exponent below it is out of range too
+377	in	SoftFloat	SoftFloat.truncFlags	e < bias	57/4	1189/0	seen	pin
+377	out	SoftFloat	SoftFloat.truncFlags	e < bias	57/1	1189/0	seen	pin
+379	in	SoftFloat	SoftFloat.truncFlags	w ≤ k	57/2	507/0	seen	pin
+379	out	SoftFloat	SoftFloat.truncFlags	w ≤ k	57/7	507/3	seen	pin
+381	in	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/0	301/0	same	n is only held against the range there, far above it
+381	out	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/0	301/0	same	n is only held against the range there, far below it
+383	in	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/0	301/0	same	a mask of 0 bits: no fraction
+383	out	SoftFloat	SoftFloat.truncFlags	f.mw ≤ k	55/2	301/0	seen	pin
+385	in	SoftFloat	SoftFloat.truncFlags	sig &&& ↑(1 <<< (f.mw - k)) - 1 = 0	55/6	114/3	seen	pin
+385	out	SoftFloat	SoftFloat.truncFlags	sig &&& ↑(1 <<< (f.mw - k)) - 1 = 0	55/5	114/3	seen	pin
+387	in	SoftFloat	SoftFloat.truncFlags	n ≤ ind	55/7	116/3	seen	pin
+387	out	SoftFloat	SoftFloat.truncFlags	n ≤ ind	55/1	116/2	seen	pin
+389	in	SoftFloat	SoftFloat.truncFlags	n < ind	54/4	185/3	seen	pin
+389	out	SoftFloat	SoftFloat.truncFlags	n < ind	54/4	185/3	seen	pin
+391	in	SoftFloat	SoftFloat.truncToInt	e = 2 ^ f.ew - 1	59/0	1297/0	same	an infinity or a NaN is out of range by its exponent too
+391	out	SoftFloat	SoftFloat.truncToInt	e = 2 ^ f.ew - 1	59/0	1297/0	same	the exponent below it is out of range too
+393	in	SoftFloat	SoftFloat.truncToInt	e < bias	59/12	1189/2	seen	pin
+393	out	SoftFloat	SoftFloat.truncToInt	e < bias	59/14	1189/3	seen	pin
+395	in	SoftFloat	SoftFloat.truncToInt	w ≤ k	59/2	507/0	seen	pin
+395	out	SoftFloat	SoftFloat.truncToInt	w ≤ k	59/0	507/0	same	at the exponent w - 1 only -2^(w-1) is in range, and its pattern is the indefinite one
+397	in	SoftFloat	SoftFloat.truncToInt	f.mw ≤ k	57/0	301/0	same	a shift by 0 either way
+397	out	SoftFloat	SoftFloat.truncToInt	f.mw ≤ k	57/2	301/0	seen	pin
+399	in	SoftFloat	SoftFloat.truncToInt	n ≤ ind	57/0	116/0	same	at the limit the value is the indefinite pattern
+399	out	SoftFloat	SoftFloat.truncToInt	n ≤ ind	57/6	116/2	seen	pin
+401	in	SoftFloat	SoftFloat.truncToInt	n < ind	56/9	185/3	seen	pin
+401	out	SoftFloat	SoftFloat.truncToInt	n < ind	56/0	185/0	same	at the limit the value is the indefinite pattern
+403	in	SoftFloat	SoftFloat.cvtToInt	e = 2 ^ f.ew - 1	24/0	1196/0	same	the second clause holds as well
+403	out	SoftFloat	SoftFloat.cvtToInt	e = 2 ^ f.ew - 1	24/0	1196/0	same	the exponent below it is out of range too
+405	in	SoftFloat	SoftFloat.cvtToInt	X86.SoftFloat.bias f + w ≤ e	24/0	1148/0	same	one exponent above, the range test refuses it
+405	out	SoftFloat	SoftFloat.cvtToInt	X86.SoftFloat.bias f + w ≤ e	24/3	1148/3	seen	pin
+407	in	SoftFloat	SoftFloat.cvtToInt	e = 0	24/0	987/0	GAP	CVTSD2SI and CVTSS2SI of the smallest normal number
+407	out	SoftFloat	SoftFloat.cvtToInt	e = 0	24/0	987/0	same	a denormal rounds to 0 or 1 by its sign and the mode, whatever its leading bit
+409	in	SoftFloat	SoftFloat.cvtToInt	e max 1	24/16	987/3	seen	pin
+409	out	SoftFloat	SoftFloat.cvtToInt	e max 1	24/0	987/0	same	a denormal shifted by one more: below half as before
+411	in	SoftFloat	SoftFloat.cvtToInt	n ≤ 2 ^ (w - 1)	24/3	671/3	seen	pin
+411	out	SoftFloat	SoftFloat.cvtToInt	n ≤ 2 ^ (w - 1)	24/0	671/3	seen	case only: cvtsd2si_x0_eax/96 rax
+413	in	SoftFloat	SoftFloat.cvtToInt	n < 2 ^ (w - 1)	24/1	316/3	seen	pin
+413	out	SoftFloat	SoftFloat.cvtToInt	n < 2 ^ (w - 1)	24/4	316/3	seen	pin
+415	in	SoftFloat	SoftFloat.cvtToInt	r = 0	24/8	967/3	seen	pin
+415	out	SoftFloat	SoftFloat.cvtToInt	r = 0	24/7	967/3	seen	pin
+417	in	SoftFloat	SoftFloat.i2f	mag = 0	59/18	1023/3	seen	pin
+417	out	SoftFloat	SoftFloat.i2f	mag = 0	59/14	1023/3	seen	pin
+419	in	SoftFloat	SoftFloat.fsqrt	(e - ↑(2 * f.mw + 5)) % 2 = 0	2/2	612/3	seen	pin
+419	out	SoftFloat	SoftFloat.fsqrt	(e - ↑(2 * f.mw + 5)) % 2 = 0	2/1	612/3	seen	pin
+421	in	SoftFloat	SoftFloat.fsqrt	q * q = n	2/2	612/3	seen	pin
+421	out	SoftFloat	SoftFloat.fsqrt	q * q = n	2/2	612/3	seen	pin
+423	in	SoftFloat	SoftFloat.isqrtGo	c * c ≤ n	2/2	612/3	seen	pin
+423	out	SoftFloat	SoftFloat.isqrtGo	c * c ≤ n	2/0	612/0	same	n is a multiple of 2^(2 mw + 5), so n + 1 is no square below its bound
+425	in	Semantics	vaddsubAll	i % 2 = 0	6/6	0/0	seen	pin
+425	out	Semantics	vaddsubAll	i % 2 = 0	6/6	0/0	seen	pin
+427	in	Semantics	stepKCmp	x &&& y = 0	23/12	0/0	seen	pin
+427	out	Semantics	stepKCmp	x &&& y = 0	23/12	0/0	seen	pin
+429	in	Semantics	stepKCmp	x &&& y = 0	16/9	0/0	seen	pin
+429	out	Semantics	stepKCmp	x &&& y = 0	16/9	0/0	seen	pin
+431	in	Semantics	stepKCmp	2 ^ (wb - 1) ≤ x	12/0	0/0	GAP	VPMOVB2M and its family, an element of 0x80..0 and one of 0x7F..F
+431	out	Semantics	stepKCmp	2 ^ (wb - 1) ≤ x	12/0	0/0	GAP	VPMOVB2M and its family, an element of 0x80..0 and one of 0x7F..F
+433	in	Semantics	fpClassHolds	x / 2 ^ (mb + eb) % 2 = 1	55/6	0/0	seen	pin
+433	out	Semantics	fpClassHolds	x / 2 ^ (mb + eb) % 2 = 1	55/6	0/0	seen	pin
+435	in	Semantics	fpClassHolds	ex = 2 ^ eb - 1	55/6	0/0	seen	pin
+435	out	Semantics	fpClassHolds	ex = 2 ^ eb - 1	55/6	0/0	seen	pin
+437	in	Semantics	fpClassHolds	ex = 0	55/6	0/0	seen	pin
+437	out	Semantics	fpClassHolds	ex = 0	55/6	0/0	seen	pin
+439	in	Semantics	fpClassHolds	man = 0	55/6	0/0	seen	pin
+439	out	Semantics	fpClassHolds	man = 0	55/6	0/0	seen	pin
+441	in	Semantics	fpClassHolds	2 ^ (mb - 1) ≤ man	55/4	0/0	seen	pin
+441	out	Semantics	fpClassHolds	2 ^ (mb - 1) ≤ man	55/4	0/0	seen	pin
+443	in	State	Cpu.withSimd	s.mxcsr &&& 32832#32 = 0#32	2290/65	29946/3	seen	pin
+443	out	State	Cpu.withSimd	s.mxcsr &&& 32832#32 = 0#32	2290/65	29946/3	seen	pin
+445	in	State	Cpu.withSimd	(fl ||| fl >>> 12) &&& ~~~(s.mxcsr >>> 7) &&& 63#32 = 0#32	2290/65	29946/3	seen	pin
+445	out	State	Cpu.withSimd	(fl ||| fl >>> 12) &&& ~~~(s.mxcsr >>> 7) &&& 63#32 = 0#32	2290/65	29946/3	seen	pin
+447	in	Semantics	cmpPredHolds	a = b	48/18	0/0	seen	pin
+447	out	Semantics	cmpPredHolds	a = b	48/18	0/0	seen	pin
+449	in	Semantics	cmpPredHolds	x < y	41/6	0/0	seen	pin
+449	out	Semantics	cmpPredHolds	x < y	41/15	0/0	seen	pin
+451	in	Semantics	cmpPredHolds	x ≤ y	31/15	0/0	seen	pin
+451	out	Semantics	cmpPredHolds	x ≤ y	31/7	0/0	seen	pin
+453	in	Semantics	cmpPredHolds	a = b	35/18	0/0	seen	pin
+453	out	Semantics	cmpPredHolds	a = b	35/18	0/0	seen	pin
+455	in	Semantics	cmpPredHolds	x < y	32/6	0/0	seen	pin
+455	out	Semantics	cmpPredHolds	x < y	32/16	0/0	seen	pin
+457	in	Semantics	cmpPredHolds	x ≤ y	34/15	0/0	seen	pin
+457	out	Semantics	cmpPredHolds	x ≤ y	34/6	0/0	seen	pin
+459	in	Semantics	cmpPredHolds	bias b < bias a	22/6	0/0	seen	pin
+459	out	Semantics	cmpPredHolds	bias b < bias a	22/16	0/0	seen	pin
+461	in	Semantics	stepKOp	imm.toNat ≤ sz.bits - 1	24/4	0/0	seen	pin
+461	out	Semantics	stepKOp	imm.toNat ≤ sz.bits - 1	24/0	0/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+463	in	Semantics	stepKOp	imm.toNat ≤ sz.bits - 1	24/4	0/0	seen	pin
+463	out	Semantics	stepKOp	imm.toNat ≤ sz.bits - 1	24/0	0/0	same	a shift by the whole width, or a mask of it, gives what the limit gives
+465	in	Semantics	stepKOp	t = 0	48/6	0/0	seen	pin
+465	out	Semantics	stepKOp	t = 0	48/6	0/0	seen	pin
+467	in	Semantics	stepKOp	t = sz.mask	48/6	0/0	seen	pin
+467	out	Semantics	stepKOp	t = sz.mask	48/6	0/0	seen	pin
+469	in	Semantics	stepKOp	X86.Value.trunc sz (s.getK src1 &&& s.getK src2) = 0	48/6	0/0	seen	pin
+469	out	Semantics	stepKOp	X86.Value.trunc sz (s.getK src1 &&& s.getK src2) = 0	48/6	0/0	seen	pin
+471	in	Semantics	stepKOp	X86.Value.trunc sz (~~~s.getK src1 &&& s.getK src2) = 0	48/6	0/0	seen	pin
+471	out	Semantics	stepKOp	X86.Value.trunc sz (~~~s.getK src1 &&& s.getK src2) = 0	48/6	0/0	seen	pin
+473	in	Semantics	bcastEvexView	w = 32	353/13	0/0	seen	pin
+473	out	Semantics	bcastEvexView	w = 32	353/13	0/0	seen	pin
+475	in	Semantics	bcastEvexView	w = 64	141/12	0/0	seen	pin
+475	out	Semantics	bcastEvexView	w = 64	141/12	0/0	seen	pin
+477	in	Semantics	stepEvex	i = X86.zlaneIdx len imm	13/6	0/0	seen	pin
+477	out	Semantics	stepEvex	i = X86.zlaneIdx len imm	13/6	0/0	seen	pin
+479	in	Semantics	stepEvex	i = X86.zlaneIdx len imm	12/6	0/0	seen	pin
+479	out	Semantics	stepEvex	i = X86.zlaneIdx len imm	12/6	0/0	seen	pin
+481	in	Semantics	stepEvex	i = X86.zlaneIdx len imm	48/5	0/0	seen	pin
+481	out	Semantics	stepEvex	i = X86.zlaneIdx len imm	48/5	0/0	seen	pin
+483	in	Semantics	stepEvex	i = X86.zlaneIdx len imm	36/5	0/0	seen	pin
+483	out	Semantics	stepEvex	i = X86.zlaneIdx len imm	36/5	0/0	seen	pin
+485	in	Semantics	stepEvex	i = X86.zhalfIdx imm	20/5	0/0	seen	pin
+485	out	Semantics	stepEvex	i = X86.zhalfIdx imm	20/5	0/0	seen	pin
+487	in	Semantics	stepEvex	i = X86.zhalfIdx imm	16/5	0/0	seen	pin
+487	out	Semantics	stepEvex	i = X86.zhalfIdx imm	16/5	0/0	seen	pin
+489	in	Semantics	stepEvex	imm.toNat / 16 = 0	86/2	0/0	seen	pin
+489	out	Semantics	stepEvex	imm.toNat / 16 = 0	86/0	0/0	theorem	rndscaleLane_zero
+491	in	Semantics	stepEvex	imm.toNat / 16 = 0	15/1	0/0	seen	pin
+491	out	Semantics	stepEvex	imm.toNat / 16 = 0	15/0	0/0	theorem	rndscaleLane_zero
+493	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.bexp64 x = 0	12/6	0/0	seen	pin
+493	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.bexp64 x = 0	12/5	0/0	seen	pin
+495	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.frac64 x = 0	8/6	0/0	seen	pin
+495	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.frac64 x = 0	8/5	0/0	seen	pin
+497	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.sgn64 x = 1	5/5	0/0	seen	pin
+497	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.sgn64 x = 1	5/5	0/0	seen	pin
+499	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.bexp64 x = 2047	12/6	0/0	seen	pin
+499	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.bexp64 x = 2047	12/6	0/0	seen	pin
+501	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.frac64 x = 0	8/3	0/0	seen	pin
+501	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.frac64 x = 0	8/3	0/0	seen	pin
+503	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.sgn64 x = 0	4/4	0/0	seen	pin
+503	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.sgn64 x = 0	4/3	0/0	seen	pin
+505	in	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.sgn64 x = 1	12/6	0/0	seen	pin
+505	out	Bound14	Bound14.rsqrt14Lane64	X86.Bound14.sgn64 x = 1	12/6	0/0	seen	pin
+507	in	Bound14	Bound14.rsqrt14Canon64	X86.Bound14.rsqrtQ0_64 x < 9007199254740992	13/3	0/0	seen	pin
+507	out	Bound14	Bound14.rsqrt14Canon64	X86.Bound14.rsqrtQ0_64 x < 9007199254740992	13/0	0/0	same	at a quotient of 2^53 both branches give the same exponent and a fraction of 0
+509	in	Bound14	Bound14.rsqrtM2_64	X86.Bound14.bexp64 x % 2 = 0	13/7	0/0	seen	pin
+509	out	Bound14	Bound14.rsqrtM2_64	X86.Bound14.bexp64 x % 2 = 0	13/6	0/0	seen	pin
+511	in	Bound14	Bound14.rsqrt14Lane32	X86.Bound.bexp x = 0	12/6	0/0	seen	pin
+511	out	Bound14	Bound14.rsqrt14Lane32	X86.Bound.bexp x = 0	12/3	0/0	seen	pin
+513	in	Bound14	Bound14.rsqrt14Lane32	X86.Bound.frac x = 0	7/6	0/0	seen	pin
+513	out	Bound14	Bound14.rsqrt14Lane32	X86.Bound.frac x = 0	7/3	0/0	seen	pin
+515	in	Bound14	Bound14.rsqrt14Lane32	X86.Bound.sgn x = 1	4/4	0/0	seen	pin
+515	out	Bound14	Bound14.rsqrt14Lane32	X86.Bound.sgn x = 1	4/4	0/0	seen	pin
+517	in	Bound14	Bound14.rsqrt14Lane32	X86.Bound.bexp x = 255	12/5	0/0	seen	pin
+517	out	Bound14	Bound14.rsqrt14Lane32	X86.Bound.bexp x = 255	12/6	0/0	seen	pin
+519	in	Bound14	Bound14.rsqrt14Lane32	X86.Bound.frac x = 0	5/2	0/0	seen	pin
+519	out	Bound14	Bound14.rsqrt14Lane32	X86.Bound.frac x = 0	5/2	0/0	seen	pin
+521	in	Bound14	Bound14.rsqrt14Lane32	X86.Bound.sgn x = 0	2/2	0/0	seen	pin
+521	out	Bound14	Bound14.rsqrt14Lane32	X86.Bound.sgn x = 0	2/2	0/0	seen	pin
+523	in	Bound14	Bound14.rsqrt14Lane32	X86.Bound.sgn x = 1	12/6	0/0	seen	pin
+523	out	Bound14	Bound14.rsqrt14Lane32	X86.Bound.sgn x = 1	12/6	0/0	seen	pin
+525	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x = 0	12/6	0/0	seen	pin
+525	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x = 0	12/6	0/0	seen	pin
+527	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x ≤ 1125899906842624	7/4	0/0	seen	pin
+527	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x ≤ 1125899906842624	7/0	0/0	GAP	VRCP14, the first denormal source that the model refuses
+529	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x = 2047	12/6	0/0	seen	pin
+529	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x = 2047	12/6	0/0	seen	pin
+531	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x = 0	7/3	0/0	seen	pin
+531	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x = 0	7/3	0/0	seen	pin
+533	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x ≤ 2044	12/3	0/0	seen	pin
+533	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x ≤ 2044	12/0	0/0	GAP	VRCP14, the first source with a denormal result that the model refuses
+535	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x = 2045	4/4	0/0	seen	pin
+535	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.bexp64 x = 2045	4/4	0/0	seen	pin
+537	in	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x = 0	4/4	0/0	seen	pin
+537	out	Bound14	Bound14.rcp14Lane64	X86.Bound14.frac64 x = 0	4/4	0/0	seen	pin
+539	in	Bound14	Bound14.rcp14Canon64	X86.Bound14.frac64 x = 0	13/3	0/0	seen	pin
+539	out	Bound14	Bound14.rcp14Canon64	X86.Bound14.frac64 x = 0	13/0	0/0	same	the general formula gives the same for a fraction of 0
+541	in	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 0	14/6	0/0	seen	pin
+541	out	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 0	14/6	0/0	seen	pin
+543	in	Bound14	Bound14.rcp14Lane32	X86.Bound.frac x ≤ 2097152	6/3	0/0	seen	pin
+543	out	Bound14	Bound14.rcp14Lane32	X86.Bound.frac x ≤ 2097152	6/0	0/0	GAP	VRCP14, the first denormal source that the model refuses
+545	in	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 255	13/4	0/0	seen	pin
+545	out	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 255	13/4	0/0	seen	pin
+547	in	Bound14	Bound14.rcp14Lane32	X86.Bound.frac x = 0	4/1	0/0	seen	pin
+547	out	Bound14	Bound14.rcp14Lane32	X86.Bound.frac x = 0	4/1	0/0	seen	pin
+549	in	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x ≤ 252	13/3	0/0	seen	pin
+549	out	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x ≤ 252	13/0	0/0	GAP	VRCP14, the first source with a denormal result that the model refuses
+551	in	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 253	3/3	0/0	seen	pin
+551	out	Bound14	Bound14.rcp14Lane32	X86.Bound.bexp x = 253	3/3	0/0	seen	pin
+553	in	Bound14	Bound14.rcp14Lane32	X86.Bound.frac x = 0	3/3	0/0	seen	pin
+553	out	Bound14	Bound14.rcp14Lane32	X86.Bound.frac x = 0	3/3	0/0	seen	pin
+555	in	Semantics	getmantLane	v / 2 ^ (w - 1) = 1	76/10	0/0	seen	pin
+555	out	Semantics	getmantLane	v / 2 ^ (w - 1) = 1	76/10	0/0	seen	pin
+557	in	Semantics	getmantLane	e = emax	76/10	0/0	seen	pin
+557	out	Semantics	getmantLane	e = emax	76/10	0/0	seen	pin
+559	in	Semantics	getmantLane	f = 0	72/10	0/0	seen	pin
+559	out	Semantics	getmantLane	f = 0	72/10	0/0	seen	pin
+561	in	Semantics	getmantLane	f / 2 ^ (m - 1) = 0	71/10	0/0	seen	pin
+561	out	Semantics	getmantLane	f / 2 ^ (m - 1) = 0	71/10	0/0	seen	pin
+563	in	Semantics	getmantLane	e = 0	37/7	0/0	seen	pin
+563	out	Semantics	getmantLane	e = 0	37/7	0/0	seen	pin
+565	in	Semantics	getmantLane	f = 0	37/7	0/0	seen	pin
+565	out	Semantics	getmantLane	f = 0	37/7	0/0	seen	pin
+567	in	Semantics	getmantLane	e = emax	76/8	0/0	seen	pin
+567	out	Semantics	getmantLane	e = emax	76/8	0/0	seen	pin
+569	in	Semantics	getmantLane	e = 0	76/8	0/0	seen	pin
+569	out	Semantics	getmantLane	e = 0	76/8	0/0	seen	pin
+571	in	Semantics	getmantLane	f = 0	74/8	0/0	seen	pin
+571	out	Semantics	getmantLane	f = 0	74/8	0/0	seen	pin
+573	in	Semantics	getmantLane	e = 0	76/10	0/0	seen	pin
+573	out	Semantics	getmantLane	e = 0	76/10	0/0	seen	pin
+575	in	Semantics	getmantLane	e = 0	76/6	0/0	seen	pin
+575	out	Semantics	getmantLane	e = 0	76/6	0/0	seen	pin
+577	in	Semantics	getmantLane	(if natEq 575 e 0 = true then 1 + sh else e) % 2 = 0	8/6	0/0	seen	pin
+577	out	Semantics	getmantLane	(if natEq 575 e 0 = true then 1 + sh else e) % 2 = 0	8/6	0/0	seen	pin
+579	in	Semantics	getmantLane	e = 0	76/6	0/0	seen	pin
+579	out	Semantics	getmantLane	e = 0	76/6	0/0	seen	pin
+581	in	Semantics	getexpLane	e = emax	49/10	0/0	seen	pin
+581	out	Semantics	getexpLane	e = emax	49/10	0/0	seen	pin
+583	in	Semantics	getexpLane	f = 0	32/9	0/0	seen	pin
+583	out	Semantics	getexpLane	f = 0	32/9	0/0	seen	pin
+585	in	Semantics	getexpLane	f / 2 ^ (m - 1) = 0	21/9	0/0	seen	pin
+585	out	Semantics	getexpLane	f / 2 ^ (m - 1) = 0	21/9	0/0	seen	pin
+587	in	Semantics	getexpLane	e = 0	49/9	0/0	seen	pin
+587	out	Semantics	getexpLane	e = 0	49/8	0/0	seen	pin
+589	in	Semantics	getexpLane	f = 0	48/10	0/0	seen	pin
+589	out	Semantics	getexpLane	f = 0	48/8	0/0	seen	pin
+591	in	Semantics	getexpLane	e = 0	48/10	0/0	seen	pin
+591	out	Semantics	getexpLane	e = 0	48/10	0/0	seen	pin
+593	in	Semantics	getexpLane	up < down	48/8	0/0	seen	pin
+593	out	Semantics	getexpLane	up < down	48/0	0/0	same	at up = down the difference is 0 on both branches
+595	in	Semantics	getexpLane	k = 0	48/9	0/0	seen	pin
+595	out	Semantics	getexpLane	k = 0	48/8	0/0	seen	pin
+597	in	Semantics	getexpLane	up < down	48/8	0/0	seen	pin
+597	out	Semantics	getexpLane	up < down	48/8	0/0	seen	pin
+599	in	Semantics	getexpLane	e = 0	48/6	0/0	seen	pin
+599	out	Semantics	getexpLane	e = 0	48/6	0/0	seen	pin
+601	in	Semantics	floorExp	e < bias	47/6	0/0	seen	pin
+601	out	Semantics	floorExp	e < bias	47/6	0/0	seen	pin
+603	in	Semantics	floorExp	bias + 12 ≤ e	47/0	0/0	same	2^4096 is past every exponent of both formats, as 2^8192 is
+603	out	Semantics	floorExp	bias + 12 ≤ e	47/0	0/0	GAP	VSCALEFPD by 2048 to 2097
+605	in	Semantics	floorExp	m % c = 0	47/6	0/0	seen	pin
+605	out	Semantics	floorExp	m % c = 0	47/6	0/0	seen	pin
+607	in	Semantics	rangeLane	ma < mb	32/6	0/0	seen	pin
+607	out	Semantics	rangeLane	ma < mb	32/6	0/0	seen	pin
+609	in	Semantics	rangeLane	ma = mb	32/6	0/0	seen	pin
+609	out	Semantics	rangeLane	ma = mb	32/6	0/0	seen	pin
+611	in	Semantics	rangeLane	mb < ma	24/0	0/0	GAP	VRANGE, two magnitudes one apart
+611	out	Semantics	rangeLane	mb < ma	24/0	0/0	same	equal magnitudes of one sign: a and b are the same value
+613	in	Semantics	rangeLane	ma < mb	24/0	0/0	GAP	VRANGE, two magnitudes one apart
+613	out	Semantics	rangeLane	ma < mb	24/0	0/0	same	equal magnitudes of one sign: a and b are the same value
+615	in	Semantics	rndscaleLane	v / 2 ^ (w - 1) = 1	152/6	0/0	seen	pin
+615	out	Semantics	rndscaleLane	v / 2 ^ (w - 1) = 1	152/6	0/0	seen	pin
+617	in	Semantics	rndscaleLane	e = emax	152/6	0/0	seen	pin
+617	out	Semantics	rndscaleLane	e = emax	152/6	0/0	seen	pin
+619	in	Semantics	rndscaleLane	f = 0	141/6	0/0	seen	pin
+619	out	Semantics	rndscaleLane	f = 0	141/6	0/0	seen	pin
+621	in	Semantics	rndscaleLane	f / 2 ^ (m - 1) = 0	134/6	0/0	seen	pin
+621	out	Semantics	rndscaleLane	f / 2 ^ (m - 1) = 0	134/6	0/0	seen	pin
+623	in	Semantics	rndscaleLane	mag = 0	152/7	0/0	seen	pin
+623	out	Semantics	rndscaleLane	mag = 0	152/6	0/0	seen	pin
+625	in	Semantics	rndscaleLane	q + m ≤ e	152/0	0/0	same	at the limit no fraction bit is left, and the value is returned
+625	out	Semantics	rndscaleLane	q + m ≤ e	152/6	0/0	seen	pin
+627	in	Semantics	rndscaleLane	e < q	152/6	0/0	seen	pin
+627	out	Semantics	rndscaleLane	e < q	152/6	0/0	seen	pin
+629	in	Semantics	rndscaleLane	e = q - 1	81/6	0/0	seen	pin
+629	out	Semantics	rndscaleLane	e = q - 1	81/6	0/0	seen	pin
+631	in	Semantics	rndscaleLane	f = 0	54/6	0/0	seen	pin
+631	out	Semantics	rndscaleLane	f = 0	54/6	0/0	seen	pin
+633	in	Semantics	rndscaleLane	fr = 0	151/6	0/0	seen	pin
+633	out	Semantics	rndscaleLane	fr = 0	151/6	0/0	seen	pin
+635	in	Semantics	rndscaleLane	half < fr	85/6	0/0	seen	pin
+635	out	Semantics	rndscaleLane	half < fr	85/6	0/0	seen	pin
+637	in	Semantics	rndscaleLane	fr = half	84/6	0/0	seen	pin
+637	out	Semantics	rndscaleLane	fr = half	84/6	0/0	seen	pin
+639	in	Semantics	rndscaleLane	k = m	71/6	0/0	seen	pin
+639	out	Semantics	rndscaleLane	k = m	71/6	0/0	seen	pin
+641	in	Semantics	rndscaleLane	tr / 2 ^ k % 2 = 1	62/6	0/0	seen	pin
+641	out	Semantics	rndscaleLane	tr / 2 ^ k % 2 = 1	62/6	0/0	seen	pin
+643	in	Semantics	alignqVec	j < k	65/6	0/0	seen	pin
+643	out	Semantics	alignqVec	j < k	65/7	0/0	seen	pin
+645	in	Semantics	conflictDword	X86.dwordAt v j = X86.dwordAt v i	19/6	0/0	seen	pin
+645	out	Semantics	conflictDword	X86.dwordAt v j = X86.dwordAt v i	19/6	0/0	seen	pin
+647	in	Semantics	writeDown	nb = 2	108/6	0/0	seen	pin
+647	out	Semantics	writeDown	nb = 2	108/6	0/0	seen	pin
+649	in	Semantics	writeDown	nb = 4	102/6	0/0	seen	pin
+649	out	Semantics	writeDown	nb = 4	102/6	0/0	seen	pin
+651	in	Semantics	writeDown	nb = 8	84/6	0/0	seen	pin
+651	out	Semantics	writeDown	nb = 8	84/6	0/0	seen	pin
+653	in	Semantics	writeDown	nb = 16	48/6	0/0	seen	pin
+653	out	Semantics	writeDown	nb = 16	48/6	0/0	seen	pin
+655	in	Semantics	dnLane	x <s BitVec.ofInt f (-2 ^ (t - 1))	108/6	0/0	seen	pin
+655	out	Semantics	dnLane	x <s BitVec.ofInt f (-2 ^ (t - 1))	108/0	0/0	same	a tie: both branches give the same value
+657	in	Semantics	dnLane	BitVec.ofNat f (2 ^ (t - 1) - 1) <s x	108/6	0/0	seen	pin
+657	out	Semantics	dnLane	BitVec.ofNat f (2 ^ (t - 1) - 1) <s x	108/0	0/0	same	a tie: both branches give the same value
+659	in	Semantics	dnLane	2 ^ t - 1 < x.toNat	108/6	0/0	seen	pin
+659	out	Semantics	dnLane	2 ^ t - 1 < x.toNat	108/0	0/0	same	a tie: both branches give the same value
+661	in	Semantics	vperm2Aux	j < n	234/6	0/0	seen	pin
+661	out	Semantics	vperm2Aux	j < n	234/6	0/0	seen	pin
+663	in	Semantics	shufLane	i = 0	68/6	0/0	seen	pin
+663	out	Semantics	shufLane	i = 0	68/6	0/0	seen	pin
+665	in	Semantics	shufLane	i < 2	64/5	0/0	seen	pin
+665	out	Semantics	shufLane	i < 2	64/5	0/0	seen	pin
+667	in	SoftFloat	SoftFloat.ffma	rc = 1	96/6	0/0	seen	pin
+667	out	SoftFloat	SoftFloat.ffma	rc = 1	96/12	0/0	seen	pin
+669	in	SoftFloat	SoftFloat.ffma	↑(f.mw + 4) ≤ ep - ez	553/0	0/0	same	exact instead of a sticky bit
+669	out	SoftFloat	SoftFloat.ffma	↑(f.mw + 4) ≤ ep - ez	553/0	0/0	same	a sticky bit where the addend is below two units, and half is two or more
+671	in	SoftFloat	SoftFloat.ffma	↑(2 * f.mw + 5) ≤ ez - ep	553/0	0/0	same	exact instead of a sticky bit
+671	out	SoftFloat	SoftFloat.ffma	↑(2 * f.mw + 5) ≤ ez - ep	553/0	0/0	same	a sticky bit where the product is below two units, and half is two or more
+673	in	SoftFloat	SoftFloat.ffma	ep ≤ ez	553/0	0/0	same	at equal exponents both branches shift by 0
+673	out	SoftFloat	SoftFloat.ffma	ep ≤ ez	553/0	0/0	GAP	FMA, the product one binary place above the addend
+675	in	SoftFloat	SoftFloat.ffma	v = 0	553/10	0/0	seen	pin
+675	out	SoftFloat	SoftFloat.ffma	v = 0	553/10	0/0	seen	pin
+677	in	SoftFloat	SoftFloat.ffma	rc = 1	93/8	0/0	seen	pin
+677	out	SoftFloat	SoftFloat.ffma	rc = 1	93/11	0/0	seen	pin
+679	in	SoftFloat	SoftFloat.ffma	v < 0	553/0	0/0	GAP	FMA, an exact sum of -1 unit
+679	out	SoftFloat	SoftFloat.ffma	v < 0	553/0	0/0	same	v = 0 has been answered before
+681	in	Syntax	FmaKind.lane	i % 2 = 0	72/11	0/0	seen	pin
+681	out	Syntax	FmaKind.lane	i % 2 = 0	72/11	0/0	seen	pin
+683	in	Syntax	FmaKind.lane	i % 2 = 1	72/11	0/0	seen	pin
+683	out	Syntax	FmaKind.lane	i % 2 = 1	72/11	0/0	seen	pin
+685	in	Semantics	pmovxReadEvex	bits = 256	72/6	0/0	seen	pin
+685	out	Semantics	pmovxReadEvex	bits = 256	72/6	0/0	seen	pin
+687	in	Semantics	pmovxRead	bits = 16	96/0	0/0	same	more is read, and the lanes that are used are the same
+687	out	Semantics	pmovxRead	bits = 16	96/0	0/0	same	more is read, and the lanes that are used are the same
+689	in	Semantics	pmovxRead	bits = 32	88/0	0/0	same	more is read, and the lanes that are used are the same
+689	out	Semantics	pmovxRead	bits = 32	88/0	0/0	same	more is read, and the lanes that are used are the same
+691	in	Semantics	pmovxRead	bits = 64	66/0	0/0	same	more is read, and the lanes that are used are the same
+691	out	Semantics	pmovxRead	bits = 64	66/0	0/0	same	more is read, and the lanes that are used are the same
+693	in	Semantics	evexPermqApply	i = 0	20/6	0/0	seen	pin
+693	out	Semantics	evexPermqApply	i = 0	20/6	0/0	seen	pin
+695	in	Semantics	evexPermqApply	i = 1	20/6	0/0	seen	pin
+695	out	Semantics	evexPermqApply	i = 1	20/6	0/0	seen	pin
+697	in	Semantics	evexPermqApply	i = 2	20/6	0/0	seen	pin
+697	out	Semantics	evexPermqApply	i = 2	20/6	0/0	seen	pin
+699	in	Evex	alignedEvex	a &&& match len with | X86.EvexLen.l128 => 15 | X86.EvexLen.l256 => 31 | X86.EvexLen.l5... = 0	63/18	0/0	seen	pin
+699	out	Evex	alignedEvex	a &&& match len with | X86.EvexLen.l128 => 15 | X86.EvexLen.l256 => 31 | X86.EvexLen.l5... = 0	63/18	0/0	seen	pin
+701	in	Semantics	EvexOp.maskAlign	X86.elemMask w (len.bits / w) m = 0	36/6	0/0	seen	pin
+701	out	Semantics	EvexOp.maskAlign	X86.elemMask w (len.bits / w) m = 0	36/6	0/0	seen	pin
+703	in	Semantics	stepVex	x &&& d = 0	1/1	0/0	seen	pin
+703	out	Semantics	stepVex	x &&& d = 0	1/1	0/0	seen	pin
+705	in	Semantics	stepVex	x &&& ~~~d = 0	1/1	0/0	seen	pin
+705	out	Semantics	stepVex	x &&& ~~~d = 0	1/1	0/0	seen	pin
+707	in	Semantics	stepVex	x &&& d = 0	1/1	0/0	seen	pin
+707	out	Semantics	stepVex	x &&& d = 0	1/1	0/0	seen	pin
+709	in	Semantics	stepVex	xh &&& dh = 0	1/1	0/0	seen	pin
+709	out	Semantics	stepVex	xh &&& dh = 0	1/1	0/0	seen	pin
+711	in	Semantics	stepVex	x &&& ~~~d = 0	1/1	0/0	seen	pin
+711	out	Semantics	stepVex	x &&& ~~~d = 0	1/1	0/0	seen	pin
+713	in	Semantics	stepVex	xh &&& ~~~dh = 0	1/1	0/0	seen	pin
+713	out	Semantics	stepVex	xh &&& ~~~dh = 0	1/1	0/0	seen	pin
+715	in	Semantics	alignedVex	a &&& if wide = true then 31 else 15 = 0	17/11	2232/3	seen	pin
+715	out	Semantics	alignedVex	a &&& if wide = true then 31 else 15 = 0	17/11	2232/3	seen	pin
+717	in	Semantics	vperm2Pick	k % 4 = 0	28/6	0/0	seen	pin
+717	out	Semantics	vperm2Pick	k % 4 = 0	28/6	0/0	seen	pin
+719	in	Semantics	vperm2Pick	k % 4 = 1	22/6	0/0	seen	pin
+719	out	Semantics	vperm2Pick	k % 4 = 1	22/6	0/0	seen	pin
+721	in	Semantics	vperm2Pick	k % 4 = 2	20/6	0/0	seen	pin
+721	out	Semantics	vperm2Pick	k % 4 = 2	20/6	0/0	seen	pin
+723	in	Semantics	vblendAux	sel >>> i % 2 = 1	94/18	0/0	seen	pin
+723	out	Semantics	vblendAux	sel >>> i % 2 = 1	94/18	0/0	seen	pin
+725	in	Semantics	gatherStep	k = 8	10/6	0/0	seen	pin
+725	out	Semantics	gatherStep	k = 8	10/6	0/0	seen	pin
+727	in	Semantics	aligned16	a &&& 15 = 0	80/39	10085/3	seen	pin
+727	out	Semantics	aligned16	a &&& 15 = 0	80/39	10085/3	seen	pin
