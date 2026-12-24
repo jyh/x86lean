@@ -59,7 +59,7 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 899	in	pmovmskbLane	MM-HIGH	K	897 out more steps, 899 in fewer: they read bytes 8 and up, and v < 2^64, for the caller widens an MMX register	one lane or step more than the register has: it is shifted out	other
 899	out	pmovmskbLane	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	the MMX operand: its upper eight bytes are 0	other
 967	in	vlanes1	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
-973	out	mmxApply	LOW-HALF	L	the low 64 bits of a lanewise result read the low 64 of the operands (by kind)	the bit is shifted out, cut off or masked before it is written	holds
+973	out	mmxApply	LOW-HALF-K	K	the same for every kind that an MMX instruction has; haddw reads the high half of its first operand, and both callers refuse it (mmxTaken; D746; L until then)	the bit is shifted out, cut off or masked before it is written	holds
 1001	out	mmxApply	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
 1013	out	mmxApply	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
 1025	out	mmxApply	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
