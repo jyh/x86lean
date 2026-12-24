@@ -1054,11 +1054,13 @@ AMX. Its runner boots Linux. Its documentation says that the model's match with 
 proved, that the tests on processors left out the newest
 extensions, AVX10.2 and APX among them, and are not part of the repository, and that most undefined results are any value
 under one setting and the processor's own under another. This description of it is written from that documentation, and the model is in
-none of this paper's comparisons. On 2026-12-22 and 23 we ran it, for later versions of x86lean than the one measured here. On
-7{,}952 cases, four states for each of 1{,}988 test vectors, its answers and x86lean's were the same wherever x86lean does not mark the
-result undefined. On the 112 programs of x86lean's processor probes, every row came out as on the processor of the same machine; only
-lines that print CPUID or XCR0 differed. We take that as a check against slips and not as a second witness: both models come from the
-same manuals, and where a manual leaves a value open, theirs is in part fitted to processors. We do not know whether the released
+none of the comparisons above. On 2026-12-22 and 23 we ran it, for later versions of x86lean than the one measured here. On
+7{,}952 cases, four states for each of 1{,}988 test vectors, compared on the fields of Section~\ref{sec:validation:harness}, its answers and x86lean's
+were the same wherever x86lean does not mark the result undefined; in 153 of these cases both refuse. On the 112 programs of x86lean's
+processor probes we compared it with the processor of the same machine. In 73 of them every row met its expected value on both, and
+what the manual leaves undefined was not compared. The other 39 were compared by their whole output, and only
+lines that print CPUID or XCR0 differed. We take both results as checks against slips and not as a second witness: both models come from the
+same manuals, and where a manual leaves a value open, the released model's is in part fitted to processors. We do not know whether the released
 model is the x86 semantics of the October report.
 \src{docs/CLAIMS.tsv[afp\_instructions, roessle\_instructions]; abstracts via api.semanticscholar.org for DOIs 10.1145/3293880.3294102 and 10.1145/3519939.3523702,
 and 10.1145/3689723, and isa-afp.org/entries/X86\_Semantics.html, read 2026-09-12; docs/DECISIONS.md D220;
@@ -1170,13 +1172,13 @@ The model, its proofs, the differential harness and every record cited here are 
 \url{https://github.com/jyh/x86lean} under the Apache-2.0 licence, and archived on Zenodo at
 \url{https://doi.org/10.5281/zenodo.23105272}. Every figure this paper quotes from
 the manifest \texttt{docs/CLAIMS.tsv} names the commit it is pinned at and the command that re-derives
-it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v12} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
+it, and \texttt{python3 scripts/\allowbreak check\_\allowbreak claims.py} re-derives all of them and checks the paper's text against them. This text and that manifest are together at the tag \texttt{o38-arxiv-v13} of the repository, and the script is to be run there. The Lean toolchain is pinned by \texttt{lean-toolchain}; the reference model is ACL2
 x86isa at ACL2 commit \texttt{c8897a34}, pinned by \texttt{scripts/oracle\_revision.txt} and fetched
 by \texttt{scripts/setup\_oracle.sh}, which does not pin the host Lisp (the image at that commit was built
 with SBCL 2.6.8). The repository's scripts and records call the reference model ``the oracle''; in
 this paper that word names x86lean's source of undefined bits. This paper describes x86lean at commit
 \texttt{7e634fe}; later commits extend the model, by VEX-encoded instructions among others, and are not
-reported here, except the correction of XADD and XCHG in Section~\ref{sec:validation:harness}. Two others change a behaviour that this paper describes. BSF and BSR at a zero source
+reported here, except the correction of XADD and XCHG in Section~\ref{sec:validation:harness} and the two runs beside another model in Section~\ref{sec:related}. Two others change a behaviour that this paper describes. BSF and BSR at a zero source
 (Sections~\ref{sec:examples}, \ref{sec:undef:draw} and \ref{sec:undef:derived}) now leave the destination unmodified, following
 edition 093US. And the floating-point forms, which by Section~\ref{sec:model} answer as if DAZ and FZ were clear, now refuse when
 either bit is set, except two families added later, the approximate reciprocals and VFPCLASS. The Zenodo record above
