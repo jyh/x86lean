@@ -51254,7 +51254,7 @@ No `.lean` file moved.
 ## D742 — Row 504 (a) (O4, O114): the lemma on `roundPack` as a statement, its condition exact at every small format; and P1 of D741 is WRONG for 11 of its 265 rows (12-24, paris z145)
 **The question.** 15 rows of D741 were said to want one lemma: that more working bits round the same. What does it say exactly, does it cover the 15, and is it true? No Lean ran (the disk hold). **Nothing here is a proof.** The definitions were mirrored twice, in C at every format of up to 6 bits of exponent and 5 of fraction, and in Python at binary32 and binary64. The Python mirror was held to the machine's own addition, division and fused multiply-add of doubles, to nearest: 5,098,849 answers, none different.
 
-**The statement** (text; it has not been elaborated). For a format `f`, a mode `rc`, a sign, and naturals `m`, `d`, `j`:
+**The statement** (text; *elaborated and proved since, as it stands: D744*). For a format `f`, a mode `rc`, a sign, and naturals `m`, `d`, `j`:
 ```
 theorem roundPack_scale  (hm : 0 < m) :
     roundPack f rc neg (m * 2 ^ j) (e - j) = roundPack f rc neg m e
@@ -51295,8 +51295,8 @@ At the small formats all 14 are the same function at every pair and triple of fi
 The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own words and stood under "every argument" all the same. 2441 stood under the lemma on `roundPack`, which `cvtToInt` does not call: it rounds by `shiftOut` and `roundsUp`. All 11 are under a condition now, 26 where there were 15, and 254 are left. The calls keep it: `truncToInt`, `truncFlags` and `cvtToInt` are given binary32 or binary64 and 32 or 64, and a down-convert narrows. **How the rest were looked at:** 80 of the 265 stand on a definition with a free number, format or integer; these 11 came from them. The other 69 were gone through by number and rule, the source opened again for five of their definitions, and the 13 of the two `Bound` files asked by numbers or held by D741's factors. The 185 others, on definitions with no such argument, were not looked at again.
 
 **SEALED, in the place of P1 and P2:**
-- **READ by gemini, 12-24:** each of the four holds at every format by a proof on paper, and by 1,425,070 comparisons in a mirror of its own; the 14 rows follow. Not yet the kernel's word.
-- **P1b:** the four theorems hold as they stand, and by them the 14 rows at every format. WRONG IF one wants another side condition.
+- **READ by gemini, 12-24:** each of the four holds at every format by a proof on paper, and by 1,425,070 comparisons in a mirror of its own; the 14 rows follow. ***The kernel's word since: D744.***
+- **P1b:** the four theorems hold as they stand, and by them the 14 rows at every format. WRONG IF one wants another side condition. ***HELD: D744.***
 - **P1c:** the 254 hold at every argument.
 - **P2b:** the 26 hold under a condition, the 11 under the ones above, and every call keeps it.
 
@@ -51312,9 +51312,9 @@ The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own wor
 | a lane mask | 14 | in bits at or above the lane alone; the flags are the same | the format is binary64 |
 | `Fmt.w` (2151) | 1 | by one, at every format | |
 | the callers cut it | 14 | in one bit: 63, 127 or 511; line 4991 in the top bit of each lane of the length | the length or the count is another one |
-| `floorExp` saturates | 5 | both are 4096 or more from 0, on the same side | |
-| `shiftOut` and the root | 3 | 2109, 2113: in the half alone, and the rest stays on the same side of it. 2609: the last bit of the root is lost | |
-| `EvexLen.bits` | 3 | by one; each quotient that the callers take is the same (by 2, by 8 to 128, and `bits * from / to`) | the length is another one |
+| `floorExp` saturates | 5 | both are 4096 or more from 0, on the same side; line 4263 where the fraction has 12 bits at least (*gemini's read: D744*) | |
+| `shiftOut` and the root | 3 | 2109: in the half alone, and the rest stays on the same side of it. 2113: in the half alone, where the rest is 0. 2609: the last bit of the root is lost | |
+| `EvexLen.bits` | 3 | by one; each quotient that the callers take is the same (by 2, by 8 to 128, and `bits * from / to` with from < to and `to` a divisor of 128) | the length is another one |
 | the view of MXCSR | 3 | in bit 0, IE | |
 | the start of a draw | 2 | in bits at or above the count that is drawn | 64 bits are drawn |
 | the sign, `sgn` and `sgn64` | 2 | at a NaN alone | |
@@ -51328,6 +51328,31 @@ The rule of the nine said "formats binary32 and 64, w = 32 or 64" in its own wor
 
 **What it gives the theorems.** The column "differ" is the statement that each row wants of its definition: a weaker equality, "the same below bit k" or "the same but for the half". The second half of (c) is each call under it, and that is still not priced.
 
-**SEALED:** ***P3b:*** each entry of that column holds at every argument of its definition, for 2609 from a root of 0 with the steps that `fsqrt` gives, for `sgn` under 2^32 and for `sgn64` under 2^64. WRONG IF the kernel refuses one because it is false.
+**SEALED:** ***P3b:*** each entry of that column holds at every argument of its definition, for 2609 from a root of 0 with the steps that `fsqrt` gives, for `sgn` under 2^32 and for `sgn64` under 2^64. WRONG IF the kernel refuses one because it is false. ***WRONG for line 4263, found by gemini by hand before a theorem was asked: D744, which has P3c in its place.***
 
 No `.lean` file moved.
+
+## D744 — Row 504 (a) (O4, O114): the four theorems of D742 pass the kernel as they stand, and by them the 14 rows of rule STICKY are the same function at every format; and one entry of D743 is false at a small format (12-24, paris z147 and z148)
+**What is proved.** Lean ran on hosted runners, for the disk hold; the files are on the lab branch `paris/r474-same-theorems`. Everything named here rests on propext, Classical.choice and Quot.sound.
+
+| file | what | run |
+|---|---|---|
+| `lab/RoundPack.lean` | the four theorems of D742, with the conditions that its text has and no other | 51605404891, and again 51607119864 |
+| `lab/RoundRows.lean` | one lemma for the last arm of each of `fdiv`, `faddsub` and `ffma` | 51607296467 |
+| `lab/SameRound.lean` | the 14 rows: the moved definition = the definition, at every format, rounding mode and operand, under no condition | 51607969353 |
+
+`Lean.reduceBool` stands beside them as the control and names `Lean.trustCompiler`. `X86/SoftFloat.lean` has the same code there as here; two docstrings differ. The table is `lab/SAME-ROUND-2026-12-24.tsv`. **P1b HELD:** no other side condition was wanted.
+
+**The lemmas say more than the rows.** Any working width from a bound on gives the same answer, value and flags: for `fdiv` 2 * mw + 2 bits of the quotient (the model has 2 * mw + 4), for `faddsub` a threshold of mw + 2 (mw + 3), for `ffma` mw + 3 and 2 * mw + 4 (mw + 4 and 2 * mw + 5), where mw is the width of the fraction. A stand-in of one unit or of two gives the same.
+
+**The rows were asked at the wrong numbers first.** D713's table has the site numbers of the build that made it, and `same_row N` takes those of the build that runs. 2,829 of the 3,024 differ. The first run (51607296467) asked for "2041" and had a number of `roundPack`; it ended with 16 errors and no theorem. The table of D727 has both numbers, so its rows are not touched: all 377 agree with the join. `lab/sitemap.py` prints the number of today for a row of the table, with its definition and text.
+
+**The program has one line more** (`at whole`: the question is put to the whole body). D727's proofs were built again over it in the same run: 292 rows of `SameSub.lean`, 44 of `SameIf.lean` and 41 of `Same.lean`, all 377, no error.
+
+**What is left of D713's 708:** 391 rows are theorems now, and 317 are not: 240 said to hold at every argument (P1c), 26 under a condition (P2b), the 50 of D743, and one that is another function.
+
+**P3b OF D743 IS WRONG AT LINE 4263** (gemini's read of all 50 entries, by hand; 1 medium, 2 low). `floorExp` with 13 for 12 was said to give two values of 4096 or more. At a fraction of fewer than 12 bits the subtraction `f.mw - 12` stops at 0 and the moved value is the significand itself: at 5 bits of exponent and 10 of fraction, 0x6C00 gives 8192 and 1024. The script had drawn binary32 and binary64 alone, so no count of arguments could show it. It is the fault that D742 found in nine rows of D741, in the entry made after it. `lab/seatc.py` asks each fraction of 0 to 14 bits now: false at each argument that moves for 0 to 11, true for 12, 13 and 14. The one caller has the two formats, so the row stays where it is. The two low ones are mended in D743's table: line 2113 is about a rest of 0, and `bits * from / to` wants a `to` that divides the length.
+
+**SEALED, in the place of P3b:** ***P3c:*** each entry of the column holds at every argument of its definition, under the conditions of P3b, and line 4263 under `12 ≤ f.mw`. WRONG IF the kernel refuses one because it is false.
+
+**What it does not say:** nothing of the 317. No `.lean` file of the stack moved.
