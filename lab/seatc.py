@@ -129,7 +129,7 @@ def rootargs(): n = rnd.choice([num(12), num(60), num(30)**2]); return max(n.bit
 row(2609, "in", "SoftFloat", "let c := r ||| (1 <<< k) isqrtGo k n (if c * c ≤ n then c else r)", 1, rootargs, root, lambda *a: root(*a, one=2), lambda a, o, n: o == n + 1 and n % 2 == 0, "the last bit of the root alone, lost: from 0, with the steps that fsqrt gives")
 for site, i in ((3313, 0), (3315, 1), (3317, 2)):
     N = 128 << i; row(site, "in", "Semantics", "| .l128 => 128 | .l256 => 256 | .l512 => 512", 1, lambda: (rnd.randint(0, 2),), lambda l: 128 << l, lambda l, i=i: (128 << l) + (l == i),
-        lambda a, o, n: n == o + 1 and all(n * k // d == o * k // d for d in (8, 16, 32, 64, 128) for k in (1, 8, 16, 32) if k < d), "one more at its length; each quotient by 8 to 128, and each `bits * from / to` with from < to, is the same", ("the other two lengths", lambda a, i=i: a[0] != i))
+        lambda a, o, n: n == o + 1 and all(n * k // d == o * k // d for d in (2, 8, 16, 32, 64, 128) for k in (1, 8, 16, 32) if k < d), "one more at its length; each quotient by 2 and by 8 to 128, and each `bits * from / to` with from < to, is the same", ("the other two lengths", lambda a, i=i: a[0] != i))
 ev = lambda *t: lambda: (rnd.randint(0, 2), byts())
 def rdev(l, m, top=None): return read(16 << l, m, top=(511,) if top == l else ())
 for site, l, t in ((3327, 0, "| .l128 => (s.readMem128 a).setWidth 512"), (3331, 1, "| .l256 => (s.readMem128 (a + 16) ++ s.readMem128 a).setWidth 512")):
