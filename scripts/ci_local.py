@@ -212,7 +212,7 @@ def run_step(cmd, echo=True, shell=None):
     """(rc, last 30 lines) — streams the child's output as it arrives. `shell`: the step's own, `{0}` the file that holds `cmd`,
     as GitHub calls it; without one, `bash -e`."""
     if shell is not None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(prefix="x86lean-") as tmp:
             path = os.path.join(tmp, "step")
             open(path, "w", encoding="utf-8").write(cmd + "\n")
             return _stream([path if w == "{0}" else w for w in shell.split()], echo)

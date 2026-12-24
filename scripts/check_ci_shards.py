@@ -627,19 +627,19 @@ def check_gates_are_run(flows, gates, read):
 JOBS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_jobs.txt")
 JOBS_HEAD = ("# scripts/ci_jobs.txt -- the hash of each job of each workflow, and of the workflow beside its jobs, as a person last read it (check 18, D701).\n"
              "# Written by `check_ci_shards.py --write-commands`. A line that moves: read that job's diff first. Can a red be hidden, skipped or excused now?\n")
-UNSEALED = {"hwprobe.yml": "each new set of rows changes it, and harvest_readings.py refuses a set that no step runs"}
 
 
 def job_shas(flows):
     """{"ci.yml build": hash} of the workflows. ⛔ BaseLoader: each word stays as it is written, so `yes:` is not `on:` and `1` is not `true`, as they are to GitHub."""
     import yaml
     out = {}
-    for f, text in flows.items():
-        doc = yaml.load(text, Loader=yaml.BaseLoader) if f not in UNSEALED else None
-        if isinstance(doc, dict):
-            jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
-            out.update({f"{f} {k}": step_sha(j) for k, j in jobs.items()})
-            out[f"{f} (beside the jobs)"] = step_sha({k: v for k, v in doc.items() if k != "jobs" or not jobs})
+    for f, text in flows.items():           # the lines that are no comment, as text: a key that stands twice, an anchor and an empty value are lost in the parse (line 221)
+        out[f"{f} (its text)"] = step_sha([ln.rstrip() for ln in text.split("\n") if ln.strip() and not ln.lstrip().startswith("#")])
+        doc = yaml.load(text, Loader=yaml.BaseLoader)
+        doc = doc if isinstance(doc, dict) else {"": doc}
+        jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+        out.update({f"{f} {k}": step_sha(j) for k, j in jobs.items()})
+        out[f"{f} (beside the jobs)"] = step_sha({k: v for k, v in doc.items() if k != "jobs" or not jobs})
     return out
 
 
@@ -656,7 +656,7 @@ def check_jobs_are_sealed(flows, want):
     on any other job (reader-gemini, line 216). So the whole of each job has a hash in scripts/ci_jobs.txt, the order of its steps in it, and an edit is
     made in two files or is red.
     ⛔ NOT READ: what the edit does. The hash says that somebody wrote it again, and the reader of that commit reads the job's diff. A comment
-    of YAML is in no hash (one inside a `run:` is), nor is a workflow of UNSEALED, nor a setting at GitHub."""
+    of YAML is in no hash (one inside a `run:` is), nor is a setting at GitHub."""
     try:
         import yaml                                                                                                 # noqa: F401
     except ImportError:
@@ -668,7 +668,7 @@ def check_jobs_are_sealed(flows, want):
     out = [f"check 18: `{k}` is not the one that was read ({got[k]}, and scripts/ci_jobs.txt has {want[k]}). Read its diff. {again}" for k in sorted(set(got) & set(want)) if got[k] != want[k]]
     out += [f"check 18: `{k}` has no line in scripts/ci_jobs.txt. Read it. {again}" for k in sorted(set(got) - set(want))]
     out += [f"check 18: scripts/ci_jobs.txt has `{k}`, and it is gone: whatever it asked is asked no more. If that is meant, write the list again: check_ci_shards.py --write-commands" for k in sorted(set(want) - set(got))]
-    return out + [f"check 18: UNSEALED names {f}, which is not there: take its row out" for f in sorted(set(UNSEALED) - set(flows))]
+    return out
 
 
 def _flows_and_gates():
@@ -1225,7 +1225,9 @@ def _skip_seam_selftest():
         d = J18(F18[flow]); d = (f(d) or d) if f else None
         arm(what, "", needle is not None, needle, check=lambda _: check_jobs_are_sealed({**F18, flow: yaml.safe_dump(d, sort_keys=False)} if f else F18, sealed_jobs() if want is None else want))
     run18("CONTROL 18: the real workflows and the real list", None)
-    run18("CONTROL 18: a workflow written again with no edit has the same hashes", None, lambda d: None)
+    arm("CONTROL 18: a workflow written again with no edit moves its text and no job", "", False, check=lambda _: [
+        k for k, v in job_shas({"ci.yml": yaml.safe_dump(J18(F18["ci.yml"]), sort_keys=False)}).items() if (v == sealed_jobs()[k]) == k.endswith("(its text)")])
+    arm("CONTROL 18: a line of comment more moves nothing", "", False, check=lambda _: check_jobs_are_sealed({**F18, "ci.yml": "# more\n" + F18["ci.yml"]}, sealed_jobs()))
     J = lambda d, k: d["jobs"][k]; stp = lambda d, k, w: next(st for st in J(d, k)["steps"] if w in str(st.get("run", "")))
     at = lambda d, nm: next(i for i, st in enumerate(J(d, "build")["steps"]) if st.get("name") == nm)
     up = lambda d, nm, to: J(d, "build")["steps"].insert(at(d, to), J(d, "build")["steps"].pop(at(d, nm)))
@@ -1251,8 +1253,19 @@ def _skip_seam_selftest():
             ("a job taken out", "has `ci.yml selftest-gate`, and it is gone", lambda d: d["jobs"].pop("selftest-gate") and None)):
         run18(f"⛔ PLANT 18: {what} is caught", needle, f)
     run18("PLANT 18: a gate of scrub.yml excused with `|| true` is caught", "`scrub.yml ", lambda d: [st.update({"run": st["run"].rstrip("\n") + " || true"}) for j in d["jobs"].values() for st in j["steps"] if "run" in st] and None, flow="scrub.yml")
+    # Line 221: what the parse loses, a file that is no mapping, and the rest of the one file whose steps are free.
+    def text18(what, needle, flow, f):
+        arm(f"PLANT 18: {what} is caught", "", True, needle, check=lambda _: check_jobs_are_sealed({**F18, flow: f(F18.get(flow, ""))}, sealed_jobs()))
+    once = lambda a, b: lambda t: t.replace(a, b, 1) if a in t else ""
+    text18("a second `if:` above the real one", "`ci.yml (its text)` is not the one", "ci.yml", once("  selftest:\n", "  selftest:\n    if: false\n"))
+    text18("a second job `build` above the real one", "`ci.yml (its text)` is not the one", "ci.yml", once("jobs:\n", "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps: [{run: 'true'}]\n"))
+    text18("an anchor", "`ci.yml (its text)` is not the one", "ci.yml", once("name: ", "name: &a "))
+    text18("an empty text where nothing stood", "`scrub.yml (its text)` is not the one", "scrub.yml", once("workflow_dispatch:", 'workflow_dispatch: ""'))
+    text18("a new workflow that is empty", "`new.yml (its text)` has no line", "new.yml", lambda t: "# nothing\n")
+    # and hwprobe.yml, which was left out until gemini excused a probe in it: a job with a required check's name, and a step whose red is taken away
+    run18("PLANT 18: a job named `trailers` in hwprobe.yml is caught", "`hwprobe.yml trailers` has no line", lambda d: d["jobs"].update({"trailers": {"runs-on": "ubuntu-latest", "steps": [{"run": "true"}]}}), flow="hwprobe.yml")
+    run18("PLANT 18: `|| true` behind a probe is caught", "`hwprobe.yml referee` is not the one", lambda d: (lambda st: st.update({"run": st["run"].replace("./tiny_probe\n", "./tiny_probe || true\n") + " "}))(stp(d, "referee", "./tiny_probe" if any("./tiny_probe" in str(x.get("run")) for x in J(d, "referee")["steps"]) else "_probe")), flow="hwprobe.yml")
     arm("PLANT 18: a new workflow with no line is caught", "", True, "`new.yml x` has no line", check=lambda _: check_jobs_are_sealed({**F18, "new.yml": "on: push\njobs: {x: {steps: []}}"}, sealed_jobs()))
-    arm("PLANT 18: an unsealed workflow that is gone is caught", "", True, "UNSEALED names", check=lambda _: check_jobs_are_sealed({k: v for k, v in F18.items() if k not in UNSEALED}, sealed_jobs()))
     run18("⛔ PLANT 18: an empty list is a refusal", "REFUSAL", want={})
     arm("⛔ PLANT 18: no list is a refusal", "", True, "REFUSAL", check=lambda _: check_jobs_are_sealed(F18, sealed_jobs(JOBS + ".none")))
 
@@ -1261,10 +1274,11 @@ def _skip_seam_selftest():
     def uncalled(src):
         top = ast.parse(src).body
         made = {n.name for n in top if isinstance(n, ast.FunctionDef) and n.name.startswith("check_")}
-        return sorted(made - {c.func.id for n in top if isinstance(n, ast.AugAssign) and getattr(n.target, "id", "") == "bad"
-                              for c in ast.walk(n) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)})
+        return sorted(made - {n.value.func.id for n in top if isinstance(n, ast.AugAssign) and getattr(n.target, "id", "") == "bad"      # the call and nothing round it
+                              and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)})
     own = open(os.path.abspath(__file__), encoding="utf-8").read()
     arm("CONTROL: the gate itself calls each check that this file has", own, False, check=uncalled)
+    arm("PLANT: a call whose findings are cut off is no call", own.replace("bad += check_jobs_are_sealed(FLOWS, sealed_jobs())\n", "bad += check_jobs_are_sealed(FLOWS, sealed_jobs())[:0]\n"), True, "check_jobs_are_sealed", check=uncalled)
     for c in sorted({n.name for n in ast.parse(own).body if isinstance(n, ast.FunctionDef) and n.name.startswith("check_")}):
         arm(f"⛔ PLANT: the gate without its call of {c} is caught", re.sub(r"(?m)^bad \+= %s\(" % c, "bad += list(", own), True, c, check=uncalled)
 
@@ -1423,6 +1437,6 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"commands of one step need each other); its plain steps run the {len(_plain_commands(text))} commands of scripts/ci_commands.txt, each once; and each of the "
       f"{len(GATES)} gate scripts is run by one of the {len(FLOWS)} workflows, but {len(RUN_ELSEWHERE)} that need the oracle (check 17; not read by it: with which "
       f"words, and whether a red reaches anything); and the {len(job_shas(FLOWS))} lines of scripts/ci_jobs.txt are the hashes of the jobs as they stand (check 18; "
-      f"not read by it: {', '.join(sorted(UNSEALED))}, and what an edit does when its hash is written again). "
+      f"not read by it: what an edit does when its hash is written again). "
       f"NOT BOUNDED, declared: "
       f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")
