@@ -242,7 +242,7 @@ def tree_rows(infra, tips, name=None):
                 copy = os.path.join(d, "rows.tsv")
                 with open(copy, "w", encoding="utf-8", newline="") as fh:
                     fh.write(git("show", f"{ref}:{path}"))
-                rows |= infra.load_tree_baseline(copy) or set()
+                rows.update(infra.load_tree_baseline(copy) or ())      # a set in one repository, a Counter in another
     return rows
 
 
