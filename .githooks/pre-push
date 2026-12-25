@@ -130,7 +130,10 @@ cat > "$TMPIN"
 # Does this push go to origin itself under another spelling (its URL, a second remote)? Then this clone's copy of origin's refs is not believed when origin
 #   can not be asked. When git can not say where origin is: yes (prove_pre_push.sh ARM 30d to 30h). LIMIT: a host alias of ssh is another host here.
 place() { sed -E 's,^[a-z+]+://,,; s,^[^/@]*@,,; s,^([^/:]+)(:[0-9]+)?[:/]+,\1/,; s,/+$,,; s,\.git$,,' | tr '[:upper:]' '[:lower:]'; }
+#   A clone that holds no copy of a ref of origin (its one remote has another name) has nothing to believe: every commit is read (ARM 30l, 30m).
 to_origin() {
+  o=$(git for-each-ref --count=1 --format='%(refname)' refs/remotes/origin/ 2>/dev/null) || return 0
+  [ -n "$o" ] || return 1
   o=$( { git remote get-url --all origin && git remote get-url --push --all origin; } 2>/dev/null ) || return 0
   printf '%s\n' "$o" | place | grep -qxF -e "$(printf '%s\n' "$1" | place)"
 }

@@ -1516,6 +1516,20 @@ run_hook 1 red-30k-no-branch "rev-parse --verify --quiet refs/remotes/origin/tru
 fired red-30k-no-branch
 expect_out red-30k-no-branch "could not say which branch of origin it holds"
 git -C "$W" symbolic-ref -d refs/remotes/origin/HEAD; git -C "$W" update-ref -d refs/remotes/origin/trunk; git --git-dir="$REMOTE" update-ref -d refs/heads/trunk
+# A clone whose one remote is not called origin (gemini's read of 8a25d182): it holds no copy of a ref of origin, so nothing is believed and every commit is read.
+#   The hook refused each of its pushes and advised a fetch of a remote that is not there.
+git -C "$W" remote rename origin up30 2>/dev/null || bad "ARM 30l fixture: the remote was not renamed"
+note "ARM 30l a clean branch from a clone with no remote called origin expect 0"
+TO_NAME=up30; run_hook 0 green-30l-no-origin - 1 "refs/heads/up30 $H29 refs/heads/up30 $Z29"
+expect_out green-30l-no-origin "this clone's copy of its refs was believed"
+note "ARM 30m and a commit that leaks                                    expect 1"
+K30=$(git -C "$W" commit-tree -p "$H29" -m "the record is at $PRIVATE_PATH" "$H29^{tree}")
+run_hook 1 red-30m-no-origin - 1 "refs/heads/up30 $K30 refs/heads/up30 $Z29"
+expect_out red-30m-no-origin "carries a forbidden shape"
+note "ARM 30n and git can not say whether it holds a copy              expect 1"
+run_hook 1 red-30n-no-say "for-each-ref --count=1 --format=%(refname) refs/remotes/origin/" 2 "refs/heads/up30 $H29 refs/heads/up30 $Z29"
+fired red-30n-no-say
+TO_NAME=; git -C "$W" remote rename up30 origin 2>/dev/null; git -C "$W" config remote.origin.followRemoteHEAD never
 
 # ARM 31 -- THE OLDEST COMMIT IS NOT THE ONE WITH THE OLDEST DATE. An orphan branch: P has the leak, A and B stand on P, M joins them. A takes the leak out
 #   and is dated before P (a rebase or a wrong clock does that), so by date A was the last of the list, its parent P the base, and P was never read.
