@@ -79,8 +79,8 @@ int main(void) {
     if (stray >= 0) printf("  STRAY WRITE byte[%+ld] %02x pattern %02x", stray - BASE, buf[stray], PATTERN[stray]);
     printf("\n");
   }
-  printf("rows %zu disagreements %zu\n", n, bad);
   printf("x86isa-rule agreement %zu of %zu; rows where the rules differ %zu, silicon took the SDM's value on %zu\n",
          xagree, n, ndiffer, differ_sdm);
+  printf("rows %zu disagreements %zu\n", n, bad);       /* the last line, and the one line that check_referee_outs.py takes for the end (D799) */
   return bad ? 1 : 0;
 }

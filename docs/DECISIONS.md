@@ -52418,3 +52418,20 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 - `check_flag_strictness.py` exempts `push_shapes_test.py` by its bytes. The new bytes were given an unknown word: rc 2.
 - **Two gates that master does not run were red on the merged tree:** one `open` without an encoding, mended; and check 18 of `check_ci_shards.py`, which asks for a reading of `scrub.yml` after its change by pull request 296. Read: on a branch every scan takes all that the branch adds, and a list accepts nothing that the push itself brings. Neither can hide a red.
 - **Not covered, found by gemini since:** a commit with two `encoding` headers, of which git goes by the first (saltbench pull request 659 has a cure). It is the next change of these files.
+
+## D799 — Row 579 (O114): the check of the referee's files asks for each file that this machine had to write (12-25, paris z189)
+
+**What it is about.** D785 put a last step into the job `referee`: each output file is there and came to its end. reader-gemini read it (its line 333) and found two kinds of loss that it still passed.
+
+- **It asked for 223 files, and a machine with AVX-512 writes 460.** A file was asked for only if its step has no `if:` and its name no `$`. So 237 files could be missing: 195 of steps that ask for the processor, 23 of steps that run unless the job is cancelled, 11 whose names a loop fills in, and 8 that one of two steps writes, whichever runs. The `if:` of a step is asked now of the environment that the forge asked, and a loop's names are written out. A step, a loop or a `continue` that is not of a form it knows is refused.
+- **Held against the last run as it was** (51787354468, before this change): the rule gives 460 files for the Ubuntu machine and 263 for the Mac, and those are the numbers that the two logs print.
+- **A file could stop at a line that is an end somewhere.** `packss_mm_probe` prints its last line in a loop, once for each of two mnemonics, and one of the two was enough. It must be there as often as the loop turns; the number is read from the loop. `bitstr_probe` printed two closing lines, and the first is what most programs print last. The two have changed places.
+- **All 49 programs were asked,** and those two were the only ones. It stays so: a program that prints, before its end, a line that would be read as an end is refused, and so is a last line in a loop whose turns are not to be read.
+- **Why one probe was changed and the other not.** A reading of a processor counts for the rows it read, by their hash. The hash of `bitstr` covers its generated rows; that of `packss_mm`, whose rows are written by hand, covers the program too, so a change there would have thrown its readings away.
+- **LOW 1:** an `#else` parts two last lines as an `else` does. What stands in a comment of a program is not read any more.
+- **LOW 2 is refused.** `rows 38 disagreements 0 skipped`, or a row glued to the last line with a blank between, is taken for an end. Both are words that no program prints. A file that lost its tail ends in a line that is cut, which is caught, or in a whole line of its program, which is asked now.
+- **Item 155 (paris-gemini), taken whole:** a check that ends red by a line on stderr and a number, or by an error of Python's own, had no first line in the log and none on the run's page. `finding_first` in `scripts/portable.py` holds stderr too and names the error. Two of the ten checks that use it could end so, and this one is one of them; its reading of the workflow and the programs stands inside it now.
+
+**Held by** 57 arms; each of 37 changes to the new rules, taken alone, turns the self-test red. Two had not at first: one was dead code, and is gone; the other had no arm for a brace inside a string.
+
+**Not covered.** A report of `--cpuid` may still stop between two of its lines, and a program that refuses several rows between two refusals.

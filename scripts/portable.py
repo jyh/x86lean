@@ -298,18 +298,19 @@ def finding_first(fn):
     """For the function of a check that prints and returns the exit code: a red run says first what is wrong (D782).
 
     Of 33 checks that were driven red, nine printed what they had read before what they had found, one of them under 229 lines. What `fn`
-    prints is held here; when it ends red, one line goes out before it: what `first_line` was given, or else the first held line that begins
-    with ⛔, or else the text of a `SystemExit`. Nothing held is dropped, and a run that ends with 0 prints what it printed. In GitHub Actions
-    the line is an error command too, so it stands on the run's page before the log can be opened.
-    LIMITS: a run that is killed loses what was held; what a child process or stderr prints comes before it. So do not put it on a `main` that
-    also runs the self-test.
+    prints is held here (stdout and stderr); when it ends red, one line goes out before it: what `first_line` was given, or else the first
+    held stdout or stderr line that begins with ⛔, or else the text of a `SystemExit` or an uncaught `Exception`. Nothing held is dropped,
+    each stream goes back to its own stream, and a run that ends with 0 prints what it printed. In GitHub Actions the line is an error command
+    too, so it stands on the run's page before the log can be opened.
+    LIMITS: a run that is killed loses what was held; what an uncaptured child process writes directly to a file descriptor comes before it.
+    So do not put it on a `main` that also runs the self-test.
     """
     @functools.wraps(fn)
     def held(*a, **k):
-        out, red, outer, exit_msg = io.StringIO(), True, FIRST_LINE[:], None
+        out, err, red, outer, exit_msg = io.StringIO(), io.StringIO(), True, FIRST_LINE[:], None
         FIRST_LINE.clear()
         try:
-            with contextlib.redirect_stdout(out):
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 rc = fn(*a, **k)
             red = rc not in (0, None)
             return rc
@@ -318,10 +319,16 @@ def finding_first(fn):
             if isinstance(e.code, str):
                 exit_msg = next((x.strip().lstrip("⛔ \t").strip() for x in e.code.splitlines() if x.strip().lstrip("⛔ \t").strip()), None)
             raise
+        except Exception as e:
+            detail = " ".join(str(e).split())
+            exit_msg = f"{type(e).__name__}: {detail}" if detail else type(e).__name__
+            raise
         finally:
-            text = out.getvalue()
+            text, etext = out.getvalue(), err.getvalue()
             if red:
-                where, said = FIRST_LINE[0] if FIRST_LINE else (None, next((x.strip().lstrip("⛔ \t").strip() for x in text.splitlines() if x.strip().startswith("⛔") and x.strip().lstrip("⛔ \t").strip()), None) or exit_msg)
+                def _bang(s):
+                    return next((x.strip().lstrip("⛔ \t").strip() for x in s.splitlines() if x.strip().startswith("⛔") and x.strip().lstrip("⛔ \t").strip()), None)
+                where, said = FIRST_LINE[0] if FIRST_LINE else (None, _bang(text) or _bang(etext) or exit_msg)
                 if said:
                     print(f"FAIL {where}: {said}" if where else f"FAIL {said}")
                     if os.environ.get("GITHUB_ACTIONS") == "true":
@@ -329,6 +336,8 @@ def finding_first(fn):
                         at = f" file={name}" + (f",line={line}" if line.isdigit() else "") if where else ""
                         print(f"::error{at}::" + said.replace("%", "%25"))
             sys.stdout.write(text)
+            sys.stdout.flush()
+            sys.stderr.write(etext)
             FIRST_LINE[:] = outer
     return held
 
@@ -531,6 +540,52 @@ def selftest() -> int:
        "CONTROL - an explicit first_line or held ⛔ line wins over SystemExit text")
     ok(run_held(lambda: sys.exit(2))[1] == [] and run_held(lambda: sys.exit("  ⛔  "))[1] == [] and run_held(lambda: sys.exit(""))[1] == [],
        "CONTROL - an integer or empty/mark-only SystemExit prints no bare FAIL line")
+
+    def run_held_both(fn, ci=False):
+        buf, ebuf, was = io.StringIO(), io.StringIO(), os.environ.get("GITHUB_ACTIONS")
+        if ci:
+            os.environ["GITHUB_ACTIONS"] = "true"
+        else:
+            os.environ.pop("GITHUB_ACTIONS", None)
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(ebuf):
+                try:
+                    rc = finding_first(fn)()
+                except SystemExit as e:
+                    rc = ("exit", e.code)
+                except Exception as e:
+                    rc = ("exc", type(e).__name__)
+        finally:
+            os.environ.pop("GITHUB_ACTIONS", None) if was is None else os.environ.__setitem__("GITHUB_ACTIONS", was)
+        return rc, buf.getvalue().splitlines(), ebuf.getvalue().splitlines()
+
+    def _stderr_refuse():
+        print("  ok  read")
+        print("⛔ check_referee_outs: nope is no folder", file=sys.stderr)
+        raise SystemExit(2)
+
+    ok(run_held_both(_stderr_refuse, ci=True)
+       == (("exit", 2),
+           ["FAIL check_referee_outs: nope is no folder",
+            "::error::check_referee_outs: nope is no folder",
+            "  ok  read"],
+           ["⛔ check_referee_outs: nope is no folder"]),
+       "a stderr ⛔ line with an integer SystemExit becomes FAIL and ::error, and stderr keeps its line")
+    ok(run_held_both(lambda: (print("  ok  read"), print("plain warning", file=sys.stderr), sys.exit(2)))
+       == (("exit", 2), ["  ok  read"], ["plain warning"]),
+       "CONTROL - non-⛔ stderr text with an integer SystemExit prints no FAIL line")
+    ok(run_held_both(lambda: (print("  ok  read"), (_ for _ in ()).throw(ValueError("bad\n  row"))), ci=True)
+       == (("exc", "ValueError"),
+           ["FAIL ValueError: bad row", "::error::ValueError: bad row", "  ok  read"],
+           []),
+       "an uncaught Exception becomes a single-line FAIL and ::error before held stdout")
+    ok(run_held_both(lambda: (_ for _ in ()).throw(KeyError()))[1] == ["FAIL KeyError"],
+       "an uncaught Exception with no message names its type")
+    ok(run_held_both(lambda: (print("  ⛔ held stdout"), print("⛔ held stderr", file=sys.stderr), (_ for _ in ()).throw(ValueError("boom"))))[1][0]
+       == "FAIL held stdout",
+       "CONTROL - held stdout ⛔ wins over stderr ⛔ and uncaught Exception")
+    ok(run_held_both(lambda: (print("note", file=sys.stderr), 0)[1]) == (0, [], ["note"]),
+       "CONTROL - a green run keeps its stderr untouched and prints no FAIL line")
     long = run_held(says(1, ("docs/A.md", "c" * 500, "Correct it", 3)))[1][0]
     ok(len(long) == 200 and long.endswith("c… (and 3 more). Correct it."), "a long cause is cut to 200 characters in all, and the step is kept")
 
