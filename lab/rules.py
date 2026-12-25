@@ -26,10 +26,10 @@ g('QUOT', 'L', 'N/d does not move: finite over length, kind, size', why('a divis
 g('QUOT-W', 'K', 'N/w does not move for the widths that callers give (w >= 2, a divisor)', '967i 1361i 1363i 1365i 1551i 1569i 4543i')
 g('QUOT-C', 'C', 'EvexLen.bits is one more; every call of it stands under a quotient that does not move', '3313i 3315i 3317i')
 g('WIDER', 'L', 'the read falls to the 16-byte branch; vpmovxApply reads its low bytes only', '5o 5745o 5749o')
-g('STEP-OUT', 'L', 'one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)', '775i 795i 881i 1299i 1317i 1357i 1389i 1407i 1533i 1779i 1969i 2551i 2625i 2015i 2745i 4529i 4921i 5039i 5937i 5941i 5945i 5953i')
-g('STEP-ZERO', 'L', 'one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out', '1295i 1385i 1403i 1441i 1529i 2275i 2537i 6089i 6101i 899o')
-g('BIT-ABOVE', 'L', 'a bit or byte above the register reads 0, and the search ends with its default', '1975i 1985i 4979i')
-g('MM-HIGH', 'K', '897 out more steps, 899 in fewer: they read bytes 8 and up, and v < 2^64, for the caller widens an MMX register', '897o 899i')
+g('STEP-OUT', 'L', 'one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)', '775i 795i 881i 1299i 1317i 1357i 1389i 1407i 1533i 1779i 1969i 2275i 2551i 2625i 2015i 2745i 4529i 4921i 5039i 5937i 5941i 5945i 5953i')
+g('STEP-ZERO', 'L', 'one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out', '1295i 1385i 1403i 1441i 1529i 2537i 4979i 6089i 6101i 899o')
+g('BIT-ABOVE', 'L', 'one step more of a search looks above the register, where all is 0: 1975 wants a 1, finds none and gives its default, 16; 1985 wants a 0 and finds it at 16, which is the default', '1975i 1985i')
+g('MM-HIGH', 'K', 'fewer steps for the 16: 897 out takes 15, 899 in takes 14; bytes 14 and 15 are not read, and they are 0, for the caller widens an MMX register (v < 2^64)', '897o 899i')
 g('LEN17', 'C', 'an implicit length of 17 for 16: every comparison with an index below 16 agrees, and 1<<<17 = 1<<<16 = 0; needs that b has no 0 below its length', '1987i')
 g('SHL-OUT', 'L', 'the turned top bit is shifted left out of the width', '21o 35o 47o 507o 685o 689o 693o 765o 813o 1001o 1013o 1025o 2345o 3341o 3669o 5063o 5857o 5999o 6059o 6071o')
 g('SHL-OUT-W', 'K', 'the same, by (2i+1)*w: w >= 1', '1563o')
@@ -79,7 +79,7 @@ g('IMUL', 'C', 'a wider product: the low half is the same, and the high half has
 g('DIV-ROOT', 'L', 'one significand in range divides 2^72 + 1, 14384033; there the quotient is one more and its root is the same', '1653i')
 
 # D713's sentence names another reason than the source has: (how the sentence begins, the rules under which it is so)
-OTHER = [("one lane or step more than the register has", {"QUOT", "QUOT-W", "MM-HIGH", "STEP-ZERO", "BIT-ABOVE", "LEN17"}), ("one lane more: it is shifted out", {"STEP-ZERO"}),
+OTHER = [("one lane or step more than the register has", {"QUOT", "QUOT-W", "MM-HIGH", "STEP-ZERO", "BIT-ABOVE", "LEN17"}),
          ("the bit is shifted out, cut off or masked", {"EIGHT", "BOTH-HERE"}), ("a working width, a stand-in", {"LANE-MASK", "LOW-ZERO", "SET-BIT"}), ("the next test gives the same", {"DENORMAL"}),
          ("the MMX operand", {"STEP-ZERO"}), ("the sign, which the flags do not read", {"CALLEE-LOW"}), ("128 * from / to only chooses", {"QUOT", "UNREAD"})]
 keys = [r[0] + r[1][0] for r in R]
@@ -98,7 +98,16 @@ t('QUOT divisors', all(N // (d - 1) == N // d for N in L for d in (32, 64, 128))
 t('QUOT dividends', all((N + 1) // w == N // w for N in (64,) + L for w in (8, 16, 32, 64)))
 t('QUOT from/to', all((N + 1) * f // o == N * f // o for N in L for f in sz for o in sz if f < o))
 t('REFUSED', all((i // 63 % 2 == i // 64 % 2) or i % 4 in (1, 3) or i // 4 % 4 in (1, 3) for i in range(256)))
-t('MM 128/7 128/9', (128 // 7, 128 // 9, 129 // 8, 127 // 8) == (18, 14, 16, 15))
+t('MM-HIGH: 127/8 and 128/9 are 15 and 14 steps for 16; STEP-ZERO: 128/7 is two more', (127 // 8, 128 // 9, 128 // 8, 128 // 7) == (15, 14, 16, 18))
+# the step past the end of each fold, from the source: (how far its term is shifted, the width of what it is put into); None: it is added or put in unshifted
+PAST = {'775i': (8 * 16, 128), '795i': (4 * 32, 128), '881i': (8 * 8, 64), '1299i': ((4 + 4) * 16, 128), '1317i': (4 * 32, 128), '1357i': (16 * 8, 128), '1389i': ((8 + 8) * 8, 128), '1407i': ((4 + 4) * 16, 128),
+        '1533i': ((8 + 8) * 8, 128), '1779i': (16 * 8, 128), '1969i': (16, 16), '2275i': (32 * 4, 128), '2551i': (64 * 2, 128), '2625i': (32 * 4, 128), '2015i': (32 * 4, 128), '2745i': (8 * 16, 128), '4529i': (8 * 8, 64),
+        '4921i': (4 * 64, 256), '5039i': (32 * 4, 128), '5937i': (4 * 32, 128), '5941i': (8 * 16, 128), '5945i': (4 * 32, 128), '5953i': (8 * 32, 256),
+        '1295i': ((0 + 4) * 16, 128), '1385i': ((0 + 8) * 8, 128), '1403i': ((0 + 4) * 16, 128), '1529i': ((0 + 8) * 8, 128), '2537i': (32 * 2, 128), '4979i': (64, 128), '899o': (17, 64), '1441i': None, '6089i': None, '6101i': None}
+of = lambda rule: {k for k in G if G[k][0][0] == rule}
+t('STEP-OUT: the term past the end is shifted out; STEP-ZERO: it is not', {k for k, v in PAST.items() if v and v[0] >= v[1]} == of('STEP-OUT') and {k for k, v in PAST.items() if not v or v[0] < v[1]} == of('STEP-ZERO'))
+find = lambda n, p: next((i for i in range(n) if p(i)), None)      # List.find? over List.range n
+t('BIT-ABOVE: at 17 steps 1975 finds nothing, 1985 finds 16, and both give 16', of('BIT-ABOVE') == {'1975i', '1985i'} and find(17, lambda j: 0 >> j & 1) is None and find(17, lambda i: (2**128 - 1) >> (8 * i) & 255 == 0) == 16 and find(16, lambda i: (2**128 - 1) >> (8 * i) & 255 == 0) is None)
 def go(f, n, lo, hi):
     while f and lo + 1 < hi:
         m = (lo + hi) // 2; f -= 1

@@ -46,18 +46,18 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 693	out	shaPack	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
 755	in	vlaneSel	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
 765	out	valignrApply	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
-775	in	vshufbApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-795	in	vshufpApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+775	in	vshufbApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+795	in	vshufpApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 813	out	vshufpApply	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
 837	out	mxcsrMove	CUT-WRITE	L	the write behind it, in the same definition, takes fewer bits	the bit is shifted out, cut off or masked before it is written	holds
 845	out	mmxExtrw	LOW-HALF	L	the low 64 bits of a lanewise result read the low 64 of the operands (by kind)	the bit is shifted out, cut off or masked before it is written	holds
 849	out	mmxInsrw	LOW-HALF	L	the low 64 bits of a lanewise result read the low 64 of the operands (by kind)	the bit is shifted out, cut off or masked before it is written	holds
-881	in	mmxShufb	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+881	in	mmxShufb	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 893	out	pmovmskbLane	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
 897	in	pmovmskbLane	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
-897	out	pmovmskbLane	MM-HIGH	K	897 out more steps, 899 in fewer: they read bytes 8 and up, and v < 2^64, for the caller widens an MMX register	the MMX operand: its upper eight bytes are 0	holds
-899	in	pmovmskbLane	MM-HIGH	K	897 out more steps, 899 in fewer: they read bytes 8 and up, and v < 2^64, for the caller widens an MMX register	one lane or step more than the register has: it is shifted out	other
-899	out	pmovmskbLane	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	the MMX operand: its upper eight bytes are 0	other
+897	out	pmovmskbLane	MM-HIGH	K	fewer steps for the 16: 897 out takes 15, 899 in takes 14; bytes 14 and 15 are not read, and they are 0, for the caller widens an MMX register (v < 2^64)	the MMX operand: its upper eight bytes are 0	holds
+899	in	pmovmskbLane	MM-HIGH	K	fewer steps for the 16: 897 out takes 15, 899 in takes 14; bytes 14 and 15 are not read, and they are 0, for the caller widens an MMX register (v < 2^64)	one lane or step more than the register has: it is shifted out	other
+899	out	pmovmskbLane	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	the MMX operand: its upper eight bytes are 0	other
 967	in	vlanes1	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
 973	out	mmxApply	LOW-HALF-K	K	the same for every kind that mmxTaken has; haddw and six others read the high half, and both callers refuse them (D746; L until then)	the bit is shifted out, cut off or masked before it is written	holds
 1001	out	mmxApply	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
@@ -67,27 +67,27 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 1109	out	vbinApply	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
 1115	out	vbinApply	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
 1117	out	vbinApply	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
-1295	in	vpackusd	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
-1299	in	vpackusd	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-1317	in	vpermilApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1295	in	vpackusd	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+1299	in	vpackusd	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1317	in	vpermilApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 1323	in	vpermilAux	MOD	L	the bit is 0 modulo what is taken (32, 64, 4, 8)	the bit is shifted out, cut off or masked before it is written	holds
 1323	out	vpermilAux	MOD	L	the bit is 0 modulo what is taken (32, 64, 4, 8)	the bit is shifted out, cut off or masked before it is written	holds
-1357	in	phaddswRule	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1357	in	phaddswRule	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 1361	in	vhadd	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
 1363	in	vhadd	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
 1365	in	vhadd	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
-1385	in	vpacksswb	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
-1389	in	vpacksswb	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-1403	in	vpackss	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
-1407	in	vpackss	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1385	in	vpacksswb	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+1389	in	vpacksswb	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1403	in	vpackss	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+1407	in	vpackss	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 1437	out	vsadLane	EIGHT	L	eight terms, each with bit 63 turned: 8 * 2^63 = 0; nothing is cut	the bit is shifted out, cut off or masked before it is written	other
-1441	in	vsadLane	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+1441	in	vsadLane	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
 1445	in	vmulhrswLane	SLICE	L	the product is read to bit 30 and moves from bit 31 up	the bit is shifted out, cut off or masked before it is written	holds
 1445	out	vmulhrswLane	SLICE	L	the product is read to bit 30 and moves from bit 31 up	the bit is shifted out, cut off or masked before it is written	holds
 1447	in	vmulhrswLane	SLICE	L	the product is read to bit 30 and moves from bit 31 up	the bit is shifted out, cut off or masked before it is written	holds
 1447	out	vmulhrswLane	SLICE	L	the product is read to bit 30 and moves from bit 31 up	the bit is shifted out, cut off or masked before it is written	holds
-1529	in	vpackus	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
-1533	in	vpackus	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1529	in	vpackus	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+1533	in	vpackus	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 1551	in	vunpack	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
 1563	out	vunpackAux	SHL-OUT-W	K	the same, by (2i+1)*w: w >= 1	the bit is shifted out, cut off or masked before it is written	holds
 1569	in	vlanes	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
@@ -104,21 +104,21 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 1705	out	Bound.rcpCanon	DIV-NONE	L	no significand in range divides the number that is moved to or from, so the quotient is the same at each	the same value, or one inside the bound that the instruction has	holds
 1719	in	vblendvApply	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
 1759	in	mpsadbwLane	RANGE	K	the operand is under 8, or under 2^w	sel is under 8	holds
-1779	in	mpsadbwLane	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1779	in	mpsadbwLane	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 1821	in	roundLane	SIGN01	L	the sign is 0 or 1	the sign is 0 or 1	holds
 1929	in	roundPacked	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
 1941	out	pcmpstrStep	CUT-WRITE	L	the write behind it, in the same definition, takes fewer bits	the bit is shifted out, cut off or masked before it is written	holds
 1957	out	pcmpstrRule	REFUSED	L	finite over imm8: each value that moves is refused before	the refused formats lie there	holds
 1963	out	pcmpstrRule	BOTH-HERE	L	the bit is turned in both sides of an equality of the same definition	the bit is shifted out, cut off or masked before it is written	other
-1969	in	pcmpstrRule	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-1975	in	pcmpstrRule	BIT-ABOVE	L	a bit or byte above the register reads 0, and the search ends with its default	one lane or step more than the register has: it is shifted out	other
-1985	in	pcmpImplicitLen	BIT-ABOVE	L	a bit or byte above the register reads 0, and the search ends with its default	one lane or step more than the register has: it is shifted out	other
+1969	in	pcmpstrRule	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+1975	in	pcmpstrRule	BIT-ABOVE	L	one step more of a search looks above the register, where all is 0: 1975 wants a 1, finds none and gives its default, 16; 1985 wants a 0 and finds it at 16, which is the default	one lane or step more than the register has: it is shifted out	other
+1985	in	pcmpImplicitLen	BIT-ABOVE	L	one step more of a search looks above the register, where all is 0: 1975 wants a 1, finds none and gives its default, 16; 1985 wants a 0 and finds it at 16, which is the default	one lane or step more than the register has: it is shifted out	other
 1987	in	pcmpImplicitLen	LEN17	C	an implicit length of 17 for 16: every comparison with an index below 16 agrees, and 1<<<17 = 1<<<16 = 0; needs that b has no 0 below its length	one lane or step more than the register has: it is shifted out	other
 1997	in	vhaddpsAll	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
 1997	out	vhaddpsAll	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
 2003	in	vhaddpsAll	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
 2003	out	vhaddpsAll	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
-2015	in	vhaddpsAll	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+2015	in	vhaddpsAll	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 2017	in	SoftFloat.fdiv	LANE-MASK	C	the lane mask of an answer is wider; each caller cuts to the lane (2151 is Fmt.w, read by the lane masks alone)	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)	holds
 2017	out	SoftFloat.fdiv	LANE-MASK	C	the lane mask of an answer is wider; each caller cuts to the lane (2151 is Fmt.w, read by the lane masks alone)	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)	holds
 2041	in	SoftFloat.fdiv	STICKY	L	more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same, by theorem: lab/SameRound.lean (D744)	a working width, a stand-in for a small term, or fuel: the rounding does not move	holds
@@ -135,7 +135,7 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 2207	out	SoftFloat.faddsub	STICKY	L	more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same, by theorem: lab/SameRound.lean (D744)	a working width, a stand-in for a small term, or fuel: the rounding does not move	holds
 2211	in	SoftFloat.faddsub	STICKY	L	more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same, by theorem: lab/SameRound.lean (D744)	a working width, a stand-in for a small term, or fuel: the rounding does not move	holds
 2215	in	SoftFloat.faddsub	STICKY	L	more working bits, a farther stand-in or a last unit far below a half: the answer rounds the same, by theorem: lab/SameRound.lean (D744)	a working width, a stand-in for a small term, or fuel: the rounding does not move	holds
-2275	in	cvtpkAll	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane more: it is shifted out	other
+2275	in	cvtpkAll	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane more: it is shifted out	holds
 2337	in	SoftFloat.toBinary64	LOW-ZERO	L	the masked bit is 0: m is shifted by 21 at least	a working width, a stand-in for a small term, or fuel: the rounding does not move	other
 2345	out	SoftFloat.toBinary64	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
 2365	in	SoftFloat.truncFlags	SATURATE	K	the next test answers the same where w <= bias f; each call has binary32 or binary64 and w = 32 or 64 (D742; L until then)	the next test gives the same answer for infinities, NaNs and all that saturates	holds
@@ -149,8 +149,8 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 2433	out	SoftFloat.cvtToInt	SATURATE	K	the next test answers the same where w <= bias f; each call has binary32 or binary64 and w = 32 or 64 (D742; L until then)	the next test gives the same answer for infinities, NaNs and all that saturates	holds
 2441	in	SoftFloat.cvtToInt	DENORMAL	K	a denormal, or one unit more of it, is far below a half: where the exponent has 3 bits at least; shiftOut and roundsUp, not roundPack (D742; under STICKY until then)	the next test gives the same answer for infinities, NaNs and all that saturates	other
 2493	in	cmpAll	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
-2537	in	vcvtpd2psAll	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
-2551	in	vsqrtpdAll	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+2537	in	vcvtpd2psAll	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+2551	in	vsqrtpdAll	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 2553	in	SoftFloat.fsqrt	LANE-MASK	C	the lane mask of an answer is wider; each caller cuts to the lane (2151 is Fmt.w, read by the lane masks alone)	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)	holds
 2553	out	SoftFloat.fsqrt	LANE-MASK	C	the lane mask of an answer is wider; each caller cuts to the lane (2151 is Fmt.w, read by the lane masks alone)	the write cuts the result to the lane; the binary32 callers do pass bits above it (line 257)	holds
 2563	in	SoftFloat.fsqrt	SET-BIT	L	the bit more is the sign, and the sign is set beside it	a working width, a stand-in for a small term, or fuel: the rounding does not move	other
@@ -159,12 +159,12 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 2609	in	SoftFloat.isqrtGo	STICKY-C	C	the value moves (half of a term that is all shifted out; the last bit of a root) and roundPack rounds the same	a working width, a stand-in for a small term, or fuel: the rounding does not move	holds
 2613	in	vsqrtpsAll	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
 2613	out	vsqrtpsAll	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the bit is shifted out, cut off or masked before it is written	holds
-2625	in	vsqrtpsAll	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+2625	in	vsqrtpsAll	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 2643	in	vaddsubAll	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
 2659	in	vparithAll	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
 2703	in	vminmaxFlags	SIGN	L	preFlags does not read the sign (2703 at binary32: nor any bit above the lane)	the sign, which the flags do not read	holds
 2703	out	vminmaxFlags	SIGN	L	preFlags does not read the sign (2703 at binary32: nor any bit above the lane)	the sign, which the flags do not read	holds
-2745	in	aesOfBytes	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+2745	in	aesOfBytes	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 2757	in	aesSubBytes	DEFAULT	L	the lookup never fails: a byte in a table of 256	the default of a lookup that never fails	holds
 2757	out	aesSubBytes	DEFAULT	L	the lookup never fails: a byte in a table of 256	the default of a lookup that never fails	holds
 3281	out	stepKSel	QUOT	L	N/d does not move: finite over length, kind, size	a divisor of a count: one less gives the same quotient	holds
@@ -251,7 +251,7 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 4489	out	dwordAt	BOTH	C	the bit is turned in both sides of an equality, which stands in the caller	compared, not written: the flipped bit is flipped in both doublewords	holds
 4521	in	mshiftLane	MOD	L	the bit is 0 modulo what is taken (32, 64, 4, 8)	the bit is shifted out, cut off or masked before it is written	holds
 4521	out	mshiftLane	MOD	L	the bit is 0 modulo what is taken (32, 64, 4, 8)	the bit is shifted out, cut off or masked before it is written	holds
-4529	in	mshiftLane	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+4529	in	mshiftLane	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 4543	in	vshiftvAt	QUOT-W	K	N/w does not move for the widths that callers give (w >= 2, a divisor)	one lane or step more than the register has: it is shifted out	other
 4545	out	writeDown	CUT-WRITE	L	the write behind it, in the same definition, takes fewer bits	cut by the write, which takes fewer bits	holds
 4547	out	writeDown	CUT-WRITE	L	the write behind it, in the same definition, takes fewer bits	cut by the write, which takes fewer bits	holds
@@ -276,12 +276,12 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 4859	out	pmovxRead	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
 4901	in	permvCount	QUOT	L	N/d does not move: finite over length, kind, size	a dividend of a count: one more gives the same quotient	holds
 4903	in	permvCount	QUOT	L	N/d does not move: finite over length, kind, size	a dividend of a count: one more gives the same quotient	holds
-4921	in	vpermqApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-4979	in	clmul64	BIT-ABOVE	L	a bit or byte above the register reads 0, and the search ends with its default	one lane or step more than the register has: it is shifted out	other
+4921	in	vpermqApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+4979	in	clmul64	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
 4991	out	Cpu.readDdupEvex	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
 4993	out	Cpu.readDdupEvex	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
 4997	out	Cpu.readDdupEvex	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
-5039	in	vshiftvApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+5039	in	vshiftvApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 5047	out	zlanesTo	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
 5053	out	zlanesTo	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
 5061	in	mxcsrErView	VIEW	C	IE in the view of MXCSR: nothing reads it, and the caller puts the old MXCSR back	the flags of the view are not written back	holds
@@ -306,10 +306,10 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 5899	out	movmskLane	CUT-CALLER	C	the value has the bit and each caller cuts it (a write of a length, a dword write, a low lane)	the bit is shifted out, cut off or masked before it is written	holds
 5903	in	movmskLane	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
 5905	in	vpmovxApply	QUOT	L	N/d does not move: finite over length, kind, size	one lane or step more than the register has: it is shifted out	other
-5937	in	vblendApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-5941	in	vblendApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-5945	in	vblendApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
-5953	in	vpermdApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2551, 2625: and sqrt 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+5937	in	vblendApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+5941	in	vblendApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+5945	in	vblendApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
+5953	in	vpermdApply	STEP-OUT	L	one step more of a fold: its term is shifted past the width (2275, 2551, 2625: and the function at 0 has no flag; 2015: and its flags are step 2 again)	one lane or step more than the register has: it is shifted out	holds
 5965	in	vpermdAux	MOD	L	the bit is 0 modulo what is taken (32, 64, 4, 8)	the bit is shifted out, cut off or masked before it is written	holds
 5965	out	vpermdAux	MOD	L	the bit is 0 modulo what is taken (32, 64, 4, 8)	the bit is shifted out, cut off or masked before it is written	holds
 5999	out	gatherStep	SHL-OUT	L	the turned top bit is shifted left out of the width	the bit is shifted out, cut off or masked before it is written	holds
@@ -325,9 +325,9 @@ site	way	definition	rule	seat	what it says	D713's sentence	the sentence
 6081	out	vbinFlags	SIGN	L	preFlags does not read the sign (2703 at binary32: nor any bit above the lane)	the sign, which the flags do not read	holds
 6085	in	vbinFlags	SIGN	L	preFlags does not read the sign (2703 at binary32: nor any bit above the lane)	the sign, which the flags do not read	holds
 6085	out	vbinFlags	SIGN	L	preFlags does not read the sign (2703 at binary32: nor any bit above the lane)	the sign, which the flags do not read	holds
-6089	in	vbinFlags	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+6089	in	vbinFlags	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
 6093	in	vbinFlags	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the sign, which the flags do not read	other
 6093	out	vbinFlags	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the sign, which the flags do not read	other
 6097	in	vbinFlags	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the sign, which the flags do not read	other
 6097	out	vbinFlags	CALLEE-LOW	L	the callee reads the low lane alone (binary32 low 32; cvtpkAll widening, fmaLow low 64)	the sign, which the flags do not read	other
-6101	in	vbinFlags	STEP-ZERO	L	one step more reads a lane ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
+6101	in	vbinFlags	STEP-ZERO	L	one step more (899: two) reads a lane (4979: a bit) ABOVE the source, 0, and adds 0 with no flag; it is not shifted out	one lane or step more than the register has: it is shifted out	other
