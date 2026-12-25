@@ -168,11 +168,13 @@ import io
 import os
 import hashlib
 import pathlib
+import random
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 def self_id() -> str:
     """This file's own content hash, printed in every verdict.
@@ -449,9 +451,15 @@ _END_NAME = r"(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9_-])"
 #   `~/bench-dry/<root>`, `host:~/dir/<root>` and `/srv/<root>` passed. An anchor (`~`, `.`, `..`, `<host>:`) now takes any
 #   number of directories after it, and a LEADING `/` (not preceded by a name character) is an anchor too. `jyh/<root>` and
 #   `dir/<root>` stay names.
-_END_ROOT = (rf"(?:(?:~|\.\.?|{_PSEG}:~?)(?:{_SEP}{_PSEG})*|{_PSEG}{_SEP}{_PSEG}|(?<![A-Za-z0-9_.>~$:-])(?:{_SEP}{_PSEG})+)"
+# EACH PART IS BOUNDED, so the time grows with the line and not with its square (row 407; reader-gemini's LOW on the first cure, a quick
+#   test before the slow pattern, which one `jyh/<root>` on the line got past: 9 s for 30,000 characters). A path with two directories
+#   before the root is the two-segment form whatever stands before them, so an anchor needs no more than ONE directory of its own; a
+#   segment begins once in a run of name characters (_AT), and a leading separator at the first or the second of a run of them.
+_AT = r"(?<![A-Za-z0-9_.$>-])"
+_END_ROOT = (rf"(?:\.|(?:~|{_AT}{_PSEG}:~?)(?:{_SEP}{_PSEG})?|{_AT}{_PSEG}{_SEP}{_PSEG}|(?<![A-Za-z0-9_.>~$:-])(?<![/\\][/\\]){_SEP}{_PSEG})"
              rf"{_SEP}(?:{_ROOT_ALT}){_END_NAME}(?!{_SEP}[A-Za-z0-9_.-])"
              rf"|(?<=[A-Za-z0-9>_-]):(?:{_ROOT_ALT}){_END_NAME}")
+
 
 FORBIDDEN = [
     (re.compile(_INTO),
@@ -634,7 +642,9 @@ def audit_pins(exempt):
         # returned INTACT. A false green on a firewall gate, produced by the
         # adjacent-object trap inside the function written to defend against it.
         found_ref, from_local = None, False
-        for cand, is_local in ((f'origin/{e["ref"]}', False), (e["ref"], True)):
+        # row 292 (kent's F4 on saltbench #533): each candidate by its FULL name. Spelled bare, a tag named origin/<ref> outranked the
+        #   remote-tracking ref and a tag named <ref> the local branch (self-test 4f), the adjacent-object trap one level down.
+        for cand, is_local in ((f'refs/remotes/origin/{e["ref"]}', False), (f'refs/heads/{e["ref"]}', True)):
             if subprocess.run(["git", "rev-parse", "--verify", "--quiet", cand],
                               capture_output=True).returncode == 0:
                 found_ref, from_local = cand, is_local
@@ -694,19 +704,14 @@ def finding_lines(rows) -> list[str]:
 
 def commit_messages(rev_range: str) -> list[tuple[str, str]]:
     """(sha, message) for every commit in `rev_range`, newest first."""
-    sep = "@@PATHCOMMIT@@"
     out = subprocess.run(
-        ["git", "log", f"--format=%H%x1f%B{sep}", rev_range],
+        ["git", "log", "--format=%H%x00%B%x00", rev_range],
         capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
     ).stdout
-    rows = []
-    for chunk in out.split(sep):
-        chunk = chunk.strip("\n")
-        if not chunk:
-            continue
-        sha, _, body = chunk.partition("\x1f")
-        rows.append((sha.strip(), body))
-    return rows
+    # NUL between the fields, the one byte that git prints in no message: a mark of our own stands in a message as soon as
+    # somebody writes it there, and what followed it was not read (scripts/push_shapes_test.py, alone_*).
+    toks = out.split("\0")
+    return [(sha.strip(), body.strip("\n")) for sha, body in zip(toks[0::2], toks[1::2])]
 
 
 def range_is_two_dot(rev_range: str) -> bool:
@@ -908,6 +913,30 @@ def _self_test_inner() -> int:
     # 1. THE EMPTY SET, FIRST. A scan with nothing in it must not read as clean.
     if scan([]) != []:
         failures.append("scan([]) should find nothing to report")
+
+    # 1b. A PATH THAT ENDS AT A ROOT, ITS BOUNDED FORM (row 407). The reference is the form it replaced, without bounds: the same verdict
+    #     on random strings of the pieces such a path is made of. Then every shape on long clean lines, in this process's own CPU seconds
+    #     (a busy machine does not move them): 32,000 characters cost about 0.01 s each, and took the old form 9 s.
+    ref1b = re.compile(rf"(?:(?:~|\.\.?|{_PSEG}:~?)(?:{_SEP}{_PSEG})*|{_PSEG}{_SEP}{_PSEG}|(?<![A-Za-z0-9_.>~$:-])(?:{_SEP}{_PSEG})+)"
+                       rf"{_SEP}(?:{_ROOT_ALT}){_END_NAME}(?!{_SEP}[A-Za-z0-9_.-])|(?<=[A-Za-z0-9>_-]):(?:{_ROOT_ALT}){_END_NAME}")
+    new1b, rnd1b = re.compile(_END_ROOT), random.Random(407)
+    root1b = next(r for r in _ROOT_ALT.split("|") if re.fullmatch(r"[a-z0-9-]+", r))
+    bits1b = ["/", "/", "/", "\\", "~", ".", "..", ":", "a", "b1", "$", ">", "-", " ", "(", "_", ",", root1b, "/" + root1b, "/" + root1b]
+    said1b = [0, 0]
+    for _ in range(30000):
+        s1b = "".join(rnd1b.choice(bits1b) for _ in range(rnd1b.randint(1, 12)))
+        want1b = bool(ref1b.search(s1b)); said1b[want1b] += 1
+        if bool(new1b.search(s1b)) != want1b:
+            failures.append(f"the bounded form of a path that ends at a root must say what the unbounded one says ({want1b}) of {s1b!r}")
+            break
+    if min(said1b) < 3000:
+        failures.append(f"the random strings must hold both verdicts often, or the comparison tests nothing: {said1b}")
+    for unit1b in ("x", "./", "/", "a/", "a:", "~/", ".", "\\", "a-", " ", "jyh/" + root1b + " "):
+        line1b = unit1b * (32000 // len(unit1b)) + " jyh/" + root1b
+        for pat1b, what1b in FORBIDDEN:
+            t1b = time.process_time(); pat1b.search(line1b); t1b = time.process_time() - t1b
+            if t1b > 2:
+                failures.append(f"{what1b}: {t1b:.1f} CPU seconds on a line of 32,000 characters ({unit1b!r} again and again); a push waits for it")
     if not _is_empty_scan_fatal([]):
         failures.append("an empty scan must be FATAL, not green")
 
@@ -1341,9 +1370,13 @@ def _self_test_inner() -> int:
         #     intact. Driven in BOTH directions, because a precedence rule that
         #     is only tested one way is half a rule.
         div = os.path.join(tmp, "div")
-        for label, local_text, origin_text, want in (
-                ("published intact, local stale", keep + ".", keep, "intact"),
-                ("published DESTROYED, local stale", keep, keep + ".", "drifted")):
+        # row 292 (kent's F4 on saltbench #533, the class): a decoy TAG named origin/<ref> outranked refs/remotes/origin/<ref>, and a tag
+        #   named <ref> outranked the local branch, because both candidates were spelled bare. (decoy, published?) per case.
+        for label, local_text, origin_text, want, decoy, published in (
+                ("published intact, local stale", keep + ".", keep, "intact", None, True),
+                ("published DESTROYED, local stale", keep, keep + ".", "drifted", None, True),
+                ("published intact, a TAG named origin/pres/fix on a destroyed line", keep, keep, "intact", "origin/pres/fix", True),
+                ("no published ref, local intact, a TAG named pres/fix on a destroyed line", keep, keep, "intact", "pres/fix", False)):
             shutil.rmtree(div, ignore_errors=True)
             subprocess.run(["git", "init", "-q", "-b", "trunk", div], capture_output=True)
 
@@ -1363,11 +1396,17 @@ def _self_test_inner() -> int:
 
             dwrite(origin_text)
             d("add", "-A"); d("commit", "-qm", "published")
-            d("update-ref", "refs/remotes/origin/pres/fix",
-              d("rev-parse", "HEAD").stdout.strip())
+            if published:
+                d("update-ref", "refs/remotes/origin/pres/fix",
+                  d("rev-parse", "HEAD").stdout.strip())
             d("checkout", "-q", "-b", "pres/fix")
             dwrite(local_text)
             d("add", "-A"); d("commit", "-qm", "local divergence")
+            if decoy:
+                d("checkout", "-q", "-b", "decoy", "trunk")
+                dwrite(keep + ".")
+                d("add", "-A"); d("commit", "-qm", "a destroyed line, tagged")
+                d("tag", decoy)
             d("checkout", "-q", "trunk")
             dpin = {"repo": "x", "ref": "pres/fix", "file": "docs/R.md",
                     "sha": line_sha(keep)}
