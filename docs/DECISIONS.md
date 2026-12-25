@@ -52608,3 +52608,24 @@ A list without the broadcast compares was refused before that.
 **How it was tried.** `--selftest` whole, on the Mac, against ACL2 x86isa: PASS, 15 arms, 249,054 cases, no declaration that the oracle denies; 2 minutes 48 seconds, 10.3 GB at the peak, with three ACL2 at work. The slices have an arm of their own that needs no ACL2: each form once, a slice that brings nothing, one tag in two slices, a refusal inside a slice. `oa_parse_redprobe.py`, which CI runs, plants two faults there, a reading that takes an earlier one's place and a last slice that is not asked; both are seen. With a program that dies in place of ACL2 all of 150 forms are refused.
 
 **What it does not say.** No workflow builds ACL2, so the whole run is still one by hand, and check_selftests_run.py says when the last one was green. `--p2`, which this does not touch, was run beside it: 302 of 305 declarations as the oracle has them, and the three that D170 and D177 refuted read as recorded.
+
+## D672 — Row 418 (O8): an exemption stands for one thing, and a list that nothing needs is gone (12-23, paris z107)
+**Why.** The sixth read of the vacuity gate's change (row 410) found a list whose rows could be handed on: it said that it only shrinks, and its gate did not ask that. The same three questions were put to the other lists of this repository that excuse something. Is growth seen? Is a row that excuses nothing a finding? Can a row serve something that nobody declared?
+
+1. **`check_flag_strictness.py` had the same hole, whole.** `flag_strictness_baseline.txt` "may only SHRINK", and nothing compared it with anything. Driven: a script with no refusal is red; with a row written for it in the same change, CLEAN. A row whose script refuses was a remark in the green line, and when that script then lost its refusal, CLEAN.
+   - **The cure is a deletion.** The list has been empty since every script refuses (286 of 286), so the list, its reader and `--write-baseline` are gone, and a script without a refusal is red.
+   - The self-test had never asked for the gate's verdict. It does now, on rows made for it.
+2. **`check_positioning_table.py` excuses a row of its table by the row's label.** A label that met no row was silent, and two rows under one label were both excused. Each label meets exactly one row now, or it is a finding.
+3. **`claimed_forms.py` had the third hole, and 14 rows in it.** `CLAIMS_NO_ROW` excuses a vector that no row of the roster answers. The gate held it in two directions: a vector that needs an excuse and has none, and an excuse for a vector that has a row. An excuse for a vector that is not in the table was filtered out before anyone saw it.
+   - The 14 are the MMX twins of D405, which stand in a list of their own (`mmxTwinVectors`) that this gate never reads. They are deleted. A vector of the main table that took one of those names would have been excused with nobody deciding it.
+   - An excuse that names no vector is a finding now, with an arm. The first count said that none was dead: it had looked for the names in the Lean text, where all of them stand, and not in the table that the gate reads.
+4. **Asked and found closed:** `KNOWN_DUPLICATE_D` (compared exactly) · `preflight_flags.py`'s `SKIPS` and `RUNS` (an unused one is STALE and red) · `encoding_sweep_baseline.tsv` (a stale or a doubled line is red; it is empty) · `stop_callers.tsv`, which comes with the pull request before this one (exact both ways) · `delta_accept.txt` (a line is tied to one base).
+   - `kernel_drift.py`'s rules are each an argument about a path; each of the 18 excuses a tracked file.
+   - `encoding_sweep_baseline.tsv` may grow by a line with a reason, and says so: it is a declaration and not a debt.
+5. **Not asked here:** the gates that this repository shares with others (private paths, infrastructure names, pull request texts, prose about Lean, verification claims), whose lists are their owners'.
+
+**Arms.** Five faults planted in the first two scripts are each red, and both controls green; the third has an arm for an excuse that names no vector. The read of this change (0 HIGH, 0 MEDIUM) found three faults that stayed green, and each has an arm now: the exemptions counted and not compared, a verdict that asks for exactly one bad script, and a `main` that drops the verdict. No row, or a state that the gate does not know, is refused.
+
+**What a green does not say:** that a reason beside an excuse is a good one.
+
+**Merged into the stack on 2026-12-25, after D810.** Written on 12-23 on a branch of its own. By then `check_flag_strictness.py` had a state more here, `sibling` (one file at its pinned bytes), and two findings read off the files; the verdict knows the state, and both findings are asked in it, with an arm each. The new finding of `check_positioning_table.py` begins with the file and the cause, as D782 wants of every red run; its three arms were red until it did.

@@ -57,6 +57,13 @@ run the block, and so would one in a function that nothing calls. Placement is a
 under a condition, which counts for none (`always`); this catches the population that has
 no mechanism at all, which is the one that was 32 scripts wide this morning.
 **Stated so the green is not read wider than it is measured.**
+
+## NO LIST EXCUSES A SCRIPT (D672, row 418, 2026-12-23)
+There was one, `flag_strictness_baseline.txt`, for the scripts accepted without a refusal. It
+said that it may only shrink, and nothing asked: a row written in the same change as a new
+script made it CLEAN, and a row whose script had its refusal again was a remark in a green line,
+there to hide the day the script lost it. The list has been empty since every script refuses,
+so it is gone, and so is the flag that wrote it. SIBLING is not such a list: its row holds for one file at its pinned bytes.
 """
 import hashlib
 import os
@@ -64,8 +71,6 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                        "flag_strictness_baseline.txt")
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -220,14 +225,6 @@ def scan(scripts_dir=None):
     return out
 
 
-def load_baseline():
-    try:
-        with open(BASELINE, encoding="utf-8") as fh:
-            return {l.strip() for l in fh if l.strip() and not l.startswith("#")}
-    except FileNotFoundError:
-        return set()
-
-
 def selftest() -> int:
     bad = []
 
@@ -311,8 +308,31 @@ def selftest() -> int:
     ok(len(pop) == len(population()),
        "every tracked .py is scanned — the row count equals the authority's")
 
-    for b in bad:
-        pass
+    # the gate's own verdict, on rows made here: one script without a refusal is red whatever else stands, and it is named
+    import contextlib
+    import io
+    for rows, want in (([("a.py", "protected"), ("b.py", "data")], 0), ([("a.py", "protected"), ("new.py", "unprotected")], 1),
+                       ([("new.py", "unprotected"), ("other.py", "unprotected")], 1), ([], 2), ([("a.py", "protected"), ("c.py", "?")], 2),
+                       ([("a.py", "protected"), ("sib.py", "sibling")], 0), ([("sib.py", "sibling"), ("new.py", "unprotected")], 1)):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            rc = verdict(rows)
+        ok(rc == want and ("new.py" in said.getvalue()) == (want == 1), f"the verdict on {rows}: rc {rc}")
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        ok(verdict([("a.py", "protected")], lambda rows: ["x"]) == 1, "a finding on the files is red where every script refuses")
+    ok(tree_findings([(n, "") for n in population() if n not in SIBLING]) == [f"{len(SIBLING)} row(s) of SIBLING name a file that is not tracked: {', '.join(sorted(SIBLING))}. Take the row out."]
+       and tree_findings([(n, "") for n in population()]) == [], "the files' findings: none on the tree, and an exempt path that is gone is one")
+    # and the command's own exit code is that verdict
+    real, argv = globals()["scan"], sys.argv
+    try:
+        globals()["scan"], sys.argv = (lambda: [("new.py", "unprotected")]), argv[:1]
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = globals()["main"]()      # `main` is a text in this function
+    finally:
+        globals()["scan"], sys.argv = real, argv
+    ok(rc == 1, f"main() returns the verdict: rc {rc} on one script without a refusal")
+
     if bad:
         return 1
     print("check_flag_strictness SELF-TEST: OK (strict_flags and argparse both count; "
@@ -325,58 +345,53 @@ def selftest() -> int:
 def main() -> int:
     if "--selftest" in sys.argv or "--self-test" in sys.argv:
         return selftest()
-    rows = scan()
-    unprotected = [n for n, s in rows if s == "unprotected"]
-    data = [n for n, s in rows if s == "data"]
-    excluded = (f"{len(data)} data module(s) with no main path EXCLUDED, each named: "
-                f"{', '.join(data)}" if data else "0 data modules excluded")
-    sib = [n for n, s in rows if s == "sibling"]
+    return verdict(scan(), tree_findings)
+
+
+def tree_findings(rows):
+    """What is read off the files themselves, not off a row's state."""
     odd = []
     for n, _ in rows:
         with open(os.path.join(ROOT, n), encoding="utf-8") as fh:
             at = odd_main(fh.read())
         odd += [f"{n}:{at}"] if at else []
-    if odd:
-        print(f"⛔ flag-strictness gate: {len(odd)} `if` that asks `__name__` for something else than `== \"__main__\"`, so the script may do nothing and exit 0: {', '.join(odd)}")
-        return 1
     lost = lost_siblings([n for n, _ in rows])
-    if lost:
-        print(f"⛔ flag-strictness gate: {len(lost)} row(s) of SIBLING name a file that is not tracked: {', '.join(lost)}. Take the row out.")
-        return 1
+    return ([f"{len(odd)} `if` that asks `__name__` for something else than `== \"__main__\"`, so the script may do nothing and exit 0: {', '.join(odd)}"] if odd else []) + (
+        [f"{len(lost)} row(s) of SIBLING name a file that is not tracked: {', '.join(lost)}. Take the row out."] if lost else [])
+
+
+def verdict(rows, more=lambda rows: []) -> int:
+    """`more`: what else can be a finding; asked when every script refuses."""
+    odd = sorted({s for _, s in rows} - {"protected", "data", "unprotected", "sibling"})
+    if not rows or odd:
+        print(f"⛔ flag-strictness gate: REFUSED, {f'states this does not know: {odd}' if odd else 'no script was read'}")
+        return 2
+    unprotected = [n for n, s in rows if s == "unprotected"]
+    data = [n for n, s in rows if s == "data"]
+    excluded = (f"{len(data)} data module(s) with no main path EXCLUDED, each named: "
+                f"{', '.join(data)}" if data else "0 data modules excluded")
+    sib = [n for n, s in rows if s == "sibling"]
     if sib:
         excluded += f"; {len(sib)} exempt at its pinned bytes: {', '.join(sib)}"
-    base = load_baseline()
-    if "--write-baseline" in sys.argv:
-        with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
-            fh.write("# flag_strictness_baseline.txt — scripts ACCEPTED as having no\n"
-                     "# unknown-flag refusal. This list may only SHRINK.\n")
-            for n in sorted(unprotected):
-                fh.write(n + "\n")
-        print(f"wrote baseline: {len(unprotected)} accepted")
-        return 0
-    new = sorted(set(unprotected) - base)
-    gone = sorted(base - set(unprotected))
-    if new:
+    if unprotected:
         # ⚠️ THE CLAIM IS ABOUT WHAT THIS GATE CAN SEE, NOT ABOUT WHAT THE SCRIPT DOES. It reads
         # the AST for `strict_flags` or argparse; it does not RUN anything. When the population
         # was widened to the whole tracked tree it named four hwprobe scripts, and driving all
         # four showed only TWO actually ran their main path (486 and 514 lines, rc 0) — a third
         # refused through a hand-rolled copy, and a fourth takes no flags at all. Saying "will
         # RUN THEIR MAIN PATH" would have been a behavioural verdict the gate never measured.
-        print(f"⛔ flag-strictness gate: {len(new)} script(s) have no unknown-flag refusal this "
+        print(f"⛔ flag-strictness gate: {len(unprotected)} script(s) have no unknown-flag refusal this "
               f"gate can recognise, so an unknown flag may reach their main path:\n")
-        for n in new:
+        for n in sorted(unprotected):
             print(f"    {n}")
         print("\n  Add `strict_flags(__file__)` (see scripts/portable.py) before any work, "
               "or use argparse with .parse_args().")
         print(f"  (also seen: {excluded})")
         return 1
-    print(f"flag-strictness gate: CLEAN — {len(rows) - len(unprotected) - len(data) - len(sib)} of "
-          f"{len(rows) - len(data) - len(sib)} scripts refuse an unknown flag; {excluded}"
-          + (f"; {len(unprotected)} accepted by the baseline" if unprotected else
-             "; the baseline is EMPTY, which is the strongest form")
-          + (f"; {len(gone)} baseline entr{'y' if len(gone)==1 else 'ies'} now protected "
-             f"— shrink it with --write-baseline" if gone else "") + ".")
+    for finding in more(rows):
+        print(f"⛔ flag-strictness gate: {finding}")
+        return 1
+    print(f"flag-strictness gate: CLEAN — each of {len(rows) - len(data) - len(sib)} scripts refuses an unknown flag; {excluded}.")
     return 0
 
 
