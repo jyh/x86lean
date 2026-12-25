@@ -1379,6 +1379,21 @@ theorem step_ud2 (h : Live s) :
       { s with ms := some (.byDesign "ud2: #UD is the instruction's meaning") } := by
   simp [step, h, Cpu.halt]
 
+/-- T0 (D635): UD1 halts as UD2 does, RIP at the instruction, whatever its operand: the operand is never read.
+Without a LOCK prefix (`hl`); with one, `step` refuses it as every unlisted locked form, also #UD at its start. -/
+theorem step_ud1 {o : Operand} (h : Live s) (hl : o.locked = false) :
+    step ⟨.ud1 o, len⟩ s =
+      { s with ms := some (.byDesign "ud1: #UD is the instruction's meaning") } := by
+  simp [step, h, hl, Cpu.halt]
+
+/-- T0 (D635): INT3 is a TRAP, so RIP is past it when it halts, which is the one way it differs from `step_ud2`.
+Everything else is untouched. -/
+theorem step_int3 (h : Live s) :
+    step ⟨.int3, len⟩ s =
+      { s with rip := s.rip + BitVec.ofNat 64 len,
+               ms := some (.byDesign "int3: #BP, a trap, delivered with RIP past it") } := by
+  simp [step, h, Cpu.halt, Cpu.setRip]
+
 /-- RET near, taken: RIP becomes the popped value and RSP moves up by eight. -/
 theorem step_ret_taken (h : Live s)
     (hc : canonical (s.readMem .q (s.regs.get .rsp)) = true) :

@@ -849,6 +849,12 @@ CLAIMS_NO_ROW = {
     # '*endbr*'` and `grep -rl -i endbr semantics` both return nothing, against `mulx`'s four
     # files (2026-10-19) — so the roster has no row to claim, by derivation.  Two-way, as ADX.
     "endbr64": "CET: K's tree has no endbr rule, so the P1 roster derived from it has no row",
+    # ⭐ D635 (T0 of system mode): INT3 and UD1. The same reason as ENDBR64, measured the same way (2026-12-19): K's tree at
+    # the roster's commit has `systemInstructions/ud2.k` and NO int3 or ud1 rule (`find semantics -iname '*int3*'` and
+    # `-iname '*ud1*'` return nothing, and `grep -rl -i -w -E 'int3|ud1' semantics` returns 0 files), so no row to claim.
+    "int3":  "T0: K's tree has no int3 rule (it has ud2.k), so the P1 roster derived from it has no row",
+    "ud1_r": "T0: K's tree has no ud1 rule (it has ud2.k), so the P1 roster derived from it has no row",
+    "ud1_m": "T0: K's tree has no ud1 rule (it has ud2.k), so the P1 roster derived from it has no row",
     # ⭐ D330 (W1b): ADCX and ADOX.  A FOURTH reason, stated per member and true of
     # each: K's tree (the commit `p1/roster.tsv` is generated from) carries NO
     # adcx or adox rule at all — `find semantics -iname '*adcx*' -o -iname
