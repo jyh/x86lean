@@ -51943,3 +51943,11 @@ The model has one rule for the three lengths, and the rows at 512 bits hold it. 
 - **P3:** when both vendors have read the set, the forms with one row go from 471 to 413, and those of them in the corpus from 145 to 117.
 
 **Owed:** the pins, a new module of the test tree, wait for a Lean build here. Until then no pin holds the model to these rows, and TRUSTBASE.md names the set among those that have none.
+
+## D772 — Master with #293 comes into the stack, and the short list reads a gate that is handed to another script (O114) (12-24, paris z174)
+
+**What it is about.** #293 (`cb313965`) makes the pre-push hook and CI read each pushed commit from git's objects. The merge into the stack had one conflict, in `scrub.yml`, where each side adds steps in one place: the stack's proof of the hook (D733), and master's two scripts that push to scratch remotes and drive the range. All three stay.
+
+After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml` has a line that names three gates in a shape that it did not know. They are handed to `gate_scan.py` (`--paths-gate scripts/check_private_paths.py`), which runs them over what a push adds. The reader takes such a file for an argument now, where it stands behind an option that ends in `-gate` and the command is a script of ours. It does not run that line, for only a push has the range; it names it at its end with the other commands that it did not ask.
+
+**Held by** eight new arms and by six planted changes. Five were red; the sixth showed a condition that nothing needs, and it is gone.

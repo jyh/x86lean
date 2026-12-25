@@ -181,6 +181,11 @@ _LOST = re.compile(r"python3\s+\S*\$\{\{|python3\s.*\\ |python3\s.*\s--\$\{\{|py
 # the word: each rule that named the words let one through.
 _OPEN = re.compile(r"(?:^|[;&|({!]|(?<!\S)(?:run:|then|do|else|if))\s*$")
 
+# D772: a gate's file as the value of an option that says so, behind a script that is not one: `gate_scan.py push --paths-gate scripts/check_private_paths.py`.
+# The command is the script in front, and `left_out` names it.
+_HANDED = re.compile(r"(?<!\S)--[\w-]+-gate\s+scripts/check_\w+\.py(?!\S)")
+_TAKES = re.compile(r"\s*python3 [\w./-]+\.py\s")
+
 
 def named(texts):
     """(the gates of the short list that these workflow texts name, the lines that name one in a shape not read here). It reads text and no YAML: a
@@ -205,6 +210,8 @@ def named(texts):
                 if is_check(" ".join(m[0].split())) and (not after or after[0] in "#;&|)>" or re.match(r"\d>", after)):
                     cmds.append(" ".join(m[0].split()))
                     rest = rest.replace(m[0], " ", 1)
+            if _TAKES.match(rest):
+                rest = _HANDED.sub(" ", rest)
             if re.search(r"(?<!\S)--check(?![\w-])|(?<![\w.-])check_\w+\.py( --verbose)?(?=\s*($|[;&|>)$\"'`]))", rest):
                 unread.append(ln.strip())
     return list(dict.fromkeys(cmds)), unread
@@ -736,6 +743,13 @@ def selftest():
                      "for x in 1 2; do python3 scripts/check_f.py; done", "{ python3 scripts/check_g.py; }", "false || python3 scripts/check_h.py | cat",
                      "if python3 scripts/check_i.py; then :; fi"])])
         == (["python3 scripts/a.py --check"] + [f"python3 scripts/check_{x}.py" for x in "bcdefghi"], []))
+    handed = "python3 .githooks/scan.py push --a-gate scripts/check_b.py --c-gate scripts/check_d.py \"$RANGE\""
+    arm("named: a gate's file that is handed to another script is an argument of that one (D772)", named([step([handed, "python3 scripts/a.py --check"])]) == (["python3 scripts/a.py --check"], []))
+    for bad_line in ("python3 .githooks/scan.py --a-gate scripts/check_b.py scripts/check_d.py", "python3 .githooks/scan.py --a scripts/check_b.py", "python3 .githooks/scan.py --a-gate scripts/check_b.py --check",
+                     'python3 scripts/check_b.py --a-gate scripts/check_d.py "$X"', "FOO=1 python3 .githooks/scan.py --a-gate scripts/check_b.py", "echo --a-gate scripts/check_b.py",
+                     "python3 .githooks/scan.py --a-gate scripts/check_b.py; echo scripts/check_d.py"):
+        got = named([step([bad_line])])
+        arm(f"named: and only there: {bad_line}", got == ([], [bad_line]), got)
     arm("named: a flag's value that a matrix fills in is let through", named([step(["python3 scripts/a.py --shard ${{ matrix.shard }}/8 --out s-${{ matrix.shard }}.json"])]) == ([], []))
     arm("named: `--verbose` changes what is printed, so the gate is a bare one, and scrub.yml's $BASE behind it is a pull request's",
         named([step(["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose $BASE"])]) == (["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose"], []))
@@ -758,7 +772,7 @@ def selftest():
     arm("each command is asked, counted as a self-test or named", len(part) + tests + sum(any(o in c.replace("scripts/", "") for o in others) for c in cmds if c not in part and not is_selftest(c)) == len(cmds),
         (len(cmds), len(part), tests, len(others)))
     arm("and scrub.yml's gates that no local list has are named, each with its flag, and not the two that are asked",
-        {"check_infra_names.py --tree", "check_infra_names.py --history", "check_commit_trailers.py --range HEAD"} <= set(others) and not [o for o in others if "--verbose" in o or is_selftest(o)], others)
+        {"check_infra_names.py --tree", "check_infra_names.py --history", "check_commit_trailers.py --range HEAD"} <= set(others) and sum(o.startswith(".githooks/gate_scan.py push --trailers-gate ") for o in others) == 1 and not [o for o in others if "--verbose" in o or is_selftest(o)], others)
     arm("so are ci.yml's, whatever their job, a hook's proof, and a command of the driver; a step's `shell:` is none, and `2>` is no word of one",
         {"kernel_drift.py --verify-ledger-all", ".githooks/prove_pre_push.sh", "axiom_gate.sh", "lake env .lake/build/bin/x86lean-diff undefined-column"} <= set(others) and not [o for o in others if "{0}" in o or o.endswith(" 2")], others)
     for c, why in (("python3 scripts/check_evex_elem.py", "a Lean gate read from ci.yml"), ("./scripts/segment_redprobe.sh", "a shell probe"),
