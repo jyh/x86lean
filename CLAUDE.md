@@ -139,7 +139,8 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
   by name. It is NOT the whole preflight, and it ends with the names of what it did not ask (D756): no self-test, no `--check-…` flag, no
   `--reach`, no red probe in shell, nothing that reads the history or the forge. Before a pull request, run it without `--checks`.
 - ✅ **A prediction about the kernel's cost of ONE decision is sealed in `ku`, with the two commits at which it will be read** (D754).
-  A K is shared by many decisions: six of fifteen such predictions could not be read when their K had ended.
+  A K is shared by many decisions: six such predictions could not be read when their K had ended. For `X86.Theorems`, `X86.Syntax`
+  and `X86.Basic` seal it in ms as well: `ku` does not see most of what the kernel does there (`scripts/ku_delta.py`, header; D758).
 
 ## Axiom receipts — the gate enumerates; a scratch `#print axioms` does not (homed 2026-09-17, helm's routing of salt #152)
 - `scripts/axiom_gate.sh` builds before it scans and ENUMERATES the declarations, and since 2026-09-17 its CLEAN line
