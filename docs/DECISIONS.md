@@ -49527,7 +49527,7 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 - Six planted defects over the 46 rows of sets CT and CU: each of the three exits as it was, 2 rows wrong; all three, 6; a zero product that always says tiny, 1 (the second guard); the 8-bit stop taken out, its theorem red and no row. Each on exactly the rows named in advance, and the pin's own words are the reason.
 - The whole tree builds with 0 errors and the axiom gate is CLEAN over 14771 and 10766 declarations.
 - The differential's output is the same 1,357,426,690 bytes (sha256 29dbeef58ced): no state of it unmasks an exception, so it could not have seen this.
-- **Cost, in ku, every module read:** 13 modules move, by 28,270 together; `Tests.AnchorsMxcsr` takes 19,639 for the 18 pins. No unit joins or leaves section 4 of D661. That window holds ten decisions with this one, and the shares there fall by a tenth. `Tests.AnchorsStops` is registered again, 166,561.
+- **Cost, in ku, every module read:** 13 modules move, by 28,270 together; `Tests.AnchorsMxcsr` takes 19,639 for the 18 pins. No unit joins or leaves section 5 of D661. That window holds ten decisions with this one, and the shares there fall by a tenth. `Tests.AnchorsStops` is registered again, 166,561.
 
 ## D665 — Row 404 (O4): a gate that asks for every stop's reason, place by place, and the 27 reasons that no theorem stated (12-22, paris z102)
 **What was open.** D655 closed a census of stops by hand. Two stops came after it (RDRAND and RDSEED at 8 bits) and a reader found them, not a gate (D663).
@@ -51783,3 +51783,18 @@ The page's one shape for the script, `m,r — no alignment rule, not modelled`, 
 - `artifact/measure-diff.sh` has no red arm of its own: it times a run, and `artifact/check_expected.py` judges what it prints.
 
 **What it does not say.** `check_selftests_run.py` reads that a workflow names the self-test, not that its job runs, nor that the self-test is a good one. `check_pr_descriptions.py` is shared with other repositories; the change is here alone until bench takes it.
+
+## D761 — Row 537 (O114): the gate on forms that read a flag refuses what it has no rule for (12-24, paris z170)
+
+**What it is about.** D757 said of `check_flag_vecs.py` that it refuses what it can not follow. reader-gemini and gemini (line 292) found shapes for which that is false: the gate read CLEAN over a form that reads a flag. One was a loss of D757's own: `def getFlags : Cpu → Flags` by patterns was red before it. No form of the model is wrong by any of it: the 14 forms are the same 14.
+- **A shape without a rule is refused.** I counted first what the 716 definitions of the 19 files use. They have no `in`, `where`, `rec` or `if let`, no `let` whose pattern may fail, and no default value but a constant; no function that gives a `Flags` names the flags of a state. So each of these is refused now, with its line, and that costs nothing today. A local name that is also a function which reads a flag is refused too: the gate had guessed there, and three shapes got through.
+- **What runs in the place of a definition.** `implemented_by`, `extern` and `csimp` make the differential run another function than the one that is read. An instance named `Flags` passed for the record itself. Both are refused, and so is a default value in the state's record that reads a flag.
+- **An operator at the start of a line goes on with what stands over it.** `|> f` under the arm `| _ => s` gives `f s` for that arm, at any column. The gate took it for a new arm or for the end of the `match`, and ended the scope of a `let` there.
+- **The two pins of the states are whole.** `sysStates` was matched with a gap in the middle and none at its end: a list made again between its two matches, or a pipe behind the last arm, took the 32 states away. `statesFor` was read from the middle of `last` on, so `last` could keep three states and drop the others. Both are read from the first word on now.
+- **An arm of `isFlagVec` that gives `false` in front of the list** took a form out of it, and the gate still counted the form as listed. Neither reader had that one. Only `_` may give `false` now, and an arm that gives neither value is refused.
+- **`evidence_table.py`, two shapes of a denied form:** "no alignment rule; not modelled", and a denial in the same clause as an excuse. A wider rule refused 19 true rows, so an excuse takes the `;` behind it along and no more.
+- The sentence of D759's window that named section 4 of D661 names section 5: the merge had moved the number.
+
+**Held by** 48 new arms (200 in all) and three new sentences. My attack is 74 shapes that must be red and 11 that must not; the gate before this lets 47 of the 74 through. The second round of it was made against the cure and found five more. Of 46 changes to the new code, one at a time and in memory, 12 were green at first: seven showed code that nothing needs, which is gone, three had no arm, and two change nothing that a tree can show. gemini's own 47 plants are red.
+
+**What it does not say.** A state that is taken apart by position is still not followed, and it says so. A second list behind `flagStates` in `sysStates` is refused although it would do no harm: the pin is meant to be tight. "`m,r` — l; not modelled" is still not seen in a row, and no row says it.

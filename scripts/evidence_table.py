@@ -96,11 +96,12 @@ _NAMED = re.compile(r"(?:VEX\.256|\{(?:k|1to|er|sae)[^ }]*\})\s*$")             
 def denied(text, phrases=_ELSE):
     """The places of a row where a form, a modifier or VEX.256 is named and denied: `m,r is not modelled`, `unmasked (no {k1})`, `not VEX.256`. The readers here know the name and not the denial, so such a row would GIVE the
     tier that it withholds (row 524). A piece that begins with operands is asked whole, and so is a clause that begins with some or has a modifier or VEX.256 in it. A denial that opens the piece behind a dash is of the form that stands right before it: `m,r — not modelled`."""
+    bare = text  # an excuse loses its denying word in `text` and keeps the others (`the x,r direction is proved` names a form); in `bare` it goes, and the `;` behind it too
     for x in phrases:
-        text = text.replace(x, "")
+        text, bare = text.replace(x, _NO.sub("", x)), re.sub(re.escape(x) + r"(?:\s*;)?", "", bare)
     named = lambda p: bool(forms_of(p) - {""})
     at = [p for p in re.split(r" · | — |·", text) if named(p)] + [c for c in re.split(r"; | · | — |·", text) if named(c) or "VEX.256" in c or any(w in c for _m, w in _MODS)]
-    at += ["%s — %s" % (a, b) for p in re.split(r"; | · |·", text) for q in [p.split(" — ")] for a, b in zip(q, q[1:]) if _OPENS.match(b) and (named(a) or _NAMED.search(a))]
+    at += ["%s — %s" % (a, b) for p in re.split(r"; | · |·", bare) for q in [p.split(" — ")] for a, b in zip(q, q[1:]) if _OPENS.match(b) and (named(a) or _NAMED.search(a))]
     return [p.strip() for p in dict.fromkeys(at) if _NO.search(p)]
 
 
@@ -568,7 +569,9 @@ def selftest():
            "VEX.256 (not modelled)": "x,x — VEX.128 and VEX.256 (not modelled)", "NOT DEST; m,r never": "r,r — SRC AND NOT DEST · m,r never",
            "m,r cannot": "r,r · m,r cannot be locked", "m,r in none": "r,r · m,r in none of the sizes", "m,r in neither": "r,r · m,r in neither size", "m,r except": "r,r · m,r except at b", "nor {sae}": "z,z,z — EVEX.512; {er} nor {sae}",
            "m,r NOT": "r,r · m,r NOT modelled", "m,r — not": "r,r · m,r — not modelled", "m,r — is refused": "r,r · m,r — is refused at b", "VEX.256 — not": "x,x — VEX.128 and VEX.256 — not modelled", "{sae} — it is": "z,z,z — EVEX.512, {er} and {sae} — it is refused",
-           "x,m behind a phrase": "r,r — l/q · proved, not vectored; x,m is not modelled", "behind `no alignment rule,`": "r,r · m,r — no alignment rule, not modelled", "and not": "r,r · m,r — no alignment rule and not modelled"}
+           "x,m behind a phrase": "r,r — l/q · proved, not vectored; x,m is not modelled", "behind `no alignment rule,`": "r,r · m,r — no alignment rule, not modelled", "and not": "r,r · m,r — no alignment rule and not modelled",
+           "behind `no alignment rule;`": "r,r · m,r — no alignment rule; not modelled", "behind an excuse and a `;`": "r,r · m,r — x86isa does not check it ; it is not modelled",
+           "an excuse in its own clause": "r,r · the x,r direction is proved, not vectored, r,x is not modelled"}
     say([k for k, x in bad.items() if not refuses(lambda: tiers(row("vbad", x)), "the row of `vbad` in COVERAGE.md has a tier and denies a form")] == [], "plant: a row that names a form, a modifier or VEX.256 to deny it is refused by name (%d sentences)" % len(bad))
     say([x for x in _ELSE if denied("r,r %s · VEX.256 %s" % (x, x))] == [] and denied("r,r — l/q · the GPR source is not modelled; not the legacy one") == [], "each phrase that denies something else is let through, and so is a denial in a piece that names none of the three")
     say([x for x in ("x,x — VEX.128 and VEX.256; XMM0 is not read", "r,r — the high half is not read", "r,r — l/q, and the GPR source is not read", "x,x — VEX.128 and VEX.256 (the same function per lane): four words — no saturation", "x,m — (NOT DEST) AND SRC", "no operands — #UD", "none — every tag") if denied(x)] == [], "a denial behind a `;`, or later in the piece behind a dash, is not of the form")
