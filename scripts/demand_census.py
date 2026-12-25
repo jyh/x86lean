@@ -4658,12 +4658,6 @@ def _selftest_arms(tally):
         f"D580: report()'s EVEX line {_rl['silicon_evex']} = {_rl['silicon_evex_all']} (want 5); a T-bound row and a form with no "
         f"function stay out; covered {_rl['covered']} of {_rl['total']}", "evexlow-line")
     d337 += 1
-    # ⭐ Row 328 (D610): the arms above drive each refusal as a FUNCTION, and nothing drove the LOAD that asks it: with the one
-    # call in `model_mnemonics` replaced by `None` every arm stayed green. `load_refusals` loads the whole model from a copy
-    # of the two files, once for each way they can disagree.
-    for _ok, _lbl, _tag in load_refusals():
-        arm(_ok, "D610: " + _lbl, _tag)
-        d337 += 1
     # ⭐ Row 328 (D610): the opmask bucket, over each of the eight mask registers as the ONLY one an instruction names (a
     # pattern that began at k1 filed `kortestw %k0, %k0` as a masked vector form, and no arm had ever asked about k0 alone).
     for _ops, _mn, _want in ([(f"%k{i}, %k{i}", "kortestw", AVX512_KREG) for i in range(8)]
@@ -5695,6 +5689,13 @@ def _selftest_arms(tally):
               "a shipped symlink (libx.so.1 -> libx.so.1.2.3) is ONE binary, not two" +
               ("" if ok else f"\n      got {got}"))
         bad += [] if ok else ["symlink"]
+
+    # ⭐ Row 328 (D610): the refusal arms drive each refusal as a FUNCTION, and nothing drove the LOAD that asks it: with the one
+    # call in `model_mnemonics` replaced by `None` every arm stayed green. `load_refusals` loads the whole model from a copy
+    # of the two files, once for each way they can disagree. It takes a third of this run, so it stands behind the cheap arms:
+    # `census_redprobe.py` ends a mutant's run at its first failed arm (D768).
+    for _ok, _lbl, _tag in load_refusals():
+        arm(_ok, "D610: " + _lbl, _tag)
 
     # and the model set must be non-empty and must contain a form we know it has
     model = model_mnemonics()

@@ -791,13 +791,85 @@ def classifier_selfcheck(target_src):
              (1, "demand-census selftest: FAIL (2 arms: stamp-control, stamp-stale)", "unreadable"))
     bad = [(c, o, w, classify(c, o)[0]) for c, o, w in cases if classify(c, o)[0] != w]
     missing = [t for t in STAMP_TAGS if f'"{t}"' not in target_src]
-    return bad, missing
+    return bad + stop_selfcheck(target_src), missing
 
 
-def run(src):
+def stop_selfcheck(target_src):
+    """The early stop (D768) on lists whose answer is known, and `hooked` on sources that it must refuse."""
+    def ends(fill):
+        try:
+            fill(FailedArms())
+        except Caught as e:
+            return str(e)
+        return None
+
+    def add(b, tags):
+        b += tags
+    stamp = list(STAMP_TAGS)
+    bad = [("stop", what, want, got) for what, want, got in (
+        ("append, a name of the stamp's", None, ends(lambda b: b.append(stamp[0]))),
+        ("append, another name", "x", ends(lambda b: b.append("x"))),
+        ("+=, nothing", None, ends(lambda b: add(b, []))),
+        ("+=, the stamp's names", None, ends(lambda b: add(b, stamp))),
+        ("+=, another name behind one of the stamp's", "x", ends(lambda b: add(b, [stamp[0], "x"]))),
+        ("a name that only begins as the stamp's do", "stamp-kres-probe", ends(lambda b: b.append("stamp-kres-probe"))),
+    ) if want != got]
+    if hooked(target_src) is None:
+        return bad + [("hook", "the census itself", "hooked", None)]
+    line = "\n    model = model_mnemonics()\n    for must in "
+    for what, plant in (("a second list", HOOK), ("extend", "\n    bad.extend(['x'])\n"), ("insert", "\n    bad.insert(0, 'x')\n"),
+                        ("a new list by +", "\n    bad = bad + ['x']\n"), ("a slice", "\n    bad[:] = ['x']\n")):
+        planted = target_src.replace(line, plant + line, 1)
+        if planted == target_src or hooked(planted) is not None:
+            bad.append(("hook", what, "refused", "hooked"))
+    if hooked(target_src.replace("\ndef _selftest_arms(tally):\n", "\ndef _arms(tally):\n")) is not None:
+        bad.append(("hook", "no such function", "refused", "hooked"))
+    return bad
+
+
+class Caught(BaseException):
+    """An arm that is not the stamp's has failed. No handler of the selftest takes a BaseException, and each patch it makes on a
+    shared module or on a file is undone by a `finally`, so the raise leaves nothing behind."""
+
+
+class FailedArms(list):
+    """The selftest's own list of failed arms. It ends the run at the first name that is not one of the stamp's: what comes
+    after it can not change the verdict, which asks whether there is such a name."""
+
+    def _ask(self, tags):
+        for t in tags:
+            if t not in STAMP_TAGS:
+                raise Caught(t)
+
+    def append(self, tag):
+        super().append(tag)
+        self._ask([tag])
+
+    def __iadd__(self, tags):
+        super().extend(tags)
+        self._ask(tags)
+        return self
+
+
+HOOK = "\n    bad = []\n"
+STOP_AGREES = "and the whole run agree"
+
+
+def hooked(src):
+    """`src` with the selftest's list of failed arms replaced by a FailedArms, or None where that list is not made in one
+    place, or is filled in another way than `bad.append(` and `bad += `. Then the arms after the first would be skipped unseen."""
+    head, sep, body = src.partition("\ndef _selftest_arms(tally):\n")
+    body, end, rest = body.partition("\nDOC_PREAMBLE = ")
+    if not end or body.count(HOOK) != 1 or re.search(r"\bbad\.(?!append\()|\bbad\s*=(?!=| \[\]\n)|\bbad\[", body):
+        return None
+    return head + sep + body.replace(HOOK, "\n    bad = _FAILED_ARMS()\n") + end + rest
+
+
+def run(src, whole=True):
     """Execute a source string as the census script with --selftest.
-    Returns (exit_code, output)."""
-    g = {"__name__": "__main__", "__file__": TARGET}
+    Returns (exit_code, output). Not `whole`: up to the first failed arm that is not the stamp's, with a FAIL line of that name."""
+    g = {"__name__": "__main__", "__file__": TARGET, "_FAILED_ARMS": FailedArms}
+    src = src if whole else hooked(src) or src
     buf = io.StringIO()
     argv = sys.argv
     sys.argv = ["demand_census.py", "--selftest"]
@@ -808,6 +880,9 @@ def run(src):
                 code = 0
             except SystemExit as e:
                 code = e.code if isinstance(e.code, int) else 1
+            except Caught as e:
+                code = 1
+                print(f"demand-census selftest: FAIL (1 arms: {json.dumps([str(e)])})")
     finally:
         sys.argv = argv
     return code, buf.getvalue()
@@ -836,7 +911,7 @@ def in_slices(n):
         if q.returncode not in (0, 1) or not re.search(r"(?m)^census red probe: (PASS|FAIL)", out):
             print(f"  ⛔ slice {k + 1}/{n} ended without a verdict, exit {q.returncode}:\n" + out[-800:])
             bad += 1
-        elif "⛔ CONTROL" in out or "⛔ CLASSIFIER" in out:
+        elif "⛔ CONTROL" in out or "⛔ CLASSIFIER" in out or (k == 0 and STOP_AGREES not in out):
             print(f"  ⛔ slice {k + 1}/{n}: its harness is not green:\n" + out[-800:])
             bad += 1
     print("\n".join(heads + [got[i] for i in sorted(got)]))
@@ -865,7 +940,7 @@ def main():
     if wrong or missing:
         print("census red probe: FAIL — the classifier cannot tell a semantic catch from the stamp's.")
         return 1
-    code, out = run(src)
+    code, out = run(src, whole=False)
     ok = code == 0
     print(("  ✔ " if ok else "  ⛔ ") +
           "CONTROL: the UNMUTATED selftest is GREEN in this harness"
@@ -874,14 +949,26 @@ def main():
         print("census red probe: FAIL — the harness cannot report green, so no "
               "red below means anything.")
         return 1
+    asked = k != 1
     for i in mine:
         label, needle, repl = MUTATIONS[i]
         if src.count(needle) != 1:
             print(f"@{i}   ⛔ ANCHOR MISSING ({src.count(needle)} hits): {label}")
             bad.append(label)
             continue
-        code, out = run(src.replace(needle, repl))
+        code, out = run(src.replace(needle, repl), whole=False)
         verdict, tags = classify(code, out)
+        if verdict == "caught" and not asked:
+            # The stop is asked about on one mutant a run: the whole selftest gives the same verdict, and its FAIL line has the
+            # name. A whole run that ends in a refusal has no such line, so the next mutant is asked then.
+            whole = classify(*run(src.replace(needle, repl)))
+            asked = whole[0] != "refused"
+            same = whole[0] == verdict and len(tags) == 1 and tags[0] in whole[1]
+            if asked:
+                print(("  ✔ " if same else "  ⛔ ") + f"CLASSIFIER: the run that stops at {tags} {STOP_AGREES if same else f'DIFFERS from the whole run: {whole}'}",
+                      flush=True)
+            if asked and not same:
+                bad.append("the early stop")
         red = verdict in ("caught", "refused")
         said = {"caught": "FAILS (caught)",
                 "refused": f"REFUSES before its summary, exit {code} (caught)",
@@ -891,6 +978,9 @@ def main():
         print(f"@{i} " + ("  ✔ " if red else "  ⛔ ") + f"{label} -> selftest {said}", flush=True)
         if not red:
             bad.append(label)
+    if not asked:
+        print("  ⛔ CLASSIFIER: no mutant of the first slice was caught, so the early stop was compared with nothing")
+        bad.append("the early stop")
     if bad:
         print(f"census red probe: FAIL ({len(bad)} of {len(MUTATIONS)} mutations "
               f"were not caught)")

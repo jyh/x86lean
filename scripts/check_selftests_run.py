@@ -9,9 +9,11 @@ HAS A SELF-TEST: a tracked `.py` whose syntax tree has a function `selftest` or 
 `--self-test` as a string of its own, wherever it stands, but for a list that names another script or `sys.executable` before it: that runs ANOTHER
 one's. A tracked `.sh` that compares with the word, on either side, or has it in a `case`. A file named `*_redprobe` or `*_selftest` is one as a
 whole: it knows no flag. A comment or a docstring is none.
-IS RUN: a line of a workflow, comments, step names and `echo` taken out, names the file and then, in the same command, the flag or the subcommand
-`selftest`; for a file that is one as a whole, the file alone. What is NOT asked: whether the step's job runs (`if:`, a path filter), and whether the
-self-test is a good one. A step with a `working-directory:` names its file in another way, so it does not count: that errs to the red side.
+IS RUN: a command of a workflow that begins with `python3`, `sh`, `bash` or `./` (comments and step names taken out) names the file and then the flag
+or the subcommand `selftest`; for a file that is one as a whole, the file alone. A command whose failure the shell passes over does not count: one with
+`&&`, `|`, `&` or `||` behind it, but for `|| rc=$?`, `|| exit` and `|| {`. A line with `if false`, `if: false`, `false &&` or `true ||` is refused
+wherever it stands. What is NOT asked: whether the step's job runs (another `if:`, a path filter), what is done with an `rc`, and whether the self-test
+is a good one. A step with a `working-directory:` names its file in another way, so it does not count: that errs to the red side.
 
     check_selftests_run.py              rc 0 · rc 1 a self-test that nothing runs, or an entry below that has nothing to excuse
     check_selftests_run.py --selftest
@@ -64,13 +66,26 @@ def has_selftest(path, text):
                or (flag(n) and id(n) not in others) for n in ast.walk(tree))
 
 
-def commands(workflows):
-    """The workflows' lines without comments and step names, a line that goes on with a backslash made one, cut where a command ends."""
-    out = []
+START = re.compile(r"\s*(- )?(run:\s*)?(\w+=\S*\s+)*((python3|bash|sh)\s|\./)")
+KEPT = re.compile(r"\s*(rc=\$\?|exit\b|\{)")
+DEAD = re.compile(r"(?<![\w-])(if:?\s*(\$\{\{\s*)?false(?![\w-])|false\s*&&|true\s*\|\|)")
+
+
+def lines_of(workflows):
+    """The workflows' lines without comments and step names, a line that goes on with a backslash made one."""
     for text in workflows:
         text = re.sub(r"(?m)(^|[ \t])#.*$|^[ \t]*(- )?name:.*$", "", text)
-        for ln in re.sub(r"\\\n[ \t]*", " ", text).splitlines():
-            out += [c for c in re.split(r"&&|\|\||[;|&]", ln) if not re.match(r"\s*(- )?(run:\s*)?(echo|printf)\s", c)]
+        yield from re.sub(r"\\\n[ \t]*", " ", text).splitlines()
+
+
+def commands(workflows):
+    """The commands that begin with a program that runs a script, but for those whose failure ends nothing."""
+    out = []
+    for ln in lines_of(workflows):
+        part = re.split(r"(&&|\|\||[;|&])", re.sub(r"\d*>&\d|&>", ">", ln)) + ["", ""]
+        for c, sep, then in zip(part[::2], part[1::2], part[2::2]):
+            if START.match(c) and (sep in ("", ";") or sep == "||" and KEPT.match(then)):
+                out.append(c)
     return out
 
 
@@ -85,7 +100,7 @@ def is_run(path, cmds, bare=False):
 
 def judge(files, workflows, bare, excused):
     """(what is wrong, the files that have a self-test)"""
-    cmds, bad = commands(workflows), []
+    cmds, bad = commands(workflows), [f"a workflow's line never runs what stands on it: {ln.strip()[:120]}" for ln in lines_of(workflows) if DEAD.search(ln)]
     have = [p for p, t in sorted(files.items()) if has_selftest(p, t)]
     for p in have:
         run = is_run(p, cmds, p in bare or WHOLE.search(p))
@@ -124,6 +139,23 @@ def selftest():
         ("the line goes on", {"scripts/a.py": py}, "python3 scripts/a.py \\\n    --selftest\n", (), {}, 0),
         ("a step's name is no command", {"scripts/a.py": py}, "- name: python3 scripts/a.py --selftest\n  run: true\n", (), {}, 1),
         ("nor is an echo", {"scripts/a.py": py}, "run: echo python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("nor another program that is given the line", {"scripts/a.py": py}, "run: grep -F python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("nor `env` with an echo", {"scripts/a.py": py}, "run: env X=1 echo python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("nor the shell's `:`", {"scripts/a.py": py}, "run: : python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("behind a variable of its own", {"scripts/a.py": py}, "run: X=1 python3 scripts/a.py --selftest\n", (), {}, 0),
+        ("behind another command", {"scripts/a.py": py}, "rc=0; python3 scripts/a.py --selftest > a.out 2>&1 || rc=$?\n", (), {}, 0),
+        ("its failure is kept by an exit", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || exit 1\n", (), {}, 0),
+        ("before another command", {"scripts/a.py": py}, "python3 scripts/a.py --selftest; ls\n", (), {}, 0),
+        ("its failure is passed over", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || true\n", (), {}, 1),
+        ("its failure is passed over by `&&`", {"scripts/a.py": py}, "python3 scripts/a.py --selftest && ls\n", (), {}, 1),
+        ("its failure is lost in a pipe", {"scripts/a.py": py}, "python3 scripts/a.py --selftest | tail -1\n", (), {}, 1),
+        ("it is left in the background", {"scripts/a.py": py}, "python3 scripts/a.py --selftest &\n", (), {}, 1),
+        ("behind `if false`, on one line", {"scripts/a.py": py}, "if false; then python3 scripts/a.py --selftest; fi\n", (), {}, 2),
+        ("and on two", {"scripts/a.py": py}, "if false; then\n  python3 scripts/a.py --selftest\nfi\n", (), {}, 1),
+        ("a step with `if: false`", {"scripts/a.py": py}, "- if: ${{ false }}\n  run: python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("behind `true ||`", {"scripts/a.py": py}, "run: true || python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("behind `false &&`", {"scripts/a.py": py}, "run: false && python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("a word that only holds `false`", {"scripts/a.py": py}, wf + "if: x == 'false-y'\nfail-fast: false\n", (), {}, 0),
         ("a subcommand", {"scripts/a.py": py}, "run: python3 scripts/a.py selftest\n", (), {}, 0),
         ("a longer name is another file", {"scripts/a.py": py}, "run: python3 scripts/a.py.bak --selftest\nrun: python3 x/scripts/a.py --selftest\n", (), {}, 1),
         ("a shell script", {"scripts/a.sh": "if [ x = --selftest ]; then :; fi\n"}, wf, (), {}, 1),

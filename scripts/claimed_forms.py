@@ -39,7 +39,7 @@ SILENTLY is not, so every alias group is printed with the bytes that prove it.
 LANE.  Personal lane, public sources only.  clang/LLVM and binutils are tools;
 nothing from either is copied.
 """
-import sys, os, re, json, subprocess, tempfile, collections, argparse
+import sys, os, re, json, subprocess, tempfile, collections, argparse, concurrent.futures
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -1845,18 +1845,28 @@ def selftest():
             print("⛔ selftest cannot run: build the vector table first")
             sys.exit(2)
 
+    # Each arm is a run of this script on files of its own, so four go side by side (D768): `run` gives a future, an arm is
+    # (name, what its run must show, the future), and the arms are judged and printed in this order at the end.
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+
     def run(asm, lens, extra="", **pages):
         env = dict(os.environ, X86LEAN_ASM=asm, X86LEAN_LEN=lens, **pages)
-        return subprocess.run(
-            f"python3 {os.path.abspath(__file__)} --quiet {extra}",
+        return pool.submit(
+            subprocess.run, f"python3 {os.path.abspath(__file__)} --quiet {extra}",
             shell=True, capture_output=True, text=True, env=env)
+
+    def red(r):
+        return r.returncode != 0
+
+    def red_saying(words):
+        return lambda r: r.returncode != 0 and words in (r.stdout + r.stderr)
 
     arms, bad = [], []
 
     # ARM 0 -- the positive control.  Untouched, the gate must be GREEN; an arm
     # set that only ever goes red proves the gate is stuck, not that it works.
     r = run(a, l, "--check")
-    arms.append(("control: the repository as it stands", r.returncode == 0, r))
+    arms.append(("control: the repository as it stands", lambda r: r.returncode == 0, r))
 
     # ARM 1 -- break the RESOLVER: a vector whose bytes are no form at all.
     lines = open(l, encoding="utf-8").read().splitlines()
@@ -1864,14 +1874,14 @@ def selftest():
     open(b1, "w", encoding="utf-8").write("\n".join(
         [lines[0].rsplit(" ", 1)[0] + " 9090"] + lines[1:]) + "\n")
     r = run(a, b1)
-    arms.append(("a vector whose bytes match no roster row", r.returncode != 0, r))
+    arms.append(("a vector whose bytes match no roster row", red, r))
 
     # ARM 2 -- break the RESOLVER the other way: text and bytes disagree.
     src = open(a, encoding="utf-8").read().replace("movl %ecx, %eax", "xorl %ecx, %eax", 1)
     b2 = os.path.join(tmp, "b2.s")
     open(b2, "w", encoding="utf-8").write(src)
     r = run(b2, l)
-    arms.append(("a vector whose text and bytes disagree", r.returncode != 0, r))
+    arms.append(("a vector whose text and bytes disagree", red, r))
 
     # ARM 3 -- make a claim rest on the ABSTRACTION instead of on evidence.
     # `0x90` is both `nop` and `xchg eax,eax`; the roster carries both rows and
@@ -1891,9 +1901,8 @@ def selftest():
     open(sp_l, "w", encoding="utf-8").write("".join(
         ln for ln in open(l, encoding="utf-8") if not ln.startswith("xchg_rr_l ")))
     r = run(sp_s, sp_l)
-    named = "claimed ONLY through an encoding" in (r.stdout + r.stderr)
     arms.append(("a row left claimed only through a colliding encoding",
-                 r.returncode != 0 and named, r))
+                 red_saying("claimed ONLY through an encoding"), r))
 
     # ARM 4/5 -- break the COMPARISON, in BOTH directions.  An over-claim and an
     # under-claim must both fail; the defect this tool was written for was an
@@ -1907,8 +1916,7 @@ def selftest():
             f"**{pub[0]} of the {pub[1]} rows**",
             f"**{pub[0] + delta} of the {pub[1]} rows**", 1))
         r = run(a, l, "--check", X86LEAN_COVERAGE_MD=d)
-        arms.append((f"the published number carries {name}",
-                     r.returncode != 0, r))
+        arms.append((f"the published number carries {name}", red, r))
 
     # ARM 6/7 -- P1 BATCH 20: the SIB-BASE EXEMPTION, broken in BOTH directions.
     # A hand-kept exclusion list is the classic place for a gate to go quietly
@@ -1920,25 +1928,12 @@ def selftest():
     #  * ADD an id that RESOLVES and the list must be reported STALE -- i.e. the
     #    day the skeleton grows to cover SIB bases, the exemption cannot sit
     #    there silently widening the gate.
-    r = run(a, l, "--check")
-    dropped = ",".join(sorted(SIB_BASE_EXEMPT)[1:])
-    r6 = subprocess.run(
-        f"python3 {os.path.abspath(__file__)} --quiet --check",
-        shell=True, capture_output=True, text=True,
-        env=dict(os.environ, X86LEAN_ASM=a, X86LEAN_LEN=l,
-                 X86LEAN_SIB_EXEMPT_OVERRIDE=dropped))
+    r = run(a, l, "--check", X86LEAN_SIB_EXEMPT_OVERRIDE=",".join(sorted(SIB_BASE_EXEMPT)[1:]))
     arms.append(("an exempted vector, un-exempted, is an unresolved finding",
-                 r6.returncode != 0
-                 and "resolve to NO roster row" in (r6.stdout + r6.stderr), r6))
-    r7 = subprocess.run(
-        f"python3 {os.path.abspath(__file__)} --quiet --check",
-        shell=True, capture_output=True, text=True,
-        env=dict(os.environ, X86LEAN_ASM=a, X86LEAN_LEN=l,
-                 X86LEAN_SIB_EXEMPT_OVERRIDE=",".join(
-                     sorted(SIB_BASE_EXEMPT) + ["mov_d"])))
+                 red_saying("resolve to NO roster row"), r))
+    r = run(a, l, "--check", X86LEAN_SIB_EXEMPT_OVERRIDE=",".join(sorted(SIB_BASE_EXEMPT) + ["mov_d"]))
     arms.append(("an exemption for a vector that RESOLVES is reported stale",
-                 r7.returncode != 0
-                 and "exemption is stale" in (r7.stdout + r7.stderr), r7))
+                 red_saying("exemption is stale"), r))
 
     # ⭐⭐ ARMS 8-12 -- THE README'S READER DESCRIPTION.  P1 batch 21 landed the
     # description the Captain asked for at the top of README.md, and it states
@@ -2012,21 +2007,20 @@ def selftest():
         ("the description's residue paragraph, DELETED",
          "- 0 rows of available work", "", "does not state"),
     ]
-    rd = os.path.join(tmp, "readme.md")
-    for name, a_, b_, want in plants:
+    for i, (name, a_, b_, want) in enumerate(plants):
+        rd = os.path.join(tmp, f"readme{i}.md")
         if a_ not in rd_saved:
-            arms.append((name + " [ANCHOR MISSING]", False,
-                         subprocess.CompletedProcess([], 0, "", "")))
+            arms.append((name + " [ANCHOR MISSING]", lambda r: False,
+                         pool.submit(subprocess.CompletedProcess, [], 0, "", "")))
             continue
         open(rd, "w", encoding="utf-8").write(rd_saved.replace(a_, b_, 1))
         r = run(a, l, "--check", X86LEAN_README_MD=rd)
-        out = r.stdout + r.stderr
-        ok = r.returncode != 0 and (
-            ("README.md's description" in out) if want is None
-            else (want in out))
-        arms.append((name, ok, r))
+        arms.append((name, red_saying("README.md's description" if want is None else want), r))
 
-    for name, ok, r in arms:
+    pool.shutdown()
+    for name, shows, r in arms:
+        r = r.result()
+        ok = shows(r)
         print(("  ✔ " if ok else "  ⛔ ") + name)
         if not ok:
             bad.append(name)

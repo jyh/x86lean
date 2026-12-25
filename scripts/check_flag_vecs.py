@@ -17,7 +17,8 @@ The two lists are compared kind by kind, both ways, and the way from the list to
 What it can not follow it REFUSES, with the line: a `def` that does not begin its line, `mutual`, `variable`, an instance, a notation or a type that names the
 flags (but for `HOLDERS`), a function of the state that gives them, a `let` whose body it does not find; and what X86/ has no use for today, so that a refusal
 costs nothing until somebody writes one (`unread`): `in`, `where`, `rec`, `if let`, a `let` whose pattern may fail, a default value that is no constant, a name
-bound in a body that is a function which reads a flag too, a definition that runs as another one (`implemented_by`, `extern`, `csimp`).
+bound in a body that is a function which reads a flag too, a definition that runs as another one (`implemented_by`, `extern`, `csimp`), a default value
+or an instance that is not written as one (`optParam`, `@[instance]`), a type inside the pattern of a `let`.
 
 WHAT A GREEN DOES NOT SAY (printed beside it):
   - that a read reaches the result: `if s.flags.cf then a else a` is a read here.
@@ -58,6 +59,7 @@ HOLDERS = {"Flags", "FlagField", "Cpu"}  # the types that name the flags: the re
 NO_RULE = {"in", "where", "rec"}  # words of a body that this has no rule for
 MAY_FAIL = {"true", "false", "none", "some", "nil", "cons"}  # constructors that a pattern may name without a dot
 RUNS_AS = re.compile(r"(?<![\w.'])(implemented_by|extern|csimp)(?![\w'])")  # what runs is another definition than the one that is read
+HIDES = re.compile(r"(?<![\w.'])(?:optParam|autoParam)(?![\w'])|(?:@|(?<![\w.'])attribute\s*)\[[^\]]*(?<![\w.'])instance(?![\w'])[^\]]*\]")  # a default value or an instance that is not written as one
 PARSED = {}
 Tok = collections.namedtuple("Tok", "s line col first end")
 Read = collections.namedtuple("Read", "where line kinds text")  # kinds: {name of a scrutinee: frozenset of constructors}
@@ -280,6 +282,9 @@ class Model:
             other = RUNS_AS.search(code)
             if other:
                 raise Refused(f"{path}:{code.count(chr(10), 0, other.start()) + 1}: `{other.group()}`: what runs is another definition than the one that this reads")
+            hidden = HIDES.search(code)
+            if hidden:
+                raise Refused(f"{path}:{code.count(chr(10), 0, hidden.start()) + 1}: `{hidden.group()}`: a default value or an instance where this does not look for one")
             self.file(path, code)
         self.files = sorted(seen)
         self.memo, self.busy, self.kept, self.mentions = {}, set(), set(), collections.Counter()
@@ -477,8 +482,11 @@ class Model:
                 if k >= d.lo and toks[k].s == "let":
                     if not Model.inside(toks, k, i):
                         return None
-                    names = []
+                    names, deep = [], 0
                     for t in toks[k + 1:j]:
+                        deep += (t.s in OPEN) - (t.s in CLOSE)
+                        if t.s == ":" and deep > 0:
+                            raise Refused(f"{d.path}:{t.line}: a type inside the pattern of a `let`: this reads the names before it alone")
                         if t.s == ":":
                             break
                         if re.fullmatch(ID, t.s):
@@ -1013,7 +1021,7 @@ def short(forms, model):
 
 
 LIMITS = ("a read that changes nothing is a read here; a state read after a write counts as the state before; nothing is said of a state taken "
-          "apart by position, of code outside the imports of Semantics.lean, or of whether the 32 states tell a right rule from a wrong one")
+          "apart by position, of a reader kept in a record or a list, of the last words of statesFor, of code outside the imports of Semantics.lean, or of whether the 32 states tell a right rule from a wrong one")
 
 
 def check(root, listing=False, say=print):
@@ -1239,6 +1247,12 @@ MORE = [
       for call in ("(s |> peekQ)", "(peekQ) s")],
     ("a local name of a reader in a namespace that is not open", helped("def Hidden.res (s : Cpu) : Bool := s.flags.cf", NEG), 0, set()),
     ("and in one that is", helped("open Hidden\n\ndef Hidden.res (s : Cpu) : Bool := s.flags.cf", NEG), 2, {"a local name that is a function", "`res`"}),
+    *[(f"a default value or an instance that is not written as one: {w}", helped(PEEK + "\n\n" + d, NEG), 2, {"where this does not look for one", w}) for w, d in (
+        ("optParam", "def dflt (_s : Cpu) (b : optParam Bool true) : Bool := b"), ("@[instance]", "@[instance] def coeQ : Coe Cpu Bool := ⟨peekQ⟩"),
+        ("@[reducible, instance]", "@[reducible, instance] def coeQ : Coe Cpu Bool := ⟨peekQ⟩"), ("attribute [instance]", "def coeQ : Coe Cpu Bool := ⟨peekQ⟩\n\nattribute [instance] coeQ"))],
+    ("a name that only ends in `instance`", helped("@[simp, my_instance] theorem my_instance : True := trivial", NEG), 0, set()),
+    ("a type inside the pattern of a `let`", helped("", "          let ((x : Val), c) := (a, s.flags.cf)\n          let res := if c then x else 0\n"), 2, {"a type inside the pattern of a `let`"}),
+    ("a type behind the pattern of a `let`", helped("", "          let (x, c) : Val × Bool := (a, true)\n          let res := if c then x else 0\n"), 0, set()),
     ("an instance with the record's name", helped(PEEK + "\n\ninstance Flags : Coe Cpu Bool := ⟨peekQ⟩", IF % "(s : Bool)"), 2, {"instance Flags"}),
     ("a default value in the state's record", [(SEM, HELP, PEEK + "\n\n" + HELP), ("X86/State.lean", "  flags : Flags := {}\n", "  extra : Bool := peekQ default\n  flags : Flags := {}\n")], 2, {"structure Cpu"}),
     *[(f"another definition runs: {w}", helped(PEEK + "\n\n" + d, NEG), 2, {f"`{w}`"}) for w, d in (

@@ -51873,3 +51873,29 @@ paris-gemini read the page sentence by sentence (item 82), and I read both at th
 - The draft of the new page said that K would close a gap of one oracle beside every number. Since then processors have read the rows that x86isa refuses, so the page says that.
 
 **What it does not say.** Two names in Lean comments lead nowhere (`Tests/AxiomCheck.lean` in X86/Theorems.lean, `check_oracle_use.sh` in X86/Oracle.lean). They change with the next build of those files. No gate reads a `file:line` reference, so a new one can go stale in the same way.
+
+## D768 — Row 542 (O114): the full local list in four minutes (12-24, paris z173)
+
+**What it is about.** The list of 437 commands took nine minutes, and `census_redprobe.py` was 510 seconds of it (D765). It took 250 and 222 seconds in two runs now, with 6 commands at once. No arm is taken out.
+- **`census_redprobe.py`: 54 seconds alone, about 280 before.** It breaks one rule of `demand_census.py` at a time, 198 of them, and asks whether the self-test turns red. Each run went on to its end, nine seconds, though the verdict asks for one thing: is there a failed arm that is not one of the staleness stamp's five? So a run ends at the first such arm now.
+- **`demand_census.py --selftest`:** the arms that load the whole model from a planted copy take a third of the run. They stand behind the cheap ones now. Its 823 lines are the same, in another order.
+- **`claimed_forms.py --selftest`: 28 seconds alone, 93 before.** Its 13 arms each run the script on files of their own, so four go side by side. A fourteenth run, whose answer nobody read, is gone. The output is the same to the byte.
+
+**Is the short run's verdict the whole run's?** All 198 were run both ways. All are red both ways. Where the whole run prints its list of failed arms (156), the arm that stopped the short run is on it. In 24 more the whole run ends in a refusal before its list, and the short one names an arm. The other 18 are refused both ways.
+
+**Held by** the comparison of one mutant both ways in each run of the probe, which must have been made, 13 checks of the stop and of what it refuses to stop in, and by 16 changes to the new code of the probe, one at a time, 14 of them red. One of the two green ones takes the check itself out, and nothing inside the probe can see that. The other showed a condition that nothing needs, which is gone. Three planted faults in `claimed_forms.py` turn red the arms that they touch and no other.
+
+**What it does not say.** The probe no longer sees what stands behind the first failed arm: a crash there, or a list that can not be read, shows only in the one mutant that is run whole.
+
+## D769 — Rows 543 and 540 (O4, O114): shapes that nobody uses are refused, and one sentence of EVIDENCE.md (12-24, paris z173)
+
+**What it is about.** The readers of lines 297 and 298 listed shapes that a gate would not see (D766 left them open). No file of the tree has any of them, so a refusal costs nothing.
+- **`check_selftests_run.py`** counts a self-test as run only where a command begins with `python3`, `sh`, `bash` or `./`, and where the shell keeps its failure: not in front of `&&`, `|`, `&` or `|| true`. A line with `if false`, `if: false`, `false &&` or `true ||` is red. All 276 calls of today stand as the rule wants, and its counts are the same: 279, 270, nine.
+- **`check_flag_vecs.py`** refuses `optParam`, `autoParam`, an instance made by an attribute, and a type inside the pattern of a `let`. A reader that is kept in a record or a list, and the last words of `statesFor`, are not followed. The line of limits that it prints says so now.
+- **`evidence_table.py`** reads a denial behind an excused phrase and a `.`, `:` or `(` too. My first form took a bracket at the head of any piece, and refused `pandn`, whose row says `(NOT DEST) AND SRC`.
+- **`check_pr_descriptions.py`** refuses a draft of characters without a width, and one whose comment is never closed. Tags with nothing between them still pass; the script says so.
+- **EVIDENCE.md said that a form with 0 instances is one "that only a test has".** `sti`, `cli`, `popfq` and `pushfq` print 0 and stand in the kernel's column alone. The table counts nine user-space programs, and the kernel is counted by name and not by form. The page says that now (found by paris-gemini and gemini).
+
+**Held by** 17 new arms in the first gate with 18 changes to its code, each red; 7 new arms in the second with 6 changes, each red (one arm did not reach its rule at first); and 3 and 2 new arms in the others.
+
+**Not cured, and declared above:** a tuple that runs another script and a docstring that is the flag alone still count as self-tests. Both err to the red side.

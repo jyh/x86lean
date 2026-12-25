@@ -96,9 +96,9 @@ _NAMED = re.compile(r"(?:VEX\.256|\{(?:k|1to|er|sae)[^ }]*\})\s*$")             
 def denied(text, phrases=_ELSE):
     """The places of a row where a form, a modifier or VEX.256 is named and denied: `m,r is not modelled`, `unmasked (no {k1})`, `not VEX.256`. The readers here know the name and not the denial, so such a row would GIVE the
     tier that it withholds (row 524). A piece that begins with operands is asked whole, and so is a clause that begins with some or has a modifier or VEX.256 in it. A denial that opens the piece behind a dash is of the form that stands right before it: `m,r — not modelled`."""
-    bare = text  # an excuse loses its denying word in `text` and keeps the others (`the x,r direction is proved` names a form); in `bare` it goes, and the `;` behind it too
+    bare = text  # an excuse loses its denying word in `text` and keeps the others (`the x,r direction is proved` names a form); in `bare` it goes, and the `;`, `.`, `:` or `(` behind it too
     for x in phrases:
-        text, bare = text.replace(x, _NO.sub("", x)), re.sub(re.escape(x) + r"(?:\s*;)?", "", bare)
+        text, bare = text.replace(x, _NO.sub("", x)), re.sub(re.escape(x) + r"(?:\s*[;.:(])?", "", bare)
     named = lambda p: bool(forms_of(p) - {""})
     at = [p for p in re.split(r" · | — |·", text) if named(p)] + [c for c in re.split(r"; | · | — |·", text) if named(c) or "VEX.256" in c or any(w in c for _m, w in _MODS)]
     at += ["%s — %s" % (a, b) for p in re.split(r"; | · |·", bare) for q in [p.split(" — ")] for a, b in zip(q, q[1:]) if _OPENS.match(b) and (named(a) or _NAMED.search(a))]
@@ -401,7 +401,7 @@ def page(ls, nsets, nproc, refused=0):
          "A person who asks why one rule of this model should be believed finds its line in the table: the instruction, the shape of its operands (AT&T order), and",
          "its encoding. The model has one rule for a VEX instruction and another for the EVEX one of the same name, so they have a line each.", "",
          "| column | what it says | what it does not say |", "|---|---|---|",
-         "| `instances` | how often compiled code of the census corpus holds the form; 0 is a form that only a test has | that a rare form is right |",
+         "| `instances` | how often the nine user-space programs of the census corpus hold the form; 0 is a form that none of them holds | that a rare form is right; that no program has a form with a 0: the corpus has a kernel too, counted by name and not by form, so it is not in this column (`sti` is there alone) |",
          "| `tier` | how much of the result the MODEL computes (COVERAGE.md): `T-exact`, every bit of it and of the flags; `T-frame`, some bits are drawn, for the manual leaves them undefined; `T-bound`, the manual gives a bound and no value; `-`, no row of that table names this form | that a theorem states it (README.md counts the forms for which one does), or that the rule is the processor's. A masked form has `-` where its row says `unmasked`: `d612_masked_is_a_select` says that a masked step is a select of the unmasked one, where no flag is due and the step does not halt |",
          "| `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |",
          "| `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |",
@@ -570,7 +570,7 @@ def selftest():
            "m,r cannot": "r,r · m,r cannot be locked", "m,r in none": "r,r · m,r in none of the sizes", "m,r in neither": "r,r · m,r in neither size", "m,r except": "r,r · m,r except at b", "nor {sae}": "z,z,z — EVEX.512; {er} nor {sae}",
            "m,r NOT": "r,r · m,r NOT modelled", "m,r — not": "r,r · m,r — not modelled", "m,r — is refused": "r,r · m,r — is refused at b", "VEX.256 — not": "x,x — VEX.128 and VEX.256 — not modelled", "{sae} — it is": "z,z,z — EVEX.512, {er} and {sae} — it is refused",
            "x,m behind a phrase": "r,r — l/q · proved, not vectored; x,m is not modelled", "behind `no alignment rule,`": "r,r · m,r — no alignment rule, not modelled", "and not": "r,r · m,r — no alignment rule and not modelled",
-           "behind `no alignment rule;`": "r,r · m,r — no alignment rule; not modelled", "behind an excuse and a `;`": "r,r · m,r — x86isa does not check it ; it is not modelled",
+           "behind `no alignment rule;`": "r,r · m,r — no alignment rule; not modelled", "behind `no alignment rule.`": "r,r · m,r — no alignment rule. Not modelled", "behind `no alignment rule:`": "r,r · m,r — no alignment rule: not modelled", "behind `no alignment rule (`": "r,r · m,r — no alignment rule (not modelled)", "behind an excuse and a `;`": "r,r · m,r — x86isa does not check it ; it is not modelled",
            "an excuse in its own clause": "r,r · the x,r direction is proved, not vectored, r,x is not modelled"}
     say([k for k, x in bad.items() if not refuses(lambda: tiers(row("vbad", x)), "the row of `vbad` in COVERAGE.md has a tier and denies a form")] == [], "plant: a row that names a form, a modifier or VEX.256 to deny it is refused by name (%d sentences)" % len(bad))
     say([x for x in _ELSE if denied("r,r %s · VEX.256 %s" % (x, x))] == [] and denied("r,r — l/q · the GPR source is not modelled; not the legacy one") == [], "each phrase that denies something else is let through, and so is a denial in a piece that names none of the three")

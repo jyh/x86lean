@@ -518,8 +518,9 @@ def body_file_mode(path: str, title: str = "") -> int:
     except OSError as e:
         print(f"REFUSED {tag}: cannot read the draft: {e}")
         return 1
-    if not re.sub(r"<!--.*?-->", "", text, flags=re.S).strip():
-        # x86lean D760: as in msg_file_mode; a PR without a body needs no check of a draft. A comment alone shows nothing.
+    if not rendered_text(text).strip():
+        # x86lean D760: as in msg_file_mode; a PR without a body needs no check of a draft. A comment alone shows nothing, closed or not, and so do
+        # characters without a width (D768). NOT SEEN: tags with nothing between them.
         print(f"REFUSED {tag}: the draft is empty ({len(text)} character(s) read): nothing was checked")
         return 1
     pr = {"number": "draft", "title": title, "body": text, "head": {"ref": ""}}
@@ -967,6 +968,8 @@ def _subject_arms() -> list[str]:
         d_void = bl("body-void.md", " \n\n")
         m_bom = bl("msg-bom.txt", chr(0xFEFF) + "# a comment behind a byte-order mark\n")
         d_bom = bl("body-bom.md", chr(0xFEFF) + "\n<!-- say what changed\nand why -->\n")
+        d_zw = bl("body-zw.md", chr(0xFEFF) * 2 + chr(0x200B) + "\n")
+        d_open = bl("body-open.md", "<!-- say what changed\nand why\n")
         # ASSEMBLED from the sibling gate's host pattern, never spelled out: this
         # file is itself scanned, and a literal fixture is caught by its own gate.
         m_sess = bl("msg-sess.txt", "clean subject\n\nhttps://"
@@ -1020,6 +1023,8 @@ def _subject_arms() -> list[str]:
             ("body-file, a draft of blank lines", body_file_mode, (d_void,), 1),
             ("msg-file, a byte-order mark and git's comments (x86lean D763)", msg_file_mode, (m_bom,), 1),
             ("body-file, a byte-order mark and a comment that nobody sees", body_file_mode, (d_bom,), 1),
+            ("body-file, characters without a width", body_file_mode, (d_zw,), 1),
+            ("body-file, a comment that is never closed", body_file_mode, (d_open,), 1),
             ("body-file, a seat word and a rootless private dir (the desk AHA plant)", body_file_mode, (d_aha,), 1),
             ("ref, a lane word joined into a branch name", ref_mode, (ref,), 1),
             ("ref, a family word", ref_mode, ("refs/heads/tidy-" + k0,), 1),

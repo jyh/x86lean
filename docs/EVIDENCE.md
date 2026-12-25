@@ -7,7 +7,7 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 
 | column | what it says | what it does not say |
 |---|---|---|
-| `instances` | how often compiled code of the census corpus holds the form; 0 is a form that only a test has | that a rare form is right |
+| `instances` | how often the nine user-space programs of the census corpus hold the form; 0 is a form that none of them holds | that a rare form is right; that no program has a form with a 0: the corpus has a kernel too, counted by name and not by form, so it is not in this column (`sti` is there alone) |
 | `tier` | how much of the result the MODEL computes (COVERAGE.md): `T-exact`, every bit of it and of the flags; `T-frame`, some bits are drawn, for the manual leaves them undefined; `T-bound`, the manual gives a bound and no value; `-`, no row of that table names this form | that a theorem states it (README.md counts the forms for which one does), or that the rule is the processor's. A masked form has `-` where its row says `unmasked`: `d612_masked_is_a_select` says that a masked step is a select of the unmasked one, where no flag is due and the step does not halt |
 | `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |
 | `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |
