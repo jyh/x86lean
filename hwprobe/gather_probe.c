@@ -5,7 +5,9 @@
    and YMM2 (the mask) and the six arithmetic flags from each row, runs one function of `gather_ops.S`, and compares with
    the expectation hwprobe/mk_gather_rows.py derived: all 256 bits of YMM0, YMM1 unchanged, YMM2 ZERO (the mask is cleared
    at completion), the six flags unchanged, and the buffer unchanged. It refuses (exit 2) unless each function's bytes at
-   its `_at` label are the declared instruction, and (exit 3) without AVX, AVX2 and the AVX register state. */
+   its `_at` label are the declared instruction, and (exit 3) without AVX, AVX2 and the AVX register state.
+   Two rows of set CY (mk_gatherhi_rows.py) are read by the same probe built with -DGA_BASE: a row then carries `base`, and RBX is
+   &buf[2048] + base, mod 2^64. Without the switch this file compiles to the code set AL was read with. */
 #include <cpuid.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -22,6 +24,9 @@ struct grow {
   uint64_t y0[4], y1[4], y2[4];
   unsigned f;
   uint64_t w0[4];          /* YMM0's expected 256 bits */
+#ifdef GA_BASE
+  uint64_t base;           /* what is added to RBX = &buf[2048], mod 2^64 */
+#endif
 };
 
 struct gop {
@@ -93,7 +98,11 @@ int main(int argc, char **argv) {
     memcpy(buf, ref, sizeof buf);
     memcpy(io.y0, r->y0, 32); memcpy(io.y1, r->y1, 32); memcpy(io.y2, r->y2, 32);
     io.f = r->f;
+#ifdef GA_BASE
+    r->fn(&io, (unsigned char *)((uint64_t)(uintptr_t)buf + 2048 + r->base));
+#else
     r->fn(&io, buf + 2048);
+#endif
     unsigned got_f = (unsigned)(io.fo & ARITH);
     int dst = eq4(io.o0, r->w0);
     int idx = eq4(io.o1, r->y1);

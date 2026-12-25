@@ -5944,6 +5944,62 @@ jobs:
           name: evexkz-${{ matrix.os }}
           path: hwprobe/evexkz*.out
 
+      # D817 (set CY, row 599): AVX2's two VGATHERQPD functions of set AL with the base register far from the buffer, so that the 64-bit index counts with
+      # its high half. Set AL's functions and its probe, built with -DGA_BASE; it needs AVX2 alone. That probe catches no signal, so the plant that puts a
+      # base back must end it by one: a shell gives that a code above 128.
+      - name: VGATHERQPD from a far base (set CY, AVX2); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_gatherhi_rows.py --selftest
+          python3 mk_gatherhi_rows.py --refuse-wrong
+          for v in "" plant plant-base plant-op; do
+            python3 mk_gatherhi_rows.py ${v:+--$v} > gatherhi_rows${v:+_$v}.h
+            sed "s/\"gather_rows.h\"/\"gatherhi_rows${v:+_$v}.h\"/" gather_probe.c > gatherhi_build${v:+_$v}.c
+            gcc -O1 -Wall -DGA_BASE -o gatherhi_probe${v:+_$v} gatherhi_build${v:+_$v}.c gather_ops.S
+          done
+
+      - name: VGATHERQPD from a far base, controls (set CY, AVX2; a changed row is told, an old base faults, a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_gatherhi_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          pd=$(name plant); po=$(name plant-op)
+          test -n "$pd"; test -n "$po"
+          set +e
+          ./gatherhi_probe_plant > gatherhi_plant.out; rc_plant=$?
+          ./gatherhi_probe_plant-base > gatherhi_plant-base.out; rc_pb=$?
+          ./gatherhi_probe_plant-op > gatherhi_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' gatherhi_plant.out || true
+          grep '^REFUSED' gatherhi_plant-op.out || true
+          echo "gatherhi plant ($pd) rc=$rc_plant (want 1) · plant-base rc=$rc_pb (want above 128) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' gatherhi_plant.out)" = 1
+          grep -q "^DIFF $pd " gatherhi_plant.out
+          test "$rc_pb" -gt 128
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" gatherhi_plant-op.out
+
+      - name: VGATHERQPD from a far base, referee (set CY, AVX2; the row count derived from the generator, never typed)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./gatherhi_probe > gatherhi.out; rc=$?
+          set -e
+          cat gatherhi.out
+          n=$(python3 mk_gatherhi_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "gatherhi probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" gatherhi.out
+
+      - name: VGATHERQPD from a far base (set CY, AVX2), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gatherhi-${{ matrix.os }}
+          path: hwprobe/gatherhi*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.

@@ -52757,4 +52757,25 @@ A form can stand in more than one line. The numbers are counted from the generat
 - **P3:** no other set's rows move.
 - **P4:** when both vendors have read sets CX and CY in runs of the whole probe, the forms with one row go from 396 to 389, and those of them in the corpus from 109 to 103. 76 lines of EVIDENCE.tsv get 81 rows more, 45 and 36, and no other column of it changes but the sets.
 
-**What it does not say.** That these are the last wrong rules a row lets through. That AVX2's vgatherqpd is held: its two functions in set AL have the same gap in the high half, and that frame was not opened. And a green on hosted machines speaks of the models that were drawn.
+**What it does not say.** That these are the last wrong rules a row lets through. That AVX2's vgatherqpd is held by these 81 rows: its two functions in set AL have the same gap in the high half, and D817 is about them. And a green on hosted machines speaks of the models that were drawn.
+
+## D817 — Row 599 (O4): two rows more for AVX2's VGATHERQPD, whose index counts with its high half; NOT SEALED YET, it goes with set CY (12-25, paris)
+
+**What it is about.** Set AL (D438) has 36 rows for the two VGATHERQPD functions of the model, and a rule that reads only the low 32 bits of each 64-bit index, with their sign, gives what all 36 want. The reason is that of D816's second half: the base register points into the buffer, so every index that hits it is a small number. The model reads all 64 bits. No form is new here and no model file changes.
+
+**The rows** (`hwprobe/mk_gatherhi_rows.py`): one for each function, at scale 8 and at scale 1 with a displacement. RBX is moved down by K x scale and each index is K + i, so the address is the old one. K is 0 in its low half and mixed in its high half. Three of the four elements are selected, one of them below the base.
+
+**Held by** two derivations of each row, from the manual with the moved base and by set AL's own textbook at the old one, which must agree. 123 pairs of a row and a wrong rule were asked: an index read at each width from 32 bits up to the last bit that counts, with its sign and without, and at scale 8 an address not reduced modulo 2^64. The rows refuse all 123. The self-test also puts the 32-bit rule to set AL's own 36 rows and wants it told in none, so it says when these two rows are no longer needed for that.
+
+**Set AL is as it was.** The functions are set AL's, and the probe is `gather_probe.c` with a switch, `-DGA_BASE`. Without the switch the file compiles to the same object, byte for byte (clang, x86-64, this machine), and set AL's table does not change, so what eight processors read of it stands.
+
+**The pins** are a third generated block of `Tests/AnchorsEvexKy.lean`, two theorems with a frame of their own. The module builds, no error. Lean was also asked the opposite for each row, with one bit of the wanted register changed and with the old base: `kwAgrees` is false in all four.
+
+**Tried here, which is not a reading:** under Rosetta, an emulator, both rows read as wanted, the changed row is told, the old base ends the probe by a signal, and the wrong instruction refuses the run.
+
+**Predictions:**
+- **P1:** each processor with AVX2 that the forge draws, of both vendors, reads the two rows as wanted. WRONG IF one differs.
+- **P2:** with the old base put back (`--plant-base`) the probe ends by a signal, for the address is not canonical.
+- **P3:** no other set's rows move, and EVIDENCE.tsv gets two rows more in the line of VGATHERQPD and nowhere else.
+
+**What it does not say.** That a gather's 32-bit index is asked anything new: set AL's other eight functions were not opened. That the 36 rows let no other wrong rule through.
