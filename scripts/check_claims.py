@@ -54,6 +54,8 @@ LANE.  Personal lane.  Reads this repository and runs git over it.
 """
 import argparse, os, re, subprocess, sys
 
+import portable
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TSV = os.path.join(ROOT, "docs", "CLAIMS.tsv")
 
@@ -268,16 +270,23 @@ def main(argv=None):
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--tsv", default=TSV)
     a = ap.parse_args(argv)
-    if a.selftest:
-        return selftest()
-    findings, n = check(a.tsv)
-    if a.tsv == TSV:
+    return selftest() if a.selftest else verdict(a.tsv)
+
+
+@portable.finding_first
+def verdict(tsv):
+    findings, n = check(tsv)
+    if tsv == TSV:
         # the paper is checked against the REAL manifest only; a --tsv plant file is a test of rows
         if not os.path.exists(PAPER):
             findings.append(f"prose: {PAPER_REL} does not exist, and rows name it — refusing, not skipping")
         else:
-            findings += check_prose(open(PAPER, encoding="utf-8").read(), rows(a.tsv))
+            findings += check_prose(open(PAPER, encoding="utf-8").read(), rows(tsv))
     if findings:
+        prose = findings[0].startswith("prose: ")
+        portable.first_line(PAPER_REL if prose else os.path.relpath(tsv, ROOT), findings[0],
+                            "Correct the sentence or its row in docs/CLAIMS.tsv" if prose else "Correct the row, and each sentence that quotes it",
+                            len(findings) - 1)
         print(f"⛔ check_claims: FAIL — {len(findings)} finding(s) over {n} claim(s)")
         for f in findings:
             print("   " + f)
@@ -371,6 +380,20 @@ def selftest():
     arm("⭐ PLANT: a row that derives at HEAD instead of its pinned sha is caught "
         "(this is the defect that redded the build)",
         any("decisions" in x for x in f), str(f)[:160])
+
+    # D782: a red run says first which file is wrong, how, and what to do; the rows that hold stand below it.
+    import contextlib
+    import io
+    with tempfile.TemporaryDirectory(prefix="x86lean-claimsfirst-") as td:
+        said, tsv = io.StringIO(), os.path.join(td, "c.tsv")
+        with open(tsv, "w", encoding="utf-8") as fh:
+            fh.write("good\t1\t7bb57ee\techo 1\tREADME.md\nwrong\t2\t7bb57ee\techo 1\tREADME.md\n")
+        with contextlib.redirect_stdout(said):
+            rc = verdict(tsv)
+    said = said.getvalue().splitlines()
+    arm("PLANT: the first line of a red run names the file, the cause and the next step, and no line is lost",
+        rc == 1 and said[0].startswith(f"FAIL {os.path.relpath(tsv, ROOT)}: wrong: publ")
+        and said[0].endswith(". Correct the row, and each sentence that quotes it.") and said[1].startswith("  ok  good") and len(said) == 4, str(said)[:300])
 
     # ── THE PROSE HALF (D216), control first ─────────────────────────────────
     rs0 = rows(TSV)

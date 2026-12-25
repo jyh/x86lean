@@ -30,6 +30,9 @@ unicode, most still do not import it**, and unencoded `open()` calls run from 1 
 churned: a blanket rewrite of tools that only ever run on this Mac would be
 change without a measurement behind it.
 """
+import contextlib
+import functools
+import io
 import os
 import subprocess
 import sys
@@ -276,6 +279,57 @@ def strict_flags(source_file, argv=None):
             f"   Flags this script mentions: {' '.join(sorted(known)) or '(none)'}")
 
 
+FIRST_LINE = []   # what `first_line` was given in the run that `finding_first` holds now
+
+
+def first_line(where, cause, step, others=0):
+    """The sentence for the first line of a red run: the file, the cause, the next step. The first call of a run is the one that counts.
+
+    One line of at most 200 characters; a long cause is cut, never the step. The rest of a finding stands below, in the check's own words."""
+    cause = " ".join(str(cause).split())
+    more = f" (and {others} more)" if others > 0 else ""
+    room = max(0, 200 - len(f"FAIL {where}: {more}. {step}."))
+    cause = cause if len(cause) <= room else cause[:max(0, room - 1)] + "…"
+    FIRST_LINE.append((where, f"{cause}{more}. {step}."))
+
+
+def finding_first(fn):
+    """For the function of a check that prints and returns the exit code: a red run says first what is wrong (D782).
+
+    Of 33 checks that were driven red, nine printed what they had read before what they had found, one of them under 246 lines. What `fn`
+    prints is held here; when it ends red, one line goes out before it: what `first_line` was given, or else the first held line that begins
+    with ⛔. Nothing held is dropped, and a run that ends with 0 prints what it printed. In GitHub Actions the line is an error command too, so
+    it stands on the run's page before the log can be opened.
+    LIMITS: a run that is killed loses what was held; what a child process or stderr prints comes before it. So do not put it on a `main` that
+    also runs the self-test.
+    """
+    @functools.wraps(fn)
+    def held(*a, **k):
+        out, red = io.StringIO(), True
+        FIRST_LINE.clear()
+        try:
+            with contextlib.redirect_stdout(out):
+                rc = fn(*a, **k)
+            red = rc not in (0, None)
+            return rc
+        except SystemExit as e:
+            red = e.code not in (0, None)
+            raise
+        finally:
+            text = out.getvalue()
+            if red:
+                where, said = FIRST_LINE[0] if FIRST_LINE else (None, next((x.strip().lstrip("⛔ ") for x in text.splitlines() if x.strip().startswith("⛔")), None))
+                if said:
+                    print(f"FAIL {where}: {said}" if where else f"FAIL {said}")
+                    if os.environ.get("GITHUB_ACTIONS") == "true":
+                        name, _, line = (where or "").partition(":")
+                        at = f" file={name}" + (f",line={line}" if line.isdigit() else "") if where else ""
+                        print(f"::error{at}::" + said.replace("%", "%25"))
+            sys.stdout.write(text)
+            FIRST_LINE.clear()
+    return held
+
+
 def need_input(root, *paths, made_by):
     """End with rc 2 and one sentence when a file that git does not hold is not here (D760): a traceback named the file and
     not how to get it, and `rc 1` read like an arm that failed."""
@@ -413,6 +467,52 @@ def selftest() -> int:
     mid = machine_id()
     ok(all(mid.get(k) for k in ("node", "machine", "platform")),
        "machine_id names node, machine and platform, none of them blank")
+
+    # ---- finding_first / first_line (D782): what a red run says first, and that nothing is lost ----
+    def run_held(body, ci=False):
+        """(rc, the lines printed) of `body` under finding_first."""
+        out, was = io.StringIO(), os.environ.pop("GITHUB_ACTIONS", None)
+        try:
+            if ci:
+                os.environ["GITHUB_ACTIONS"] = "true"
+            with contextlib.redirect_stdout(out):
+                try:
+                    rc = finding_first(body)()
+                except SystemExit as e:
+                    rc = ("exit", e.code)
+                except ZeroDivisionError:
+                    rc = "died"
+        finally:
+            os.environ.pop("GITHUB_ACTIONS", None)
+            if was is not None:
+                os.environ["GITHUB_ACTIONS"] = was
+        return rc, out.getvalue().splitlines()
+
+    def says(rc, *calls, end=None):
+        def body():
+            print("  ok  read")
+            for c in calls:
+                first_line(*c)
+            print("  ⛔ held finding")
+            if end:
+                end()
+            return rc
+        return body
+    read = ["  ok  read", "  ⛔ held finding"]
+    one, two = ("docs/A.md:7", "says 9,\n derives 12 at 50%", "Correct it"), ("docs/B.md", "x", "y")
+    ok(run_held(says(1, one, two)) == (1, ["FAIL docs/A.md:7: says 9, derives 12 at 50%. Correct it.", *read]),
+       "a red run begins with the first sentence it was given, on one line, and what was held stands below it")
+    first_line("docs/OLD.md", "of an earlier run", "y")
+    ok(run_held(says(1)) == (1, ["FAIL held finding", *read]), "a red run that was given none begins with its first ⛔ line, and not with an earlier run's sentence")
+    ok(run_held(says(0, one)) == (0, read) and run_held(says(None, one)) == (None, read), "CONTROL - a run that ends with 0 prints what it printed")
+    ok(run_held(says(0, one, end=lambda: sys.exit(2))) == (("exit", 2), ["FAIL docs/A.md:7: says 9, derives 12 at 50%. Correct it.", *read])
+       and run_held(says(1, one, end=lambda: sys.exit(0))) == (("exit", 0), read), "a run that ends by an exit is red by the exit's code")
+    ok(run_held(says(0, end=lambda: 1 / 0)) == ("died", ["FAIL held finding", *read]), "a run that dies loses nothing of what it had printed")
+    ok(run_held(says(1, one), ci=True)[1][1] == "::error file=docs/A.md,line=7::says 9, derives 12 at 50%25. Correct it."
+       and run_held(says(1, two), ci=True)[1][1] == "::error file=docs/B.md::x. y." and run_held(says(1), ci=True)[1][1] == "::error::held finding"
+       and run_held(says(0, one), ci=True)[1] == read, "in GitHub Actions the line is an error command too, with the file and the line, and only when red")
+    long = run_held(says(1, ("docs/A.md", "c" * 500, "Correct it", 3)))[1][0]
+    ok(len(long) == 200 and long.endswith("c… (and 3 more). Correct it."), "a long cause is cut to 200 characters in all, and the step is kept")
 
     def ends(*paths):
         try:

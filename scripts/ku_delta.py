@@ -114,6 +114,7 @@ sys.path.insert(0, HERE)
 
 import deterministic_cost as dc        # noqa: E402  the ku instrument
 import kernel_delta as kd              # noqa: E402  base resolution, budgets, ceilings, box stamp
+import portable                        # noqa: E402  what a red run says first (D782)
 import kernel_cost as kc               # noqa: E402  the shard plan's reader and its total function (D548)
 
 BUDGET_FILE = os.environ.get("X86LEAN_KU_BUDGET",
@@ -240,6 +241,7 @@ def read_registry_full(path=None):
     return floor, ceilings, new_ku
 
 
+@portable.finding_first
 def check_registry(quiet=False):
     """A′'s ceiling for a unit must not sit BELOW the reading registry's.
 
@@ -271,6 +273,8 @@ def check_registry(quiet=False):
                   f"{r:8.0f} ms{'' if rmach else '  (no machine)'}   ratio {ms / r:.2f}x")
         if not rows:
             print("  (no unit is named in both registries — nothing to cross-check)")
+    if bad:
+        portable.first_line(os.path.relpath(BUDGET_FILE, ROOT), bad[0], "Register the coarse ceiling and the reading's together", len(bad) - 1)
     for b in bad:
         print(f"⛔ {b}")
     return 1 if bad else 0
@@ -1337,6 +1341,19 @@ def selftest():
         # ── the cross-registry check ───────────────────────────────────────
         # red-first: with the comparison reversed, the shipped registry reds.
         check("the shipped registry cross-checks CLEAN", check_registry(quiet=True) == 0)
+        # D782: a red run begins with its first finding, and the table stands below it
+        import contextlib
+        import io
+        said, real = io.StringIO(), (read_registry, kd.read_ceilings)
+        try:
+            globals()["read_registry"], kd.read_ceilings = (lambda: (10, {("M.a", "box"): 1, ("M.b", "box"): 9})), (lambda: {("M.a", "box"): 5, ("M.b", "box"): 5})
+            with contextlib.redirect_stdout(said):
+                rc = check_registry()
+        finally:
+            globals()["read_registry"], kd.read_ceilings = real
+        said = said.getvalue().splitlines()
+        check("D782: a red registry says first which file and which unit, and its table stands below",
+              rc == 1 and said[0].startswith(f"FAIL {os.path.relpath(BUDGET_FILE, ROOT)}: M.a on box: ") and len(said) == 5 and said[1].startswith("A′ registry"))
 
         # ── ARM 2's base reused from ARM 1 (2026-12-06) ────────────────────
         # red-first: each guard in `reused_base` removed in turn reds exactly its arm below.

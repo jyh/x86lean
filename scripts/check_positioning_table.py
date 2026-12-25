@@ -49,7 +49,9 @@ what it excluded on every run.
 
 LANE.  Personal lane.  Reads one file in this repository and nothing else.
 """
-import argparse, re, sys, pathlib
+import argparse, os, re, sys, pathlib
+
+import portable
 
 DOC = pathlib.Path(__file__).resolve().parent.parent / "docs" / "TACAS-G1-POSITIONING.md"
 COLUMNS = ["x86lean", "x86isa", "K", "Sail"]
@@ -110,7 +112,13 @@ def main(argv=None):
         print(len(owed))
         return 0
 
-    print(f"positioning table: {a.doc}")
+    return verdict(a.doc, owed, unmarked, exempted, rows_seen, DECL_RE.search(text))
+
+
+@portable.finding_first
+def verdict(doc, owed, unmarked, exempted, rows_seen, m):
+    at = os.path.relpath(doc, DOC.parent.parent)
+    print(f"positioning table: {doc}")
 
     # ⛔⛔ VERIFY BY ARTEFACT, NEVER BY AGREEMENT-ON-NOTHING. Council 2026-09-11
     # §7, ratified: *"An empty result presented as a success appeared at FOUR
@@ -124,6 +132,7 @@ def main(argv=None):
     #   the case is not corroboration; here it was the absence of both.
     #   [[feedback-two-arms-that-agree-to-the-case]]
     if not rows_seen:
+        portable.first_line(at, "its table has no data rows", "Restore the table, or tell this check where it is now")
         print("\n  FINDING: the §1 table has NO DATA ROWS. The gate's subject is gone "
               "(file renamed, table reformatted, or headings changed). A gate that cannot "
               "find its subject must REFUSE, not agree with a declaration about nothing.")
@@ -138,16 +147,19 @@ def main(argv=None):
     rc = 0
     if unmarked:
         rc = 1
+        portable.first_line(at, f"the {unmarked[0][0]} cell of row '{unmarked[0][1]}' carries no marker", f"Mark it {', '.join(MARKERS[:-1])} or {MARKERS[-1]}",
+                            len(unmarked) - 1)
         print(f"\n  FINDING: {len(unmarked)} cell(s) carry no {'/'.join(MARKERS)} marker:")
         for col, label, snippet in unmarked:
             print(f"    UNMARKED  {col:8s} {label}: {snippet!r}")
 
-    m = DECL_RE.search(text)
     if not m:
+        portable.first_line(at, "no line 'OWED-CELLS-NOW: <n>'", f"Write it, with {len(owed)}")
         print("\n  FINDING: no 'OWED-CELLS-NOW: <n>' declaration in the document")
         return 1
     declared = int(m.group(1))
     if declared != len(owed):
+        portable.first_line(at, f"OWED-CELLS-NOW says {declared} and the table has {len(owed)}", "Correct the line, or the cell that is wrong")
         print(f"\n  FINDING: declared OWED-CELLS-NOW: {declared} but the TABLE carries {len(owed)}")
         return 1
     print(f"  declared OWED-CELLS-NOW: {declared} == table: {len(owed)}  ok")
@@ -160,11 +172,11 @@ def main(argv=None):
 # fire is indistinguishable from an arm that found nothing.
 # --------------------------------------------------------------------------
 def selftest():
-    import tempfile, os
+    import tempfile
     base = DOC.read_text(encoding="utf-8")
     arms, red = [], 0
 
-    def run(name, text, expect_rc, expect_sub=None):
+    def run(name, text, expect_rc, expect_sub=None, first=None):
         nonlocal red
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as fh:
             fh.write(text); path = fh.name
@@ -174,7 +186,9 @@ def selftest():
             rc = main(["--doc", path])
         os.unlink(path)
         out = buf.getvalue()
-        ok = (rc == expect_rc) and (expect_sub is None or expect_sub in out)
+        said = out.split("\n", 1)[0]                     # D782: a red run begins with the file and the cause
+        ok = (rc == expect_rc) and (expect_sub is None or expect_sub in out) and \
+            (said.startswith(f"FAIL {os.path.relpath(path, DOC.parent.parent)}: {first}") if expect_rc else said.startswith("positioning table: "))
         arms.append((name, ok, rc, expect_rc))
         if not ok:
             red += 1
@@ -193,7 +207,7 @@ def selftest():
     # was an instance of it until 2026-09-12: the declaration and the derivation
     # agreed because BOTH were empty.
     run("⛔ PLANT: the table DELETED ENTIRELY is a FINDING, not `0 == 0  ok`",
-        "# G1\n\nprose only, no table\n\n```\n  OWED-CELLS-NOW: 0\n```\n", 1, "NO DATA ROWS")
+        "# G1\n\nprose only, no table\n\n```\n  OWED-CELLS-NOW: 0\n```\n", 1, "NO DATA ROWS", "its table has no data rows. ")
 
     # ---- ARM 1: an unmarked cell is caught.
     marked = "| **decode** |"
@@ -206,12 +220,12 @@ def selftest():
     # marker is caught wherever it sits.
     cells[1] = " a thing, roughly "                # provenance marker stripped
     plant1 = base[:i] + "|" + "|".join(cells) + "|" + base[j:]
-    run("PLANT 1: a cell with no marker is a FINDING", plant1, 1, "UNMARKED")
+    run("PLANT 1: a cell with no marker is a FINDING", plant1, 1, "UNMARKED", "the x86lean cell of row 'decode' carries no marker. ")
 
     # ---- ARM 2: a declared count that disagrees with the table is caught,
     # in BOTH directions -- over-declared and under-declared.
     plant2 = base.replace("OWED-CELLS-NOW: 0", "OWED-CELLS-NOW: 3", 1)
-    run("PLANT 2a: over-declared count is a FINDING", plant2, 1, "but the TABLE carries")
+    run("PLANT 2a: over-declared count is a FINDING", plant2, 1, "but the TABLE carries", "OWED-CELLS-NOW says 3 and the table has 0. ")
 
     # under-declared: put a real OWED back in the table, leave the literal at 0
     k = base.index("| **decode** |")
@@ -220,11 +234,11 @@ def selftest():
     c2 = row2.strip().strip("|").split("|")
     c2[2] = " **OWED** "   # cells[0]=label, so this is the x86isa column
     plant3 = base[:k] + "|" + "|".join(c2) + "|" + base[l:]
-    run("PLANT 2b: under-declared count is a FINDING", plant3, 1, "but the TABLE carries")
+    run("PLANT 2b: under-declared count is a FINDING", plant3, 1, "but the TABLE carries", "OWED-CELLS-NOW says 0 and the table has 1. ")
 
     # ---- ARM 3: a missing declaration is a FINDING, not a silent pass.
     plant4 = base.replace("OWED-CELLS-NOW: 0", "OWED-CELLS: nil", 1)
-    run("PLANT 3: a missing declaration is a FINDING", plant4, 1, "no 'OWED-CELLS-NOW")
+    run("PLANT 3: a missing declaration is a FINDING", plant4, 1, "no 'OWED-CELLS-NOW", "no line 'OWED-CELLS-NOW: <n>'. ")
 
     # ---- ARM 4: the EXEMPTION is real -- the exempt row is unmarked in the
     # live document, so if the exemption were dropped the control would red.
@@ -232,7 +246,7 @@ def selftest():
     saved = EXEMPT_ROWS.copy()
     EXEMPT_ROWS.clear()
     run("PLANT 4: without the declared exemption the real doc REDS "
-        "(the exemption is load-bearing, not decorative)", base, 1, "UNMARKED")
+        "(the exemption is load-bearing, not decorative)", base, 1, "UNMARKED", "the x86lean cell of row 'role here' carries no marker (and ")
     EXEMPT_ROWS.update(saved)
 
     print(f"\n  arms={len(arms)} red={red}")

@@ -36,6 +36,8 @@ import subprocess
 import sys
 import tempfile
 
+import portable
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DOOR = "scripts/lean_route.py"
@@ -241,6 +243,15 @@ def selftest() -> int:
         arm("e2e: population is the TRACKED files (3), the untracked plant unread", len(files) == 3)
         arm("e2e: the door is exempt and the plant is named",
             [(r[0], r[2]) for r in rows] == [("scripts/bad.py", "OFFENDER")])
+        import contextlib
+        import io
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            rc = verdict(files, [("scripts/ok.py", 1, "EXEMPT version probe", "lake env lean --version"), *rows])
+        said = printed.getvalue().splitlines()
+        arm("e2e: a red run says first the file, the line and what to do, and the exempt calls stand below (D782)",
+            rc == 1 and said[0].startswith("FAIL scripts/bad.py:2: a bare call of Lean, ") and said[0].endswith(". Send it through scripts/lean_route.py.")
+            and "EXEMPT" in said[1] and len(said) == 5)
 
     bad = [n for ok, n in out if not ok]
     for ok, n in out:
@@ -252,7 +263,11 @@ def selftest() -> int:
 def main():
     if "--selftest" in sys.argv:
         return selftest()
-    files, rows = check()
+    return verdict(*check())
+
+
+@portable.finding_first
+def verdict(files, rows):
     off = [r for r in rows if r[2] == "OFFENDER"]
     ex = [r for r in rows if r[2] != "OFFENDER"]
     for p, ln, cls, txt in ex:
@@ -263,6 +278,7 @@ def main():
           f"{', '.join(p for p in BY_NAME if p in files) or '(neither is tracked)'} · {len(ex)} exempt "
           f"call(s) printed above · {len(off)} offender(s)")
     if off:
+        portable.first_line(f"{off[0][0]}:{off[0][1]}", f"a bare call of Lean, {off[0][3]}", "Send it through scripts/lean_route.py", len(off) - 1)
         print("⛔ route each offender through scripts/lean_route.py (the fleet lock on a shared seat, bare "
               "lake on a CI runner, and the route printed either way).")
         return 1

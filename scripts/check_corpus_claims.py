@@ -66,6 +66,8 @@ named as absent rather than implied.
 """
 import ast, glob, json, os, re, sys
 
+import portable
+
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS. This script dispatched on
 # `"--x" in sys.argv` and otherwise fell through to its main path, so a mistyped
 # flag did not fail — it RAN. Measured 2026-09-09: `threads_ab.py` given a bogus
@@ -247,6 +249,7 @@ def load_range_of(path):
     return (min(v), max(v)) if v else None
 
 
+@portable.finding_first
 def run():
     os.chdir(ROOT)
     files = sorted({p for pat in PROSE for p in glob.glob(pat)})
@@ -341,6 +344,10 @@ def run():
           f"deliberately out of scope)")
 
     if bad:
+        what = bad[0].split(None, 3)[3]                      # behind `⛔ ARM X`
+        where = re.match(r"[\w./-]+:\d+(?= )", what)
+        portable.first_line(where.group() if where else "docs/", what[where.end():] if where else what, "Correct the sentence, or commit the corpus it names",
+                            len(bad) - 1)
         print()
         for b in bad:
             print(b)
@@ -545,16 +552,19 @@ def selftest():
         finally:
             ROOT = saved
             os.chdir(saved)
+        run_in.first = out.getvalue().splitlines()[0]
         return rc, [x[:7] for x in out.getvalue().splitlines() if x.startswith("⛔")]
 
     ok(run_in("--walk docs/w.jsonl") == (0, []) and run_in("docs/w.jsonl load1 1.25-1.25") == (0, []),
        "CONTROL — run() is clean on a right binding and on a right range")
     ok(run_in("--counters docs/w.jsonl") == (1, ["⛔ ARM C"]), "run() says a wrong binding, once", plant="run-wrong-role")
+    ok(run_in.first.startswith("FAIL scripts/p.py:1: binds docs/w.jsonl to --counters, ") and run_in.first.endswith(". Correct the sentence, or commit the corpus it names."),
+       "and says it first, with the file, the line and what to do (D782)", plant="run-first-line")
     ok(run_in("docs/w.jsonl load1 9.00-9.00") == (1, ["⛔ ARM D"]), "run() says a wrong range, once", plant="run-wrong-range")
     ok(run_in("--walk docs/gone.jsonl") == (1, ["⛔ ARM A"]) and run_in("docs/gone.jsonl load1 1.00-2.00") == (1, ["⛔ ARM A"]),
        "run() says an absent corpus once, as absent, and not a second time by the arm that would read it", plant="run-absent")
 
-    n_expected = 13
+    n_expected = 14
     ok(len(_FIRED) == n_expected,
        f"CONTROL — {len(_FIRED)} distinct red arms fired of {n_expected} declared. "
        f"A broken harness reds every plant; the count is what says the arms are "

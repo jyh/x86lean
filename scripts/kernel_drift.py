@@ -144,6 +144,7 @@ if __name__ == "__main__":
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kernel_delta as kd                              # noqa: E402  the gate itself
+import portable                                        # noqa: E402  what a red run says first (D782)
 import scratch                                         # noqa: E402  PORT-5: removed at exit, x86lean- prefixed
 
 ROOT = os.path.dirname(HERE)
@@ -2676,6 +2677,47 @@ def selftest():
        "a gap BELOW the ceiling ALSO refuses — slack is where the next unrecorded "
        "landing hides, so the rot is policed in both directions",
        plant="ratchet down")
+    # ── what `--gap` says first when it is red (D782) ─────────────────────────
+    with tempfile.TemporaryDirectory(prefix="x86lean-driftfirst-") as td:
+        import contextlib
+        import io
+        tip, up = kd.git("rev-list", "--first-parent", "-2", "HEAD").split()
+        rp, real_, argv_ = os.path.join(td, "r.txt"), (gap, split_at_cut, _changed_paths), sys.argv
+
+        def first_of(ratchet, **filled):
+            """(exit code, first line, lines) of gap_gate() where gap() gives these buckets and the ratchet file holds this text."""
+            if ratchet is not None:
+                with open(rp, "w", encoding="utf-8") as fh:
+                    fh.write(ratchet)
+            out = io.StringIO()
+            try:
+                globals()["gap"] = lambda *a, **k: (up, [(up, tip)], {**dict.fromkeys(("lean", "profiler", "neither", "unclassified"), []), **filled})
+                globals()["split_at_cut"] = lambda steps, hc, cut: (steps, [])
+                globals()["_changed_paths"] = lambda *a, **k: ["vendor/sneaky.c"]
+                sys.argv = ["kernel_drift.py", "--gap", "--ratchet", rp]
+                with contextlib.redirect_stdout(out):
+                    try:
+                        rc = gap_gate(LEDGER)
+                    except SystemExit as e:
+                        rc = e.code
+            finally:
+                globals()["gap"], globals()["split_at_cut"], globals()["_changed_paths"] = real_
+                sys.argv = argv_
+            said = out.getvalue().splitlines()
+            return rc, said[0].replace(os.path.relpath(rp, ROOT), "RATCHET"), len(said)
+        ok(first_of(None)[:2] == (2, "FAIL RATCHET: not here. Write it with --gap --write-ratchet, in the commit that earns the number."),
+           "`--gap` without its ratchet file says so first", plant="gap first: no ratchet")
+        ok(first_of("x\n")[1].startswith("FAIL RATCHET: no line `lean_missing_max <n>`"), "...and one that can not be read", plant="gap first: unread ratchet")
+        rc_, line_, n_ = first_of("lean_missing_max 0\n", lean=[(up, tip)])
+        ok(rc_ == 2 and n_ > 10 and line_ == "FAIL docs/delta-allowance-ledger.jsonl: 1 step(s) that change a .lean file have no ledger row, and the ceiling is 0. "
+           "Record the new one with --record, by the steps below.", "...and a step without its row, before all that it read", plant="gap first: no row")
+        line_ = first_of("lean_missing_max 3\n")[1]
+        ok(line_.startswith("FAIL RATCHET: 0 step(s) that ") and line_.endswith(". Lower the ceiling with --gap --write-ratchet."),
+           "...and a ceiling that is too high, with the ratchet file's name", plant="gap first: slack")
+        ok(first_of("lean_missing_max 0\n", unclassified=[(up, tip)])[1].startswith(f"FAIL scripts/kernel_drift.py: step {up[:9]} → {tip[:9]} changes vendor/sneaky.c, "),
+           "...and a path that no rule names, with the path", plant="gap first: unargued")
+        ok(first_of("lean_missing_max 0\n")[:2] == (0, f"── DRIFT GAP from anchor {up[:9]} over 1 first-parent step(s); 1 recorded, 0 not"),
+           "CONTROL — a green `--gap` begins as it did")
     with tempfile.TemporaryDirectory(prefix="x86lean-driftratchet-") as td:
         rp = os.path.join(td, "r.txt")
         ok(read_ratchet(rp) is None, "an ABSENT ratchet reads None")
@@ -2966,6 +3008,129 @@ def selftest():
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# ⭐⭐ THE LANDING RITUAL'S GATE (D164). It does NOT judge kernel time; it
+# judges whether the ledger is still being kept. Gated on ONE bucket — the
+# steps that change `.lean` — because that is the quantity ORDINARY WORK
+# DOES NOT MOVE: a docs commit grows the chain and this number stays put, so
+# the gate is not a chore, and a batch landed without a row moves it by one
+# and goes red. [[feedback-match-the-gate-units-to-the-growth-law]]
+# ⛔ BOTH DIRECTIONS REFUSE. A ceiling that only complains upward rots
+# upward: a backfill that removes four holes leaves a ratchet claiming four
+# holes that are gone, and the next unrecorded landing hides inside the
+# slack. Lowering it is one line, in the commit that earned it.
+# [[feedback-under-claims-are-unpoliced]]
+@portable.finding_first
+def gap_gate(ledger_path):
+    """`--gap`: is there a ledger row for each step that changed a `.lean` file?"""
+    ledger = load_ledger(ledger_path)
+    slid = []
+    anchor, steps, buckets = gap(ledger, kd.arg("--head", "HEAD"), slid=slid)
+    # ⚠️ D372's limit rides beside its verdict: a slid row's base_ms was read on
+    # its ORIGINAL base, on the box and night that row names.
+    for rb, b, h in slid:
+        print(f"   ↪ SLID (D372): the row for {rb[:9]} prices {b[:9]} → {h[:9]}; the "
+              f"span between moved no reading input, and its base_ms is still the "
+              f"one measured on {rb[:9]}")
+    if slid:
+        print(f"   ⚠️  D372's reading inputs: {READING_INPUTS}")
+    nl, npr, nn = (len(buckets["lean"]), len(buckets["profiler"]),
+                   len(buckets["neither"]))
+    nu = len(buckets["unclassified"])
+    print(f"── DRIFT GAP from anchor {anchor[:9]} over {len(steps)} "
+          # ⛔ `nu` WAS MISSING FROM THIS SUBTRACTION when the fourth bucket
+          # was added, so `recorded` counted the unclassified steps as
+          # recorded. Invisible while nu == 0, which is every day until the
+          # one it matters. [[feedback-a-ratio-survives-a-doubling]]
+          f"first-parent step(s); {len(steps) - nl - npr - nn - nu} recorded, "
+          f"{nl + npr + nn + nu} not"
+          # ⛔ AND THE COMMITS BEFORE THE ANCHOR ARE OUTSIDE THIS AUDIT.
+          # Losing the earliest row does not open a gap, it SHRINKS the
+          # window; a coverage loss nobody prints looks exactly like a pass.
+          + (f"\n   ⚠️  {len(kd.git('rev-list', '--first-parent', anchor).splitlines()) - 1}"
+             f" commit(s) precede the anchor and are OUTSIDE this audit"))
+    # ⭐ D442: on a BRANCH the window is cut (`branch_cut`) and the branch's own `.lean` steps are NAMED, not gated.
+    g_head = kd.arg("--head", "HEAD")
+    mref = master_ref()
+    hc = kd.git("rev-list", "--first-parent", g_head).split()
+    cut = (branch_cut(hc, hc[1] if len(hc) > 1 else None, kd.git("rev-list", "--first-parent", mref).split())
+           if mref else None)
+    gated, named = split_at_cut(buckets["lean"], hc, cut)
+    print(f"   ⓘ  D442 window: " + (f"CUT at {cut[:9]}, the newest commit of {g_head}'s first-parent chain on "
+                                   f"{mref}'s; {len(named)} `.lean` step(s) after it are this branch's own, NAMED "
+                                   f"below and priced at its landing, not gated here" if cut else
+                                   (f"the FULL window ({g_head} or its first parent is on {mref}'s first-parent "
+                                    f"chain, or the two share none)" if mref else
+                                    "the FULL window (⚠️ neither origin/master nor master resolves, so no cut "
+                                    "could be computed)")))
+    nl = len(gated)
+    print(f"   {nl:3d}  change a `.lean` file          ⇐ GATED: each needs a real "
+          f"measurement")
+    for b, h in gated:
+        print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
+    if named:
+        print(f"   {len(named):3d}  change a `.lean` file AFTER THE CUT ⇐ NAMED (D442): the branch's own, priced at "
+              f"its landing")
+        for b, h in named:
+            print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
+    print(f"   {npr:3d}  change no `.lean` but DO change {' or '.join(PROFILER_PATHS)}")
+    print(f"        ⚠️  these move the READING or the ALLOWANCE without moving "
+          f"the code, so 'nothing to price' is FALSE for them")
+    print(f"   {nn:3d}  EXEMPT — every path argued by a rule in EXEMPT_RULES")
+    seen = {}
+    for b, h in buckets["neither"]:
+        for p in _changed_paths(b, h):
+            why = exempt_reason(p)
+            seen.setdefault(why, set()).add(p)
+    for why, ps in sorted(seen.items(), key=lambda kv: -len(kv[1])):
+        print(f"        · {len(ps):2d} path(s) — {why}")
+        print(f"          {', '.join(sorted(ps)[:6])}"
+              + (f", … (+{len(ps)-6})" if len(ps) > 6 else ""))
+    print(f"   {nu:3d}  UNCLASSIFIED                   "
+          + ("⛔ NOT exempt — see below" if nu else
+             "✅ nothing unargued; the exemption is an allowlist, not an `else`"))
+    for b, h in buckets["unclassified"]:
+        unknown = [p for p in _changed_paths(b, h) if exempt_reason(p) is None]
+        print(f"        ⛔ {b[:9]} → {h[:9]}  unargued: {', '.join(unknown[:5])}")
+    # ⛔ NO RATCHET HERE, DELIBERATELY. A ratchet exists so a gate on a
+    # quantity the WORK consumes is not a chore; the correct number of
+    # un-argued exemptions is ZERO and stays zero, so a ceiling would only
+    # be somewhere for one to hide. [[feedback-match-the-gate-units-to-the-growth-law]]
+    if nu:
+        b, h = buckets["unclassified"][0]
+        portable.first_line("scripts/kernel_drift.py", f"step {b[:9]} → {h[:9]} changes {[p for p in _changed_paths(b, h) if exempt_reason(p) is None][0]}, "
+                            f"which no rule of EXEMPT_RULES names", "Add a rule with its reason, or price the step", nu - 1)
+        refuse(f"⛔ {nu} step(s) touch a path no rule in EXEMPT_RULES argues "
+               f"about. They are NOT exempt: an unrecognised path is where a "
+               f"toolchain pin, a vendored input or a new generated artifact "
+               f"would arrive, and each of those moves every reading. Add a "
+               f"rule WITH ITS REASON to EXEMPT_RULES, or price the step.")
+    ratchet_p = kd.arg("--ratchet", RATCHET)
+    ratchet_rel, ledger_rel = os.path.relpath(ratchet_p, ROOT), os.path.relpath(ledger_path, ROOT)
+    if "--write-ratchet" in sys.argv:
+        with open(ratchet_p, "w", encoding="utf-8") as f:
+            f.write(RATCHET_HEADER + f"lean_missing_max {nl}\n")
+        print(f"\n✅ ratchet ← {nl} → {ratchet_p}")
+        return 0
+    if not os.path.exists(ratchet_p):
+        portable.first_line(ratchet_rel, "not here", "Write it with --gap --write-ratchet, in the commit that earns the number")
+        refuse(f"⛔ no ratchet at {ratchet_p}. A gap with no recorded ceiling "
+               f"is not a passing gate, it is an unarmed one; write it with "
+               f"--write-ratchet in the commit that earns the number.")
+    want = read_ratchet(ratchet_p)
+    if want is None:
+        portable.first_line(ratchet_rel, "no line `lean_missing_max <n>` that can be read", "Write it with --gap --write-ratchet")
+        refuse(f"⛔ {ratchet_p} carries no parseable `lean_missing_max` line. "
+               f"An unparseable gate file reports FAILURE, never absence.")
+    msg = judge_ratchet(nl, want, ledger_rel)
+    if msg:
+        portable.first_line(ledger_rel if nl > want else ratchet_rel, f"{nl} step(s) that change a .lean file have no ledger row, and the ceiling is {want}",
+                            "Record the new one with --record, by the steps below" if nl > want else "Lower the ceiling with --gap --write-ratchet")
+        refuse(msg)
+    print(f"\n✅ drift gap: {nl} unrecorded `.lean` step(s), exactly the "
+          f"ceiling in {os.path.basename(ratchet_p)}.")
+    return 0
+
+
 def main():
     if "--selftest" in sys.argv:
         return selftest()
@@ -3049,117 +3214,8 @@ def main():
               f"follows each row's own `source` and covers all of them.")
         return 0
 
-    # ⭐⭐ THE LANDING RITUAL'S GATE (D164). It does NOT judge kernel time; it
-    # judges whether the ledger is still being kept. Gated on ONE bucket — the
-    # steps that change `.lean` — because that is the quantity ORDINARY WORK
-    # DOES NOT MOVE: a docs commit grows the chain and this number stays put, so
-    # the gate is not a chore, and a batch landed without a row moves it by one
-    # and goes red. [[feedback-match-the-gate-units-to-the-growth-law]]
-    # ⛔ BOTH DIRECTIONS REFUSE. A ceiling that only complains upward rots
-    # upward: a backfill that removes four holes leaves a ratchet claiming four
-    # holes that are gone, and the next unrecorded landing hides inside the
-    # slack. Lowering it is one line, in the commit that earned it.
-    # [[feedback-under-claims-are-unpoliced]]
     if "--gap" in sys.argv:
-        ledger = load_ledger(ledger_path)
-        slid = []
-        anchor, steps, buckets = gap(ledger, kd.arg("--head", "HEAD"), slid=slid)
-        # ⚠️ D372's limit rides beside its verdict: a slid row's base_ms was read on
-        # its ORIGINAL base, on the box and night that row names.
-        for rb, b, h in slid:
-            print(f"   ↪ SLID (D372): the row for {rb[:9]} prices {b[:9]} → {h[:9]}; the "
-                  f"span between moved no reading input, and its base_ms is still the "
-                  f"one measured on {rb[:9]}")
-        if slid:
-            print(f"   ⚠️  D372's reading inputs: {READING_INPUTS}")
-        nl, npr, nn = (len(buckets["lean"]), len(buckets["profiler"]),
-                       len(buckets["neither"]))
-        nu = len(buckets["unclassified"])
-        print(f"── DRIFT GAP from anchor {anchor[:9]} over {len(steps)} "
-              # ⛔ `nu` WAS MISSING FROM THIS SUBTRACTION when the fourth bucket
-              # was added, so `recorded` counted the unclassified steps as
-              # recorded. Invisible while nu == 0, which is every day until the
-              # one it matters. [[feedback-a-ratio-survives-a-doubling]]
-              f"first-parent step(s); {len(steps) - nl - npr - nn - nu} recorded, "
-              f"{nl + npr + nn + nu} not"
-              # ⛔ AND THE COMMITS BEFORE THE ANCHOR ARE OUTSIDE THIS AUDIT.
-              # Losing the earliest row does not open a gap, it SHRINKS the
-              # window; a coverage loss nobody prints looks exactly like a pass.
-              + (f"\n   ⚠️  {len(kd.git('rev-list', '--first-parent', anchor).splitlines()) - 1}"
-                 f" commit(s) precede the anchor and are OUTSIDE this audit"))
-        # ⭐ D442: on a BRANCH the window is cut (`branch_cut`) and the branch's own `.lean` steps are NAMED, not gated.
-        g_head = kd.arg("--head", "HEAD")
-        mref = master_ref()
-        hc = kd.git("rev-list", "--first-parent", g_head).split()
-        cut = (branch_cut(hc, hc[1] if len(hc) > 1 else None, kd.git("rev-list", "--first-parent", mref).split())
-               if mref else None)
-        gated, named = split_at_cut(buckets["lean"], hc, cut)
-        print(f"   ⓘ  D442 window: " + (f"CUT at {cut[:9]}, the newest commit of {g_head}'s first-parent chain on "
-                                       f"{mref}'s; {len(named)} `.lean` step(s) after it are this branch's own, NAMED "
-                                       f"below and priced at its landing, not gated here" if cut else
-                                       (f"the FULL window ({g_head} or its first parent is on {mref}'s first-parent "
-                                        f"chain, or the two share none)" if mref else
-                                        "the FULL window (⚠️ neither origin/master nor master resolves, so no cut "
-                                        "could be computed)")))
-        nl = len(gated)
-        print(f"   {nl:3d}  change a `.lean` file          ⇐ GATED: each needs a real "
-              f"measurement")
-        for b, h in gated:
-            print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
-        if named:
-            print(f"   {len(named):3d}  change a `.lean` file AFTER THE CUT ⇐ NAMED (D442): the branch's own, priced at "
-                  f"its landing")
-            for b, h in named:
-                print(f"        {b[:9]} → {h[:9]}  {kd.git('log', '--format=%s', '-1', h)[:66]}")
-        print(f"   {npr:3d}  change no `.lean` but DO change {' or '.join(PROFILER_PATHS)}")
-        print(f"        ⚠️  these move the READING or the ALLOWANCE without moving "
-              f"the code, so 'nothing to price' is FALSE for them")
-        print(f"   {nn:3d}  EXEMPT — every path argued by a rule in EXEMPT_RULES")
-        seen = {}
-        for b, h in buckets["neither"]:
-            for p in _changed_paths(b, h):
-                why = exempt_reason(p)
-                seen.setdefault(why, set()).add(p)
-        for why, ps in sorted(seen.items(), key=lambda kv: -len(kv[1])):
-            print(f"        · {len(ps):2d} path(s) — {why}")
-            print(f"          {', '.join(sorted(ps)[:6])}"
-                  + (f", … (+{len(ps)-6})" if len(ps) > 6 else ""))
-        print(f"   {nu:3d}  UNCLASSIFIED                   "
-              + ("⛔ NOT exempt — see below" if nu else
-                 "✅ nothing unargued; the exemption is an allowlist, not an `else`"))
-        for b, h in buckets["unclassified"]:
-            unknown = [p for p in _changed_paths(b, h) if exempt_reason(p) is None]
-            print(f"        ⛔ {b[:9]} → {h[:9]}  unargued: {', '.join(unknown[:5])}")
-        # ⛔ NO RATCHET HERE, DELIBERATELY. A ratchet exists so a gate on a
-        # quantity the WORK consumes is not a chore; the correct number of
-        # un-argued exemptions is ZERO and stays zero, so a ceiling would only
-        # be somewhere for one to hide. [[feedback-match-the-gate-units-to-the-growth-law]]
-        if nu:
-            refuse(f"⛔ {nu} step(s) touch a path no rule in EXEMPT_RULES argues "
-                   f"about. They are NOT exempt: an unrecognised path is where a "
-                   f"toolchain pin, a vendored input or a new generated artifact "
-                   f"would arrive, and each of those moves every reading. Add a "
-                   f"rule WITH ITS REASON to EXEMPT_RULES, or price the step.")
-        ratchet_p = kd.arg("--ratchet", RATCHET)
-        if "--write-ratchet" in sys.argv:
-            with open(ratchet_p, "w", encoding="utf-8") as f:
-                f.write(RATCHET_HEADER + f"lean_missing_max {nl}\n")
-            print(f"\n✅ ratchet ← {nl} → {ratchet_p}")
-            return 0
-        if not os.path.exists(ratchet_p):
-            refuse(f"⛔ no ratchet at {ratchet_p}. A gap with no recorded ceiling "
-                   f"is not a passing gate, it is an unarmed one; write it with "
-                   f"--write-ratchet in the commit that earns the number.")
-        want = read_ratchet(ratchet_p)
-        if want is None:
-            refuse(f"⛔ {ratchet_p} carries no parseable `lean_missing_max` line. "
-                   f"An unparseable gate file reports FAILURE, never absence.")
-        msg = judge_ratchet(nl, want, os.path.relpath(ledger_path, ROOT))
-        if msg:
-            refuse(msg)
-        print(f"\n✅ drift gap: {nl} unrecorded `.lean` step(s), exactly the "
-              f"ceiling in {os.path.basename(ratchet_p)}.")
-        return 0
+        return gap_gate(ledger_path)
 
     if "--record" in sys.argv or "--backfill" in sys.argv:
         rows = []

@@ -42,6 +42,8 @@ import os
 import re
 import sys
 
+import portable
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # D673: constructor -> (exactly the writes that it excuses, the reason). It was the reason alone, so an entry excused any write, and one
 # whose constructor was gone, or needed no excuse, was silent.
@@ -407,14 +409,36 @@ def selftest():
     t = strip('x -- withSimd here\n/- setZmmEvex .l512 dst -/ y "withSimd" z')
     if "withSimd" in t or "setZmmEvex" in t:
         fails.append("strip() left a call named in a comment or a string")
+    # D782: a red run begins with its first finding, and the notes stand below it
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = verdict(["D1 movg: x", "D4 y"], ["a note"])
+    said = out.getvalue().splitlines()
+    if rc != 1 or not said[0].startswith("FAIL X86/EvexElem.lean: D1 movg: x (and 1 more). ") or said[1:4] != ["a note", "RED D1 movg: x", "RED D4 y"]:
+        fails.append(f"a red run must begin with its first finding, got {said[:4]}")
     for f in fails:
         print("SELFTEST FAIL:", f)
-    print(f"check_evex_mask selftest: {'FAIL' if fails else 'PASS'} ({len(plants)} plants, {len(exceptions)} exceptions, 1 control, 1 stripper arm)")
+    print(f"check_evex_mask selftest: {'FAIL' if fails else 'PASS'} ({len(plants)} plants, {len(exceptions)} exceptions, 1 control, 1 stripper arm, 1 of the first line)")
     return 1 if fails else 0
 
 
+@portable.finding_first
+def verdict(red, notes):
+    if red:
+        portable.first_line("X86/EvexElem.lean", red[0], "Make its row and the arm in X86/Semantics.lean agree", len(red) - 1)
+    for n in notes:
+        print(n)
+    for r in red:
+        print("RED", r)
+    print(f"check_evex_mask: {'RED' if red else 'CLEAN'} ({len(red)} finding(s)). Sees: the vector writes `setZmmEvex` "
+          f"and `setZmmEvex128` and the `withSimd` calls in `stepEvex`'s own arms, and the `.store` arm's one memory write "
+          f"against the masked store's; not a write made by a helper the arm calls, which it does not open.")
+    return 1 if red else 0
+
+
 def main():
-    import portable
     portable.strict_flags(__file__)  # the one refusal check_flag_strictness reads; the test below is exact
     if sys.argv[1:] == ["--selftest"]:
         return selftest()
@@ -426,14 +450,7 @@ def main():
     except (ValueError, OSError) as e:
         print(f"check_evex_mask: REFUSED: {e}")
         return 2
-    for n in notes:
-        print(n)
-    for r in red:
-        print("RED", r)
-    print(f"check_evex_mask: {'RED' if red else 'CLEAN'} ({len(red)} finding(s)). Sees: the vector writes `setZmmEvex` "
-          f"and `setZmmEvex128` and the `withSimd` calls in `stepEvex`'s own arms, and the `.store` arm's one memory write "
-          f"against the masked store's; not a write made by a helper the arm calls, which it does not open.")
-    return 1 if red else 0
+    return verdict(red, notes)
 
 
 if __name__ == "__main__":

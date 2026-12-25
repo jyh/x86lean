@@ -68,6 +68,8 @@ import subprocess
 import sys
 import textwrap
 
+import portable
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TABLE = os.path.join(ROOT, "docs", "source-roles.tsv")
@@ -581,6 +583,8 @@ def selftest():
                 run, sys.argv = real_run, real_argv
         check("a plain run asks, and a finding makes it red", main_with([], ["x"])[0] == 1)
         check("…and a plain run without one is CLEAN", main_with([], [])[0] == 0)
+        check("a red run says first which file is wrong (D782)",
+              main_with([], ["(ii) x", "y"])[1].startswith("FAIL docs/source-roles.tsv: (ii) x (and 1 more). ") and main_with([], ["(i) x"])[1].startswith("FAIL README.md: (i) x. "))
         check("`--print` prints the sentence and asks nothing", main_with(["--print"], ["x"]) == (0, render(rows)))
         other = os.path.join(tmp, "README.md")
         with open(other, "w", encoding="utf-8") as fh:
@@ -615,8 +619,15 @@ def main():
     if "--print" in sys.argv:
         sys.stdout.write(render(read_table()))
         return 0
+    return verdict()
+
+
+@portable.finding_first
+def verdict():
     f = run()
     if f:
+        portable.first_line("README.md" if f[0].startswith("(i)") else "docs/source-roles.tsv", f[0],
+                            "Paste what --print gives, or correct the row of docs/source-roles.tsv", len(f) - 1)
         print(f"\n⛔ source-roles: {len(f)} finding(s)")
         for x in f:
             print(f"  {x}")

@@ -65,6 +65,7 @@ if __name__ == "__main__":
 # local and guards its own `main`, while `p2_roster` imports both.
 # [[feedback-duplicate-born-in-agreement]] [[feedback-a-join-on-a-lossy-key]]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import portable
 import demand_census as _DC
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -4480,6 +4481,7 @@ def _disagreements(forms, objdump):
     return [(l, h, enc[a]) for l, a, h, _e0, _e1 in forms if enc[a] != h]
 
 
+@portable.finding_first
 def encoding_check():
     """The `hx` every row EXECUTES is the assembly of the `asm` that NAMES it —
     on every disassembler this box has — driven red first."""
@@ -4593,6 +4595,8 @@ def encoding_check():
         for tname, rows in tables:
             bad = _disagreements(rows, tool)
             if bad:
+                portable.first_line("scripts/oracle_availability.py", "row `%s` of %s runs %s, and %s assembles %s" % (bad[0][0], tname, bad[0][1], name, bad[0][2]),
+                                    "Correct the row's bytes or its text", len(bad) - 1)
                 print("⛔ oracle-encoding gate: FAIL under %s in %s — the `asm` column and "
                       "the `hx` that RUNS are different instructions:" % (name, tname))
                 for l, h, g in bad:

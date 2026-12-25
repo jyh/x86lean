@@ -52129,3 +52129,28 @@ Two choices that a reader may want to undo, and why they stand:
 **Six of 183 are still seen by nothing, and why they stay:** two print or do not print, one stands in a self-test's own loop, and three exchange the self-test and the plain run, so CI still runs both.
 
 **Limits.** The flips are of `if` statements alone, in these five scripts. The rule about `__name__` reads one shape, and one more: the test in front of an `and`, which two self-tests use to run in a copy.
+
+## D782 — Row 550, item 119 (O114): a red check says first what is wrong (12-25, paris z182)
+
+**What it is about.** Of 33 checks that paris-gemini drove red, nine printed what they had read before what they had found. `check_claims.py` had its finding on line 230 of 231 and `kernel_drift.py --gap` on line 178 of 178. Whoever opened the log met a line that says `ok`.
+
+**What is done.** `portable.py` has a decorator, `finding_first`. It holds what the check prints. When the check ends red, one line goes out first: the file, the cause and the next step. All that was held follows it, word for word. The nine use it.
+
+| check | what a red run begins with (driven on planted faults) |
+|---|---|
+| `check_positioning_table.py` | `FAIL docs/TACAS-G1-POSITIONING.md: the x86lean cell of row 'decode' carries no marker. Mark it MEASURED, RECORDED or OWED.` |
+| `kernel_drift.py --gap` | `FAIL docs/delta-allowance-ledger.jsonl: 1 step(s) that change a .lean file have no ledger row, and the ceiling is 0. Record the new one with --record, by the steps below.` |
+| `oracle_availability.py --check-encodings` | ``FAIL scripts/oracle_availability.py: row `movdqa` of P2_FORMS runs 660f6f04, and LLVM (PATH) assembles 660f6f03. Correct the row's bytes or its text.`` |
+
+The other six are `check_claims.py`, `check_evex_mask.py`, `check_corpus_claims.py`, `check_source_roles.py`, `check_lean_route.py` and `ku_delta.py --check-registry`.
+
+**Taken otherwise than the page has it.**
+- The page buffers in each script. Here the holding is in one place, so that one test asks that no line is lost, that a green run prints what it printed, and that a run which dies keeps its lines.
+- In GitHub Actions the line is an error command too, with the file and the line. It stands on the page of the run, where it can be read before the job's log can be opened.
+- A red without a sentence of its own begins with its first ⛔ line.
+
+**Refused: the same for the other 22 checks.** Their finding stands on the first or the second line already. What is missing there is the file or the next step, and that is worth a line at the next edit of each.
+
+**Held by** seven arms of the helper, 13 of its 13 mutants caught, and at least one arm in eight of the nine. `oracle_availability.py` has none, because CI does not run its self-test: it was driven by hand, red in two ways. The green output of the nine is the same as before, but for the line numbers of scripts that this change moved.
+
+**Limits.** A run that is killed loses what was held. The line stands first in what the check prints; in a step that runs a self-test before the check, it stands below the self-test's lines.
