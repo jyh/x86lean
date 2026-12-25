@@ -51226,7 +51226,7 @@ The self-test has 120 arms. The prediction stands as written, for the full CI at
 
 No `.lean` file moved.
 
-## D741 — Row 478 (O4, O114): the 331 moved models that stood in the drive, each under one rule read from the source; 50 of them are not the same definition, and 49 sentences of D713's table name another reason (12-24, paris z143 and z144)
+## D741 — Row 478 (O4, O114): the 331 moved models that stood in the drive, each under one rule read from the source; 50 of them are not the same definition, and 48 sentences of D713's table name another reason (49 until D750) (12-24, paris z143 and z144)
 **The question.** Of D713's 708 rows filed as "the same function", 377 are theorems (D727) and 331 answered otherwise at a read in the drive and never ended otherwise (D725). Before a theorem is asked of them, what would it say? So each was read at its definition, and at the callers where the definition alone does not hold it. No Lean ran. **Nothing here is a proof, and one person read it.**
 
 **The table** is `lab/RULES-2026-12-24.tsv` on the lab branch `paris/r474-same-theorems`, made by `lab/rules.py`: 55 rules (52 until D742, 54 until D746), and each of the 331 rows stands under exactly one, or the script is red.
@@ -51240,7 +51240,7 @@ No `.lean` file moved.
 
 **What follows for the theorems.** The program of D727 proves `the moved definition = the definition`. Of the 50 that is false, so they want another statement, about each call in its place. 14 of the 254 want a lemma on `roundPack` first: that more working bits round the same (15 until D742, which has the lemma as a statement).
 
-**49 sentences name another reason than the source has, and their rows stay.** The largest group is "one lane or step more than the register has: it is shifted out". It is so for 22 of its 54 rows. For 19 of the others the number is a divisor or a dividend and the quotient does not move; for 8 the step more reads a lane above the source, which is 0. Two others: at line 1437 nothing is cut, eight terms each turn bit 63 and 8 * 2^63 is 0; at line 1963 the bit is turned in both sides of an equality. The table marks all 49.
+**48 sentences name another reason than the source has (49 until D750), and their rows stay.** The largest group is "one lane or step more than the register has: it is shifted out". It is so for 22 of its 54 rows. For 19 of the others the number is a divisor or a dividend and the quotient does not move; for 9 (8 until D750) the step more reads a lane or a bit above the source, which is 0. Two others: at line 1437 nothing is cut, eight terms each turn bit 63 and 8 * 2^63 is 0; at line 1963 the bit is turned in both sides of an equality. The table marks all 48.
 
 **Settled by numbers,** in the script:
 - **The divided constants** (lines 1653, 1705, 3899, 3951). A numerator one more gives another quotient only at a divisor of the new number, and one less only at a divisor of the old one. From the factors: no significand in range divides 2^47 + 1 or 2^158 + 1, and none of the open range divides 2^47 or 2^105. One divides 2^72 + 1, 14384033, and the root of its quotient does not move. The same rule gives 28 divisors of 2^105 + 1, the 28 of line 257, which were found another way.
@@ -51556,3 +51556,23 @@ So the rows held the first four all along, and nothing held the last.
 **Taken from the same readings:** the page points to TRUSTBASE.md for how the model is held to the processors' rows, and D747's column says that its numbers are D713's.
 
 **What it does not say.** That a row of COVERAGE.md is right about a form that it names: eight rows list a shape with memory and say "register forms only" behind it, and that is the next change of X86/Coverage.lean. The forms are read by a person's pattern.
+
+## D750 — Row 476 (O4, O114): D741's table read by somebody who did not write it: the 26 conditions hold at every call, and five of its sentences said something false (12-24, paris z162)
+**The question.** D741 ends with "a rule is true of its rows by one person's reading". paris-gemini read 66 of the 331 rows at the source (e9118366), without a Lean run: the 26 that are the same function only under a condition on its arguments, and the 49 where D741 says that D713's table names another reason.
+
+**The 26 conditions hold.** For each row the reader names every call in X86/ and why the condition is kept there. No state was found at which one is broken.
+
+**Five sentences were wrong, none of them about whether a row is the same function.** Each is read again here at its definition, and mended in `lab/rules.py` and `lab/RULES-2026-12-24.tsv` on the lab branch `paris/r474-same-theorems` (88a0b6b6):
+- **897 (`pmovmskbLane`, 127 for 128)** was said to take more steps. It takes one fewer, 15 for 16, and 899 with 9 for 8 takes two fewer, 14. What they leave out are bytes 14 and 15, which are 0, for the one caller widens an MMX register. The script printed those quotients beside the sentence that denied them.
+- **1985 (`pcmpImplicitLen`)** was said to end with its default. The search wants a 0, and above the register all is 0, so it finds one, at 16. That is the default's own number.
+- **4979 (`clmul64`)** is a fold and no search. The bit above the operand is 0, so nothing is added.
+- **899 with 7 for 8** takes two steps more, not one. Both read above the register.
+- **2275 (`cvtpkAll`, five lanes for four)** was said not to be shifted out. Its value is, by 128, and its flags are those of the function at 0, which has none.
+
+**What follows from the last one, which the reader did not draw:** 2551 and 2625 are the same case, and D741 had them under the rule "shifted past the width", where D713's sentence is right. 2275 stands with them now. So 48 of D713's sentences name another reason, not 49.
+
+**What holds the sentences now.** Three checks in the script: the four quotients; for each of the 33 steps past the end of a fold, how far its term is shifted against the width that it is put into (three are not shifted at all), which must be past it for the one rule and not for the other; and the two searches, run at 17 steps. Five changes, each a sentence of before or a row under the wrong rule, turn it red.
+
+**What it does not say.** The shifts and widths of the 33 were read from the source by one person. This reader did not take the other 265 rows; the 50 of D743 had gemini's read there, and for 254 of the 331 the kernel has a theorem (D744, D746).
+
+**Also seen, on the processors:** hwprobe run 51702301698 drew an AMD EPYC 9V74 whose virtual machine hides AVX-512 (XCR0 07, leaf 7 EBX 219c07a9), where earlier draws of that model had it (XCR0 e7, EBX f1bf07a9). So a processor's name in a record does not say that it has AVX-512; the guard asks CPUID, and nine sets were not asked on that leg.
