@@ -52359,3 +52359,11 @@ No workflow has one of these shapes: the pool reads the same 142 and 3 gates fro
 **What the probe said before.** Its one record is P1 batch 18 (`docs/DIFFERENTIAL-P1-BATCH18.md`), made before the sixth line came in. A stall there would have shown in the batch's differential run, which compares RIP.
 
 **Held by** arm 8 of `check_driver_cr4.py`, which `cr4_parse_redprobe.py` turns red by the old rule alone, and by the three controls of the probe: with the old address one state is missing in the third, with no stall counted all are, and with every case counted the first two are red. Nothing in CI runs the probe or `rows_on_x86isa.py`: both need ACL2.
+
+## D794 — Row 536 (O4, O114): four more of the forge's checks before a push, and an instruction of no bytes (12-25, paris z187)
+
+**What it is about.** paris-gemini listed the checks that only the forge runs (item 86). `scripts/preflight.sh` asks four of them now, about six seconds together: `check_commit_trailers.py --range HEAD` and `check_pr_descriptions.py --history`, which a merge requires, and `check_infra_names.py --tree` and `--range HEAD`.
+
+**Left to the forge,** and named by `preflight_pool.py --checks` as before: `check_infra_names.py --history`, over a minute, where the hook asks the range of each push; and `check_pr_descriptions.py --open`, which reads the open pull requests.
+
+**A refusal that D790 lost.** `rewrite()` in `scripts/oracle_availability.py` puts a new instruction where the old one stood. D790 asked that each new byte stands once, which is true of no bytes at all, so an empty instruction was taken without a word where it had been refused. gemini found it. It is refused again, with an arm that is red on D790's rule. No form of the tables is empty, so no answer was wrong by it.

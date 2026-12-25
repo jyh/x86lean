@@ -801,12 +801,13 @@ def selftest():
     arm("each command is asked, counted as a self-test or named", len(part) + tests + sum(any(o in c.replace("scripts/", "") for o in others) for c in cmds if c not in part and not is_selftest(c)) == len(cmds),
         (len(cmds), len(part), tests, len(others)))
     arm("and scrub.yml's gates that no local list has are named, each with its flag, and not the two that are asked",
-        {"check_infra_names.py --tree", "check_infra_names.py --history", "check_commit_trailers.py --range HEAD"} <= set(others) and sum(o.startswith(".githooks/gate_scan.py push --trailers-gate ") for o in others) == 1 and not [o for o in others if "--verbose" in o or is_selftest(o)], others)
+        {"check_infra_names.py --history", "check_pr_descriptions.py --open"} <= set(others) and sum(o.startswith(".githooks/gate_scan.py push --trailers-gate ") for o in others) == 1 and not [o for o in others if "--verbose" in o or is_selftest(o)], others)
     arm("so are ci.yml's, whatever their job, a hook's proof, and a command of the driver; a step's `shell:` is none, and `2>` is no word of one",
         {"kernel_drift.py --verify-ledger-all", ".githooks/prove_pre_push.sh", "axiom_gate.sh", "lake env .lake/build/bin/x86lean-diff undefined-column"} <= set(others) and not [o for o in others if "{0}" in o or o.endswith(" 2")], others)
     for c, why in (("python3 scripts/check_evex_elem.py", "a Lean gate read from ci.yml"), ("./scripts/segment_redprobe.sh", "a shell probe"),
                    ("python3 scripts/primitive_census.py --silicon-join", "a command preflight_flags.py plans"),
-                   ("bash scripts/kernel_drift_selftest_gate.sh", "a `bash` call")):
+                   ("bash scripts/kernel_drift_selftest_gate.sh", "a `bash` call"), ("python3 scripts/check_infra_names.py --tree", "a gate of scrub.yml with its flag (D794)"),
+                   ("python3 scripts/check_commit_trailers.py --range HEAD", "another, which the forge requires")):
         arm(f"the list holds {why}: {c}", c in cmds)
     loop = re.search(r"for g in (check_claims[^;]*); do", sh)
     names = re.findall(r"check_\w+", loop.group(1)) if loop else []

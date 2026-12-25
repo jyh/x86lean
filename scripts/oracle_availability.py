@@ -3037,7 +3037,7 @@ def rewrite(case, i, tag, hexbytes):
     pat = " ".join(r"\(#x%016x \. #x[0-9a-f]{2}\)" % (case_rip + k) for k in range(orig_len))
     rep = " ".join("(#x%016x . %s)" % (case_rip + k, b[k]) for k in range(len(b)))
     c[mem_i], nsub = re.subn(pat, rep, c[mem_i], count=1)
-    if nsub != 1 or not orig_len or any(c[mem_i].count("(#x%016x ." % (case_rip + k)) != 1 for k in range(len(b))):
+    if nsub != 1 or not orig_len or not b or any(c[mem_i].count("(#x%016x ." % (case_rip + k)) != 1 for k in range(len(b))):
         print("⛔ could not place %d instruction bytes at RIP for %s" % (len(b), tag))
         sys.exit(2)
     return "".join(c)
@@ -4751,10 +4751,10 @@ def parse_arms():
             fails.append(("the cases of the first vector: " + what, f"got {got!r}"))
     # an address of the instruction that stands twice in `:mem`, or an instruction without bytes, is refused: which byte ACL2 takes is not ours to guess
     at = "(#x%016x . #x%02x)"
-    for what, n, mem in (("a byte of a longer form is there already", 1, [0, 1]), ("the old bytes stand twice", 1, [0, 9, 0]), ("no bytes", 0, [9]), ("CONTROL", 1, [0, 9])):
+    for what, n, mem in (("a byte of a longer form is there already", 1, [0, 1]), ("the old bytes stand twice", 1, [0, 9, 0]), ("no bytes", 0, [9]), ("a new instruction of no bytes", 1, [0, 9]), ("CONTROL", 1, [0, 9])):
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                rewrite([f'  (:id "a/0" :rip #x{ENTRY_RIP:016x} :len {n}\n', "   :bytes ()\n", "   :mem (%s))\n" % " ".join(at % (ENTRY_RIP + k, 0x90) for k in mem)], 0, "a", "90c3")
+                rewrite([f'  (:id "a/0" :rip #x{ENTRY_RIP:016x} :len {n}\n', "   :bytes ()\n", "   :mem (%s))\n" % " ".join(at % (ENTRY_RIP + k, 0x90) for k in mem)], 0, "a", "" if what == "a new instruction of no bytes" else "90c3")
             got = 0
         except SystemExit as ex:
             got = ex.code
