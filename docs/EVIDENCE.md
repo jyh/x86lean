@@ -21,6 +21,7 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 | | a word with a `*` is so of some and not of each: a case of the form's vectors has no third result, or a set beside was not asked | which: THIRD.tsv and LIMITS.tsv say it |
 
 A set is said for a form if one of its rows runs it, on a processor that read every row of the set. 56 functions more hold bytes that are no instruction, which each processor refused; they are no form and have no line.
+A processor's answer says that the rows are right, and not that the model gives them. What holds the model to the rows is in [TRUSTBASE.md](../TRUSTBASE.md), with the sets that stand there as not pinned.
 **Not in this table yet:** a comparison with a second model of the instruction set (D692).
 
 ## The counts
@@ -48,7 +49,7 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 ## How often a form that stands on processors alone was asked
 
-| rows | lines | in the corpus |
+| rows | lines | lines in the corpus |
 |---:|---:|---:|
 | 1 | 471 | 145 |
 | 2 to 5 | 2,111 | 520 |

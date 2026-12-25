@@ -84,6 +84,26 @@ def forms_of(text):
     return out | ({f + ",x" for f in out} if re.search(r"XMM0\b.*\bimplicit operand", bare + text) else set())
 
 
+# A word that denies, and the phrases of today's rows that have one beside a form and deny something else: a check, a flag, a lane rule, a reading. A phrase that no row has any more is refused (`derive`).
+_NO = re.compile(r"\b(?:not|no|never|nor|neither|none|without|except|refuse[sd]?|absent|cannot)\b", re.I)
+_ELSE = ("when not dst", "when no operand is a NaN", "(no rel32 encoding exists)", "is never read", "proved, not vectored", "no alignment rule", "no alignment check", "x86isa does not check it", "NOT per lane", "never a 256-bit pack",
+         "not read on silicon", "no DE,", "no flag written", "no register written", "SRC AND NOT DEST", "no arithmetic", "other imm8 refused")
+
+
+def denied(text):
+    """The places of a row where a form, a modifier or VEX.256 is named and denied: `m,r is not modelled`, `unmasked (no {k1})`, `not VEX.256`. The readers here know the name and not the denial, so such a row would GIVE the
+    tier that it withholds (row 524). A piece that begins with operands is asked whole, and a clause that has a modifier or VEX.256 in it."""
+    for x in _ELSE:
+        text = text.replace(x, "")
+    at = [p for p in re.split(r" · | — |·", text) if forms_of(p) - {""}] + [c for c in re.split(r"; | · | — |·", text) if "VEX.256" in c or any(w in c for _m, w in _MODS)]
+    return [p.strip() for p in dict.fromkeys(at) if _NO.search(p)]
+
+
+def idle(text):
+    """The phrases of _ELSE that no row has: one that excuses nothing today would hide a denial tomorrow."""
+    return ["no row of COVERAGE.md says %r any more: take it out of _ELSE" % x for x in _ELSE if x not in text]
+
+
 def tiers(text):
     """{mnemonic: [(tier, is the row EVEX's, is it another's, its forms, its text)]} from the tables of COVERAGE.md. The table of the VEX.128 twins says ABOVE its rows that each is modelled at VEX.256 too, so its
     rows have that word added. A row is EVEX's where its text OPENS with an EVEX length behind its forms: the word alone
@@ -96,6 +116,9 @@ def tiers(text):
             wide = " VEX.256"
         m = re.match(r"\| `([^`]+)` \| (.*) \| (T-[a-z]+) \| ", ln)
         if m:
+            if denied(m.group(2)):
+                raise SystemExit("⛔ evidence_table REFUSES: the row of `%s` in COVERAGE.md has a tier and denies a form where this reads one: %s. Say what is not modelled in a piece that does not begin with operands"
+                                 % (m.group(1), "; ".join(denied(m.group(2)))))
             evex = bool(re.search(r" — EVEX\.(?:128|256|512|LIG)", m.group(2)))
             out[m.group(1)].append((m.group(3), evex, not evex, forms_of(m.group(2)), m.group(2) + wide))
     return out
@@ -377,6 +400,7 @@ def page(ls, nsets, nproc, refused=0):
          "| | a word with a `*` is so of some and not of each: a case of the form's vectors has no third result, or a set beside was not asked | which: THIRD.tsv and LIMITS.tsv say it |", "",
          "A set is said for a form if one of its rows runs it, on a processor that read every row of the set."
          + (" %d functions more hold bytes that are no instruction, which each processor refused; they are no form and have no line." % refused if refused else ""),
+         "A processor's answer says that the rows are right, and not that the model gives them. What holds the model to the rows is in [TRUSTBASE.md](../TRUSTBASE.md), with the sets that stand there as not pinned.",
          "**Not in this table yet:** a comparison with a second model of the instruction set (D692).", "",
          "## The counts", "", "%s lines, %s of them forms that the corpus holds. %d sets, read by %d different processors." % (f"{len(ls):,}", f"{len(seen):,}", nsets, nproc), "",
          "| the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |", "|---|---:|---:|---:|---:|"]
@@ -385,7 +409,7 @@ def page(ls, nsets, nproc, refused=0):
     b += ["", "**One of the two alone** holds %s of %s lines. For the processors' share that is no choice: x86isa refuses those instructions." % (f"{tot('x86isa alone') + tot('processors alone'):,}", f"{len(ls):,}"), "",
           "## Forms that nothing here holds", "", "The model covers each. No vector runs it, and no set that a processor has read as it stands today.", "", *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in none] or ["None."]), "",
           "## Forms that one vendor's processors have read", "", *(["- %s, %s: %s" % (name(x), x[2], x[8]) for x in one] or ["None: each form that a processor has read was read by an Intel and by an AMD one."]), "",
-          "## How often a form that stands on processors alone was asked", "", "| rows | lines | in the corpus |", "|---:|---:|---:|",
+          "## How often a form that stands on processors alone was asked", "", "| rows | lines | lines in the corpus |", "|---:|---:|---:|",
           *("| %s | %s | %s |" % (w, f"{sum(a <= int(x[7]) <= z for x in seldom):,}", f"{sum(a <= int(x[7]) <= z and x[3] > 0 for x in seldom):,}") for w, a, z in (("1", 1, 1), ("2 to 5", 2, 5), ("6 to 20", 6, 20), ("more", 21, 10 ** 9))), "",
           "%d lines more are held by a set whose rows are written in C." % sum(kind(x) == "processors alone" and "+" in x[7] for x in ls),
           "A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.", "",
@@ -424,8 +448,9 @@ def derive(said=None):
     if lost:
         raise SystemExit("⛔ evidence_table REFUSES: no set of hwprobe.yml has the rows of %s" % ", ".join(lost))
     st = H.standing(H.load(), rows)
-    tab = tiers(open(os.path.join(ROOT, "docs", "COVERAGE.md"), encoding="utf-8").read())
-    per, odd = {}, []
+    cov = open(os.path.join(ROOT, "docs", "COVERAGE.md"), encoding="utf-8").read()
+    tab = tiers(cov)
+    per, odd = {}, idle(cov)
     for g, rc, out in texts:
         b = next((b for b, d in sets.items() if d["gen"] == g), None)
         if b and rc == 0:
@@ -515,6 +540,20 @@ def selftest():
         "`movq` between general registers is MOV's row, and one direction of the vector one is named in a sentence")
     say([forms_of(x) for x in ("no operands — #UD", "none — every tag", "— — AL := a byte", "r · m(rmw) — one/imm8/cl, b/w/l/q", "m,acc — b/w/l/q", "x,x — two rounds, from XMM0's low quadword (an implicit operand)", "call it a day", "x,foo — a word")]
         == [{""}, {""}, {""}, {"r", "m", "r,i", "r,r", "m,i", "m,r"}, {"m,r", "r,m"}, {"x,x", "x,x,x"}, set(), set()], "the forms of a row are read from every piece that begins with operands, and a sentence is none")
+    # Row 524: seven changes to `names_form` and `tier_of` moved real lines and no arm (gemini and its reader, line 285), and an eighth would move a line that a row may bring.
+    t5 = tiers(row("call", "rel32 · r/m64") + row("vcvtsi2ssl", "x,x,r") + row("vcvtsi2ssq", "x,x,r", "T-frame") + row("vcvtpd2ps", "x,x · x,m — VEX.128 and VEX.256") + row("vwide", "x,x — EVEX.128, the function of VEX.256"))
+    say([tier_of(t5, "callq", False, s) for s in ("*r64", "*m", "rel", "i")] == ["T-exact"] * 3 + [""], "the star of an indirect call is no part of its operand, and a displacement is `rel` and no register")
+    say([tier_of(tab, m, False, s) for m, s in (("addb", "r8,r8"), ("addb", "h8,r8"), ("addw", "r16,r16"), ("addl", "r32,r32"), ("addb", "r8,m"))] == ["T-exact"] * 5, "a register of each width is a register, the high bytes too")
+    say([tier_of(t5, "vcvtsi2ss", False, s) for s in ("r32,x,x", "r64,x,x")] == ["T-exact", "T-frame"], "the size of a conversion with three operands is that of the first, which is the register")
+    say([tier_of(t5, m, False, "m,x") for m in ("vcvtpd2psx", "vcvtpd2psy", "vcvtpd2psz")] == ["T-exact", "T-exact", ""], "each of the two letters that objdump adds is taken off, and no other")
+    say([tier_of(tab, "vpaddd", True, "{r%s-sae},z,z,z" % r) for r in "nduz"] == [""] * 4 and [tier_of(t3, "vany", True, "{r%s-sae},z,z,z" % r) for r in "nduz"] == ["T-exact"] * 4, "plant: each of the four roundings must be named, not the first alone")
+    say([tier_of(t5, "vwide", True, s) for s in ("x,x", "y,y")] == ["T-exact", ""], "plant: VEX.256 in an EVEX row does not bring the YMM forms")
+    bad = {"m,r is not modelled": "r,r — l/q · m,r is not modelled", "m,r (not modelled)": "r,r · m,r (not modelled) — l/q", "m,r refused at b": "r,r · m,r refused at b", "unmasked (no {k1})": "z,z,z — EVEX.512, unmasked (no {k1})",
+           "at no {1to16}": "z,z,z — EVEX.512; at no {1to16}", "{er} is absent": "z,z,z — EVEX.512; {er} is absent", "without {sae}": "z,z,z — EVEX.512, without {sae}", "not VEX.256": "x,x — VEX.128 · not VEX.256",
+           "VEX.256 (not modelled)": "x,x — VEX.128 and VEX.256 (not modelled)", "NOT DEST; m,r never": "r,r — SRC AND NOT DEST · m,r never"}
+    say([k for k, x in bad.items() if not refuses(lambda: tiers(row("vbad", x)), "the row of `vbad` in COVERAGE.md has a tier and denies a form")] == [], "plant: a row that names a form, a modifier or VEX.256 to deny it is refused by name (%d sentences)" % len(bad))
+    say([x for x in _ELSE if denied("r,r %s · VEX.256 %s" % (x, x))] == [] and denied("r,r — l/q · the GPR source is not modelled; not the legacy one") == [], "each phrase that denies something else is let through, and so is a denial in a piece that names none of the three")
+    say(idle(" ".join(_ELSE)) == [] and idle(" ".join(_ELSE[1:])) == ["no row of COVERAGE.md says 'when not dst' any more: take it out of _ELSE"], "a phrase that excuses nothing is named")
     data = {"rows": [["addq", "r64,r64", "-", {"a": 3, "b": 1}], ["addq", "r64,r64", "m", {"a": 2}]], "referees": [["silicon-vex", "vpaddd", "m,x,x", {"a": 5}], ["silicon-evex", "vpaddd", "m,x,x", {"a": 7}],
                                                                                                                 ["silicon-evex", "kmovw", "r32,k", {"a": 1}], ["bound", "vrcp14pd", "z,z", {"a": 2}]]}
     c = corpus_forms(data, tab)
@@ -580,6 +619,8 @@ def selftest():
     say("\n1 forms more have vectors of which some" in some and "`addq` `r64,r64`" not in some.split("every case stops")[1].split("\n## ")[0], "a form whose cases stop where they were computed, and some were not, is one of the partial ones and not one of which every case stops (line 225)")
     say("not so for `vaddps`" in page([own["vaddps", "z,z,z{%k}{z}"], (*own["vaddps", "z,z,z"][:10], "rows*")], 2, 2), "a twin that says `rows*` was asked in a part, and does not stand for the masked form (line 225)")
     say(compiled("static void x_foo(void);\nint x_bar(int a,\n  int b);\nvoid go(void) { x_baz(1); return; }\n").split() == "void go(void) { x_baz(1); return; }".split(), "a function that is declared and not run is no row, with `extern` or without (line 225)")
+    say("[TRUSTBASE.md](../TRUSTBASE.md)" in m and os.path.isfile(os.path.join(os.path.dirname(MD), "..", "TRUSTBASE.md")), "the page points to TRUSTBASE.md, and the file is there (D749 said so before it did)")
+    say("| rows | lines | lines in the corpus |" in m, "a column that counts lines says so, for the page counts instances elsewhere")
     say(not re.search(r"\n\n\|[^\n]*\n(?!\|--)", m), "no table of the page is cut in two by an empty line")
     say("- `lock addq` `r64,m`, VEX or legacy, 0 in the corpus" in m.split("computed a third time\n")[1].split("\n## ")[0], "the page names a form that has vectors and no third result")
     T = write_third({"int": "one\t90\t1\t0\n", "sse": "two\t5\t0\t2\n"}, "one: addq %rax, %rbx\ntwo: addsd %xmm1, %xmm0\nthree: aesenc %xmm1, %xmm0\nfour:\n", "7", "ab" * 20, (9, 98))

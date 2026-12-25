@@ -51546,14 +51546,14 @@ So the rows held the first four all along, and nothing held the last.
 
 **The join asks the form.** A row's forms are read from its text, and a line has the tier of a row that names its operands, in the row's own encoding; a mask, a broadcast, a rounding and a `{sae}` must each be named. What no row names has `-`. So a form that is new or strange loses a tier and never gets another's.
 - **344 lines lose theirs,** 82 of them in the corpus: the 338, and six that the two readings did not have.
-- **Four of the six are MOV of an immediate to memory, 158,274 instances.** The model runs it and vectors test it at each width, but its row in COVERAGE.md does not list it, and X86/Theorems.lean has no equation for it. The others are CVTPS2PD from memory and UD1 of two registers, which no row lists either. They go to the next change of a `.lean` file.
+- **Four of the six are MOV of an immediate to memory, 158,274 instances.** The model runs it and vectors test it at each width, but its row in COVERAGE.md does not list it, and X86/Theorems.lean has no equation for it. The others are CVTPS2PD from memory and UD1 of two registers, which no row lists either (CVTPS2PD's names its m64 form in a sentence, which is no list). They go to the next change of a `.lean` file.
 - `movq` between general registers had the row of the vector MOVQ. It is MOV's, and has that one now; the tier is the same word.
 - The YMM forms of the 35 VEX.128 twins have their tier from the sentence above that table, which says that each is modelled at VEX.256.
 - **The page has a list more:** what is not EVEX, is in the corpus, and has no tier: 43 forms of the opmask instructions, whose table gives none, and the four of MOV.
 
 **Red first.** Each kind has a plant that the old rule gave a tier. 25 changes to the rule were made one at a time, and each turns the self-test red; at the first round five were green, four for a weak plant and one for a line that did nothing, which is gone.
 
-**Taken from the same readings:** the page points to TRUSTBASE.md for how the model is held to the processors' rows, and D747's column says that its numbers are D713's.
+**Taken from the same readings:** the page points to TRUSTBASE.md for how the model is held to the processors' rows (it did not: the line is there since D753), and D747's column says that its numbers are D713's.
 
 **What it does not say.** That a row of COVERAGE.md is right about a form that it names: eight rows list a shape with memory and say "register forms only" behind it, and that is the next change of X86/Coverage.lean. The forms are read by a person's pattern.
 
@@ -51610,3 +51610,21 @@ So the rows held the first four all along, and nothing held the last.
 **What it does not say.** The gate prints it: a read that changes nothing is a read here, a state read after a write counts as the state before, and a state taken apart by position is not followed. No Lean ran. The plants are text, and no compiler saw them.
 
 **A sentence of D748 that was false (gemini's reader, line 284).** The gate of the element widths said that A11 misses a rule only where two elements differ in more than one bit. It misses more. A float LT or NLE with its sources exchanged, LT stepped as NEQ_OQ, LE as EQ, and a signed LT by a subtraction that wraps are each wrong at some state with one bit turned, and A11 reads the same as for the right rule. At its five pairs the floats are equal numbers or a NaN, and of a turned bit it asks that the mask moves and not which way. The line that the gate prints and D748 say so now. The cure is two more pairs, bytes 0x00 with 0x01 and 0x7F with 0x80. In gemini's model all five are seen then. It changes text that Lean runs, so it comes with the next build (row 523).
+
+## D753 — Row 524 (O114, O4): a row of COVERAGE.md that denies a form can not give it a tier, and the evidence page points to TRUSTBASE.md as D749 said (12-24, paris z165)
+
+**Where it comes from.** reader-gemini read D749 and its table at fa73dae8, and gemini scored the reading with drives of its own. The 344 lines are right by both. Five small things were left; three need no `.lean` file and are here.
+
+**D749 said that the page points to TRUSTBASE.md, and it did not.** The page has the line now: a processor's answer says that the rows are right, and not that the model gives them. An arm asks for the line and for the file behind it.
+
+**A row that denies a form gave it the tier.** The tier comes from three places in a row's text: a piece that begins with operands, the word for a modifier, and "VEX.256". Each was found by its name, whatever stood around it. So "m,r is not modelled", "unmasked (no {k1})" and "not VEX.256" would each have given the tier that they withhold. No row says one today. Now such a row is refused by name.
+- The proposal, to refuse each row that says " not " or " no {", would refuse 99 of the 978 rows with a tier, and all 99 are true. In the three places alone 66 rows have a word that denies. They deny something else: an alignment check, a flag, a lane rule.
+- Those are 17 phrases, written out in `_ELSE`. Any other denial beside a form is refused. A phrase that the page has no longer is refused too, for it would excuse the next one.
+
+**Seven changes to the rule moved real lines and no arm** (4, 308, 24, 2, 4, 6 and 42 of them, by gemini's drive at fa73dae8). Six arms ask for what those seven and an eighth would lose: the star of an indirect call and `rel`, each width of a register, the first operand of a three-operand conversion, both letters that objdump adds, each of the four roundings, and VEX.256 in an EVEX row.
+
+**One column counted lines and said "in the corpus",** which is a number of instances everywhere else on the page. Its head says "lines in the corpus".
+
+**OWED: the new arms have not been driven red.** A run of changed scripts is held while the disk is short, and the word for this one is asked. Until then the arms are green on the right code, and that is all that is known of them.
+
+**What it does not say.** That a row is right about a form that it names without denying it: the eight rows that list a shape with memory and say "register forms only" pass, and MOV's row is narrower than the model at seven lines. Both change with X86/Coverage.lean (row 519). A denial is one of eleven words (`_NO`), and "is EVEX-only" has none of them.
