@@ -52416,4 +52416,5 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 - **The advice of two refusals was wrong:** `git rebase --exec 'git commit --amend --no-edit'` changes no message. It says now which commits to mark, and how.
 - **Item 129 is not taken whole.** Its text cures the same readers as these patches do, and not the replaced object nor the odd encoding. Its test cases are in.
 - `check_flag_strictness.py` exempts `push_shapes_test.py` by its bytes. The new bytes were given an unknown word: rc 2.
+- **Two gates that master does not run were red on the merged tree:** one `open` without an encoding, mended; and check 18 of `check_ci_shards.py`, which asks for a reading of `scrub.yml` after its change by pull request 296. Read: on a branch every scan takes all that the branch adds, and a list accepts nothing that the push itself brings. Neither can hide a red.
 - **Not covered, found by gemini since:** a commit with two `encoding` headers, of which git goes by the first (saltbench pull request 659 has a cure). It is the next change of these files.

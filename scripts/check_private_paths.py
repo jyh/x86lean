@@ -2318,7 +2318,7 @@ def _self_test_inner() -> int:
             if range17(r17)[0] != COULD_NOT_LOOK:
                 failures.append(f"--range {r17} must exit {COULD_NOT_LOOK}")
         sh17 = os.path.join(tmp17, ".git", "shallow")
-        open(sh17, "w").write(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True))
+        open(sh17, "w", encoding="utf-8", newline="").write(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True))
         try:
             if range17("HEAD~1..HEAD")[0] != COULD_NOT_LOOK:
                 failures.append(f"--range on shallow clone must exit {COULD_NOT_LOOK}")

@@ -27,10 +27,10 @@ hwprobe.yml (its text) 0cc6617c3df0ac1c
 hwprobe.yml legs-ran 1d3e44f202c86c8b
 hwprobe.yml referee 237047558af7f3c1
 scrub.yml (beside the jobs) 74a58a6f61072aff
-scrub.yml (its text) 07f49d79e48ec0d6
+scrub.yml (its text) 6b7f0be1e6599781
 scrub.yml infra-names 81ad469a703c2f44
 scrub.yml pr-descriptions 8dc1be10eb26cb26
-scrub.yml private-paths 166410a49438a10f
+scrub.yml private-paths 267f3ddc7ecbb27f
 scrub.yml prose-lean 8984450c8fb4305b
 scrub.yml trailers 405c7da24c0628f9
 scrub.yml verification-claims 381772008bf80005
