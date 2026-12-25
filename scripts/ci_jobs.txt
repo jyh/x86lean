@@ -23,9 +23,9 @@ ci.yml ku-delta-shard 2a55769f0c080f97
 ci.yml selftest 2bc34ff39fb3c3e0
 ci.yml selftest-gate 4ce93ac8c8e7acdc
 hwprobe.yml (beside the jobs) c82a1093efdbd967
-hwprobe.yml (its text) 326d5a1dcf280abf
+hwprobe.yml (its text) 162273b3c0f66536
 hwprobe.yml legs-ran 1d3e44f202c86c8b
-hwprobe.yml referee cb8b774233ef1638
+hwprobe.yml referee 0bad4b2cc55eefc5
 scrub.yml (beside the jobs) 74a58a6f61072aff
 scrub.yml (its text) 6b7f0be1e6599781
 scrub.yml infra-names 81ad469a703c2f44

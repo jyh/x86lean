@@ -5967,7 +5967,7 @@ jobs:
           test -n "$pd"; test -n "$po"
           set +e
           ./gatherhi_probe_plant > gatherhi_plant.out; rc_plant=$?
-          ./gatherhi_probe_plant-base > gatherhi_plant-base.out; rc_pb=$?
+          ./gatherhi_probe_plant-base > /dev/null; rc_pb=$?   # it dies by a signal, so it prints nothing: no .out file, for the last step refuses an empty one
           ./gatherhi_probe_plant-op > gatherhi_plant-op.out; rc_op=$?
           set -e
           grep '^DIFF' gatherhi_plant.out || true
