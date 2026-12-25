@@ -289,7 +289,7 @@ A_END = "-- ⟦D449 BOUND PINS END⟧"
 
 def anchor_pairs():
     """[(kind, x, r, verdict)]: at twelve sources' canonical values, the last accepted and first refused value on each
-    side of the bound (walked here, in Python), and the window's zero cases; every verdict Python's predicate."""
+    side of the bound (walked here, in Python), the window's zero cases, r's lowest exponents and the exact edges; every verdict Python's predicate."""
     rng, out = random.Random(4493), []
     srcs = [(rng.randint(1, 250) << 23) | rng.getrandbits(23) for _ in range(12)]
     for x in srcs:
@@ -303,6 +303,11 @@ def anchor_pairs():
                 out += [(kind, x, r0 + d * k, True), (kind, x, r0 + d * (k + 1), False)]
     for x, r in ((RCP_L, 0), (RCP_L + 1, 0), (RCP_U, 0), (RCP_U, 0x00800000), (RCP_U - 1, 0), (RCP_L | 0x80000000, 0x80000000)):
         out.append(("rcp", x, r, rcp_within(x, r)))
+    # D808 (row 575): the low end of r's exponent, where a denormal's pattern would pass for an answer (RCP alone: an RSQRT answer has 62 to 190),
+    # and the four edges met exactly: an error of 1.5 * 2^-12 to the last bit is inside, for the manual says "less than or equal".
+    for kind, x, r in (("rcp", 0x7E7FE825, 0x007FFFFF), ("rcp", 0x7E400000, 0x00AAAAAA), ("rcp", 0x3FFFE800, 0x3F000000), ("rcp", 0x3F800C00, 0x3F800000),
+                       ("rsqrt", 0x3F800000, 0x3F7FE800), ("rsqrt", 0x3F800000, 0x3F800C00)):
+        out.append((kind, x, r, (rcp_within if kind == "rcp" else rsqrt_within)(x, r)))
     return out
 
 

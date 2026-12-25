@@ -52562,3 +52562,17 @@ Of eight changes to the gate's own code, one at a time, seven were red at once. 
 The ceiling in time of Tests.AnchorsEvexKg is 7,320 ms on the runner pool: 2,440.0 ms, the one pass there is, times 3.
 
 **D806 said that these numbers would clear the cost gates of this branch. They do not.** The verdict was made again here from that run's own two shard files. With the registry as it was it has 11 findings, the run's own; with these four lines it has 7: Tests.Anchors, AnchorsEvexGather, AnchorsKcmp, AnchorsPcmp, AnchorsVexSilU, Tests.Nonvacuity and X86.State. Those are old modules over the allowance of one batch, since the whole stack is measured against master at once. What accepts them is a line each in `scripts/delta_accept.txt`, which names the base of the landing (D632), so they are written when the pull request is cut. Until then ku-delta and kernel-delta stay red on this branch, and a finding outside that list is news.
+
+## D808 — Rows 575 and 590 (O4, O114): the bound of the approximate forms, pinned at its limits (12-25, paris)
+
+**What was missing.** RCPPS, RSQRTPS and their EVEX kin have no one right answer: the claim is a range, and a processor's answer is held to it by a predicate in Python. The Lean text has the same predicate, and the pins are what holds the two together.
+- **RCPPS and RSQRTPS (set AP, 1.5 × 2^-12):** no pin stood at the low end of the answer's exponent. With 0 let in, the pattern of a denormal passes for an answer at 190 pairs of RCP's window. No pin met one of the four edges exactly either, where the manual's "less than or equal" decides.
+- **VRCP14 and VRSQRT14 (set BQ, 2^-14):** the four Lean predicates were held to the referee at one point each, x = 1. A constant one too large in the Lean text would have left every theorem about them true: what is proved is that the model's own value lies inside, and it lies inside a wider range too.
+
+**What is pinned now.** Six pairs more in `d449_within_pins`. In Tests/AnchorsEvexBound.lean a new theorem, `d808_within_pins`, 81 pairs: at three sources of each format the model's value and the last accepted and first refused value on each side; both edges met exactly, which "less than" refuses, each with its neighbour inside; for RCP an exponent of 0 and of 1; and one pair found by search, since binary32 is too coarse for a neighbour of the edge to tell 16383² from 16383² + 1.
+
+**What no pair can ask.** An RSQRT answer has an exponent from 62 to 190 in binary32, so its limits 1 and 254 decide nothing, and neither does RCP's 254 (at most 253 occurs). The limits 300 and 450 guard a subtraction. Found by walking every pair of exponents; 17 of 82 moved limits of set AP are of these kinds and are seen by nothing.
+
+**How it was tried.** In Python each limit of the four strict predicates was moved by one, 28 moves: every one is seen by a pair, and the self-test asks it. On Lean: both modules build (32 jobs, no error). The same 81 pairs were then asked of three wrong texts: RCP's upper constant 16386 for 16385, RSQRT's lower constant 268402690 for 268402689, and one verdict turned round. Each is refused by `decide`, and the unchanged text beside them is not.
+
+**What it does not say.** The predicates are asked about pairs that were chosen for their limits, not about a processor: what processors answered is judged by the same Python predicate in sets AP and BQ. The model's rule is unchanged, and so is every page. The cost in ku of the two modules is read by the next run of CI on this branch.

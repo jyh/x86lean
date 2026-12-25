@@ -3,8 +3,8 @@
 
 `hwprobe/mk_bound_rows.py` referees silicon with a PYTHON mirror of `X86.Bound`'s predicates and lane functions. These
 pins decide the same values with the Lean definitions, so the two cannot drift apart: at twelve sources, the canonical
-value and the last accepted and first refused value on each side of the bound (walked in Python), and the window's zero
-cases (`d449_within_pins`); and both lane functions on all 156 of set AP's source values, special cases included
+value and the last accepted and first refused value on each side of the bound (walked in Python), the window's zero
+cases, the lowest exponents of an answer and the four edges met exactly (D808) (`d449_within_pins`); and both lane functions on all 156 of set AP's source values, special cases included
 (`d449_lane_pins`; `rsqrtLane` only where it stops before the square root, which was Lean core's well-founded
 `Nat.sqrt` when these pins were written; `bsqrt`, since D449 §14, is structural and the kernel reduces it). For a
 positive normal source the RSQRT pin decides Python's q against √'s defining inequalities and the lane assembled from it
@@ -182,7 +182,13 @@ theorem d449_within_pins :
     (true, 0x7e800c01, 0x00000000, true),
     (true, 0x7e800c01, 0x00800000, false),
     (true, 0x7e800c00, 0x00000000, true),
-    (true, 0xfe7fe800, 0x80000000, false)
+    (true, 0xfe7fe800, 0x80000000, false),
+    (true, 0x7e7fe825, 0x007fffff, false),
+    (true, 0x7e400000, 0x00aaaaaa, true),
+    (true, 0x3fffe800, 0x3f000000, true),
+    (true, 0x3f800c00, 0x3f800000, true),
+    (false, 0x3f800000, 0x3f7fe800, true),
+    (false, 0x3f800000, 0x3f800c00, true)
   ] : List (Bool × Nat × Nat × Bool)).all
     (fun (k, x, r, v) => (if k then rcpWithin x r else rsqrtWithin x r) == v) = true := by decide
 

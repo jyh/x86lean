@@ -22,6 +22,7 @@ mk_evexbound_rows.py's two derivations and its wrong rules and the processors' r
 kernel.
 """
 import os
+import random
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import portable as P  # noqa: E402
@@ -69,6 +70,77 @@ def halted_block():
             + ["  ] : List (Bool × Bool × Nat)).all", "    (fun (rsq, dbl, x) => (X86.Bound14.lane14 rsq dbl x).isNone) = true := by decide"])
 
 
+def within_pairs():
+    """D808: [(rsq, dbl, x, r, verdict)], the referee's strict predicate at its limits, for X86.Bound14's four `...Within...`: at three sources of each
+    format the canonical value and the last accepted and first refused value on each side; the two edges met exactly, which "less than 2^-14" refuses,
+    each with its neighbour inside; and for RCP, r's exponent at 0 (refused, though the pattern read as a normal would pass) and at 1."""
+    out = []
+    for rsq in (False, True):
+        for dbl in (False, True):
+            p, bias = M.FMT[dbl]["p"], M.FMT[dbl]["bias"]
+            emx, kr, ks = M.LIM[dbl]
+            one, rng = 1 << (p - 1), random.Random(8080 + 2 * rsq + dbl)
+            say = lambda x, r: out.append((rsq, dbl, x, r, M.within(rsq, dbl, x, r)))  # noqa: E731,B023
+            for _ in range(3):
+                x = (rng.randint(1, emx - 4) << (p - 1)) | rng.getrandbits(p - 1)
+                r0 = M.canon(rsq, dbl, x)
+                say(x, r0)
+                for d in (1, -1):
+                    lo, hi = 0, 1
+                    while M.within(rsq, dbl, x, r0 + d * hi):
+                        lo, hi = hi, hi * 2
+                    while hi - lo > 1:
+                        mid = (lo + hi) // 2
+                        lo, hi = (mid, hi) if M.within(rsq, dbl, x, r0 + d * mid) else (lo, mid)
+                    say(x, r0 + d * lo)
+                    say(x, r0 + d * hi)
+            pat = lambda e, m: (e << (p - 1)) | (m - one)  # noqa: E731,B023
+            for num, sh, k, d in ((16383, p - 14, (3 * p - 1) if rsq else (2 * p - 1), 1), (16385, p - 15, (3 * p - 3) if rsq else (2 * p - 2), -1)):
+                x, r = (pat(bias, one), pat((ks - k - bias) // 2, num << sh)) if rsq else (pat(bias, num << sh), pat(kr - k - bias, one))
+                say(x, r)
+                say(x, r + d)
+            if rsq and not dbl:     # binary32 is too coarse for a neighbour of the edge to tell 16383^2 from 16383^2 + 1: the first pair between the two
+                k, m = 3 * p - 1, one + 1
+                while (n := (16383 ** 2 << (k - 28)) // (m * m) + 1) >= 2 * one or m * m * n > (16383 ** 2 + 1) << (k - 28):
+                    m += 1
+                say(pat(bias, n), pat((ks - k - bias) // 2, m))
+            if not rsq:
+                say(pat(kr - 2 * p, 2 * one - 1), one - 1)
+                x = pat(kr - 2 * p, one + one // 2)
+                say(x, M.canon(rsq, dbl, x))
+    return out
+
+
+def moved(rsq, dbl, x, r, emin=1, lo=0, hi=0, le_lo=False, le_hi=False):
+    """The strict predicate with one limit moved: what a wrong constant or a wrong sign in the Lean text would be."""
+    _, kr, ks = M.LIM[dbl]
+    sx, ex, _ = M.fields(dbl, x)
+    sr, er, _ = M.fields(dbl, r)
+    if er < emin or er > M.LIM[dbl][0] or sr != (0 if rsq else sx):
+        return False
+    k = ks - 2 * er - ex if rsq else kr - er - ex
+    if k < 0:
+        return False
+    n = 2 if rsq else 1
+    v, a, b = 16384 ** n * M.mant(dbl, r) ** n * M.mant(dbl, x), (16383 ** n + lo) << k, (16385 ** n + hi) << k
+    return (a <= v if le_lo else a < v) and (v <= b if le_hi else v < b)
+
+
+MOVES = (("the lower limit is met", dict(le_lo=True)), ("the upper limit is met", dict(le_hi=True)), ("the lower number is one less", dict(lo=-1)),
+         ("the lower number is one more", dict(lo=1)), ("the upper number is one more", dict(hi=1)), ("the upper number is one less", dict(hi=-1)))
+
+
+def within_block():
+    ps = within_pairs()
+    b = lambda v: "true" if v else "false"  # noqa: E731
+    return (["", "theorem d808_within_pins :", "  ([  -- (RSQRT?, binary64?, x, r, the referee's verdict): the claim itself, at its limits"]
+            + ["    (%s, %s, 0x%0*x, 0x%0*x, %s)%s" % (b(q), b(d), 16 if d else 8, x, 16 if d else 8, r, b(v), "," if i + 1 < len(ps) else "")
+               for i, (q, d, x, r, v) in enumerate(ps)]
+            + ["  ] : List (Bool × Bool × Nat × Nat × Bool)).all", "    (fun (rsq, dbl, x, r, v) => (match rsq, dbl with",
+               "      | false, false => X86.Bound14.rcp14Within32 x r", "      | false, true => X86.Bound14.rcp14Within64 x r",
+               "      | true, false => X86.Bound14.rsqrt14Within32 x r", "      | true, true => X86.Bound14.rsqrt14Within64 x r) == v) = true := by decide"])
+
+
 def block():
     rs = pinned_rows()
     lines = [BEGIN]
@@ -96,7 +168,7 @@ def block():
                   "      efAgrees (step %s s) s %d %s (%s) off w wmx) = true := by decide" % (ins, n, AA.LEN[ln], AA.ZREG[d])]
     if used != len(rs):
         raise SystemExit("mk_evexbound_anchors: %d of the whole rows are not pinned" % (len(rs) - used))
-    lines += halted_block() + ["", END]
+    lines += halted_block() + within_block() + ["", END]
     return lines
 
 
@@ -136,6 +208,12 @@ def selftest():
         ("every row's MXCSR in is 0x1F80 with RC 00, 01 or 11, all three occur, and MXCSR's want is its MXCSR in (%s)"
          % sorted(hex(x) for x in mxs), mxs == set(M.MX) and wmx_eq),
     ]
+    ps = within_pairs()
+    arms.append(("D808: `moved` with nothing moved is the referee's predicate at all %d pairs" % len(ps), all(moved(*q[:4]) == q[4] for q in ps)))
+    for rsq, dbl in ((False, False), (False, True), (True, False), (True, True)):
+        for say, kw in MOVES + (() if rsq else (("an exponent of 0 is let in", dict(emin=0)), ("an exponent of 1 is refused", dict(emin=2)))):
+            arms.append(("D808: %s binary%d, %s: a pair says so" % ("RSQRT" if rsq else "RCP", 64 if dbl else 32, say),
+                         any(moved(*q[:4], **kw) != q[4] for q in ps if q[:2] == (rsq, dbl))))
     ok = True
     for name, good in arms:
         print(("  ✔ " if good else "  ✖ ") + name)
