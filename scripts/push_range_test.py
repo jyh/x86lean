@@ -2,8 +2,9 @@
 """push_range_test.py -- drive the "Scan the pushed delta" step of .github/workflows/scrub.yml on scratch repositories.
 
 saltbench's scripts/push_range_test.py (its rows 280, 289, 292, 300, 318, 329, 333 and 346), fitted to this repository (row 407). That step
-names one range, "what is new in this push", and three scans read it. A push that merges the default branch in must be read for what the
-BRANCH adds over it; until row 407 the range was BEFORE..HEAD, and the scans refused lines that master's accepted-debt lists hold.
+names one range and three scans read it: on the default branch what is new in this push, on every other branch all that the BRANCH adds over
+the default one, whichever push brought it. Until row 407 the range was BEFORE..HEAD, and the scans refused lines that master's accepted-debt
+lists hold; until salt's row 747 it was that again for a second push, and one clean commit turned a branch with a refused name green.
 
 HOW: the run block is cut out of the workflow BY ITS OWN BYTES (never retyped), the `${{ github.event.repository.default_branch }}`
 expression is replaced by the case's default branch, and the block runs under `bash -e` (the runner's shell) in a scratch clone, with
@@ -137,13 +138,13 @@ def scenario(D):
             # (label, HEAD to check out, BEFORE, the range every check_* call must receive ("-": none, and the step exits 1),
             #  a decoy ref NAMED origin/main: None, or (tag|branch, the commit it names),
             #  the pushed ref, GITHUB_REF: refs/heads/feat when the case names none; None: unset; "": set and empty). Range "none": no range scan, and rc 0.
-            ("ordinary push on a branch", f2, f1, f"{f1}..HEAD", None),
+            ("⭐ the second push of a branch: the first one's commit is read again (salt's row 747)", f2, f1, f"{c1}..HEAD", None),
             ("a new branch (before-sha zeros)", f2, Z, f"{c1}..HEAD", None),
             ("a before-sha that is not in the repo", f2, "1" * 40, f"{c1}..HEAD", None),
             ("a rewind (before is not under HEAD)", f1, f2, f"{c1}..HEAD", None),
             ("a no-op push (before == HEAD)", f2, f2, f"{c1}..HEAD", None),
             ("⭐ a push that MERGES the mainline in (row 280)", M, f2, f"{m1}..HEAD", None),
-            ("the push after that merge (control: the before-sha again)", f3, M, f"{M}..HEAD", None),
+            ("⭐ the push after that merge: all that the branch adds, and none of the mainline's (row 747)", f3, M, f"{m1}..HEAD", None),
             ("⭐ a push that merges the mainline in AND adds a commit (row 346)", f3, f2, f"{m1}..HEAD", None),
             ("an ordinary push to the default branch (control)", m1, c1, f"{c1}..HEAD", None, MAIN),
             ("a rewritten default branch (the declared tip-only fallback)", m1, "1" * 40, "HEAD~1..HEAD", None, MAIN),
@@ -248,7 +249,7 @@ def scenario(D):
         git(w, "update-ref", "-d", f"refs/remotes/origin/{D}"); git(w, "fetch", "-q", "origin")
         moved = [
             ("⭐ a push that merges the mainline in, main moved on before the run (row 289)", M, f2, f"{m1}..HEAD", None),
-            ("the push after that merge, main moved on (control)", f3, M, f"{M}..HEAD", None),
+            ("⭐ the push after that merge, main moved on (row 747)", f3, M, f"{m1}..HEAD", None),
             ("a new branch, main moved on (control)", f2, Z, f"{c1}..HEAD", None),
             ("⭐ a branch fast-forwarded to a commit under the default branch's tip (row 329)", m1, c1, "none", None),
             ("the default branch's own push, moved on again before the run (control, row 329)", m1, c1, f"{c1}..HEAD", None, MAIN),

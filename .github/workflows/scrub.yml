@@ -92,32 +92,37 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          # WHAT IS NEW IN THIS PUSH, one range for every scan below. The rule is .githooks/pre-push's, and scripts/push_range_test.py
-          # drives this block from its own bytes on scratch repositories.
+          # ONE RANGE for every scan below; scripts/push_range_test.py drives this block from its own bytes on scratch repositories.
           #
-          # BEFORE must be an ANCESTOR of HEAD and not HEAD itself (2026-09-16, QUEUE SCRUB-ANCESTRY; `--is-ancestor` subsumes
-          # existence): a branch moved back, or a push of nothing, gave an EMPTY range, and a scan refuses an empty range on clean content.
+          # ⛔ ON EVERY BRANCH BUT THE DEFAULT ONE: ALL THAT THE BRANCH ADDS, NEVER BEFORE..HEAD (salt's row 747; gemini's reader, line 286).
+          # A push that brought a refused name was red, and the next push, one clean commit with the row that accepts the first, was green:
+          # its range began behind the leak, and the lists that the later steps believe are this very tree's. A branch is as red as its
+          # worst commit until that commit is gone. So a merge of the default branch into it brings none of the mainline's commits here
+          # either (row 407: 158 findings that its accepted-debt lists hold). Where the two have two merge-bases, git names one, and some
+          # of the mainline's commits are read again; none is missed.
           #
-          # ⛔ A PUSH THAT MERGES THE DEFAULT BRANCH IN (row 407; reader-gemini's MEDIUM, and saltbench's rows 280, 289 and 329, whose
-          # form this is): BEFORE..HEAD then holds the default branch's own commits, and a scan refused lines that its accepted-debt lists
-          # hold (158 findings on the parent of 2cb0f860..HEAD). When the merge-base with it is not under BEFORE, this push brought it in,
-          # and what is new is what the branch adds over it. A push whose tip is on the default branch already adds nothing; the default
-          # branch's OWN push is always read, and so is a run that names no ref. The remote-tracking ref is named in full: a tag or a
-          # local head called "origin/<default>" outranks the short name and would choose the range.
+          # A push whose tip is on the default branch already adds nothing. The default branch's OWN push is always read, and so is a run
+          # that names no ref: there BEFORE must be an ANCESTOR of HEAD and not HEAD itself (2026-09-16, QUEUE SCRUB-ANCESTRY;
+          # `--is-ancestor` subsumes existence), for a scan refuses an empty range on clean content. The remote-tracking ref is named in
+          # full: a tag or a local head called "origin/<default>" outranks the short name and would choose the range.
           DEF="${{ github.event.repository.default_branch }}"
           ORIGIN="refs/remotes/origin/$DEF"
           RANGE=
           if [ "${GITHUB_REF:-refs/heads/$DEF}" != "refs/heads/$DEF" ] && git merge-base --is-ancestor HEAD "$ORIGIN" 2>/dev/null; then
             echo "DECLARED: this push adds no commit, its tip is on $ORIGIN already; its commits, subjects and files are that branch's own run's"
+          elif [ "${GITHUB_REF:-refs/heads/$DEF}" != "refs/heads/$DEF" ]; then
+            if MB=$(git merge-base "$ORIGIN" HEAD 2>/dev/null) && [ -n "$MB" ]; then
+              RANGE="$MB..HEAD"
+              echo "what this branch adds over $ORIGIN, whichever push brought it"
+            else
+              echo "FAIL: this branch and $ORIGIN have no commit in common, so nothing bounds what it adds. Refusing to guess."
+              exit 1
+            fi
+          # From here on: the default branch's own push, or a run that names no ref.
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
              && git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null \
              && [ "$BEFORE" != "$(git rev-parse HEAD)" ]; then
             RANGE="$BEFORE..HEAD"
-            if MB=$(git merge-base "$ORIGIN" HEAD 2>/dev/null) && [ -n "$MB" ] && [ "$MB" != "$(git rev-parse HEAD)" ] \
-               && ! git merge-base --is-ancestor "$MB" "$BEFORE" 2>/dev/null; then
-              RANGE="$MB..HEAD"
-              echo "this push brought $ORIGIN in ($MB is not under BEFORE): what the branch adds over it"
-            fi
           elif MB=$(git merge-base "$ORIGIN" HEAD 2>/dev/null) && [ -n "$MB" ] && [ "$MB" != "$(git rev-parse HEAD)" ]; then
             RANGE="$MB..HEAD"
             echo "no usable BEFORE (absent, unreachable, not an ancestor of HEAD, or HEAD itself): what the branch adds over $ORIGIN"
@@ -142,17 +147,6 @@ jobs:
           # The branch name: a merge subject will quote it, and the forge
           # writes that subject where no hook runs.
           python3 scripts/check_pr_descriptions.py --ref "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-      - name: Every subject that this branch adds over the default branch, whichever push brought it
-        run: |
-          # --history below believes the list as it stands in this very tree, so a second push could bring the row that accepts a subject of
-          # the first. The count is an assignment of its own: a ref that is not there ends the step red, it does not skip it.
-          DEF="${{ github.event.repository.default_branch }}"
-          N=$(git rev-list --count "refs/remotes/origin/$DEF..HEAD")
-          if [ "$N" -gt 0 ]; then
-            python3 scripts/check_pr_descriptions.py --range "refs/remotes/origin/$DEF..HEAD" --default "$DEF"
-          else
-            echo "DECLARED: no commit over refs/remotes/origin/$DEF"
-          fi
       - name: Tree ratchet (residue the delta gate already fired on must not survive)
         run: python3 scripts/check_private_paths.py --tree
       - name: Message ratchet (a violating message must not launder into the next base)
