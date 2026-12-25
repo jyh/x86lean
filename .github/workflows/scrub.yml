@@ -221,7 +221,7 @@ jobs:
     #   against that statement. Beside "a public verification claim names its check" (desk AAN), whose
     #   helpers it imports. A claim needs a record in .prose-lean-reads (sentence hash, Lean declaration,
     #   statement hash, author, reader); the claims that predate the gate are accepted debt in
-    #   .prose-lean-baseline and can only shrink. NOT a required check: that status is the Captain's to give.
+    #   .prose-lean-baseline and can only shrink. It is a required check of `master`.
     # The self-test runs first, in its own step, so a vacuous checker cannot print green.
     # The verdict prints its own limits (the reader is a name; the named statement is not judged right).
     # The baseline and the ledger prefixes may only SHRINK: on a pull_request they are diffed against the base.

@@ -6511,6 +6511,10 @@ jobs:
           name: evexlo-${{ matrix.os }}
           path: hwprobe/evexlo*.out
 
+      # D785 (row 559): the LAST step. Each output file above is there and came to its end; a step that only prints parts of its file did not ask that.
+      - name: Each output file came to its end
+        run: python3 hwprobe/check_referee_outs.py hwprobe
+
   # ⭐ D775 (row 541): ten sets need a feature that a hosted machine may not have, so a leg may refuse them honestly, and each leg writes what it did into
   # `<name>_leg.out`. A leg that wrote nothing is a fault here. A set that EVERY leg refused is a `::notice` with its name: the draw gave no processor for it.
   # Until D775 ten jobs asked this, and each was red at such a draw. No reading is credited there: harvest_readings.py takes none from a leg that refused.
