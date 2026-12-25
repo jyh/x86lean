@@ -52685,3 +52685,35 @@ A list without the broadcast compares was refused before that.
 **Arms.** Two: rows and bytes of the oldest generator's form together, and five lines that must stay rows (another number, another name, no number, a value for a byte, one more list). Six wrong versions of the rule were run against the self-test, and each is red: the rule as it was, any second name, the number not compared, the function's name not taken from the line, the number left out, and a value read as a byte.
 
 **What it does not say.** That a generator to come writes its bytes in one of the two forms. One that has a third form would be counted wrong again, in the same quiet way; the audit that found this one compared the table with the generators' own lists, and no gate does that. No run of the whole CI has read this commit: it changes text and one script, so the local gates and Scrub judge it, and the run of its parent stands for the Lean tree. The number before this one is the seal of set CX, which stands on a branch of its own until the probe has read it.
+
+## D814 — Rows 510, 556 and 566 (O4, O126): sharper rows for EVEX forms that are in the model; SEALED before the probe (12-25, paris)
+
+**What it is about.** Readers put wrong rules to the rows of sets AV, AW, BR, BX, CE, CJ, CQ and CW, and some rows could not refuse them. No form is new here. These are the rules, and the rows that refuse them now:
+
+| the wrong rule | forms | the row that refuses it |
+|---|---:|---|
+| an immediate count read modulo 128, or modulo twice the element | 63 | a count of 128: 0, or the sign everywhere |
+| a sum that saturates at one end alone | 8 | one element over the top and one under the bottom |
+| a variable count read as a byte (5), or a count of 32 that still shifts (4 of them) | 5 | counts of 32, and of 256 and more |
+| a minimum or maximum that orders by the high half alone | 47 | equal high halves, the low halves in both orders |
+| a quadword compared or tested by one of its halves, 48 of the forms with a broadcast | 64 | elements that differ from their partner in one half |
+| an integer compare that reads its elements as floats | 48 | a quiet NaN beside itself, and +0 beside -0 |
+| an unordered compare that looks at the low part of a NaN's fraction | 16 | the default quiet NaN, whose fraction has its top bit alone |
+| a quadword compare or test that drops one of its eight bytes, 16 with a broadcast | 32 | at 512 bits, eight elements, each of which differs in one byte |
+
+A form can stand in more than one line. The numbers are counted from the generator's rows; the writer's page had three of them otherwise (47, 48 and 16 for the float, the half and the byte).
+
+**Set CX** (`hwprobe/mk_evexks_rows.py`), 281 rows of 231 functions, in set CE's frame. paris-gemini wrote the generator, the assembly and the pins; this seat read them before they came in and changed only their names.
+
+**Held by** two derivations of each row in the generator, a textbook of its own and the sealed set's, which must agree. 835 pairs of a row and a wrong rule are asked, and each is refused. The reader's evaluator is a third way: it was written before the patch came, starts from what the assembler made of `evexks_ops.S`, and gives the wanted value of all 281 rows. Four faults planted in that comparison were each told at their own row.
+
+**The pins** are `Tests/AnchorsEvexKs.lean`, 231 theorems, written by `--anchors`. They are not elaborated in this commit: that waits for the build, and what it says is added here.
+
+**A name that is the beginning of another.** `evexks` begins `evexkst`, which is set CA, the masked store. The step that keeps set CX's listing names its files one by one, for `evexks*.out` would have taken set CA's too.
+
+**Predictions, sealed:**
+- **P1:** each processor with AVX-512 that the forge draws, of both vendors, reads the 281 rows as wanted. WRONG IF one differs: then the rule is wrong on that form, or the row is.
+- **P2:** no other set's rows move.
+- **P3:** when both vendors have read the set in a run of the whole probe, the forms with one row go from 413 to 396, and those of them in the corpus from 117 to 109. Most of the 231 forms had more than one row before, so the gain is in what a row refuses and little in this count.
+
+**What it does not say.** That each of the 281 was needed: that a wrong rule passed the earlier rows was shown form by form by the readers (rows 510, 556 and 566), and not asked again here. That these are the last wrong rules a row lets through: they are the ones that readers thought of. And a green on hosted machines speaks of the models that were drawn.

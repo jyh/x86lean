@@ -5770,6 +5770,62 @@ jobs:
           name: evexkg-${{ matrix.os }}
           path: hwprobe/evexkg*.out
 
+      # D814 (set CX, rows 510, 556 and 566): SHARPER ROWS FOR EVEX FORMS THAT ARE IN THE MODEL: a count of 128, one-sided saturation, half of a quadword, a quiet NaN in an integer compare. Set CE's probe with -DKF_ZOUT alone.
+      - name: Sharper rows for forms of the model (set CX); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexks_rows.py --selftest
+          python3 mk_evexks_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexks_rows.py ${v:+--$v} > evexks_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexks_rows${v:+_$v}.h\"/" evexkf_probe.c > evexks_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexks_probe${v:+_$v} evexks_build${v:+_$v}.c evexks_ops.S
+          done
+
+      - name: Sharper rows for forms of the model, controls (set CX; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexks_probe_plant > evexks_plant.out; rc_plant=$?
+          ./evexks_probe_plant-op > evexks_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexks_plant.out || true
+          grep '^REFUSED' evexks_plant-op.out || true
+          echo "evexks plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexks_plant.out)" = 1
+          grep -q '^DIFF ks_s_vpsrad_z_i_18_17_128_0 .*ZMM REGISTERS DIFFER' evexks_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED ks_s_vpsrad_z_i_18_17_128:' evexks_plant-op.out
+
+      - name: Sharper rows for forms of the model, referee (set CX; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexks_probe > evexks.out; rc=$?
+          set -e
+          head -3 evexks.out
+          grep -E '^DIFF|^REFUSED' evexks.out || true
+          tail -1 evexks.out
+          n=$(python3 mk_evexks_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexks probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0$" evexks.out
+
+      - name: Sharper rows for forms of the model (set CX), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexks-${{ matrix.os }}
+          # by name: `evexks*` would take set CA's evexkst files too
+          path: |
+            hwprobe/evexks.out
+            hwprobe/evexks_plant*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.

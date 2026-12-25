@@ -1218,6 +1218,9 @@ jobs:
           # D771 (set CW): the EVEX forms that had one row, where that row could not tell a wrong rule from the right one
           python3 hwprobe/mk_evexkg_rows.py --selftest
           python3 hwprobe/mk_evexkg_rows.py --check
+          # D814 (set CX): sharper rows for EVEX forms of the model; each refuses a wrong rule that readers put to the earlier sets
+          python3 hwprobe/mk_evexks_rows.py --selftest
+          python3 hwprobe/mk_evexks_rows.py --check
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check
