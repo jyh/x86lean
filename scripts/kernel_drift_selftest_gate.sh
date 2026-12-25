@@ -19,7 +19,7 @@
 #   are any, else the output's last three non-blank lines, marked as such. Driven red-first with a stub python3 that
 #   refuses with no `✘` line: the reason DROPPED before, PRINTED after.
 set -u
-unset $(git rev-parse --local-env-vars)     # D779: the merge and its worktree are made in this checkout's repository, whatever GIT_DIR a caller has
+GIT_NAMES=$(git rev-parse --local-env-vars) || exit 2; unset $GIT_NAMES     # D779: the merge and its worktree are made in this checkout's repository, whatever GIT_DIR a caller has
 cmd="python3 scripts/kernel_drift.py --selftest"
 reds() { printf '%s\n' "$1" | grep -F '✘' | sed 's/^ *//' | sort -u; }
 why() {

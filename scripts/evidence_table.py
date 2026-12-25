@@ -96,9 +96,9 @@ _NAMED = re.compile(r"(?:VEX\.256|\{(?:k|1to|er|sae)[^ }]*\})\s*$")             
 def denied(text, phrases=_ELSE):
     """The places of a row where a form, a modifier or VEX.256 is named and denied: `m,r is not modelled`, `unmasked (no {k1})`, `not VEX.256`. The readers here know the name and not the denial, so such a row would GIVE the
     tier that it withholds (row 524). A piece that begins with operands is asked whole, and so is a clause that begins with some or has a modifier or VEX.256 in it. A denial that opens the piece behind a dash is of the form that stands right before it: `m,r — not modelled`."""
-    bare = text  # an excuse loses its denying word in `text` and keeps the others (`the x,r direction is proved` names a form); in `bare` it goes, and the `;`, `.`, `:` or `(` behind it too
+    bare = text  # an excuse loses its denying word in `text` and keeps the others (`the x,r direction is proved` names a form); in `bare` it goes, and the stops and opening brackets behind it too
     for x in phrases:
-        text, bare = text.replace(x, _NO.sub("", x)), re.sub(re.escape(x) + r"(?:\s*[;.:(])?", "", bare)
+        text, bare = text.replace(x, _NO.sub("", x)), re.sub(re.escape(x) + r"(?:\s*[;.,:(\[])*", "", bare)
     named = lambda p: bool(forms_of(p) - {""})
     at = [p for p in re.split(r" · | — |·", text) if named(p)] + [c for c in re.split(r"; | · | — |·", text) if named(c) or "VEX.256" in c or any(w in c for _m, w in _MODS)]
     at += ["%s — %s" % (a, b) for p in re.split(r"; | · |·", bare) for q in [p.split(" — ")] for a, b in zip(q, q[1:]) if _OPENS.match(b) and (named(a) or _NAMED.search(a))]
@@ -437,27 +437,27 @@ def page(ls, nsets, nproc, refused=0, where=""):
          *([where] if where else []),
          "A processor's answer says that the rows are right, and not that the model gives them. What holds the model to the rows is in [TRUSTBASE.md](../TRUSTBASE.md), with the sets that stand there as not pinned.",
          "**Not in this table yet:** a comparison with a second model of the instruction set (D692).", "",
-         "## The counts", "", "%s lines, %s of them forms that the corpus holds. %d sets, read by %d different processors." % (f"{len(ls):,}", f"{len(seen):,}", nsets, nproc), "",
-         "| the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |", "|---|---:|---:|---:|---:|"]
+         "## The counts", "", "%s lines, %s of them forms that the nine user-space programs hold. %d sets, read by %d different processors." % (f"{len(ls):,}", f"{len(seen):,}", nsets, nproc), "",
+         "| the form stands on | lines | VEX or legacy | EVEX | instances in user space |", "|---|---:|---:|---:|---:|"]
     for k in kinds:
         b.append("| %s | %s | %s | %s | %s |" % ({"both": "x86isa and processors", "nothing": "**nothing of these**"}.get(k, k), *(f"{x:,}" for x in (tot(k), n[k, OTHER], n[k, EVEX], inst[k]))))
     b += ["", "**One of the two alone** holds %s of %s lines. For the processors' share that is no choice: x86isa refuses those instructions." % (f"{tot('x86isa alone') + tot('processors alone'):,}", f"{len(ls):,}"), "",
-          "## Forms that nothing here holds", "", "The model covers each. No vector runs it, and no set that a processor has read as it stands today.", "", *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in none] or ["None."]), "",
+          "## Forms that nothing here holds", "", "The model covers each. No vector runs it, and no set that a processor has read as it stands today.", "", *(["- %s, %s, %s in user space" % (name(x), x[2], f"{x[3]:,}") for x in none] or ["None."]), "",
           "## Forms that one vendor's processors have read", "", *(["- %s, %s: %s" % (name(x), x[2], x[8]) for x in one] or ["None: each form that a processor has read was read by an Intel and by an AMD one."]), "",
-          "## How often a form that stands on processors alone was asked", "", "| rows | lines | lines in the corpus |", "|---:|---:|---:|",
+          "## How often a form that stands on processors alone was asked", "", "| rows | lines | lines in user space |", "|---:|---:|---:|",
           *("| %s | %s | %s |" % (w, f"{sum(a <= int(x[7]) <= z for x in seldom):,}", f"{sum(a <= int(x[7]) <= z and x[3] > 0 for x in seldom):,}") for w, a, z in (("1", 1, 1), ("2 to 5", 2, 5), ("6 to 20", 6, 20), ("more", 21, 10 ** 9))), "",
           "%d lines more are held by a set whose rows are written in C." % sum(kind(x) == "processors alone" and "+" in x[7] for x in ls),
           "A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.", "",
-          "## Forms that x86isa was asked, and that were not computed a third time", "", *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in untold] or ["None."]), "",
-          "%d forms more have vectors of which some cases were computed a third time and some were not:" % len(part), "", *(["- %s, %s, %s cases computed, %s in the corpus" % (name(x), x[2], f"{x[9]:,}", f"{x[3]:,}") for x in part] or ["None."]), "",
+          "## Forms that x86isa was asked, and that were not computed a third time", "", *(["- %s, %s, %s in user space" % (name(x), x[2], f"{x[3]:,}") for x in untold] or ["None."]), "",
+          "%d forms more have vectors of which some cases were computed a third time and some were not:" % len(part), "", *(["- %s, %s, %s cases computed, %s in user space" % (name(x), x[2], f"{x[9]:,}", f"{x[3]:,}") for x in part] or ["None."]), "",
           "## Forms whose every case stops", "", "That it stops was computed a third time. For INT3, UD2 and a LOCK that the instruction refuses, that is the whole rule; a form that can run has had no result asked of its vectors.", "",
-          *(["- %s, %s, %s in the corpus" % (name(x), x[2], f"{x[3]:,}") for x in halts] or ["None."]), "",
+          *(["- %s, %s, %s in user space" % (name(x), x[2], f"{x[3]:,}") for x in halts] or ["None."]), "",
           "## Forms whose limits nobody moved", "", "%s lines: %s." % (f"{sum(still.values()):,}", ", ".join("%s that stand on %s" % (f"{still[k]:,}", k) for k in kinds if still[k]) or "none"),
           "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under \"Forms that x86isa was asked, and that were not computed a third time\", or nothing holds them."
           + (" %s of them say `mask`: how the result is merged was moved, and not how it is made. For %s of these the same form without the mask has a line that says `rows`, so what "
              "is merged is asked there; %s." % (f"{len(alone):,}", f"{len(alone) - len(lone):,}", "not so for " + ", ".join(map(name, lone)) if lone else "there is no other") if alone else ""), "",
           "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier, and of the others it says `unmasked` and seldom names a modifier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), "",
-          "Not EVEX, and in the corpus: its row there does not list these operands, or it has none.", "", *(["- %s, %s in the corpus" % (name(x), f"{x[3]:,}") for x in bare if x[2] != EVEX and x[3]] or ["None."]), ""]
+          "Not EVEX, and in user space: its row there does not list these operands, or it has none.", "", *(["- %s, %s in user space" % (name(x), f"{x[3]:,}") for x in bare if x[2] != EVEX and x[3]] or ["None."]), ""]
     return "\n".join(b)
 
 
@@ -596,6 +596,7 @@ def selftest():
     say([x for x in _ELSE if denied("r,r %s · VEX.256 %s" % (x, x))] == [] and denied("r,r — l/q · the GPR source is not modelled; not the legacy one") == [], "each phrase that denies something else is let through, and so is a denial in a piece that names none of the three")
     say([x for x in ("x,x — VEX.128 and VEX.256; XMM0 is not read", "r,r — the high half is not read", "r,r — l/q, and the GPR source is not read", "x,x — VEX.128 and VEX.256 (the same function per lane): four words — no saturation", "x,m — (NOT DEST) AND SRC", "no operands — #UD", "none — every tag") if denied(x)] == [], "a denial behind a `;`, or later in the piece behind a dash, is not of the form")
     say(refuses(lambda: tiers(row("vbad", "r,r · m,r is not modelled")), "Take the form, the modifier or VEX.256 out of the row's list"), "the refusal does not advise to say it in another piece, which would leave the form its tier")
+    say([x for x in ("; (", ", (", "[", ": [(") if not denied("r,r — no alignment rule%snot modelled)" % x)] == [], "a denial that opens behind an excuse and more than one stop or bracket is seen (D786)")
     excused = [row("vone", "r,r %s" % x) for x in _ELSE]
     said = ["no row of COVERAGE.md needs %r any more: take it out of _ELSE" % x for x in _ELSE]
     say(idle("".join(excused)) == [] and [idle("".join(excused[:k] + excused[k + 1:])) for k in range(len(_ELSE))] == [[x] for x in said], "a phrase that excuses nothing is named, each of them")
@@ -658,18 +659,18 @@ def selftest():
     t, m = tsv(ls), page(ls, 2, 2)
     say("\n%d lines: 1 that stand on x86isa alone, 1 that stand on processors alone, " % sum(x[10] == "" for x in ls) in m and sum(x[10] == "" for x in ls) == len(ls) - 3, "the page counts the lines whose limits nobody moved, by what they stand on")
     say(t.count("\n") == len(ls) + 1 and all(ln.count("\t") == 10 for ln in t.split("\n")[:-1]), "a line for each form, eleven cells in each")
-    say("1 forms more have vectors of which some" in m and "- `addq` `r64,r64`, VEX or legacy, 91 cases computed, 6 in the corpus" in m, "the page names a form of whose cases some were computed and some were not")
+    say("1 forms more have vectors of which some" in m and "- `addq` `r64,r64`, VEX or legacy, 91 cases computed, 6 in user space" in m, "the page names a form of whose cases some were computed and some were not")
     masked = page([(*x[:10], "mask") if x[10] == "rows" else x for x in ls], 2, 2)
     say("1 of them say `mask`" in masked and "say `mask`" not in m and "\n%d lines: " % (sum(x[10] == "" for x in ls) + 1) in masked, "a line that says `mask` alone is one whose own limits nobody moved")
-    say("## Forms whose every case stops\n\nThat" in m and "- `addq` `r64,r64`, VEX or legacy, 6 in the corpus" in page([(*x[:10], "stops") if x[10] == "cases*" else x for x in ls], 2, 2).split("every case stops")[1].split("\n## ")[0], "the page names the forms of which every case stops")
+    say("## Forms whose every case stops\n\nThat" in m and "- `addq` `r64,r64`, VEX or legacy, 6 in user space" in page([(*x[:10], "stops") if x[10] == "cases*" else x for x in ls], 2, 2).split("every case stops")[1].split("\n## ")[0], "the page names the forms of which every case stops")
     some = page([(*x[:10], "stops*") if x[10] == "cases*" else x for x in ls], 2, 2)
     say("\n1 forms more have vectors of which some" in some and "`addq` `r64,r64`" not in some.split("every case stops")[1].split("\n## ")[0], "a form whose cases stop where they were computed, and some were not, is one of the partial ones and not one of which every case stops (line 225)")
     say("not so for `vaddps`" in page([own["vaddps", "z,z,z{%k}{z}"], (*own["vaddps", "z,z,z"][:10], "rows*")], 2, 2), "a twin that says `rows*` was asked in a part, and does not stand for the masked form (line 225)")
     say(compiled("static void x_foo(void);\nint x_bar(int a,\n  int b);\nvoid go(void) { x_baz(1); return; }\n").split() == "void go(void) { x_baz(1); return; }".split(), "a function that is declared and not run is no row, with `extern` or without (line 225)")
     say("[TRUSTBASE.md](../TRUSTBASE.md)" in m and os.path.isfile(os.path.join(os.path.dirname(MD), "..", "TRUSTBASE.md")), "the page points to TRUSTBASE.md, and the file is there (D749 said so before it did)")
-    say("| rows | lines | lines in the corpus |" in m, "a column that counts lines says so, for the page counts instances elsewhere")
+    say("| rows | lines | lines in user space |" in m, "a column that counts lines says so, for the page counts instances elsewhere")
     say(not re.search(r"\n\n\|[^\n]*\n(?!\|--)", m), "no table of the page is cut in two by an empty line")
-    say("- `lock addq` `r64,m`, VEX or legacy, 0 in the corpus" in m.split("computed a third time\n")[1].split("\n## ")[0], "the page names a form that has vectors and no third result")
+    say("- `lock addq` `r64,m`, VEX or legacy, 0 in user space" in m.split("computed a third time\n")[1].split("\n## ")[0], "the page names a form that has vectors and no third result")
     T = write_third({"int": "one\t90\t1\t0\n", "sse": "two\t5\t0\t2\n"}, "one: addq %rax, %rbx\ntwo: addsd %xmm1, %xmm0\nthree: aesenc %xmm1, %xmm0\nfour:\n", "7", "ab" * 20, (9, 98))
     say(third(T, ["one", "two", "three"], (9, 98)) == {"one": (91, True, True), "two": (5, False, True), "three": (0, False, False)} and T.count("\n") == 5, "the list has a line for each vector of the run, a case that stops counts, and one that was not computed does not")
     say(refuses(lambda: third(T, ["one", "two", "three", "new"], (9, 98)), "1 vectors have no line (new)") and refuses(lambda: third(T, ["one", "two"], (9, 98)), "no vector's (three)"), "a vector with no line, and a line with no vector, are refused")
@@ -727,7 +728,7 @@ def selftest():
     say(heads_c and not mute, "and each header `_rows.h` of the tree says so in its first line (%d are asked; not so: %s)" % (len(heads_c), mute))
     say(refuses(lambda: whence(three, {}), "rows of d_probe") and refuses(lambda: whence(three, {"d_probe": ("e_probe.c",)}), "rows of d_probe"), "a set with no file for its rows is refused, and one whose file has another name")
     say("8 functions more hold bytes that are no instruction" in page(ls, 2, 2, 8) and "no instruction" not in m, "the page says how many functions are no form, where there are any")
-    say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")
+    say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in user space" in m, "the page names what nothing holds and what one vendor read")
     cells = [int(x.replace(",", "")) for ln in m.split("\n") if re.match(r"\| (x86isa|processors|\*\*nothing)", ln) for x in ln.split("|")[2:3]]
     say(sum(cells) == len(ls) and len(cells) == 4, "the four counts of the page are its lines (%s)" % cells)
     print("✅ evidence_table selftest" if ok else "⛔ evidence_table selftest FAILED")

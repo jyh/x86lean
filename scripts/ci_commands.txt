@@ -420,3 +420,4 @@ python3 scripts/threads_ab.py --selftest
 python3 scripts/tier_isolation.py --selftest
 python3 scripts/unfolding_calibration.py --selftest
 python3 scripts/user_cost_budget.py --selftest
+python3 scripts/vacuity_census.py selftest

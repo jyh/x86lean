@@ -170,6 +170,11 @@ jobs:
       # under half the list), and so do the selftest, the plants and the census on their own failures: a failure
       # here is a BLIND census, never a RED verdict. The step after this one turns that outcome into an error
       # annotation and a summary line; the check list still reads green (report-only), so read the annotations.
+      # D786: its own step, for the next one may fail and the job still reads success. It needs no Lean.
+      - name: The vacuity census's self-test
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        run: python3 scripts/vacuity_census.py selftest
+
       - name: Vacuity census and gate (O114, report-only)
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         id: vacuity
@@ -180,7 +185,6 @@ jobs:
         run: |
           set -o pipefail   # the gate's own rc (2 = an input it cannot read) must survive the `| tee` below
           P="$RUNNER_TEMP/vacuity"; mkdir -p "$P"
-          python3 scripts/vacuity_census.py selftest
           python3 scripts/vacuity_census.py plants
           python3 scripts/vacuity_census.py census --out "$P/head"
           # A census that read nothing (a wrong tree, no rows) must not read as a green gate: the head's table lists

@@ -27,9 +27,9 @@ A processor's answer says that the rows are right, and not that the model gives 
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 125 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the nine user-space programs hold. 125 sets, read by 8 different processors.
 
-| the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
+| the form stands on | lines | VEX or legacy | EVEX | instances in user space |
 |---|---:|---:|---:|---:|
 | x86isa and processors | 167 | 167 | 0 | 79,422 |
 | x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
@@ -50,7 +50,7 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 ## How often a form that stands on processors alone was asked
 
-| rows | lines | lines in the corpus |
+| rows | lines | lines in user space |
 |---:|---:|---:|
 | 1 | 413 | 117 |
 | 2 to 5 | 2,168 | 548 |
@@ -62,60 +62,60 @@ A row asks one state. A form with few rows shares its rule with others in most c
 
 ## Forms that x86isa was asked, and that were not computed a third time
 
-- `cli` (no operand), VEX or legacy, 0 in the corpus
-- `cpuid` (no operand), VEX or legacy, 146 in the corpus
-- `ldmxcsr` `m`, VEX or legacy, 143 in the corpus
-- `popfq` (no operand), VEX or legacy, 0 in the corpus
-- `rdrandl` `r32`, VEX or legacy, 2 in the corpus
-- `rdrandq` `r64`, VEX or legacy, 0 in the corpus
-- `rdrandw` `r16`, VEX or legacy, 0 in the corpus
-- `rdtsc` (no operand), VEX or legacy, 31 in the corpus
-- `sti` (no operand), VEX or legacy, 0 in the corpus
-- `stmxcsr` `m`, VEX or legacy, 169 in the corpus
-- `ud1l` `m,r32`, VEX or legacy, 0 in the corpus
-- `ud1l` `r32,r32`, VEX or legacy, 0 in the corpus
+- `cli` (no operand), VEX or legacy, 0 in user space
+- `cpuid` (no operand), VEX or legacy, 146 in user space
+- `ldmxcsr` `m`, VEX or legacy, 143 in user space
+- `popfq` (no operand), VEX or legacy, 0 in user space
+- `rdrandl` `r32`, VEX or legacy, 2 in user space
+- `rdrandq` `r64`, VEX or legacy, 0 in user space
+- `rdrandw` `r16`, VEX or legacy, 0 in user space
+- `rdtsc` (no operand), VEX or legacy, 31 in user space
+- `sti` (no operand), VEX or legacy, 0 in user space
+- `stmxcsr` `m`, VEX or legacy, 169 in user space
+- `ud1l` `m,r32`, VEX or legacy, 0 in user space
+- `ud1l` `r32,r32`, VEX or legacy, 0 in user space
 
 29 forms more have vectors of which some cases were computed a third time and some were not:
 
-- `addq` `r64,m`, VEX or legacy, 93 cases computed, 1,914 in the corpus
-- `btcl` `r32,m`, VEX or legacy, 196 cases computed, 0 in the corpus
-- `btcq` `r64,m`, VEX or legacy, 138 cases computed, 0 in the corpus
-- `btcw` `r16,m`, VEX or legacy, 121 cases computed, 0 in the corpus
-- `btl` `r32,m`, VEX or legacy, 103 cases computed, 0 in the corpus
-- `btq` `r64,m`, VEX or legacy, 211 cases computed, 0 in the corpus
-- `btrl` `r32,m`, VEX or legacy, 103 cases computed, 0 in the corpus
-- `btrq` `r64,m`, VEX or legacy, 302 cases computed, 0 in the corpus
-- `lock btrq` `r64,m`, VEX or legacy, 71 cases computed, 0 in the corpus
-- `btrw` `r16,m`, VEX or legacy, 121 cases computed, 0 in the corpus
-- `btsl` `r32,m`, VEX or legacy, 103 cases computed, 0 in the corpus
-- `lock btsl` `r32,m`, VEX or legacy, 49 cases computed, 0 in the corpus
-- `btsq` `r64,m`, VEX or legacy, 138 cases computed, 0 in the corpus
-- `lock btsq` `r64,m`, VEX or legacy, 71 cases computed, 0 in the corpus
-- `btsw` `r16,m`, VEX or legacy, 214 cases computed, 0 in the corpus
-- `btw` `r16,m`, VEX or legacy, 121 cases computed, 0 in the corpus
-- `cmovneq` `m,r64`, VEX or legacy, 125 cases computed, 345 in the corpus
-- `cmpb` `i,m`, VEX or legacy, 93 cases computed, 67,271 in the corpus
-- `cmpl` `i,m`, VEX or legacy, 93 cases computed, 83,201 in the corpus
-- `cmpl` `m,r32`, VEX or legacy, 93 cases computed, 9,073 in the corpus
-- `leaq` `m,r64`, VEX or legacy, 1,395 cases computed, 338,490 in the corpus
-- `leave` (no operand), VEX or legacy, 5 cases computed, 97 in the corpus
-- `movb` `r8,m`, VEX or legacy, 93 cases computed, 67,753 in the corpus
-- `movl` `m,r32`, VEX or legacy, 93 cases computed, 324,640 in the corpus
-- `movq` `m,mm`, VEX or legacy, 93 cases computed, 4,945 in the corpus
-- `movq` `m,r64`, VEX or legacy, 465 cases computed, 897,019 in the corpus
-- `movq` `r64,m`, VEX or legacy, 279 cases computed, 419,637 in the corpus
-- `subq` `m,r64`, VEX or legacy, 279 cases computed, 22,561 in the corpus
-- `xchgl` `r32,m`, VEX or legacy, 186 cases computed, 578 in the corpus
+- `addq` `r64,m`, VEX or legacy, 93 cases computed, 1,914 in user space
+- `btcl` `r32,m`, VEX or legacy, 196 cases computed, 0 in user space
+- `btcq` `r64,m`, VEX or legacy, 138 cases computed, 0 in user space
+- `btcw` `r16,m`, VEX or legacy, 121 cases computed, 0 in user space
+- `btl` `r32,m`, VEX or legacy, 103 cases computed, 0 in user space
+- `btq` `r64,m`, VEX or legacy, 211 cases computed, 0 in user space
+- `btrl` `r32,m`, VEX or legacy, 103 cases computed, 0 in user space
+- `btrq` `r64,m`, VEX or legacy, 302 cases computed, 0 in user space
+- `lock btrq` `r64,m`, VEX or legacy, 71 cases computed, 0 in user space
+- `btrw` `r16,m`, VEX or legacy, 121 cases computed, 0 in user space
+- `btsl` `r32,m`, VEX or legacy, 103 cases computed, 0 in user space
+- `lock btsl` `r32,m`, VEX or legacy, 49 cases computed, 0 in user space
+- `btsq` `r64,m`, VEX or legacy, 138 cases computed, 0 in user space
+- `lock btsq` `r64,m`, VEX or legacy, 71 cases computed, 0 in user space
+- `btsw` `r16,m`, VEX or legacy, 214 cases computed, 0 in user space
+- `btw` `r16,m`, VEX or legacy, 121 cases computed, 0 in user space
+- `cmovneq` `m,r64`, VEX or legacy, 125 cases computed, 345 in user space
+- `cmpb` `i,m`, VEX or legacy, 93 cases computed, 67,271 in user space
+- `cmpl` `i,m`, VEX or legacy, 93 cases computed, 83,201 in user space
+- `cmpl` `m,r32`, VEX or legacy, 93 cases computed, 9,073 in user space
+- `leaq` `m,r64`, VEX or legacy, 1,395 cases computed, 338,490 in user space
+- `leave` (no operand), VEX or legacy, 5 cases computed, 97 in user space
+- `movb` `r8,m`, VEX or legacy, 93 cases computed, 67,753 in user space
+- `movl` `m,r32`, VEX or legacy, 93 cases computed, 324,640 in user space
+- `movq` `m,mm`, VEX or legacy, 93 cases computed, 4,945 in user space
+- `movq` `m,r64`, VEX or legacy, 465 cases computed, 897,019 in user space
+- `movq` `r64,m`, VEX or legacy, 279 cases computed, 419,637 in user space
+- `subq` `m,r64`, VEX or legacy, 279 cases computed, 22,561 in user space
+- `xchgl` `r32,m`, VEX or legacy, 186 cases computed, 578 in user space
 
 ## Forms whose every case stops
 
 That it stops was computed a third time. For INT3, UD2 and a LOCK that the instruction refuses, that is the whole rule; a form that can run has had no result asked of its vectors.
 
-- `int3` (no operand), VEX or legacy, 0 in the corpus
-- `lock leaq` `m,r64`, VEX or legacy, 0 in the corpus
-- `lock movq` `r64,m`, VEX or legacy, 0 in the corpus
-- `lock shlq` `i,m`, VEX or legacy, 0 in the corpus
-- `ud2` (no operand), VEX or legacy, 1,337 in the corpus
+- `int3` (no operand), VEX or legacy, 0 in user space
+- `lock leaq` `m,r64`, VEX or legacy, 0 in user space
+- `lock movq` `r64,m`, VEX or legacy, 0 in user space
+- `lock shlq` `i,m`, VEX or legacy, 0 in user space
+- `ud2` (no operand), VEX or legacy, 1,337 in user space
 
 ## Forms whose limits nobody moved
 
@@ -126,52 +126,52 @@ Their rows are written by hand in C, or by a file that has no function to move (
 
 2,670 lines, 2,594 of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier, and of the others it says `unmasked` and seldom names a modifier.
 
-Not EVEX, and in the corpus: its row there does not list these operands, or it has none.
+Not EVEX, and in user space: its row there does not list these operands, or it has none.
 
-- `kaddb` `k,k,k`, 18 in the corpus
-- `kaddw` `k,k,k`, 1 in the corpus
-- `kandnd` `k,k,k`, 8 in the corpus
-- `kandnq` `k,k,k`, 9 in the corpus
-- `kandnw` `k,k,k`, 2 in the corpus
-- `kandq` `k,k,k`, 6 in the corpus
-- `kandw` `k,k,k`, 4 in the corpus
-- `kmovb` `k,k`, 64 in the corpus
-- `kmovb` `r32,k`, 32 in the corpus
-- `kmovd` `k,r32`, 614 in the corpus
-- `kmovd` `r32,k`, 37 in the corpus
-- `kmovq` `k,k`, 24 in the corpus
-- `kmovq` `k,r64`, 118 in the corpus
-- `kmovq` `m,k`, 2 in the corpus
-- `kmovq` `r64,k`, 24 in the corpus
-- `kmovw` `k,k`, 43 in the corpus
-- `kmovw` `k,m`, 96 in the corpus
-- `kmovw` `k,r32`, 67 in the corpus
-- `kmovw` `m,k`, 106 in the corpus
-- `kmovw` `r32,k`, 27 in the corpus
-- `knotd` `k,k`, 9 in the corpus
-- `knotq` `k,k`, 8 in the corpus
-- `knotw` `k,k`, 3 in the corpus
-- `kord` `k,k,k`, 1 in the corpus
-- `kortestb` `k,k`, 3 in the corpus
-- `kortestd` `k,k`, 47 in the corpus
-- `kortestq` `k,k`, 9 in the corpus
-- `kortestw` `k,k`, 6 in the corpus
-- `korw` `k,k,k`, 2 in the corpus
-- `kshiftlb` `i,k,k`, 26 in the corpus
-- `kshiftlw` `i,k,k`, 2 in the corpus
-- `kshiftrb` `i,k,k`, 5 in the corpus
-- `kshiftrd` `i,k,k`, 9 in the corpus
-- `kshiftrq` `i,k,k`, 2 in the corpus
-- `kshiftrw` `i,k,k`, 3 in the corpus
-- `ktestq` `k,k`, 2 in the corpus
-- `ktestw` `k,k`, 12 in the corpus
-- `kunpckbw` `k,k,k`, 2 in the corpus
-- `kunpckdq` `k,k,k`, 4 in the corpus
-- `kunpckwd` `k,k,k`, 5 in the corpus
-- `kxnorb` `k,k,k`, 37 in the corpus
-- `kxnord` `k,k,k`, 3 in the corpus
-- `kxnorw` `k,k,k`, 51 in the corpus
-- `movb` `i,m`, 38,982 in the corpus
-- `movl` `i,m`, 63,081 in the corpus
-- `movq` `i,m`, 25,441 in the corpus
-- `movw` `i,m`, 30,770 in the corpus
+- `kaddb` `k,k,k`, 18 in user space
+- `kaddw` `k,k,k`, 1 in user space
+- `kandnd` `k,k,k`, 8 in user space
+- `kandnq` `k,k,k`, 9 in user space
+- `kandnw` `k,k,k`, 2 in user space
+- `kandq` `k,k,k`, 6 in user space
+- `kandw` `k,k,k`, 4 in user space
+- `kmovb` `k,k`, 64 in user space
+- `kmovb` `r32,k`, 32 in user space
+- `kmovd` `k,r32`, 614 in user space
+- `kmovd` `r32,k`, 37 in user space
+- `kmovq` `k,k`, 24 in user space
+- `kmovq` `k,r64`, 118 in user space
+- `kmovq` `m,k`, 2 in user space
+- `kmovq` `r64,k`, 24 in user space
+- `kmovw` `k,k`, 43 in user space
+- `kmovw` `k,m`, 96 in user space
+- `kmovw` `k,r32`, 67 in user space
+- `kmovw` `m,k`, 106 in user space
+- `kmovw` `r32,k`, 27 in user space
+- `knotd` `k,k`, 9 in user space
+- `knotq` `k,k`, 8 in user space
+- `knotw` `k,k`, 3 in user space
+- `kord` `k,k,k`, 1 in user space
+- `kortestb` `k,k`, 3 in user space
+- `kortestd` `k,k`, 47 in user space
+- `kortestq` `k,k`, 9 in user space
+- `kortestw` `k,k`, 6 in user space
+- `korw` `k,k,k`, 2 in user space
+- `kshiftlb` `i,k,k`, 26 in user space
+- `kshiftlw` `i,k,k`, 2 in user space
+- `kshiftrb` `i,k,k`, 5 in user space
+- `kshiftrd` `i,k,k`, 9 in user space
+- `kshiftrq` `i,k,k`, 2 in user space
+- `kshiftrw` `i,k,k`, 3 in user space
+- `ktestq` `k,k`, 2 in user space
+- `ktestw` `k,k`, 12 in user space
+- `kunpckbw` `k,k,k`, 2 in user space
+- `kunpckdq` `k,k,k`, 4 in user space
+- `kunpckwd` `k,k,k`, 5 in user space
+- `kxnorb` `k,k,k`, 37 in user space
+- `kxnord` `k,k,k`, 3 in user space
+- `kxnorw` `k,k,k`, 51 in user space
+- `movb` `i,m`, 38,982 in user space
+- `movl` `i,m`, 63,081 in user space
+- `movq` `i,m`, 25,441 in user space
+- `movw` `i,m`, 30,770 in user space

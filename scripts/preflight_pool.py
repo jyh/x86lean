@@ -67,15 +67,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import lean_route                                   # noqa: E402
 import scratch                                      # noqa: E402
-from portable import strict_flags, utf8_stdio       # noqa: E402
+from portable import drop_callers_git, strict_flags, utf8_stdio   # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 REFUSALS = lean_route.REFUSALS_ENV
 ANCHOR = 'cd "$(dirname "$0")/.."\n'
 LAST = "── master's LAST CI VERDICT"
 DRIVER = os.path.join(".lake", "build", "bin", "x86lean-diff")
-# What `git rebase -x`, an alias or a hook exports: each would aim the git of every copy at the caller's own repository, whatever folder it runs in.
-AIMS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX")
 
 
 # Started first, so that the last worker is not left alone with one of them: minutes each, where the median command takes under a second. An
@@ -674,7 +672,6 @@ def cli(tmp, arm):
 
 
 def selftest():
-    from portable import drop_callers_git
     drop_callers_git()      # D779: before the first `git init`
     tmp = scratch.mkdtemp("x86lean-ppool-")
     bad = 0
@@ -841,8 +838,8 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         return selftest()
-    for k in AIMS:
-        os.environ.pop(k, None)
+    # What `git rebase -x`, an alias or a hook exports would aim the git of every copy at the caller's own repository, whatever folder it runs in.
+    drop_callers_git()
     tmp = scratch.mkdtemp("x86lean-ppool-")
     cmds, own = derive(ROOT, tmp)
     whole, tests, others = len(cmds), 0, []

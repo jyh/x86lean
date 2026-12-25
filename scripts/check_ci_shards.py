@@ -434,7 +434,7 @@ _BASH = "a shell script: its later lines need what the earlier ones made"
 # The steps that stay `bash -e`, so that a red line hides the lines after it, each with the reason (D688) and the hash of the WHOLE step (D690).
 # ⛔ The hash says that a person read the step as it stands. A red here is not cured by moving it: read what changed, then move it.
 SCRIPTS = {
-    CENSUS: ("fcc759b1da0572a3", _BASH), BLIND: ("2a37ef48644d65bd", "two `echo`s, one of them into the summary"),
+    CENSUS: ("ca4c7882b6971a08", _BASH), BLIND: ("2a37ef48644d65bd", "two `echo`s, one of them into the summary"),
     "The one non-stdlib dependency the gates need": ("b1529ab440a58c9f", "an install behind `||`"),
     "Demand-census mapping + scope partition + staleness (both halves) + red probe": ("155f25382b5c5698", _BASH),
     "Form coverage selftest and page (D599)": ("7eda1bf1688d0577", "it puts LLVM's objdump first in PATH"),

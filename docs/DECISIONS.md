@@ -52207,3 +52207,30 @@ The other six are `check_claims.py`, `check_evex_mask.py`, `check_corpus_claims.
 **Limits.** 190 of the 449 files that `hwprobe.yml` names are uploaded by no step, so a run of the job is the first that reads them. A file of a step with an `if:` may be missing.
 
 **Beside it:** the comment of `scrub.yml` on the gate for prose about Lean results called it no required check. It is one, read at the forge on 12-25.
+
+## D786 — Rows 553 and 564 (O114): what the readings of D768, D769 and D779 found (12-25, paris z184)
+
+**What it is about.** gemini and reader-gemini read three decisions about this repository's own checks, and paris-gemini drove a cure for most of the first seven points. No file of the repository has one of the shapes, but for `ci.yml` and `EVIDENCE.md`. Each point was asked again here before it was taken.
+
+| where | what was wrong | now |
+|---|---|---|
+| `census_redprobe.py`, the early stop | it is right only where one failed arm makes the self-test red. A list of forbidden words asked that, and 13 of 14 ways to turn the end over passed it (`if [t for t in bad if ...]`, `bad *= 0`, a `return 0` before the question) | the function is parsed. Each use of the list must be one of five known ones, it is asked once by `if bad:` that returns 1, and there is no other way out |
+| `check_selftests_run.py`, the workflows | a self-test counted as run behind `\|\| exit 0` or `\|\| { true; }`, and in a step or a job with `continue-on-error`; `2>&-` hid one that does run | what stands behind `\|\|` must end red, and a step or a job that may fail counts for nothing |
+| `ci.yml` | the self-test of the vacuity census ran in a step that may fail, so its red read as green. It was the one real case | it has its own step, which may not fail |
+| `check_selftests_run.py`, the caller's `GIT_DIR` | a `git init` on a line that goes on with a backslash was not seen; `scratch.py`, a self-test without a flag, was not asked; the function could not be run by a file that imports it | all three, each with an arm but the last; the shapes that it can not see are named in its head |
+| `preflight_pool.py`, three shell scripts | the pool dropped seven git variables by a list that D779 calls short; `unset $(git ...)` goes on when git fails | one helper for both uses; the names are read first, and a failure ends the script |
+| `check_pr_descriptions.py` | a draft with `<!--` in backticks read as empty from there on; a message of characters without a width passed | code is read before comments, as the forge does; such a message is refused |
+| `claimed_forms.py` | three arms took any failure for the right one, a killed run too | each names the words of its own finding |
+| `check_flag_vecs.py` | `@[default_instance]` was no hidden instance | it is one |
+| `evidence_table.py` | a denial behind an excuse and two marks, `; (`, was not seen | any number of stops and brackets |
+| `docs/EVIDENCE.md` | "0 in the corpus" for `cli`, `popfq` and `sti`. The count is of the nine user-space programs, and the corpus has a kernel | "in user space", 98 lines |
+
+**Not taken, and why.**
+- **`deriving instance`,** for the reader of flags refuses it already by the word `instance`.
+- **A denial behind `. ` or `(` alone** (`(no saturation)`): six rows say so and are right, and to let it through would open what row 297 closed.
+- **`[ 0 = 1 ] &&`, `sh -c` and a here-document in a workflow.** It is read line by line, and no workflow has one.
+- **A caller who exports a function `unset`,** or a `BASH_ENV` against the script.
+
+**Held by** 14 arms for the early stop, 17 for the workflows and the caller's git, four for drafts and messages, two for the flags and one for the table. 34 mutants were run: 33 are caught, and the last changes nothing (another condition refuses the same). The workflows run the same 273 self-tests as before, and the tree has the same 27 files that may make a repository, none refused.
+
+**Not run here:** the self-tests of `claimed_forms.py` and `preflight_pool.py` and the whole of `census_redprobe.py`. Each writes more than the 10 MB that the disk of this box allows. CI runs them at the next pull request.

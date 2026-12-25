@@ -17,7 +17,7 @@ file ever exists on disk, so an interrupted probe cannot leave one behind
 harness, or a red proves only that the harness is broken
 ([[feedback-a-probe-must-create-its-condition]]).
 """
-import io, json, os, re, subprocess, sys, contextlib
+import ast, io, json, os, re, subprocess, sys, contextlib
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS — see portable.strict_flags.
 # A script that declares no flags is the SHARPEST case: it ignores anything and
@@ -822,6 +822,18 @@ def stop_selfcheck(target_src):
         planted = target_src.replace(line, plant + line, 1)
         if planted == target_src or hooked(planted) is not None:
             bad.append(("hook", what, "refused", "hooked"))
+    asked = "\n    if bad:\n"                 # D786: the end of the self-test, turned over in ways that no list of forbidden words had
+    for what, new in (("a part of the list asked", '\n    if [t for t in bad if t != "symlink"]:\n'), ("another condition beside it", "\n    if bad and tally.ok:\n"),
+                      ("the list emptied by `*=`", "\n    bad *= 0" + asked), ("a `return 0` before it", "\n    if tally.ok:\n        return 0" + asked),
+                      ("a new list further in", "\n    if tally.ok:\n        bad = []" + asked), ("the list under another name", "\n    same = bad\n    same.clear()" + asked),
+                      ("the list handed to a function", "\n    list.clear(bad)" + asked), ("an end by `sys.exit`", "\n    sys.exit(0)" + asked), ("and by a raise", "\n    raise SystemExit(0)" + asked),
+                      ("a function inside that takes it", "\n    def f():\n        nonlocal bad\n        bad = 0\n    f()" + asked), ("a loop's name", "\n    for bad in ([],):\n        pass" + asked),
+                      ("a second question", "\n    if bad:\n        return 1" + asked), ("another answer before it", asked + "        return 0\n"), ("another answer in its place", None)):
+        head, sep, arms = target_src.partition("\ndef _selftest_arms(tally):\n")        # other functions of the census ask a `bad` of their own
+        arms, end, rest = arms.partition("\nDOC_PREAMBLE = ")
+        old, new = (asked, new) if new else ("\n        return 1\n", "\n        return 0\n")
+        if arms.count(old) != 1 or hooked(head + sep + arms.replace(old, new) + end + rest) is not None:
+            bad.append(("hook", what, "refused", "hooked"))
     if hooked(target_src.replace("\ndef _selftest_arms(tally):\n", "\ndef _arms(tally):\n")) is not None:
         bad.append(("hook", "no such function", "refused", "hooked"))
     return bad
@@ -855,12 +867,49 @@ HOOK = "\n    bad = []\n"
 STOP_AGREES = "and the whole run agree"
 
 
+def one_verdict(body):
+    """Whether one name in `bad` is enough for a red self-test: `bad` is made once, grows by `append` and `+=` alone, and is asked once, by a plain
+    `if bad:` at the end that returns 1; and there is no other way out. Each use of the name must be one of these, or the word of `len(bad)` and
+    `json.dumps(bad)`; a list of forbidden ways had four gaps (D786)."""
+    try:
+        fn = ast.parse("def _selftest_arms(tally):\n" + body).body[0]
+    except SyntaxError:
+        return False
+    is_bad = lambda n: isinstance(n, ast.Name) and n.id == "bad"
+    own, todo = [], list(fn.body)        # the nodes of the function itself, without those of a function inside it
+    while todo:
+        own.append(todo.pop())
+        if not isinstance(own[-1], (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            todo += ast.iter_child_nodes(own[-1])
+    known, made = set(), 0
+    for n in own:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and is_bad(n.targets[0]) and isinstance(n.value, ast.List) and not n.value.elts:
+            known.add(n.targets[0])
+            made += 1
+        elif isinstance(n, ast.AugAssign) and is_bad(n.target) and isinstance(n.op, ast.Add):
+            known.add(n.target)
+    for n in ast.walk(fn):               # an arm's own function may call these too; a name that it gives anew is none of these
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and is_bad(n.func.value) and n.func.attr == "append":
+            known.add(n.func.value)
+        elif isinstance(n, ast.Call) and ast.unparse(n.func) in ("len", "json.dumps") and len(n.args) == 1 and is_bad(n.args[0]):
+            known.add(n.args[0])
+    asks = [n for n in fn.body if isinstance(n, ast.If) and is_bad(n.test) and ast.unparse(n.body[-1]) == "return 1"]
+    if not asks:
+        return False
+    known.add(asks[0].test)
+    others = [n for n in ast.walk(fn) if is_bad(n) and n not in known or isinstance(n, (ast.Global, ast.Nonlocal)) and "bad" in n.names or isinstance(n, ast.arg) and n.arg == "bad"
+              or isinstance(n, ast.Name) and n.id in ("exit", "quit") or isinstance(n, ast.Attribute) and n.attr in ("exit", "_exit")
+              or isinstance(n, ast.Raise) and n.exc and "SystemExit" in ast.unparse(n.exc)]
+    outs = {n for n in own if isinstance(n, ast.Return)}
+    return made == 1 and not others and outs == {asks[0].body[-1], fn.body[-1]}
+
+
 def hooked(src):
-    """`src` with the selftest's list of failed arms replaced by a FailedArms, or None where that list is not made in one
-    place, or is filled in another way than `bad.append(` and `bad += `. Then the arms after the first would be skipped unseen."""
+    """`src` with the selftest's list of failed arms replaced by a FailedArms, or None where the first failed arm might not decide the
+    verdict (`one_verdict`). Then what the early stop skips could have turned it over unseen."""
     head, sep, body = src.partition("\ndef _selftest_arms(tally):\n")
     body, end, rest = body.partition("\nDOC_PREAMBLE = ")
-    if not end or body.count(HOOK) != 1 or re.search(r"\bbad\.(?!append\()|\bbad\s*=(?!=| \[\]\n)|\bbad\[", body):
+    if not end or body.count(HOOK) != 1 or not one_verdict(body):
         return None
     return head + sep + body.replace(HOOK, "\n    bad = _FAILED_ARMS()\n") + end + rest
 

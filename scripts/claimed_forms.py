@@ -1855,9 +1855,6 @@ def selftest():
             subprocess.run, f"python3 {os.path.abspath(__file__)} --quiet {extra}",
             shell=True, capture_output=True, text=True, env=env)
 
-    def red(r):
-        return r.returncode != 0
-
     def red_saying(words):
         return lambda r: r.returncode != 0 and words in (r.stdout + r.stderr)
 
@@ -1874,14 +1871,14 @@ def selftest():
     open(b1, "w", encoding="utf-8").write("\n".join(
         [lines[0].rsplit(" ", 1)[0] + " 9090"] + lines[1:]) + "\n")
     r = run(a, b1)
-    arms.append(("a vector whose bytes match no roster row", red, r))
+    arms.append(("a vector whose bytes match no roster row", red_saying("resolve to NO roster row"), r))
 
     # ARM 2 -- break the RESOLVER the other way: text and bytes disagree.
     src = open(a, encoding="utf-8").read().replace("movl %ecx, %eax", "xorl %ecx, %eax", 1)
     b2 = os.path.join(tmp, "b2.s")
     open(b2, "w", encoding="utf-8").write(src)
     r = run(b2, l)
-    arms.append(("a vector whose text and bytes disagree", red, r))
+    arms.append(("a vector whose text and bytes disagree", red_saying("resolve to rows that are NOT"), r))
 
     # ARM 3 -- make a claim rest on the ABSTRACTION instead of on evidence.
     # `0x90` is both `nop` and `xchg eax,eax`; the roster carries both rows and
@@ -1916,7 +1913,7 @@ def selftest():
             f"**{pub[0]} of the {pub[1]} rows**",
             f"**{pub[0] + delta} of the {pub[1]} rows**", 1))
         r = run(a, l, "--check", X86LEAN_COVERAGE_MD=d)
-        arms.append((f"the published number carries {name}", red, r))
+        arms.append((f"the published number carries {name}", red_saying("docs/COVERAGE.md publishes"), r))
 
     # ARM 6/7 -- P1 BATCH 20: the SIB-BASE EXEMPTION, broken in BOTH directions.
     # A hand-kept exclusion list is the classic place for a gate to go quietly
@@ -2024,7 +2021,7 @@ def selftest():
         print(("  ✔ " if ok else "  ⛔ ") + name)
         if not ok:
             bad.append(name)
-            print("      " + (r.stdout + r.stderr).strip()[:400].replace(
+            print(f"      rc={r.returncode} " + (r.stdout + r.stderr).strip()[:400].replace(
                 "\n", "\n      "))
     if bad:
         print(f"claimed-forms selftest: FAIL ({len(bad)} of {len(arms)} arms)")

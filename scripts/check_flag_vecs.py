@@ -63,7 +63,7 @@ HOLDERS = {"Flags", "FlagField", "Cpu"}  # the types that name the flags: the re
 NO_RULE = {"in", "where", "rec"}  # words of a body that this has no rule for
 MAY_FAIL = {"true", "false", "none", "some", "nil", "cons"}  # constructors that a pattern may name without a dot
 RUNS_AS = re.compile(r"(?<![\w.'])(implemented_by|extern|csimp)(?![\w'])")  # what runs is another definition than the one that is read
-HIDES = re.compile(r"(?<![\w.'])(?:optParam|autoParam)(?![\w'])|(?:@|(?<![\w.'])attribute\s*)\[[^\]]*(?<![\w.'])instance(?![\w'])[^\]]*\]")  # a default value or an instance that is not written as one
+HIDES = re.compile(r"(?<![\w.'])(?:optParam|autoParam)(?![\w'])|(?:@|(?<![\w.'])attribute\s*)\[[^\]]*(?<![\w.'])(?:default_)?instance(?![\w'])[^\]]*\]")  # a default value or an instance that is not written as one
 # A command that `parse` reads, or refuses, in the first column alone: anywhere else it is refused by its word (row 560).
 INNER = re.compile(r"(?<![\w.'])(macro|macro_rules|syntax|declare_syntax_cat|notation|infix[lr]?|prefix|postfix|elab|elab_rules|instance|structure|class|inductive|opaque|axiom|alias|export)(?![\w'])")
 PARSED = {}
@@ -1340,7 +1340,8 @@ MORE = [
     ("and in one that is", helped("open Hidden\n\ndef Hidden.res (s : Cpu) : Bool := s.flags.cf", NEG), 2, {"a local name that is a function", "`res`"}),
     *[(f"a default value or an instance that is not written as one: {w}", helped(PEEK + "\n\n" + d, NEG), 2, {"where this does not look for one", w}) for w, d in (
         ("optParam", "def dflt (_s : Cpu) (b : optParam Bool true) : Bool := b"), ("@[instance]", "@[instance] def coeQ : Coe Cpu Bool := ⟨peekQ⟩"),
-        ("@[reducible, instance]", "@[reducible, instance] def coeQ : Coe Cpu Bool := ⟨peekQ⟩"), ("attribute [instance]", "def coeQ : Coe Cpu Bool := ⟨peekQ⟩\n\nattribute [instance] coeQ"))],
+        ("@[reducible, instance]", "@[reducible, instance] def coeQ : Coe Cpu Bool := ⟨peekQ⟩"), ("attribute [instance]", "def coeQ : Coe Cpu Bool := ⟨peekQ⟩\n\nattribute [instance] coeQ"),
+        ("@[default_instance]", "@[default_instance] def coeQ : Coe Cpu Bool := ⟨peekQ⟩"), ("attribute [default_instance]", "def coeQ : Coe Cpu Bool := ⟨peekQ⟩\n\nattribute [default_instance] coeQ"))],
     ("a name that only ends in `instance`", helped("@[simp, my_instance] theorem my_instance : True := trivial", NEG), 0, set()),
     ("a type inside the pattern of a `let`", helped("", "          let ((x : Val), c) := (a, s.flags.cf)\n          let res := if c then x else 0\n"), 2, {"a type inside the pattern of a `let`"}),
     ("a type behind the pattern of a `let`", helped("", "          let (x, c) : Val × Bool := (a, true)\n          let res := if c then x else 0\n"), 0, set()),

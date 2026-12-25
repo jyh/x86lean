@@ -20,8 +20,9 @@ GIT_DIR names: on 2026-12-25 two self-tests of ours wrote into this one. So a fi
 first. ASKED OF a `.py` that holds the word `init`, `clone` or `worktree` as a string of its own and has a self-test or `test` in its name: each
 function `selftest…` of the file, one for each flag `--selftest-…` that it knows, begins with `drop_callers_git()` (portable.py), behind its docstring and imports alone; a file with no such function,
 or with a drop of its own, holds `startswith("GIT_")`. ASKED OF each `.sh` with a command `git … init`, `clone` or `worktree add`: an `unset` of the GIT_* stands
-before the first. NOT SEEN: a repository that is made by another file's function or by a word put together; whether a drop of its own is a whole one; a `.py`
-that is no test (its caller's GIT_DIR is honoured there on purpose).
+before the first. NOT SEEN: a repository that is made by another file's function or by a word put together; whether a drop of its own is a whole one, or one at
+all (a `startswith("GIT_")` that only reads; an `unset` in a subshell, in a branch that is not taken, or of another name); a repository made before the self-test's
+function is called; a git that writes with none of the three words (`git config`, `git commit`); a `.py` that is no test (its caller's GIT_DIR is honoured there on purpose).
 
     check_selftests_run.py              rc 0 · rc 1 a self-test that nothing runs or that may write into its caller's repository, or an entry below that has nothing to excuse
     check_selftests_run.py --selftest
@@ -34,7 +35,7 @@ import sys
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from portable import drop_callers_git, strict_flags, utf8_stdio
+    from portable import strict_flags, utf8_stdio
     utf8_stdio()
     strict_flags(__file__)
 
@@ -82,10 +83,10 @@ def keeps_git(path, text):
     """Why this file's self-test may write into the repository that its caller's GIT_DIR names; "" if it drops the caller's GIT_*; None if it is not asked."""
     if path.endswith(".sh"):
         made = dropped = names = False
-        for ln in (ln for ln in text.splitlines() if not ln.lstrip().startswith("#")):
+        for ln in (ln for ln in re.sub(r"\\\n[ \t]*", " ", text).splitlines() if not ln.lstrip().startswith("#")):
             made = made or bool(MAKES_SH.search(ln))
             if made and not dropped:
-                return "a `git init`, `clone` or `worktree add` with no `unset $(git rev-parse --local-env-vars)` before it"
+                return "a `git init`, `clone` or `worktree add` with no `GIT_NAMES=$(git rev-parse --local-env-vars); unset $GIT_NAMES` before it"
             names = names or "GIT_" in ln or "--local-env-vars" in ln
             dropped = dropped or names and bool(re.search(r"(^|[;\s])unset\s", ln))
         return "" if made else None
@@ -94,7 +95,7 @@ def keeps_git(path, text):
     except SyntaxError:
         return None                     # `has_selftest` asks for it already
     consts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
-    if not (has_selftest(path, text) or "test" in os.path.basename(path)) or not any(w in MAKES for w in consts):
+    if not (has_selftest(path, text) or path in BARE or "test" in os.path.basename(path)) or not any(w in MAKES for w in consts):
         return None
     called = lambda n, name: isinstance(n, ast.Call) and name in (getattr(n.func, "id", ""), getattr(n.func, "attr", ""))
     if any(called(n, "startswith") and any(isinstance(a, ast.Constant) and a.value == "GIT_" for a in n.args) for n in ast.walk(tree)):
@@ -112,7 +113,8 @@ def keeps_git(path, text):
 
 
 START = re.compile(r"\s*(- )?(run:\s*)?(\w+=\S*\s+)*((python3|bash|sh)\s|\./)")
-KEPT = re.compile(r"\s*(rc=\$\?|exit\b|\{)")
+KEPT = re.compile(r"\s*(rc=\$\?|exit\b(?!\s+0\b)|\{[^}]*\bexit\b(?!\s+0\b))")      # what stands behind `||` and keeps the failure
+MAY_FAIL = re.compile(r"([ \t]*)(- )?continue-on-error:[ \t]*(?![ \t]|false\b|#|$)")
 DEAD = re.compile(r"(?<![\w-])(if:?\s*(\$\{\{\s*)?false(?![\w-])|false\s*&&|true\s*\|\|)")
 
 
@@ -123,14 +125,33 @@ def lines_of(workflows):
         yield from re.sub(r"\\\n[ \t]*", " ", text).splitlines()
 
 
+def binding(text):
+    """A workflow without its steps and jobs that say `continue-on-error`: a check list shows a failure there as green."""
+    lines, gone = text.splitlines(), set()
+    depth = lambda ln: len(ln) - len(ln.lstrip()) if ln.strip() and not ln.lstrip().startswith("#") else None
+    for i, ln in enumerate(lines):
+        m = MAY_FAIL.match(ln)
+        if m:
+            col = len(m[1]) + 2 * bool(m[2])        # where the keys of this step or job stand
+            a, b = i, i + 1
+            while not m[2] and a and (depth(lines[a - 1]) is None or depth(lines[a - 1]) >= col):
+                a -= 1
+            if not m[2] and a and re.match(r" {%d}- " % max(col - 2, 0), lines[a - 1]):
+                a -= 1                              # the step's first line, `- name:` or another key
+            while b < len(lines) and (depth(lines[b]) is None or depth(lines[b]) >= col):
+                b += 1
+            gone |= set(range(a, b))
+    return "\n".join("" if i in gone else ln for i, ln in enumerate(lines)) + "\n"
+
+
 def commands(workflows):
     """The commands that begin with a program that runs a script, but for those whose failure ends nothing."""
     out = []
-    for ln in lines_of(workflows):
-        part = re.split(r"(&&|\|\||[;|&])", re.sub(r"\d*>&\d|&>", ">", ln)) + ["", ""]
-        for c, sep, then in zip(part[::2], part[1::2], part[2::2]):
-            if START.match(c) and (sep in ("", ";") or sep == "||" and KEPT.match(then)):
-                out.append(c)
+    for ln in lines_of(map(binding, workflows)):
+        part = re.split(r"(&&|\|\||[;|&])", re.sub(r"\d*>&(?:\d|-)|&>", ">", ln)) + ["", ""]
+        for i in range(0, len(part) - 2, 2):
+            if START.match(part[i]) and (part[i + 1] in ("", ";") or part[i + 1] == "||" and KEPT.match("".join(part[i + 2:]))):
+                out.append(part[i])
     return out
 
 
@@ -159,6 +180,7 @@ def judge(files, workflows, bare, excused):
 
 
 def selftest():
+    from portable import drop_callers_git
     drop_callers_git()                  # it makes none, and it holds the words, so it is asked like any other
     py, flag = "def selftest():\n    return 0\n", 'import sys\nif "--selftest" in sys.argv:\n    pass\n'
     wf = "      - run: |\n          python3 scripts/a.py --selftest\n"
@@ -192,6 +214,21 @@ def selftest():
         ("behind a variable of its own", {"scripts/a.py": py}, "run: X=1 python3 scripts/a.py --selftest\n", (), {}, 0),
         ("behind another command", {"scripts/a.py": py}, "rc=0; python3 scripts/a.py --selftest > a.out 2>&1 || rc=$?\n", (), {}, 0),
         ("its failure is kept by an exit", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || exit 1\n", (), {}, 0),
+        ("and by a block that ends in one", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || { echo no; exit 1; }\n", (), {}, 0),
+        ("an exit with no number keeps it too", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || exit\n", (), {}, 0),
+        ("`exit 0` does not", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || exit 0\n", (), {}, 1),
+        ("nor a block that ends in it", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || { echo no; exit 0; }\n", (), {}, 1),
+        ("nor a block with no exit", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || { true; }\n", (), {}, 1),
+        ("its errors are closed", {"scripts/a.py": py}, "run: python3 scripts/a.py --selftest 2>&-\n", (), {}, 0),
+        ("a step that may fail", {"scripts/a.py": py}, "      - name: x\n        continue-on-error: true\n        run: |\n          ls\n\n          python3 scripts/a.py --selftest\n      - run: ls\n", (), {}, 1),
+        ("one that says it below, or by an expression", {"scripts/a.py": py}, "      - name: x\n        run: |\n          python3 scripts/a.py --selftest\n  # y\n        continue-on-error: ${{ x }}\n", (), {}, 1),
+        ("one that says it first", {"scripts/a.py": py}, "      - continue-on-error: true\n        run: python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("and the step behind that one", {"scripts/a.py": py}, "      - continue-on-error: true\n        run: ls\n" + wf, (), {}, 0),
+        ("one whose first line is the command", {"scripts/a.py": py}, "      - run: python3 scripts/a.py --selftest\n        continue-on-error: true\n", (), {}, 1),
+        ("a job that may fail", {"scripts/a.py": py}, "jobs:\n  a:\n    continue-on-error: true\n    steps:\n" + wf + "  b:\n    steps:\n      - run: ls\n", (), {}, 1),
+        ("the step before it, and the one behind", {"scripts/a.py": py, "scripts/b.py": py}, wf + "      - name: x\n        continue-on-error: true\n        run: ls\n" + wf.replace("a.py", "b.py"), (), {}, 0),
+        ("the job before it, and the one behind", {"scripts/a.py": py, "scripts/b.py": py}, "jobs:\n  a:\n    steps:\n" + wf + "  b:\n    continue-on-error: true\n    steps:\n      - run: ls\n  c:\n    steps:\n" + wf.replace("a.py", "b.py"), (), {}, 0),
+        ("a step that says it may not", {"scripts/a.py": py}, "      - name: x\n        continue-on-error: false\n        run: python3 scripts/a.py --selftest\n", (), {}, 0),
         ("before another command", {"scripts/a.py": py}, "python3 scripts/a.py --selftest; ls\n", (), {}, 0),
         ("its failure is passed over", {"scripts/a.py": py}, "python3 scripts/a.py --selftest || true\n", (), {}, 1),
         ("its failure is passed over by `&&`", {"scripts/a.py": py}, "python3 scripts/a.py --selftest && ls\n", (), {}, 1),
@@ -237,9 +274,11 @@ def selftest():
         ("a file that is a test as a whole", "scripts/push_test.py", mk.strip() + "\n", 1),
         ("a tool that is no test is not asked", "scripts/tool.py", mk.strip() + "\n", 0),
         ("a shell script that makes one", "scripts/b.sh", 'git -C "$t" init -q\n', 1),
+        ("a shell script with the command on two lines", "scripts/b.sh", 'git -C "$t" \\\n  init -q\n', 1),
+        ("a script that is a self-test and has no flag", "scripts/scratch.py", mk.strip() + "\n", 1),
         ("a shell script that clones", "scripts/b.sh", "x=1; git clone --depth 1 a b\n", 1),
         ("a shell script that adds a worktree", "scripts/b.sh", "if ! git worktree add -q b; then exit 1; fi\n", 1),
-        ("a shell script that drops them first", "scripts/b.sh", "unset $(git rev-parse --local-env-vars)\ngit init -q b\n", 0),
+        ("a shell script that drops them first", "scripts/b.sh", "GIT_NAMES=$(git rev-parse --local-env-vars); unset $GIT_NAMES\ngit init -q b\n", 0),
         ("and one that drops them too late", "scripts/b.sh", "git init -q b\nunset $(git rev-parse --local-env-vars)\n", 1),
         ("an `unset` of something else", "scripts/b.sh", "unset X\ngit init -q b\n", 1),
         ("an `unset` in a comment", "scripts/b.sh", "# unset $(git rev-parse --local-env-vars)\ngit init -q b\n", 1),

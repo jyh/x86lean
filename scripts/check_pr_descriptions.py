@@ -132,16 +132,17 @@ def scan_session(number, title: str, body: str):
     return trailers.scan(rows)
 
 
-_HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)   # unclosed: to the end, as the forge hides it; linear (kent R1)
+# Code first, for the forge shows a comment that stands in code (D786). A comment that is not closed goes to the end, as the forge hides it. Linear (kent R1).
+_CODE_OR_COMMENT = re.compile(r"```.*?(?:```|\Z)|`[^`\n]+`|<!--.*?(?:-->|\Z)", re.S)
 _EMPHASIS = str.maketrans("", "", "*_~`")
 
 
 def rendered_text(s: str) -> str:
     """What the forge SHOWS, near enough to match a name in (the helm's commission of 2026-10-18, on systems' G2):
-    drop HTML comments (keeping their newlines, so line numbers survive), html.unescape, NFKC, drop Unicode Cf
+    drop HTML comments that stand in no code (keeping their newlines, so line numbers survive), html.unescape, NFKC, drop Unicode Cf
     (zero-widths, soft hyphen, bidi), drop the markdown emphasis characters * _ ~ `. NOT a renderer: look-alike
     letters from other scripts are not folded, and that is declared in the OK line."""
-    s = _HTML_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), s or "")
+    s = _CODE_OR_COMMENT.sub(lambda m: m[0] if m[0][0] == "`" else "\n" * m[0].count("\n"), s or "")
     s = unicodedata.normalize("NFKC", html.unescape(s))
     return "".join(c for c in s if unicodedata.category(c) != "Cf").translate(_EMPHASIS)
 
@@ -470,7 +471,7 @@ def msg_file_mode(path: str) -> int:
         print(f"REFUSED {tag}: cannot read the message file: {e}")
         return 1
     rows = message_rows(text)
-    if not any(t.strip() for _w, t, _c in rows):
+    if not any("".join(c for c in t if unicodedata.category(c) != "Cf").strip() for _w, t, _c in rows):     # characters without a width are no message (D786)
         # x86lean D760: an empty file (a redirect that wrote nothing, a wrong path) read "OK -- clean".
         print(f"REFUSED {tag}: the message file holds no message ({len(text)} character(s) "
               "read, nothing left without git's comments): nothing was checked")
@@ -515,7 +516,7 @@ def body_file_mode(path: str, title: str = "") -> int:
         return 1
     if not rendered_text(text).strip():
         # x86lean D760: as in msg_file_mode; a PR without a body needs no check of a draft. A comment alone shows nothing, closed or not, and so do
-        # characters without a width (D768). NOT SEEN: tags with nothing between them.
+        # characters without a width (D769). NOT SEEN: tags with nothing between them.
         print(f"REFUSED {tag}: the draft is empty ({len(text)} character(s) read): nothing was checked")
         return 1
     pr = {"number": "draft", "title": title, "body": text, "head": {"ref": ""}}
@@ -965,6 +966,10 @@ def _subject_arms() -> list[str]:
         d_bom = bl("body-bom.md", chr(0xFEFF) + "\n<!-- say what changed\nand why -->\n")
         d_zw = bl("body-zw.md", chr(0xFEFF) * 2 + chr(0x200B) + "\n")
         d_open = bl("body-open.md", "<!-- say what changed\nand why\n")
+        d_tick = bl("body-tick.md", "`<!--` that is not closed hid the rest\n")
+        d_fence = bl("body-fence.md", "```\n<!-- shown, for it stands in code -->\n```\n")
+        d_both = bl("body-both.md", "<!-- `a` and ```b``` -->\n")
+        m_zw = bl("msg-zw.txt", chr(0x200B) + chr(0xAD) + "\n\n" + chr(0xFEFF) + "\n")
         # ASSEMBLED from the sibling gate's host pattern, never spelled out: this
         # file is itself scanned, and a literal fixture is caught by its own gate.
         m_sess = bl("msg-sess.txt", "clean subject\n\nhttps://"
@@ -1010,6 +1015,10 @@ def _subject_arms() -> list[str]:
             ("msg-file, unreadable", msg_file_mode, (b_none,), 1),
             ("msg-file, an EMPTY file (x86lean D760)", msg_file_mode, (m_void,), 1),
             ("msg-file, git's comments and no message", msg_file_mode, (m_notes,), 1),
+            ("msg-file, characters without a width and no message (D786)", msg_file_mode, (m_zw,), 1),
+            ("body-file, a comment's opener in backticks, then text (D786)", body_file_mode, (d_tick,), 0),
+            ("body-file, a comment in a code block is shown", body_file_mode, (d_fence,), 0),
+            ("body-file, code in a comment is not", body_file_mode, (d_both,), 1),
             ("msg-file, a session URL in the BODY", msg_file_mode, (m_sess,), 1),
             ("body-file, a rootless private path (the #923 shape)", body_file_mode, (d_path,), 1),
             ("body-file, a clean draft", body_file_mode, (d_clean,), 0),
