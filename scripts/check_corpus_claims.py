@@ -520,7 +520,41 @@ def selftest():
            f"a regex that silently stopped matching would RED instead of reporting a "
            f"clean zero [[feedback-a-complete-count-of-a-subset]]")
 
-    n_expected = 10
+    # ---- run() itself: what an arm above decides, it has to say, and once (row 550, item 117) ----
+    import contextlib
+    import io
+
+    def run_in(line):
+        """(exit code, the findings) of run() over a planted tree whose one line of prose is this."""
+        global ROOT
+        td, saved, out = scratch.mkdtemp("x86lean-corpusrun-"), ROOT, io.StringIO()
+        os.makedirs(os.path.join(td, "docs"))
+        os.makedirs(os.path.join(td, "scripts"))
+        sites = {}
+        for flag, (_role, site) in ROLE_FLAGS.items():
+            sites.setdefault(site, []).append(flag)
+        put = {site: "# " + " ".join(flags) + "\n" for site, flags in sites.items()}
+        put.update({"docs/w.jsonl": json.dumps(dict(WALK_ROW, load1=1.25)) + "\n", "scripts/p.py": "# " + line + "\n"})
+        for name, body in put.items():
+            with open(os.path.join(td, name), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        try:
+            ROOT = td
+            with contextlib.redirect_stdout(out):
+                rc = run()
+        finally:
+            ROOT = saved
+            os.chdir(saved)
+        return rc, [x[:7] for x in out.getvalue().splitlines() if x.startswith("⛔")]
+
+    ok(run_in("--walk docs/w.jsonl") == (0, []) and run_in("docs/w.jsonl load1 1.25-1.25") == (0, []),
+       "CONTROL — run() is clean on a right binding and on a right range")
+    ok(run_in("--counters docs/w.jsonl") == (1, ["⛔ ARM C"]), "run() says a wrong binding, once", plant="run-wrong-role")
+    ok(run_in("docs/w.jsonl load1 9.00-9.00") == (1, ["⛔ ARM D"]), "run() says a wrong range, once", plant="run-wrong-range")
+    ok(run_in("--walk docs/gone.jsonl") == (1, ["⛔ ARM A"]) and run_in("docs/gone.jsonl load1 1.00-2.00") == (1, ["⛔ ARM A"]),
+       "run() says an absent corpus once, as absent, and not a second time by the arm that would read it", plant="run-absent")
+
+    n_expected = 13
     ok(len(_FIRED) == n_expected,
        f"CONTROL — {len(_FIRED)} distinct red arms fired of {n_expected} declared. "
        f"A broken harness reds every plant; the count is what says the arms are "

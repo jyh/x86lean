@@ -53,7 +53,8 @@ STATIC and reads source, never runs it.
 ## ⚠️ WHAT THIS GATE DOES NOT CLAIM
 It checks that a REFUSAL MECHANISM IS PRESENT, not that it is correctly placed.
 A `strict_flags` call sitting after an expensive block would pass here and still
-run the block. Placement is a reader's job; this catches the population that has
+run the block, and so would one in a function that nothing calls. Placement is a reader's job, but for a call
+under a condition, which counts for none (`always`); this catches the population that has
 no mechanism at all, which is the one that was 32 scripts wide this morning.
 **Stated so the green is not read wider than it is measured.**
 """
@@ -85,16 +86,40 @@ def protected(src: str) -> bool:
         tree = ast.parse(src)
     except SyntaxError:
         return False
+    over = {c: n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
+
+    def always(n):
+        """Is the call made on every run as a script: under no condition but `if __name__ == "__main__":`, in no loop, no other expression
+        and no self-test? (Row 550, item 117: 61 scripts make it under that `if`, and with the `if` turned over each of them read as protected.)"""
+        while n in over:
+            below, n = n, over[n]
+            if isinstance(n, ast.If) and not (below in n.body and ast.unparse(n.test) == "__name__ == '__main__'"):
+                return False
+            if isinstance(n, (ast.IfExp, ast.BoolOp, ast.Lambda, ast.While, ast.For)) or isinstance(n, ast.FunctionDef) and "selftest" in n.name:
+                return False
+        return True
     calls = set()
     for n in ast.walk(tree):
         if isinstance(n, ast.Call):
             f = n.func
             name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
             if (name in ("strict_flags", "_strict_flags") and n.args
-                    and isinstance(n.args[0], ast.Name) and n.args[0].id == "__file__"):
+                    and isinstance(n.args[0], ast.Name) and n.args[0].id == "__file__" and always(n)):
                 return True
             calls.add(name)
     return "parse_args" in calls and "parse_known_args" not in calls
+
+
+def odd_main(src: str):
+    """The line of the first `if` that asks `__name__` for anything but `== "__main__"`, alone or in front of an `and`, or None. With that `if` turned over a script
+    does nothing and exits 0: a gate that never runs, and green (row 550, item 117)."""
+    import ast
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return None     # `protected` has refused it
+    return next((n.lineno for n in ast.walk(tree) if isinstance(n, ast.If) and any(isinstance(x, ast.Name) and x.id == "__name__" for x in ast.walk(n.test))
+                 and ast.unparse(n.test.values[0] if isinstance(n.test, ast.BoolOp) and isinstance(n.test.op, ast.And) else n.test) != "__name__ == '__main__'"), None)
 
 
 def data_only(src: str) -> bool:
@@ -211,6 +236,16 @@ def selftest() -> int:
             bad.append(w)
 
     ok(protected('x = 1\nstrict_flags(__file__)\n'), "a strict_flags call counts as protected")
+    main = 'if __name__ == "__main__":\n    '
+    ok(protected(main + 'strict_flags(__file__)\n'), "and so does one under `if __name__ == \"__main__\":`")
+    for what, src in (("under that `if`, turned over", main.replace("==", "!=") + 'strict_flags(__file__)\n'), ("under `not` of it", main.replace("if ", "if not ") + 'strict_flags(__file__)\n'),
+                      ("in its `else`", main + 'pass\nelse:\n    strict_flags(__file__)\n'), ("under another condition", 'if "--x" in sys.argv:\n    strict_flags(__file__)\n'),
+                      ("under one inside that `if`", main + 'if len(sys.argv) > 2:\n        strict_flags(__file__)\n'), ("behind an `and`", 'x and strict_flags(__file__)\n'),
+                      ("in a loop that may not run", 'for a in sys.argv[2:]:\n    strict_flags(__file__)\n'), ("in a self-test", 'def selftest():\n    strict_flags(__file__)\n')):
+        ok(not protected(src), f"⛔ a strict_flags call {what} is NOT protection")
+    ok([odd_main(main + "sys.exit(main())\n"), odd_main("x = 1\n" + main.replace("==", "!=") + "sys.exit(main())\n"), odd_main(main.replace("if ", "if not ") + "sys.exit(main())\n"),
+        odd_main("if __name__ == \"main\":\n    main()\n"), odd_main("print(__name__)\nif x:\n    main()\n"), odd_main('if __name__ == "__main__" and x:\n    main()\n'),
+        odd_main('if __name__ == "__main__" or x:\n    main()\n'), odd_main('if __name__ != "__main__" and x:\n    main()\n')] == [None, 2, 1, 1, None, None, 1, 1], "⛔ an `if` that asks `__name__` for another thing is named by its line")
     ok(protected('import argparse\nap.parse_args()\n'), "argparse .parse_args() counts")
     ok(not protected('import argparse\nap.parse_known_args()\n'),
        "⛔ .parse_known_args() does NOT count — it SWALLOWS unknown flags, which is the defect")
@@ -292,6 +327,14 @@ def main() -> int:
     excluded = (f"{len(data)} data module(s) with no main path EXCLUDED, each named: "
                 f"{', '.join(data)}" if data else "0 data modules excluded")
     sib = [n for n, s in rows if s == "sibling"]
+    odd = []
+    for n, _ in rows:
+        with open(os.path.join(ROOT, n), encoding="utf-8") as fh:
+            at = odd_main(fh.read())
+        odd += [f"{n}:{at}"] if at else []
+    if odd:
+        print(f"⛔ flag-strictness gate: {len(odd)} `if` that asks `__name__` for something else than `== \"__main__\"`, so the script may do nothing and exit 0: {', '.join(odd)}")
+        return 1
     lost = lost_siblings([n for n, _ in rows])
     if lost:
         print(f"⛔ flag-strictness gate: {len(lost)} row(s) of SIBLING name a file that is not tracked: {', '.join(lost)}. Take the row out.")

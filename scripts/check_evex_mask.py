@@ -301,9 +301,13 @@ def read(rel):
 def selftest():
     sy, ee, se = read("X86/Syntax.lean"), read("X86/EvexElem.lean"), read("X86/Semantics.lean")
     fails = []
-    red, _ = check(sy, ee, se)
+    red, notes = check(sy, ee, se)
     if red:
         fails.append(f"CONTROL: the real tree must be CLEAN, got {red[:3]}")
+    # what a clean run says that it read, and each declared exception by its name (row 550, item 117)
+    said = [n for n in notes if n.startswith(("DECLARED ", "D4 read", "D5 read"))]
+    if len(said) != len(DECLARED) + 2 or not all(any(n.startswith(f"DECLARED {c}: ") for n in said) for c in DECLARED):
+        fails.append(f"CONTROL: a clean run must name D4, D5 and each DECLARED entry, got {said}")
     plants = [
         ("a dstZ? row at the wrong length", ee.replace("| .ext32x4 _ dst _ _ => some (.l128, dst)",
                                                        "| .ext32x4 _ dst _ _ => some (.l256, dst)", 1), se, "D1 ext32x4"),

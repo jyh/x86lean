@@ -52110,3 +52110,22 @@ Two choices that a reader may want to undo, and why they stand:
 **Held by** 43 new arms on the first gate and 8 on the second, written first: 41 and 7 of them were red on the old code, and the others are controls. (Of the 41, 40 read CLEAN there; the last was caught, as a read.) On the tree as it is, the list of the forms that read a flag is the same, byte for byte, and so are the 145 gates that the two workflows name.
 
 **Not run here:** the two self-tests whole, because the disk of this box holds what writes more than 10 MB. The arms of `check_flag_vecs.py` ran with the planted files in memory, all of them; of `preflight_pool.py`, the arms that read lines of a workflow. CI runs both whole at the next pull request.
+
+## D781 — Row 550, item 117 (O114): conditions that could be turned over in five checks, and nothing saw it (12-25, paris z181)
+
+**What it is about.** paris-gemini turned over each `if` of five checks, one at a time, and named 15 that their self-tests do not see. I did it again and asked the plain run too, as CI does. Its verdict lines (`if bad:`) are seen there, because the plain run goes red on a clean tree. What neither run sees is another set: 23 of 182. Seven of them change nothing that matters; the other 16 are these:
+
+| what could be turned over | what it did | who asks it now |
+|---|---|---|
+| `if __name__ == "__main__":` over the last line of a script | the script does nothing and exits 0 | `check_flag_strictness.py`, of every tracked script |
+| the same `if` over the refusal of an unknown flag | the flag is not refused, and the main job runs | the same gate; 61 scripts have that shape, and it called each of them protected |
+| three conditions in `check_corpus_claims.py` | its arms C and D skip every claim | four arms on `run()` itself, over a small planted tree |
+| `if "--print"` in `check_source_roles.py` | a plain run prints the sentence, asks nothing and exits 0 | three arms on `main()` |
+| what counts as a use of a source, and what a red README prints | a wrong answer, or a message with the wrong paragraph | four arms |
+| what a clean run of `check_evex_mask.py` says that it read | a line is left out, or stands there when it should not | one arm |
+
+**Taken otherwise than the page has it.** The page's arms copy a tree by links and start a second process. These call the check's own function with planted text, so nothing outside a small temporary folder is written. Four of its eleven arms are one rule in the shared gate instead. The arms for the verdict lines of the two record formats and of `check_evex_mask.py` are left out: the plain run is that arm.
+
+**Six of 183 are still seen by nothing, and why they stay:** two print or do not print, one stands in a self-test's own loop, and three exchange the self-test and the plain run, so CI still runs both.
+
+**Limits.** The flips are of `if` statements alone, in these five scripts. The rule about `__name__` reads one shape, and one more: the test in front of an `and`, which two self-tests use to run in a copy.

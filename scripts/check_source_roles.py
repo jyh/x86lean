@@ -564,6 +564,41 @@ def selftest():
               refuses_with("a\tSEMANTICS\tPROBABLY\tnone\tp\n", "THREE"))
         check("an empty table is refused",
               refuses_with("# only a comment\n", "no rows"))
+
+        # ── what main() makes of a finding, and what the findings say (row 550, item 117) ──
+        import contextlib
+        import io
+
+        def main_with(argv, findings):
+            """(exit code, what it printed) of main() with these arguments, run() giving these findings."""
+            global run
+            real_run, real_argv, out = run, sys.argv, io.StringIO()
+            run, sys.argv = (lambda quiet=False: findings), ["check_source_roles.py", *argv]
+            try:
+                with contextlib.redirect_stdout(out):
+                    return main(), out.getvalue()
+            finally:
+                run, sys.argv = real_run, real_argv
+        check("a plain run asks, and a finding makes it red", main_with([], ["x"])[0] == 1)
+        check("…and a plain run without one is CLEAN", main_with([], [])[0] == 0)
+        check("`--print` prints the sentence and asks nothing", main_with(["--print"], ["x"]) == (0, render(rows)))
+        other = os.path.join(tmp, "README.md")
+        with open(other, "w", encoding="utf-8") as fh:
+            fh.write("# A\n\nanother paragraph\n\n" + render(rows).replace(rows[0]["name"], "OTHER", 1) + "\nthe end\n")
+        got = "".join(check_rendering(rows, other)).split("GOT:")
+        check("a README with another sentence is said, with the paragraph that stands there",
+              len(got) == 2 and "OTHER" in got[1] and "another paragraph" not in got[1])
+
+        def consumes(body):
+            global _text
+            _text = lambda r: body
+            try:
+                return _consumes(["x.py"], "Sail")
+            finally:
+                _text = real_text
+        check("a line that opens the named thing is a use of it", consumes('a = 1\nopen("vendor/sail/x")\n'))
+        check("…a line that only names it is none", not consumes("# as Sail says\n"))
+        check("…nor a line that opens something else beside one that names it", not consumes('# as Sail says\nopen("x")\n'))
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
