@@ -301,8 +301,8 @@ processors confirmed (two for B0–B2's rows, three for B3's). That is still not
 ⚠️ *Added 2026-12-08 (paper's read, NOTE 2): the paragraph above stops at D274.* From D330 on, whole waves of
 forms that x86isa refuses to execute or stalls on are refereed by processors ALONE: rows derived from the SDM's
 rules, run by `hwprobe/` on hosted x86-64 runners, with the model pinned to the same rows by `decide` in the
-`Tests/Anchors*.lean` units, but for four EVEX sets that no unit pins: BW-W, CP and CS (forms under a write mask, D571
-and D608) and CB (the EVEX forms at registers 0-15, D580); and but for 48 rows of set CA, which fault at a guard page or stop short of one (D579),
+`Tests/Anchors*.lean` units, but for five EVEX sets that no unit pins: BW-W, CP and CS (forms under a write mask, D571
+and D608), CB (the EVEX forms at registers 0-15, D580) and CW (forms that had one row, asked again, D771: its pins are owed); and but for 48 rows of set CA, which fault at a guard page or stop short of one (D579),
 and 48 of set CC, its order, resume and EVEX.b rows (D581): memory here is total, a step is whole, and set CC's EVEX.b rows were pinned before
 `Op.evexkm` (D589) could spell them; it halts them. Sets BR and BS are pinned on a declared half of their rows (BR at two of four offsets,
 200 of 400; BS at registers 17-19, 240 of 480), and set BQ's 69 rows with a halting lane are not pinned. What the kernel holds of the masked ones is two theorems

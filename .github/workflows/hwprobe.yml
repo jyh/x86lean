@@ -5716,6 +5716,59 @@ jobs:
           name: evexkr-${{ matrix.os }}
           path: hwprobe/evexkr*.out
 
+      # D771 (set CW, row 544): THE EVEX FORMS THAT HAD ONE ROW, WHERE THAT ROW TOLD TOO LITTLE: a count of the element's width, a sum that saturates, elements one apart. Set CE's probe with -DKF_ZOUT alone.
+      - name: Forms that had one row, asked again (set CW); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkg_rows.py --selftest
+          python3 mk_evexkg_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexkg_rows.py ${v:+--$v} > evexkg_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexkg_rows${v:+_$v}.h\"/" evexkf_probe.c > evexkg_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexkg_probe${v:+_$v} evexkg_build${v:+_$v}.c evexkg_ops.S
+          done
+
+      - name: Forms that had one row, asked again, controls (set CW; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkg_probe_plant > evexkg_plant.out; rc_plant=$?
+          ./evexkg_probe_plant-op > evexkg_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexkg_plant.out || true
+          grep '^REFUSED' evexkg_plant-op.out || true
+          echo "evexkg plant rc=$rc_plant (want 1) · plant-op rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkg_plant.out)" = 1
+          grep -q '^DIFF kg_vpaddsw_x_r_18_17_19_0 .*ZMM REGISTERS DIFFER' evexkg_plant.out
+          test "$rc_op" = 2
+          grep -q '^REFUSED kg_vpaddsw_x_r_18_17_19:' evexkg_plant-op.out
+
+      - name: Forms that had one row, asked again, referee (set CW; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkg_probe > evexkg.out; rc=$?
+          set -e
+          head -3 evexkg.out
+          grep -E '^DIFF|^REFUSED' evexkg.out || true
+          tail -1 evexkg.out
+          n=$(python3 mk_evexkg_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          brand=$(sed -n 's/^brand //p' evexmov_cpuid.out 2>/dev/null)
+          echo "evexkg probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE} · brand: $brand"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0$" evexkg.out
+
+      - name: Forms that had one row, asked again (set CW), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkg-${{ matrix.os }}
+          path: hwprobe/evexkg*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.

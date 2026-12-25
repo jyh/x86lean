@@ -51916,3 +51916,30 @@ paris-gemini read the page sentence by sentence (item 82), and I read both at th
 - Three excuses that a push can carry with it (an exempted file, a waiver in a comment, a read record) stay as they are. Each is a line of the diff that another person reads before a merge. The fourth, a new row of `subject_debt_baseline.tsv`, passes only on a push straight to `master`, and the branch takes none whose required checks are not green.
 
 **Held by** two new arms of `evidence_table.py`; four changes to the new code, each red in them.
+
+## D771 — Row 544 (O4): EVEX forms that had one row, asked again where that row told too little; SEALED before the probe (12-24, paris z174)
+
+**What it is about.** EVIDENCE.md counts 471 instruction forms that stand on processors alone and on one row: one state and the wanted result. A second reader put faults into the rules of the packed integers, the shifts and the compares into a mask (sets AV, AW and BX), and showed that some of these rows can not see them. Three examples, each read again at its generator:
+- `vpsrad i,y,y` had a count of 5. That a count of 32 or more gives the sign everywhere was asked at 512 bits alone.
+- `vpmaddubsw x,x,x`: none of its eight sums saturates, so a model that never saturates agreed.
+- `vpcmpltub y,y,k`: no element is one lower than its partner, so `x < y - 1` agreed.
+
+The model has one rule for the three lengths, and the rows at 512 bits hold it. A processor need not have one, and the page speaks of forms.
+
+**Set CW** (`hwprobe/mk_evexkg_rows.py`), 70 rows of 60 functions. No form is listed by hand. For each of the 176 forms with one row in these three sets, the row is put to its rivals: the wrong models that the set has, two faults more (a large count held to the width less one, a sum that does not saturate), and every other instruction of the set with the same operands. A rival that gives the same answer is a gap. 60 forms have one, 286 pairs in all. A rival that gives the same answer on 60 states more is taken for the same function (`vandps` and `vandpd`); 1,000 states find no other gap. Then rows are drawn, with elements that are equal, one apart, or differ in one half or in the sign, until each pair is told apart.
+- The 20 immediate shifts get an instruction of their own, whose count is the width of the element (16 for the byte shifts).
+- A compare under a write mask is asked too whether each bit of the mask counts.
+- It is a set of its own. A row more in the old sets would have made them unread, and six processors have read each of them.
+
+**Held by** two derivations of each row (the new one has no case for a large count: a shift is a product or a quotient by a power of two); the self-test, with six planted changes, each red; and 131 moves of a comparison or a number of the new rule by one step. 24 of these no row sees. I read them: they say the same thing in another way, or speak of a predicate that the set does not have.
+
+**A trap on the way.** `mk_evexkw_rows.py` (set BW-W) takes its functions from every `*_ops.S` file whose name does not begin with `evexk`. Under its first name the new set changed rows of that set and of set CP, and the page would have said that no processor had read them. The new file begins with `evexk`, and its header says why.
+
+**Not taken:** six masked forms where one byte lane of 64 can not see its mask bit (the value there is the same by chance, and set BW-L asks the merge); `vpmovm2d k,z`, whose row misses only an exchange of two mask bits.
+
+**Predictions, sealed:**
+- **P1:** each processor with AVX-512 that the forge draws, of both vendors, reads the 70 rows as wanted. WRONG IF one differs: then the rule is wrong at that length, or the row is.
+- **P2:** no other set's rows move.
+- **P3:** when both vendors have read the set, the forms with one row go from 471 to 413, and those of them in the corpus from 145 to 117.
+
+**Owed:** the pins, a new module of the test tree, wait for a Lean build here. Until then no pin holds the model to these rows, and TRUSTBASE.md names the set among those that have none.
