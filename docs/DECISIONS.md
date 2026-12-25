@@ -51944,6 +51944,8 @@ The model has one rule for the three lengths, and the rows at 512 bits hold it. 
 
 **Owed:** the pins, a new module of the test tree, wait for a Lean build here. Until then no pin holds the model to these rows, and TRUSTBASE.md names the set among those that have none.
 
+**READ (12-24, run 51747009684, a throwaway branch with set CW alone on fourteen hosted machines): P1 HELD.** Twelve machines have AVX-512, of five models and both vendors: AMD EPYC 9V45 (4) and 9V74 (3), Intel Xeon 6975P-C (3), Xeon 6973P-C (1) and Xeon Platinum 8370C (1). Each read the 70 rows with 0 disagreements. On each the planted row was the one row that differed, and the planted instruction was refused. The other two, AMD EPYC 7763, have no AVX-512 and were not asked. **P2 HELD:** `evidence_table.py --write` moves no line of EVIDENCE.tsv. **P3 is open:** the page credits runs of the whole probe alone, and those are on their way.
+
 ## D772 — Master with #293 comes into the stack, and the short list reads a gate that is handed to another script (O114) (12-24, paris z174)
 
 **What it is about.** #293 (`cb313965`) makes the pre-push hook and CI read each pushed commit from git's objects. The merge into the stack had one conflict, in `scrub.yml`, where each side adds steps in one place: the stack's proof of the hook (D733), and master's two scripts that push to scratch remotes and drive the range. All three stay.
