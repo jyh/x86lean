@@ -15,6 +15,9 @@
    It refuses (exit 2) unless each function's bytes at its `_at` label are the declared ones, and (exit 3) unless CPUID
    07H.0:EBX[16] (AVX512F), [30] (AVX512BW) and [31] (AVX512VL) are set and XCR0 enables the SSE, AVX, opmask, ZMM_Hi256 and
    Hi16_ZMM state. `--cpuid` prints the processor line and the feature cells, then exits 0 or 3.
+   Set CY's second half is the same probe built with -DVS_BASE, whose rows carry `base`: RBX is buf + 2048 + base, mod 2^64, and may be
+   any number at all, for an address is formed from it and it is never one itself. Without the switch this file compiles to the code set
+   CC was read with.
    Exit 0: every row agrees. 1: a row disagrees (printed). 2: the harness is unusable. 3: refused by CPUID or XCR0. */
 #define _GNU_SOURCE
 #include <cpuid.h>
@@ -177,7 +180,11 @@ int main(int argc, char **argv) {
     reopen = r->want == RES;
     c[r->want]++;
     int sig = sigsetjmp(jb, 1);
+#ifdef VS_BASE
+    if (sig == 0) r->fn(&io, (unsigned char *)((uint64_t)(uintptr_t)buf + 2048 + r->base));
+#else
     if (sig == 0) r->fn(&io, buf + 2048);
+#endif
     reopen = 0;
     int at = faults != 0 && got_rip == (uint64_t)(uintptr_t)r->at;
     if (mprotect(guard, (size_t)pg, PROT_READ | PROT_WRITE) != 0) return 2;
