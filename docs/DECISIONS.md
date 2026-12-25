@@ -52559,7 +52559,7 @@ Of eight changes to the gate's own code, one at a time, seven were red at once. 
 | Tests.TheoremsUsed | 35,455 | 35,201 | D803's `step_mov_mem_imm_used` |
 | Tests.FlagsKept | 18,229 | 18,204 | what it imports: no commit has touched the file since D656 |
 
-The ceiling in time of Tests.AnchorsEvexKg is 7,320 ms on the runner pool: 2,440.0 ms, the one pass there is, times 3.
+The ceiling in time of Tests.AnchorsEvexKg is 7,320 ms on the runner pool: 2,440.0 ms, the one pass there is, times 3. *(Not so: the kernel-delta of the same run had read it at 3,505.0 ms. D811 puts 10,515 ms in its place.)*
 
 **D806 said that these numbers would clear the cost gates of this branch. They do not.** The verdict was made again here from that run's own two shard files. With the registry as it was it has 11 findings, the run's own; with these four lines it has 7: Tests.Anchors, AnchorsEvexGather, AnchorsKcmp, AnchorsPcmp, AnchorsVexSilU, Tests.Nonvacuity and X86.State. Those are old modules over the allowance of one batch, since the whole stack is measured against master at once. What accepts them is a line each in `scripts/delta_accept.txt`, which names the base of the landing (D632), so they are written when the pull request is cut. Until then ku-delta and kernel-delta stay red on this branch, and a finding outside that list is news.
 
@@ -52597,7 +52597,7 @@ A list without the broadcast compares was refused before that.
 
 **What it does not say.** It says nothing of WHAT a listed form writes, or that it leaves the other seven masks alone: for those the pins against processors compare all eight. And it is a statement about the model. That a processor leaves the opmask alone in those 108 is the manual's word; no probe of ours asked.
 
-**Its cost.** 128,571 unfoldings, read here with ku-delta's own measure. The proof was dear at first, for `rfl` over a state with several draws of the oracle doubles at each draw; now each writer of the state has a lemma, and `simp only` with those names closes the arm. The ceiling in time comes from the first run of CI on this branch. The header of X86/Opmask.lean names the theorem; the compiled file is the same to the byte, so nothing above it was built again.
+**Its cost.** 128,571 unfoldings, read here with ku-delta's own measure. The proof was dear at first, for `rfl` over a state with several draws of the oracle doubles at each draw; now each writer of the state has a lemma, and `simp only` with those names closes the arm. The ceiling in time comes from the first run of CI on this branch. *(It is in D811: 11,400 ms.)* The header of X86/Opmask.lean names the theorem; the compiled file is the same to the byte, so nothing above it was built again.
 
 ## D810 — Row 557 (O114): the availability gate asks the oracle in slices, and its self-test was run whole (12-25, paris)
 
@@ -52629,3 +52629,16 @@ A list without the broadcast compares was refused before that.
 **What a green does not say:** that a reason beside an excuse is a good one.
 
 **Merged into the stack on 2026-12-25, after D810.** Written on 12-23 on a branch of its own. By then `check_flag_strictness.py` had a state more here, `sibling` (one file at its pinned bytes), and two findings read off the files; the verdict knows the state, and both findings are asked in it, with an arm each. The new finding of `check_positioning_table.py` begins with the file and the cause, as D782 wants of every red run; its three arms were red until it did.
+
+## D811 — Rows 588 and 591 (O114): the time ceilings of the two new modules, from the runs that read them (12-25, paris)
+
+**Two lines of `scripts/kernel_ceilings.txt`,** both for the runner pool, each the larger reading of the first run that held the module, times 3:
+
+| module | ceiling, ms | was | the reading | the others, ms |
+|---|---:|---:|---|---|
+| Tests.AnchorsEvexKg | 10,515 | 7,320 | 3,505.0, the median in kernel-delta of CI run 51799768278 | 2,440.0 (kernel-cost-selftest, the same run) · 2,020.0 (kernel-delta, 51810282020) · 3,380.0 (kernel-cost-selftest, 51816358837) |
+| Tests.OpmaskKept | 11,400 | none | 3,800.0, kernel-cost-selftest of CI run 51816358837 | 2,935.0 (the median in kernel-delta's shard 4, the same run) |
+
+**Why the first one moves.** D807 said that 2,440.0 ms was the one pass there was. It was not: the kernel-delta of the same run had read the module too, printed 3,505.0, and proposed 10,515 in its own text. The module is the same in all four readings, so a factor of 1.7 between the least and the largest is the machines and not the proof. No run has been over 7,320; the line is mended because its reason was false.
+
+**What it does not say.** A ceiling here catches a module that becomes about three times as dear, not one that becomes half as dear again. The count of unfoldings does that (`scripts/ku_delta_budget.txt`: 875,753 and 128,571), and no machine moves it.

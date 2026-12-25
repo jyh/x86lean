@@ -886,5 +886,8 @@ Tests.Numbers 8910 @on runner-pool
 # D723 to D728 (rows 469, 473 and 479): the NEW unit's runner-pool ceiling, from CI run 51540510129 (a dispatch at 488edb3a), 2105.0 ms on runnervmee2he x 3, the line its kernel-delta verdict printed. D728 made it
 # a tenth larger after that reading (540,800 ku for 491,219).
 Tests.LeakParts 6315 @on runner-pool
-# D803 (row 516), D807 (row 588): the NEW unit's runner-pool ceiling, from CI run 51799768278 (a dispatch at 60b79d6b), 2440.0 ms in its kernel-cost-selftest x 3
-Tests.AnchorsEvexKg 7320 @on runner-pool
+# D803 (row 516), D807 (row 588), D811: the NEW unit's runner-pool ceiling, from CI run 51799768278 (a dispatch at 60b79d6b): 3505.0 ms, the median that its kernel-delta printed, x 3, for 7320
+# (2440.0 ms in its kernel-cost-selftest x 3). Two later runs, with the same module, read 2020.0 (kernel-delta of 51810282020) and 3380.0 (kernel-cost-selftest of 51816358837): the spread is the machines.
+Tests.AnchorsEvexKg 10515 @on runner-pool
+# D809 (row 591), D811: the NEW unit's runner-pool ceiling, from CI run 51816358837 (a dispatch at ccd4effd), 3800.0 ms in its kernel-cost-selftest x 3; the median in its kernel-delta shard 4 is 2935.0
+Tests.OpmaskKept 11400 @on runner-pool
