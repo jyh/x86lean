@@ -11,7 +11,7 @@ parallel now."*
 its nonvacuity).
 
 > ⚠️ **A NAME COLLISION, SAID FIRST BECAUSE IT WILL OTHERWISE BE READ WRONG.**
-> "P2" already names **the vector campaign** in `docs/QUEUE.md` (33 batches, live).
+> "P2" already names **the vector campaign** in `docs/QUEUE.md` (33 batches on the day of this note).
 > The council's "P2" is the *phase deliverable* — this proof interface. **Two
 > different things, one token**, and this repo has already been bitten by a gate
 > named by a literal when `P1` became `P2`. Nothing here is named `P2` in code:
@@ -441,7 +441,7 @@ now these): **a library grown one proof at a time contains exactly what the last
 read-safety, so the five-problem table GS depends on is not discovering its own shape on the day.
 
 ### ✅ THE MODEL SUPPORTS IT
-`push`/`pop` are in the AST (`X86/Syntax.lean`) and the semantics (`X86/Semantics.lean`, the arms `.push` and `.pop` of `step`:
+`push`/`pop` are in the AST (`X86/Syntax.lean`) and the semantics (`X86/Semantics.lean`, `Cpu.push` and `Cpu.popValue`:
 push decrements `rsp` by `sz.bytes` then writes; pop reads then increments), with effect theorems
 `step_push_reg`, `step_pop_reg` and — separately — **`step_pop_rsp`**, because popping INTO `rsp`
 is its own case.

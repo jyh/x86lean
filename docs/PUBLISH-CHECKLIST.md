@@ -44,7 +44,7 @@ the trunk and is **not** charged: it introduced no content of its own.
 The ruling was taken over a set of **SEVEN**. Row 1 is not in it. It was not withheld — it
 was **unmeasurable by the instrument that produced the seven**: that number came from
 `--range <root>..HEAD`, whose file arm is a two-dot NET diff and therefore cannot see the
-range's first commit at all (`docs/QUEUE-2026.md` PUB-1; `docs/DECISIONS.md` D182).
+range's first commit at all (`docs/QUEUE.md` PUB-1; `docs/DECISIONS.md` D182).
 
 ⇒ **Owed by the Captain, filed on the blocked-on-captain register as `pub1-baseline-scope`
 since 2026-09-09:** whether "accept" covers row 1, and whether recording it in

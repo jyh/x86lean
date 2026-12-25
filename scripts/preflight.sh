@@ -509,6 +509,10 @@ for g in check_verification_claims check_prose_lean; do
   if python3 scripts/$g.py --verbose >/dev/null 2>&1; then printf "  ok   %s --verbose\n" "$g"
   else printf "  ⛔ FAIL %s --verbose\n" "$g"; rc=1; fi
 done
+# D773: and once more as scrub.yml asks a pull request, against the default branch: the list of accepted claims may only shrink. No push is
+#   asked this, so a branch was green until its pull request. It is asked always: a clone without the ref is told so and does not skip it.
+if python3 scripts/check_prose_lean.py --verbose --base refs/remotes/origin/master >/dev/null 2>&1; then printf "  ok   check_prose_lean against origin/master\n"
+else printf "  ⛔ FAIL check_prose_lean --verbose --base refs/remotes/origin/master: a pull request would be red, or the ref is not here\n"; rc=1; fi
 # ⛔ ADDED 2026-09-13 (D240) FOR THE REASON THE COMMENT ABOVE THIS LOOP RECORDS: ARM A′'s
 #   two static arms are in CI's `selftest-gate`, they take ~2 s together, and the failure
 #   they catch is the one this loop exists for — a registry edit that reds CI after the

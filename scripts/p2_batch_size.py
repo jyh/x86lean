@@ -264,13 +264,12 @@ def cmd_check():
     except Exception as e:
         print("⛔ the shipped shape is unreadable (%s) — a moved literal" % e)
         bad.append("shape")
-    # The list that states the size is QUEUE-2026.md since D767; docs/QUEUE.md states none.
-    q = os.path.join(ROOT, "docs", "QUEUE-2026.md")
+    q = os.path.join(ROOT, "docs", "QUEUE.md")
     txt = open(q, encoding="utf-8").read() if os.path.exists(q) else ""
     if "p2_batch_size.py" in txt:
-        print("✅ docs/QUEUE-2026.md names the tool that prints the batch-size price")
+        print("✅ docs/QUEUE.md names the tool that prints the batch-size price")
     else:
-        print("⛔ docs/QUEUE-2026.md states a batch size without naming the tool that derives it")
+        print("⛔ docs/QUEUE.md states a batch size without naming the tool that derives it")
         bad.append("queue-price-unsourced")
     print("\ncheck: %d/3 arms green" % (3 - len(bad)))
     return 1 if bad else 0

@@ -164,9 +164,13 @@ gh() {{ return 1; }}
     return cmds, own
 
 
+# What scrub.yml puts in `$BASE` on a pull request into the default branch (D773).
+BASE = "--base refs/remotes/origin/master"
+
+
 def is_check(cmd):
-    """Is it a gate of the short list: `--check` as a word of its own, or a check_*.py with no argument but `--verbose`? `--check-window` and `--tree` are neither."""
-    return "--check" in cmd.split() or re.search(r"/check_\w+\.py( --verbose)?$", cmd) is not None
+    """Is it a gate of the short list: `--check` as a word of its own, or a check_*.py with no argument but `--verbose` and the base of a pull request? `--check-window` and `--tree` are neither."""
+    return "--check" in cmd.split() or re.search(r"/check_\w+\.py( --verbose( " + BASE + ")?)?$", cmd) is not None
 
 
 def is_selftest(cmd):
@@ -190,7 +194,7 @@ _TAKES = re.compile(r"\s*python3 [\w./-]+\.py\s")
 def named(texts):
     """(the gates of the short list that these workflow texts name, the lines that name one in a shape not read here). It reads text and no YAML: a
     line that goes on with `\\` is one line, a comment line is none and takes no line with it, and a step's name or its `if:` is not a command.
-    `$BASE` behind a gate is scrub.yml's word for `--base`, which only a pull request has: the gate is read without it. NOT READ: a step's `env:`, so
+    `$BASE` behind a gate is scrub.yml's word for `--base`, which only a pull request has: the gate is read without it and with it, as two (D773). NOT READ: a step's `env:`, so
     a gate that such a block changes is named without the change."""
     cmds, unread = [], []
     for text in texts:
@@ -198,7 +202,7 @@ def named(texts):
         for ln in re.sub(r"\\\n\s*", " ", re.sub(r"(?<=\S)\\\n\s*", "\\\\ ", text)).splitlines():
             if re.match(r"\s*(-\s+)?(name|if):", ln):
                 continue
-            ln = re.sub(r"(/check_\w+\.py --verbose) \$BASE(?=\s*$)", r"\1", ln)
+            ln = re.sub(r"(python3 scripts/check_\w+\.py --verbose) \$BASE(?=\s*$)", r"\1; \1 " + BASE, ln)
             if _LOST.search(ln):
                 unread.append(ln.strip())
                 continue
@@ -751,8 +755,8 @@ def selftest():
         got = named([step([bad_line])])
         arm(f"named: and only there: {bad_line}", got == ([], [bad_line]), got)
     arm("named: a flag's value that a matrix fills in is let through", named([step(["python3 scripts/a.py --shard ${{ matrix.shard }}/8 --out s-${{ matrix.shard }}.json"])]) == ([], []))
-    arm("named: `--verbose` changes what is printed, so the gate is a bare one, and scrub.yml's $BASE behind it is a pull request's",
-        named([step(["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose $BASE"])]) == (["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose"], []))
+    arm("named: `--verbose` changes what is printed, so the gate is a bare one, and scrub.yml's $BASE behind it asks it twice, as a push and as a pull request",
+        named([step(["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose $BASE"])]) == (["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose", "python3 scripts/check_c.py --verbose --base refs/remotes/origin/master"], []))
     arm("named: a comment that ends in a backslash takes no command with it, and an `if:` that names a gate's file is no command",
         named([step(["# a note \\", "python3 scripts/a.py --check"]) + "      - if: contains(github.event.head_commit.message, 'scripts/check_b.py')\n        run: python3 scripts/check_c.py\n"
                + "        if: hashFiles('scripts/check_d.py')\n"]) == (["python3 scripts/a.py --check", "python3 scripts/check_c.py"], []))

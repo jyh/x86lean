@@ -89,7 +89,7 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
   ```
     scripts/private_paths_history_baseline.tsv   TRACKED, committed 64ecb39 (2026-09-10 08:58)
       "PUB-1: record the accepted historical debt with the history arm -- 8 sites, 4 commits"
-    docs/QUEUE-2026.md                            "PUB-1 CLOSED 2026-09-10"
+    docs/QUEUE.md                                 "PUB-1 CLOSED 2026-09-10"
     blocked-on-captain register                   nothing outstanding for this
     `--history` today                             OK — 8 accepted across 4 commits, all baselined
   ```
@@ -100,8 +100,8 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
   quoted that prose instead of checking the register and the tree — the same class of error this very
   paragraph exists to correct, committed while correcting it.
   PUB-1 (accept vs rewrite) was ruled **ACCEPT** by the Captain 2026-09-09; salt's own precedent
-  (08/30) was the same. The recording act is BLOCKED on his word about the eighth site — filed in
-  `docs/QUEUE-2026.md`, on the blocked-on-captain register, and derived in `docs/DECISIONS.md` D182.
+  (08/30) was the same. The recording act was BLOCKED on his word about the eighth site until 2026-09-10 (closed, above) — filed in
+  `docs/QUEUE.md`, on the blocked-on-captain register, and derived in `docs/DECISIONS.md` D182.
 - Sources are PUBLIC ONLY, each with its licence in PROVENANCE.md from commit 1: Intel SDM
   (reading), ACL2 x86isa (BSD-3), K x86-64 (NCSA), Sail x86 (BSD), XED (Apache-2.0).
 - THIS SEAT NEVER OPENS AN EMPLOYER-LANE TREE (loca, holl, pcc-bios, safe_dav1d, safe_gif).
