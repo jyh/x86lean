@@ -52301,3 +52301,20 @@ None is under 10, for each of these jobs begins with a step that waits for the n
 - **D183's file names written out twice and D174's list of five derived files.** A reader understands the braces, and no gate reads either.
 
 **Limits.** The commands were run under Rosetta 2 alone, where the first set ends with 1 and the two faults with 1 and 2, as the page says. On Linux they are the same steps as the workflow's, and no run has read the page itself.
+
+## D790 — Row 571 (O4, O114): D784's reader of the first cases was right by luck (12-25, paris z186)
+
+**What it is about.** reader-gemini read D784 (line 327). `scripts/oracle_availability.py` takes the states of the first vector from the pipe of `x86lean-diff emit-acl2`. Its reader stopped at the next vector's first line, which is right, and had a second way out, for a stream of one vector, which was wrong.
+
+| where | what was wrong | now |
+|---|---|---|
+| `first_cases()` | for a stream of one vector it took one character off the last line, for the bracket that closes the list. The emitter writes that bracket on a line of its own, and a line for the reader behind it. The arm held my picture of the format, and not the format | a record ends where its brackets close, and nothing behind it gets in |
+| `pre_states()` | an emitter that died inside a record gave half a record | refused, with the emitter's exit code and its last words |
+| `rewrite()` | an address of the new instruction that stood in `:mem` already then stood there twice, and an instruction of no bytes was put in front of the line | refused |
+| the parser's arms | they drove a copy of the parser, written out in the self-test, and the red probe planted its faults in that copy | both use the parser that runs |
+
+**No answer of the probe was wrong by it.** The emitter writes hundreds of vectors, so the second way out was never taken. Asked again of the emitter itself: the old reader and the new one give the same 93 records, and the 2,986 forms of both tables written into each of them are the same text, 277,698 of 277,698, none refused. Cut to its first vector, the same stream is read whole by the new reader and not by the old.
+
+**Not taken.** A first vector with some of its cases missing and another vector behind it: the emitter builds every case before it writes the first and writes them in order, so it can not die into that. A result line without a case line, or a case with the index -1: this script numbers the cases itself, and `report()` refuses a form whose results are not as many as its states.
+
+**Held by** seven cases that are red on the old code, and four planted faults of `oa_parse_redprobe.py`, three of them in the parser that runs. The whole self-test asks x86isa through a file of 1.6 GB and waits for the disk (row 557).

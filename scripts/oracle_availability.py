@@ -2948,20 +2948,23 @@ FORMS = [
 
 def first_cases(lines):
     """(the case records of the first vector, whether another vector's came behind them). Nothing is read past that one's first line, so where the second
-    is False the emitter was at its end, or died."""
-    sel, first = [], None
+    is False the emitter was at its end, or died. A record ends where its brackets close: what stands behind the last one is the list's end and a line for
+    the reader. None in place of the records: one of them does not close."""
+    sel, first, depth = [], None, 0
     for l in lines:
         m = re.match(r'\s*\(:id "([^/"]+)/\d+"', l)
-        if m and first is not None and m[1] != first:
-            return sel, True
+        more = bool(m) and first is not None and m[1] != first
+        if m and (depth or more):
+            return None if depth else sel, more
         if m:
             first = m[1]
-            sel.append([l])
-        elif sel:
-            sel[-1].append(l)
-    if sel:
-        sel[-1][-1] = sel[-1][-1].rstrip()[:-1] + "\n"     # drop the defconst's close
-    return sel, False
+            sel.append([])
+        elif not depth:
+            continue
+        sel[-1].append(l)
+        bare = re.sub(r'"[^"]*"', "", l)
+        depth += bare.count("(") - bare.count(")")
+    return None if depth else sel, False
 
 
 def pre_states():
@@ -2982,12 +2985,12 @@ def pre_states():
         if more:
             p.terminate()           # it writes on for a pipe that nobody reads
         rc = p.wait()
-        if rc != 0 and not more:
+        if sel is None or rc != 0 and not more:
             # ⛔ SAY WHAT IT SAW (G5, 2026-09-13): `check=True` with the output captured raised a bare
             # CalledProcessError, and the caller's message then blamed a stale residue — on a fresh
             # clone whose only defect was that the binary had not been built yet.
             err.seek(0)
-            raise SystemExit(f"⛔ could not emit the differential cases (rc {rc}) — is "
+            raise SystemExit(f"⛔ could not emit the differential cases (rc {rc}{', a record without its end' if sel is None else ''}) — is "
                              f"`lake build x86lean-diff` done?\n{err.read()[-800:]}")
     if not sel:
         print("⛔ no pre-states recovered from `x86lean-diff emit-acl2`. A probe with no subject is not "
@@ -3034,7 +3037,7 @@ def rewrite(case, i, tag, hexbytes):
     pat = " ".join(r"\(#x%016x \. #x[0-9a-f]{2}\)" % (case_rip + k) for k in range(orig_len))
     rep = " ".join("(#x%016x . %s)" % (case_rip + k, b[k]) for k in range(len(b)))
     c[mem_i], nsub = re.subn(pat, rep, c[mem_i], count=1)
-    if nsub != 1 or "#x%016x" % (case_rip + len(b) - 1) not in c[mem_i]:
+    if nsub != 1 or not orig_len or any(c[mem_i].count("(#x%016x ." % (case_rip + k)) != 1 for k in range(len(b))):
         print("⛔ could not place %d instruction bytes at RIP for %s" % (len(b), tag))
         sys.exit(2)
     return "".join(c)
@@ -4660,21 +4663,8 @@ def parse_arms():
                            "literal from the driver — REFUSING rather than agreeing")]
 
     def counts(post_line, k=3):
-        res, cur = {}, None
         text = "".join("CASE id=probe/%d len=3\n%s\n" % (i, post_line) for i in range(k))
-        for l in text.splitlines():
-            if l.startswith("CASE "):
-                cur = re.search(r"id=(\S+)", l).group(1).rsplit("/", 1)[0]
-            elif l.startswith("POST ") and cur:
-                e, r, st, un = res.get(cur, (0, 0, 0, 0))
-                ref, rip = RE_REFUSED.search(l), RE_RIP.search(l)
-                if ref is None or rip is None: un += 1
-                elif ref.group(1) == "1": r += 1
-                elif int(rip.group(1), 16) == ENTRY_RIP: st += 1
-                else: e += 1
-                res[cur] = (e, r, st, un)
-                cur = None
-        return res.get("probe", (0, 0, 0, 0))
+        return _classify_post(text.splitlines()).get("probe", (0, 0, 0, 0))
 
     GOOD = "POST rax=0000000000000000 rip=%016x cf=0 refused=0"
     for label, line, want in (
@@ -4751,12 +4741,25 @@ def parse_arms():
             fails.append((f"per-case :rip stall check at 0x{hi_rip:016x}", f"got {got_st!r}"))
     # D784: the first vector's records alone, and nothing read behind the first line of the next one
     arms += 1
-    text = ["(defconst *c*\n", " '(\n", '  (:id "a_rr/0" :len 1\n', "   :mem (1))\n", '  (:id "a_rr/1" :len 1\n', "   :mem (2))\n", '  (:id "a_rr2/0" :len 1\n', "   :mem (3))\n", "  ))\n"]
-    it = iter(text)
-    for what, got, want in (("two of three", first_cases(it), ([text[2:4], text[4:6]], True)), ("what is left unread", list(it), text[7:]),
-                            ("one vector, to its end", first_cases(text[:6] + text[8:]), ([text[2:4], text[4:6] + ["  )\n"]], False)), ("none", first_cases(text[:2]), ([], False))):
+    text = ["(defconst *c*\n", " '(\n", '  (:id "a_rr/0" :len 1\n', "   :mem (1))\n", '  (:id "a_rr/1" :len 1\n', "   :mem (2))\n", '  (:id "a_rr2/0" :len 1\n', "   :mem (3))\n", "  ))\n", "emitted 3 ACL2 cases → /dev/stdout\n"]
+    it, two = iter(text), [text[2:4], text[4:6]]
+    for what, got, want in (("two of three", first_cases(it), (two, True)), ("what is left unread", list(it), text[7:]),
+                            ("one vector, to its end", first_cases(text[:6] + text[8:]), (two, False)), ("none", first_cases(text[:2]), ([], False)),
+                            ("a bracket in a name", first_cases(['  (:id "a(/0"\n', "   :mem (1))\n", "  ))\n"]), ([['  (:id "a(/0"\n', "   :mem (1))\n"]], False)),
+                            ("the emitter died in a record", first_cases(text[:5]), (None, False)), ("a record that does not close, and another vector", first_cases(text[:5] + text[6:]), (None, True))):
         if got != want:
             fails.append(("the cases of the first vector: " + what, f"got {got!r}"))
+    # an address of the instruction that stands twice in `:mem`, or an instruction without bytes, is refused: which byte ACL2 takes is not ours to guess
+    at = "(#x%016x . #x%02x)"
+    for what, n, mem in (("a byte of a longer form is there already", 1, [0, 1]), ("the old bytes stand twice", 1, [0, 9, 0]), ("no bytes", 0, [9]), ("CONTROL", 1, [0, 9])):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                rewrite([f'  (:id "a/0" :rip #x{ENTRY_RIP:016x} :len {n}\n', "   :bytes ()\n", "   :mem (%s))\n" % " ".join(at % (ENTRY_RIP + k, 0x90) for k in mem)], 0, "a", "90c3")
+            got = 0
+        except SystemExit as ex:
+            got = ex.code
+        if got != (0 if what == "CONTROL" else 2):
+            fails.append(("rewrite(): " + what, f"got {got!r}"))
     # and a record without its RIP is refused, not read at the usual one
     try:
         with contextlib.redirect_stdout(io.StringIO()):

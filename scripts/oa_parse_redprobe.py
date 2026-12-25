@@ -41,28 +41,20 @@ os.chdir(ROOT); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 SRC = open("scripts/oracle_availability.py", encoding="utf-8").read()
 
 PLANTS = [
- ("Q-A  residual restored in parse_arms' loop: unparsed -> executes",
-  [("                if ref is None or rip is None: un += 1\n"
-    "                elif ref.group(1) == \"1\": r += 1\n"
-    "                elif int(rip.group(1), 16) == ENTRY_RIP: st += 1\n"
-    "                else: e += 1\n"
-    "                res[cur] = (e, r, st, un)",
-    "                if ref is not None and ref.group(1) == \"1\": r += 1\n"
-    "                elif rip is not None and int(rip.group(1), 16) == ENTRY_RIP: st += 1\n"
-    "                else: e += 1\n"
-    "                res[cur] = (e, r, st, un)")],
+ ("Q-A  residual restored in _classify_post: unparsed -> executes",
+  [("            if ref is None or rip is None: un += 1\n"
+    "            elif ref.group(1) == \"1\": r += 1\n"
+    "            elif int(rip.group(1), 16) == cur_rip: st += 1\n",
+    "            if ref is not None and ref.group(1) == \"1\": r += 1\n"
+    "            elif rip is not None and int(rip.group(1), 16) == cur_rip: st += 1\n")],
   "arms 3,4,5,6 (every unparseable shape reads `executes`)"),
  ("Q-B  rip pattern loosened to [0-9a-f]+ (the D177 producer mismatch)",
   [(r'RE_RIP = re.compile(r"\brip=([0-9a-f]{16})\b")',
     r'RE_RIP = re.compile(r"\brip=([0-9a-f]+)")')],
   "arm 4 (base-10 rip)"),
- ("Q-C  stall test inverted (== becomes !=) in parse_arms' loop",
-  [("                elif int(rip.group(1), 16) == ENTRY_RIP: st += 1\n"
-    "                else: e += 1\n"
-    "                res[cur] = (e, r, st, un)",
-    "                elif int(rip.group(1), 16) != ENTRY_RIP: st += 1\n"
-    "                else: e += 1\n"
-    "                res[cur] = (e, r, st, un)")],
+ ("Q-C  stall test inverted (== becomes !=) in _classify_post",
+  [("            elif int(rip.group(1), 16) == cur_rip: st += 1\n",
+    "            elif int(rip.group(1), 16) != cur_rip: st += 1\n")],
   "arms 1,2 (both positive controls)"),
  ("Q-D  report() stops refusing on unparsed records",
   [("        if un:", "        if False:")], "arm 7 (report's refusal)"),
