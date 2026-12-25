@@ -119,8 +119,8 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-544 lines: 10 that stand on both, 534 that stand on processors alone.
-Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
+442 lines: 10 that stand on both, 432 that stand on processors alone.
+Their rows are written by hand in C, or by a file whose rows want no value (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md
 

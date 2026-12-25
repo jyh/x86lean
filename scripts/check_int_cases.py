@@ -29,7 +29,9 @@ for _i in range(8, 16):
     REG.update({f'r{_i}': (f'r{_i}', 64, 0), f'r{_i}d': (f'r{_i}', 32, 0), f'r{_i}w': (f'r{_i}', 16, 0), f'r{_i}b': (f'r{_i}', 8, 0)})
 WID = {'b': 8, 'w': 16, 'l': 32, 'q': 64}
 FLAGS = ('cf', 'pf', 'af', 'zf', 'sf', 'of')
-GS = 0x1fe8  # the harness's own segment base; FS is not in the records
+# The harness's own segment bases, which the records do not show (`mkPre` of Tests/Vectors.lean). A load through FS with no displacement and no
+# index has another one there (`fsBareBase`), so that it reads 0x2010. A base that is wrong here is a finding, or a case that is not computed.
+SEG = {None: 0, 'fs': 0x1fd8, 'gs': 0x1fe8}
 
 
 class Unseen(Exception):
@@ -56,12 +58,15 @@ class State:
     def un(self, *names):
         self.undef |= set(names)
 
+    def offset(self, o):
+        """The effective address, which LEA writes: the segment's base is no part of it."""
+        _, _seg, disp, base, index, scale = o
+        return (disp + (self.next if base == 'rip' else self.reg(base) if base else 0) + (self.reg(index) * scale if index else 0)) & M64
+
     def ea(self, o):
-        _, seg, disp, base, index, scale = o
-        a = disp + (self.next if base == 'rip' else self.reg(base) if base else 0) + (self.reg(index) * scale if index else 0)
-        if seg == 'fs':
-            raise Unseen
-        return (a + (GS if seg else 0)) & M64
+        _, seg, disp, base, index, _scale = o
+        bare = seg == 'fs' and not disp and not index
+        return (self.offset(o) + ((0x10 if base else 0x2010) if bare else SEG[seg])) & M64
 
     def load(self, a, n):
         self.canon(a)
@@ -409,7 +414,7 @@ GPR = {**{k: alu(k) for k in ('add', 'or', 'adc', 'sbb', 'and', 'sub', 'xor', 'c
        'div': div(False), 'idiv': div(True), **{k: bit(k) for k in ('bt', 'bts', 'btr', 'btc')}, **{k: scan(k) for k in ('bsf', 'bsr', 'lzcnt', 'tzcnt', 'popcnt')},
        'blsi': blsi, 'shlx': shx('shlx'), 'shrx': shx('shrx'), 'sarx': shx('sarx'), 'adcx': adx('cf'), 'adox': adx('of'), 'xchg': xchg, 'xadd': xadd,
        'cmpxchg': cmpxchg, 'mov': mov, 'movabs': mov, 'bswap': bswap, 'movbe': movbe,
-       'lea': lambda s, o, w: s.put(o[0], w, s.ea(o[1])), 'nop': lambda s, o, w: None,
+       'lea': lambda s, o, w: s.put(o[0], w, s.offset(o[1])), 'nop': lambda s, o, w: None,
        'push': lambda s, o, w: s.push(w, sgn(o[0][1], 64) if o[0][0] == 'i' else s.get(o[0], w)),
        'pop': lambda s, o, w: s.put(o[0], w, s.pop(w))}
 LOCKED = ('add', 'adc', 'and', 'btc', 'btr', 'bts', 'cmpxchg', 'cmpxchg8b', 'dec', 'inc', 'neg', 'not', 'or', 'sbb', 'sub', 'xadd', 'xor', 'xchg')
@@ -831,6 +836,15 @@ def selftest():
         read(t)(s)
         g = s.done()
         say(f'{t}: the register is loaded, the memory stands', (int(g[want[0]], 16), g['mem@0000000000001fe0']) == (want[1], m), g[want[0]])
+    # D795: a segment's base is part of the address of a load and a store, each segment its own, and no part of what LEA writes
+    m = {'mem@0000000000001fe0': ''.join('%02x' % i for i in range(64)), 'rax': hexw(7, 64), 'rbx': hexw(0x2000, 64)}
+    for t, k, want in (('movq %fs:0x28, %rax', 'rax', '2726252423222120'), ('movq %gs:0x28, %rax', 'rax', '3736353433323130'), ('leaq %fs:0x28, %rax', 'rax', hexw(0x28, 64)),
+                       ('leaq %gs:-8(%rax), %rax', 'rax', hexw(M64, 64)), ('movq %rax, %fs:0x28', 'mem@0000000000001fe0', '07' + '00' * 7),
+                       ('movq %fs:0x0, %rax', 'rax', '3736353433323130'), ('movq %fs:(%rbx), %rax', 'rax', '3736353433323130')):
+        s = State({**pre, **m}, 9)
+        read(t)(s)
+        g = s.done()[k]
+        say(f'{t} with a base for each segment', (g[64:80] if k[0] == 'm' else g) == want, want)
     none = [t for t in ('cpuid', 'rdtsc', 'popfq', 'ud1l %eax, %ecx', 'vpermq $1, %ymm0, %ymm1', 'addsd %xmm1, %xmm0', 'lock paddb %xmm1, %xmm0', 'paddz %xmm1, %xmm0',
                         'addz %rcx, %rax', 'addq %rzx, %rax', 'vmovd %ecx, %xmm0', 'vmovlps (%rbx), %xmm1, %xmm0', 'vpsllw %xmm1, %xmm2, %xmm0', 'addr32 movsb') if read(t)]
     say('forms that are not computed are not read', not none, none or '14 of 14 give nothing')
@@ -861,7 +875,7 @@ def main():
         return 2
     print(f"integer cases: {n['fields']} fields computed over {n['cases']} cases of {n['vectors']} vectors, {n['written']} of them moved by the "
           f"instruction; {n['stops']} more cases stop; {n['undefined']} undefined fields and {n['drawn']} drawn low parts, the same as the model's; findings {len(bad)}")
-    print(f"NOT COMPUTED: {n['unseen']} cases that turn on a byte or a segment base outside the records; vectors of other forms: {len(asm) - len(ops)}")
+    print(f"NOT COMPUTED: {n['unseen']} cases that turn on a byte outside the records; vectors of other forms: {len(asm) - len(ops)}")
     print('\n'.join('  ' + b for b in bad[:60]))
     if a.by_vector and not bad:
         by_vector(a.by_vector, collections.Counter({k: c for k, c in n.items() if isinstance(k, tuple)}))

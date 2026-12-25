@@ -453,7 +453,7 @@ def page(ls, nsets, nproc, refused=0, where=""):
           "## Forms whose every case stops", "", "That it stops was computed a third time. For INT3, UD2 and a LOCK that the instruction refuses, that is the whole rule; a form that can run has had no result asked of its vectors.", "",
           *(["- %s, %s, %s in user space" % (name(x), x[2], f"{x[3]:,}") for x in halts] or ["None."]), "",
           "## Forms whose limits nobody moved", "", "%s lines: %s." % (f"{sum(still.values()):,}", ", ".join("%s that stand on %s" % (f"{still[k]:,}", k) for k in kinds if still[k]) or "none"),
-          "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under \"Forms that x86isa was asked, and that were not computed a third time\", or nothing holds them."
+          "Their rows are written by hand in C, or by a file whose rows want no value (LIMITS.tsv says which), or their vectors stand under \"Forms that x86isa was asked, and that were not computed a third time\", or nothing holds them."
           + (" %s of them say `mask`: how the result is merged was moved, and not how it is made. For %s of these the same form without the mask has a line that says `rows`, so what "
              "is merged is asked there; %s." % (f"{len(alone):,}", f"{len(alone) - len(lone):,}", "not so for " + ", ".join(map(name, lone)) if lone else "there is no other") if alone else ""), "",
           "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier, and of the others it says `unmasked` and seldom names a modifier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), "",

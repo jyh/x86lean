@@ -1,7 +1,7 @@
 generator	notes	why not
 mk_aes_rows.py	D686	
 mk_bitstr_rows.py	D686	
-mk_bound_rows.py	-	no function builds its rows, so there is none to move
+mk_bound_rows.py	-	its rows want no value: a processor's answer is judged by a bound (D795)
 mk_cmp_rows.py	D686	
 mk_cvt_rows.py	D686	
 mk_evexa_rows.py	D684 D686	
@@ -55,11 +55,11 @@ mk_fma_rows.py	D686
 mk_gather_rows.py	D686	
 mk_int_rows.py	D686	
 mk_kcmp_rows.py	D686	
-mk_klogic_rows.py	-	no function builds its rows, so there is none to move
-mk_kmask_rows.py	-	no function builds its rows, so there is none to move
+mk_klogic_rows.py	D795	
+mk_kmask_rows.py	D795	
 mk_ksel_rows.py	D686	
 mk_mmxmov_rows.py	D686	
-mk_mmxsil_rows.py	-	no function builds its rows, so there is none to move
+mk_mmxsil_rows.py	D795	
 mk_movmsk_rows.py	D686	
 mk_mxcsr_rows.py	D686	
 mk_pcmp_rows.py	D686	

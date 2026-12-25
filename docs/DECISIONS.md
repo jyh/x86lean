@@ -52367,3 +52367,23 @@ No workflow has one of these shapes: the pool reads the same 142 and 3 gates fro
 **Left to the forge,** and named by `preflight_pool.py --checks` as before: `check_infra_names.py --history`, over a minute, where the hook asks the range of each push; and `check_pr_descriptions.py --open`, which reads the open pull requests.
 
 **A refusal that D790 lost.** `rewrite()` in `scripts/oracle_availability.py` puts a new instruction where the old one stood. D790 asked that each new byte stands once, which is true of no bytes at all, so an empty instruction was taken without a word where it had been refused. gemini found it. It is refused again, with an arm that is red on D790's rule. No form of the tables is empty, so no answer was wrong by it.
+
+## D795 — Row 536 (O4): the third computation reads FS, and the limits of three row files (12-25, paris z187)
+
+**The third computation left out every operand behind `%fs:`** (16 vectors, 1,520 cases; paris-gemini's item 81), and said that FS's base is not in the records. The harness sets it, as it sets GS's. `scripts/check_int_cases.py` has both now, and the other base that `fsBareBase` gives a load with no displacement and no index.
+
+- **LEA was wrong beside it, and no vector showed it:** its rule added GS's base to what LEA writes. The manual's effective address has no base in it. No vector is an LEA behind `%gs:`; the one behind `%fs:` was not computed.
+- **Asked here of the real emitter and of x86isa:** 1,520 of 1,520 cases computed, 128,064 fields and more, no finding. With LEA's old rule 93 findings, with the two bases exchanged 1,704; without the bare base 186 cases are not computed, and two arms of the self-test stop.
+- `docs/THIRD.tsv` still says that these 16 are not computed. A whole differential writes it, and the hosted run of this change is under way.
+
+**`hwprobe/LIMITS.tsv` gave four files a reason that was not so:** "no function builds its rows". D686 had asked for a function named `build`. `mk_mmxsil_rows.py`, `mk_kmask_rows.py` and `mk_klogic_rows.py` have a rule. Each number of it, one up and one down, and each `<` for `<=`, over their own rows:
+
+| file | rows | moves | a row's value changes | no row sees it |
+|---|---|---|---|---|
+| `mk_mmxsil_rows.py` | 848 | 210 | 198 | 12 |
+| `mk_kmask_rows.py` | 60 | 18 | 13 | 5 |
+| `mk_klogic_rows.py` | 237 | 33 | 22 | 11 |
+
+The 28 were read by hand: none is a gap. Eight are the same function (the larger of two equal words, a shift by the whole width, a ninth byte of eight), two stand where no row's kind uses the number, and 18 are in the wrong models that the self-tests keep. 104 lines of `docs/EVIDENCE.tsv` say `rows` in `limits` now, and no other column moved.
+
+**The fourth, `mk_bound_rows.py`, keeps its `-`, with a true reason:** its rows want no value, for a processor's answer is judged by a bound. Its pins stand on both sides of the bound itself. **Open:** none stands at the low end of the exponent. With `1 <= bexp(r)` moved to 0, a pattern of a denormal number is taken for an answer at 190 of the pairs tried in RCP's window, and no pin says no. It wants a line in `Tests/AnchorsBound.lean`.
