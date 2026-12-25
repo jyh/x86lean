@@ -23,7 +23,7 @@ comes from public sources. Nothing in it needs a credential.
 | Paper claim | Command (inside the container) | Expected output |
 |---|---|---|
 | The whole Lean tree builds | `bash artifact/measure.sh` | `lake-build rc=0 … lean_errors=0`, "Build completed successfully (86 jobs)" |
-| The axiom gate passes (the policy is in `TRUSTBASE.md`) | `bash scripts/axiom_gate.sh` | its CLEAN line, with the declaration count it read (6,577 at the pin). It takes 26 to 37 s on a built tree. In a fresh container it builds first. |
+| The axiom gate passes (the policy is in `TRUSTBASE.md`) | `bash scripts/axiom_gate.sh` | its CLEAN line, with the declaration count it read (6,578 at the pin). It takes 26 to 37 s on a built tree. In a fresh container it builds first. |
 | The differential validation (Sect. 5.1) | `bash artifact/measure-diff.sh` | the main-table line, below |
 | Every figure in the repository's manifest, `docs/CLAIMS.tsv`, re-derives at the commit it names | `python3 scripts/check_claims.py` | `check_claims: CLEAN — 113 published claim(s) re-derived and matching` (2 to 6 s). |
 
