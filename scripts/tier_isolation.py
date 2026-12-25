@@ -13,7 +13,8 @@ So the header is READ here: comments and doc comments go (they nest), then `modu
 that belongs to none of them. Prose that names the module is therefore no finding, as before. The imports are followed through every
 file of this repository, so the finding is the whole way from X86 to X86Native.
 
-NOT SEEN: a module of a package outside this repository that would import X86Native (none can: it is this repository's own).
+NOT SEEN: a module of a package outside this repository that would import X86Native (none can: it is this repository's own); and a name in «» that holds a dot,
+`import «Lab.Helper»`: Lean loads Lab.Helper.olean there, and this looks for Lab/Helper.lean (no file of ours has such a name).
 
     tier_isolation.py              rc 0 clean · rc 1 the tier is imported, or does not import X86 · rc 2 REFUSED: no library to read
     tier_isolation.py --selftest   planted trees, each red for its own reason, with the old grep beside them
@@ -147,6 +148,7 @@ def selftest():
         ("behind a name that holds `/-`", {syn: "import «Foo/-Bar»\nimport X86Native\n"}, 1, "X86/Syntax.lean → X86Native", True),
         ("behind a name in «» without a space", {syn: "import «A»import X86Native\n"}, 1, "X86/Syntax.lean → X86Native", False),
         ("a module of the tier's own folder", {syn: "import X86Native.More\n"}, 1, "X86/Syntax.lean → X86Native.More", True),
+        ("a dot alone ends the header", {syn: "import X86.Basic\n.\nimport X86Native\n"}, 0, "CLEAN", None),
         ("the root file itself", {"X86.lean": "import X86.Basic\nimport X86Native\n"}, 1, "X86.lean → X86Native", True),
         ("by way of a third file", {syn: "import Lab\n", "Lab.lean": "import X86.Basic\nimport X86Native\n"}, 1, "X86/Syntax.lean → Lab.lean → X86Native", False),
         ("the same third file, not imported by X86", {"Lab.lean": "import X86.Basic\nimport X86Native\n"}, 0, "CLEAN", None),

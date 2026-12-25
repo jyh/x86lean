@@ -4412,8 +4412,9 @@ def _encode_one(a, objdump, td):
 
 
 def encode_forms(asms, objdump="objdump", size=400):
-    """{asm: hex}. D765: up to `size` forms in one .s, each behind a label of its own, and the listing is cut at the labels, so no form can take or shift
-    a neighbour's bytes. A .s that the assembler refuses is halved until the refused form stands alone: it is NAMED, as when each form had its own .s. Where
+    """{asm: hex}. D765: up to `size` forms in one .s, each behind a label of its own, and the listing is cut at the labels, so no form in use can take or shift
+    a neighbour's bytes. In use is each form that the tools here write, one whole instruction: 8,098 were asked in the batch and alone, and all agreed (row 549). NOT SUPPORTED, for it reaches
+    the next form: a prefix or a cut opcode alone, alignment, `.code32`, `.macro`, `.set`, the dot, and a jump to a neighbour's label. A .s that the assembler refuses is halved until the refused form stands alone: it is NAMED, as when each form had its own .s. Where
     the labels of the listing are not the ones that were written (a form without a byte), the forms are asked one by one."""
     out = {}
 

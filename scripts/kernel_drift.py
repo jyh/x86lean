@@ -541,7 +541,7 @@ def once(fn):
     @functools.wraps(fn)
     def ask(*a, **k):
         named = [x for x in a[:revs] if isinstance(x, str)]
-        key = (fn.__name__, tuple(tuple(x) if isinstance(x, list) else x for x in a), tuple(sorted(k.items())))
+        key = (fn.__name__, tuple(tuple(x) if isinstance(x, list) else frozenset(x) if isinstance(x, set) else x for x in a), tuple(sorted(k.items())))
         if len(a) < revs or not all(re.fullmatch(r"[0-9a-f]{40}", x) for x in named):
             return fn(*a, **k)
         if _ANSWERS.get(key) is None:
@@ -560,7 +560,8 @@ def _changed_paths(base, head, repo=ROOT):
 
 @once
 def _is_ancestor(lo, hi, repo=ROOT):
-    return subprocess.run(["git", "merge-base", "--is-ancestor", lo, hi], cwd=repo, capture_output=True).returncode == 0
+    """True, False, or None where git could not say (row 549: rc 128, a commit that this clone does not have). A caller that asks for a Yes reads None as a No."""
+    return {0: True, 1: False}.get(subprocess.run(["git", "merge-base", "--is-ancestor", lo, hi], cwd=repo, capture_output=True).returncode)
 
 
 @once
@@ -652,9 +653,11 @@ def _exe_roots_at(rev, repo=ROOT):
 def _imported_at(rev, repo=ROOT):
     """{module} named by any `import` line of any tracked `.lean` in `rev`.
     ⛔ Parsed in Python. `git grep -E '\\b…'` matches nothing on this git (fleet map),
-    so no word boundary is asked of git."""
-    out = subprocess.run(["git", "grep", "-h", "-e", "import", rev, "--", "*.lean"],
-                         cwd=repo, capture_output=True, text=True).stdout
+    so no word boundary is asked of git. None where git could not read `rev` (row 549): rc 1 says that no line has the word."""
+    r = subprocess.run(["git", "grep", "-h", "-e", "import", rev, "--", "*.lean"], cwd=repo, capture_output=True, text=True)
+    if r.returncode not in (0, 1):
+        return None
+    out = r.stdout
     mods = set()
     for ln in out.splitlines():
         toks = ln.split("--", 1)[0].split()
@@ -692,7 +695,7 @@ def unprofiled_root_at(path, rev, repo=ROOT, _memo=None):
     if ("deep", rev) not in memo:
         memo[("deep", rev)] = (_profiled_at(_tree_paths(rev, repo)), _imported_at(rev, repo))
     profiled, imported = memo[("deep", rev)]
-    return not (path in profiled or kernel_mod_name(path) in imported)
+    return imported is not None and not (path in profiled or kernel_mod_name(path) in imported)
 
 
 def unprofiled_root_reason(path, base, head, repo=ROOT, _memo=None):
@@ -2120,6 +2123,20 @@ def selftest():
     ok([_asks(lambda: _is_ancestor(_x3, _x1, _xr)) for _ in "ab"] == [(False, 1), (False, 0)], "…a No is remembered like a Yes")
     _xg("rm", "-q", "lakefile.toml"); _xg("commit", "-qm", "no lakefile"); _x2 = _xg("rev-parse", "HEAD")
     ok([_asks(lambda: _exe_roots_at(_x2, _xr)) for _ in "ab"] == [(None, 1)] * 2, "⛔ …and what could not be read is asked again", plant="None remembered")
+    # row 549: a name that is no full sha, though it holds 40 characters or more, is asked each time; git's own failure is no answer, and a set of paths is asked like a list
+    _long = "a-branch-with-a-name-of-more-than-40-letters"
+    _xg("branch", _long, _x3)
+    ok([_of(r)[1] for r in (_x3 + "^", _x3 + "~1", _long) for _ in "ab"] == [4] * 6, "…and so is `sha^`, `sha~1` or a long branch name", plant="40 characters remembered")
+    ok([_asks(lambda: _touches(_x1, _x3, {"X86/A.lean"}, _xr)) for _ in "ab"] == [(True, 1), (True, 0)], "…a set of paths is asked, and remembered")
+    _far = scratch.mkdtemp("x86lean-driftfar-")
+    subprocess.run(["git", "init", "-q", _far], check=True)
+    _a0 = _is_ancestor(_x1, _x3, _far), _imported_at(_x3, _far)
+    subprocess.run(["git", "fetch", "-q", _xr, _long], cwd=_far, check=True)
+    _a1 = _is_ancestor(_x1, _x3, _far), _imported_at(_x3, _far)
+    ok(_a0 == (None, None) and _a1[0] is True and "X86.New" in _a1[1], f"⛔ …and a commit that git does not have is no No: the question is asked again when it is there (got {_a0}, then {_a1})",
+       plant="git's failure remembered")
+    _u = lambda imported: unprofiled_root_at("Main.lean", _x3, _xr, {("roots", _x3): {"Main.lean"}, ("deep", _x3): (set(), imported)})
+    ok(_u(set()) is True and _u(None) is False, "⛔ …and where the imports could not be read, no root is argued away", plant="unread imports taken for none")
     _mods = kd.kernel_cost.modules
     _p1 = _profiled_at(["X86/A.lean", "Main.lean"])
     try:
