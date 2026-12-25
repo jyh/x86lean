@@ -1,7 +1,7 @@
 """hwprobe/rows_on_x86isa.py — hwprobe's rows on ACL2 x86isa, the column the referee is compared with (D266).
 
-From the repository root, after `scripts/setup_oracle.sh` and an `x86lean-diff emit-acl2 run/cases.lsp`
-(one emitted case is the template):
+From the repository root, after `scripts/setup_oracle.sh` and `lake build x86lean-diff`
+(the template case is streamed from `x86lean-diff emit-acl2 /dev/stdout` via `oracle_availability.pre_states()`):
     python3 hwprobe/rows_on_x86isa.py gen          # run/hwprobe_cases.lsp and run/hwprobe_drive.lsp
     vendor/acl2/saved_acl2 < run/hwprobe_drive.lsp > run/hwprobe_acl2.out
     python3 hwprobe/rows_on_x86isa.py score        # one line per row; the last line is the count
@@ -14,6 +14,7 @@ import re, os, sys
 import mk_rows as M
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+import oracle_availability as OA  # noqa: E402
 import portable as P  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,31 +48,29 @@ def prows():
     return list(M.PROWS)
 
 
-def gen():
-    src = open(os.path.join(RUN, "cases.lsp"), encoding="utf-8").read()
-    rec = re.search(r'  \(:id "minsd_x1_x0/0".*?(?=\n  \(:id )', src, re.S).group(0)
+def mk_case(template, cid, bs, x0, x1, mx):
+    """Rewrite one emitted pre-state case `template` at its own `:rip` for hwprobe row `cid`."""
+    r = OA.rewrite(template, 0, cid, bs).rstrip("\n")
+    r = r.replace(f'(:id "{cid}/0"', f'(:id "{cid}"', 1)
+    r, n0 = re.subn(r'\(0 \. #x[0-9a-f]{32}\)', '(0 . #x%032x)' % x0, r, count=1)
+    r, n1 = re.subn(r'\(1 \. #x[0-9a-f]{32}\)', '(1 . #x%032x)' % x1, r, count=1)
+    # the hardware probe loads `a` from %rdi, and cvtsi2sd reads %edi: the GPR must carry it too
+    r, n7 = re.subn(r'\(7 \. #x[0-9a-f]{16}\)', '(7 . #x%016x)' % (x0 & ((1 << 64) - 1)), r, count=1)
+    if (n0, n1, n7) != (1, 1, 1) or ':rflags' not in r:
+        raise SystemExit(f"⛔ rows_on_x86isa: template missing expected fields for {cid} ({n0},{n1},{n7})")
+    r = re.sub(r':mxcsr #x[0-9a-f]+\s*', '', r)   # the emitter writes one since B0; ours must be the only one
+    return r.replace(':rflags', ':mxcsr #x%08x :rflags' % mx, 1)
 
-    def mk(cid, bs, x0, x1, mx):
-        bs = bytes.fromhex(bs)
-        r = rec.replace('"minsd_x1_x0/0"', '"%s"' % cid)
-        r = re.sub(r':len \d+', ':len %d' % len(bs), r, count=1)
-        r = re.sub(r':bytes \([^)]*\)', ':bytes (' + ' '.join('#x%02x' % b for b in bs) + ')', r, count=1)
-        r = re.sub(r'\(#x000000000040000[0-9a-f] \. #x[0-9a-f]{2}\) ?', '', r)
-        r = r.replace(':mem (', ':mem (' + ' '.join('(#x%016x . #x%02x)' % (0x400000 + i, b)
-                                                    for i, b in enumerate(bs)) + ' ', 1)
-        r = re.sub(r'\(0 \. #x[0-9a-f]{32}\)', '(0 . #x%032x)' % x0, r, count=1)
-        r = re.sub(r'\(1 \. #x[0-9a-f]{32}\)', '(1 . #x%032x)' % x1, r, count=1)
-        # the hardware probe loads `a` from %rdi, and cvtsi2sd reads %edi: the GPR must carry it too
-        r = re.sub(r'\(7 \. #x[0-9a-f]{16}\)', '(7 . #x%016x)' % (x0 & ((1 << 64) - 1)), r, count=1)
-        r = re.sub(r':mxcsr #x[0-9a-f]+\s*', '', r)   # the emitter writes one since B0; ours must be the only one
-        return r.replace(':rflags', ':mxcsr #x%08x :rflags' % mx, 1)
 
-    out = [mk(n, BYTES[fn], a, b, mx) for (n, fn, mx, a, b, want, mask, fl) in rows()]
-    out += [mk(n, BYTES[fn], A, B, mx) for (n, fn, mx, A, B, want, fl) in prows()]
-    out.append(mk("CONTROL_last", "f20f59c1", 0x3FF8000000000000, 0x4000000000000000, 0x1F80))
-    with open(os.path.join(RUN, "hwprobe_cases.lsp"), "w", encoding="utf-8") as fh:
+def gen(template=None):
+    tpl = OA.pre_states()[0] if template is None else template
+    out = [mk_case(tpl, n, BYTES[fn], a, b, mx) for (n, fn, mx, a, b, want, mask, fl) in rows()]
+    out += [mk_case(tpl, n, BYTES[fn], A, B, mx) for (n, fn, mx, A, B, want, fl) in prows()]
+    out.append(mk_case(tpl, "CONTROL_last", "f20f59c1", 0x3FF8000000000000, 0x4000000000000000, 0x1F80))
+    os.makedirs(RUN, exist_ok=True)
+    with open(os.path.join(RUN, "hwprobe_cases.lsp"), "w", encoding="utf-8", newline="") as fh:
         fh.write('(in-package "X86ISA")\n(defconst *x86lean-cases*\n \'(\n' + "\n".join(out) + "\n ))\n")
-    with open(os.path.join(RUN, "hwprobe_drive.lsp"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(RUN, "hwprobe_drive.lsp"), "w", encoding="utf-8", newline="") as fh:
         fh.write(DRIVE)
     print("cases", len(out), "excluded", sorted(EXCLUDED))
 

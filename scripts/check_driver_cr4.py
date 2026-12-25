@@ -162,28 +162,36 @@ def build_cases(pres, path):
     return len(body)
 
 
-def parse(text):
-    """{tag: Counts} over a driver transcript.  ⛔ PURE STRING WORK AND SEPARATE
-    FROM `run()` ON PURPOSE: the defect this function was rewritten for is a
-    PARSING defect, so its red arms must be able to fire without ACL2.  An arm
-    behind a 20-second oracle run is a discipline; an arm that runs in
+def parse(text, case_rips=None):
+    """{tag: Counts} over a driver transcript, comparing each case's post-RIP against
+    its own entry RIP (`case_rips[idx]`, defaulting to `OA.ENTRY_RIP` when omitted; D793).
+    ⛔ PURE STRING WORK AND SEPARATE FROM `run()` ON PURPOSE: the defect this function was
+    rewritten for is a PARSING defect, so its red arms must be able to fire without ACL2.
+    An arm behind a 20-second oracle run is a discipline; an arm that runs in
     microseconds is a gate ([[feedback-make-the-probe-cheap]])."""
-    res, cur = {}, None
+    res, cur, cur_rip = {}, None, OA.ENTRY_RIP
     for line in text.splitlines():
         m = re.match(r"^CASE id=(\S+) len=", line)
         if m:
-            cur = m.group(1).rsplit("/", 1)[0]
+            parts = m.group(1).rsplit("/", 1)
+            cur = parts[0]
+            if case_rips is None:
+                cur_rip = OA.ENTRY_RIP
+            elif len(parts) == 2 and parts[1].isdigit() and int(parts[1]) < len(case_rips):
+                cur_rip = case_rips[int(parts[1])]
+            else:
+                cur_rip = None
             continue
         if line.startswith("POST ") and cur:
             c = res.get(cur, ZERO)
             ref, rip = RE_REFUSED.search(line), RE_RIP.search(line)
-            if ref is None or rip is None:
+            if ref is None or rip is None or cur_rip is None:
                 # ⛔ NOT `executes`.  See the RE_REFUSED comment: this is the
                 # branch the whole repair exists for.
                 c = c._replace(unparsed=c.unparsed + 1)
             elif ref.group(1) == "1":
                 c = c._replace(refuses=c.refuses + 1)
-            elif int(rip.group(1), 16) == OA.ENTRY_RIP:
+            elif int(rip.group(1), 16) == cur_rip:
                 # ⚠️ A STALL IS `rip UNCHANGED`, not `rip != entry + len` — a form
                 # whose meaning is to move RIP elsewhere (a jump, a taken branch,
                 # or a `rep` signalling another iteration by NOT advancing, D46)
@@ -197,7 +205,7 @@ def parse(text):
     return res
 
 
-def run(cases_path, driver_path, out_path):
+def run(cases_path, driver_path, out_path, case_rips=None):
     acl2 = os.environ.get("ACL2", os.path.join(ROOT, "vendor/acl2/saved_acl2"))
     if not os.access(acl2, os.X_OK):
         die(f"no ACL2 image at {acl2} — run scripts/setup_oracle.sh")
@@ -210,7 +218,7 @@ def run(cases_path, driver_path, out_path):
         "(x86l-run-all *x86lean-cases* x86 state)\n")
     with open(out_path, "w", encoding="utf-8") as fh:
         subprocess.run([acl2], stdin=open(drive, encoding="utf-8"), stdout=fh, stderr=subprocess.STDOUT)
-    return parse(open(out_path, encoding="utf-8").read())
+    return parse(open(out_path, encoding="utf-8").read(), case_rips=case_rips)
 
 
 def verdict(res, n, tag, forms=None):
@@ -266,8 +274,9 @@ def measure():
     open(drv_off, "w", encoding="utf-8").write(base.replace(
         CTRS_DEFCONST, "(defconst *x86l-ctrs* nil)", 1))
 
-    on = verdict(run(cases, drv_on, os.path.join(tmp, "on.out")), len(pres), "ON")
-    off = verdict(run(cases, drv_off, os.path.join(tmp, "off.out")), len(pres), "OFF")
+    case_rips = [OA._case_rip(c) for c in pres]
+    on = verdict(run(cases, drv_on, os.path.join(tmp, "on.out"), case_rips=case_rips), len(pres), "ON")
+    off = verdict(run(cases, drv_off, os.path.join(tmp, "off.out"), case_rips=case_rips), len(pres), "OFF")
     return on, off, len(pres)
 
 
@@ -391,6 +400,16 @@ def parser_arms():
     if any(r is not None for r, _why in v.values()):
         fails.append(("verdict() must report an all-unparsed arm for EVERY form",
                       repr({k: v[k][0] for k in v})))
+
+    # ARM 9 (D793; D653 added the state): per-case entry RIP (e.g. 0x00007fff12345678). Comparing
+    #   against OA.ENTRY_RIP alone silently scores a high-RIP stall as `executes`.
+    hi_rip = 0x00007FFF12345678
+    c_st = parse(transcript(GOOD % hi_rip), case_rips=[hi_rip] * 3).get("probe", ZERO)
+    c_ex = parse(transcript(GOOD % (hi_rip + 3)), case_rips=[hi_rip] * 3).get("probe", ZERO)
+    arms += 1
+    if c_st != Counts(executes=0, refuses=0, stalls=3, unparsed=0) or c_ex != Counts(executes=3, refuses=0, stalls=0, unparsed=0):
+        fails.append(("per-case :rip stall check at 0x%016x must score stall/executes" % hi_rip,
+                      f"stall={c_st!r}, adv={c_ex!r}"))
     return (not fails), arms, fails
 
 

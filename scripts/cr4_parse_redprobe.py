@@ -17,7 +17,7 @@ the thing under test ([[feedback-a-gate-is-not-exempt-from-its-own-defect]]).
     silence ([[feedback-probe-silence-has-two-causes]]).
   * Arms 6 and 7 are TWO arms and not one wearing two names: P-G fires 6 without
     7 and P-H fires 7 without 6 ([[feedback-two-arms-that-agree-to-the-case]]).
-  * All SEVEN arms — the two positive controls included, via P-I — are fired by
+  * All EIGHT arms — the two positive controls included, via P-I — are fired by
     at least one plant.  An arm no plant can fire is a green light wired to
     nothing ([[feedback-a-claim-the-vectors-cannot-distinguish]]).
   * Three of the author's nine expectations were WRONG and the arms were right
@@ -54,19 +54,19 @@ os.chdir(ROOT); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 SUBJECT = "scripts/check_driver_cr4.py"
 SRC = open(SUBJECT, encoding="utf-8").read()
 
-GUARD = """            if ref is None or rip is None:
+GUARD = """            if ref is None or rip is None or cur_rip is None:
                 # ⛔ NOT `executes`.  See the RE_REFUSED comment: this is the
                 # branch the whole repair exists for.
                 c = c._replace(unparsed=c.unparsed + 1)"""
-STALL = "            elif int(rip.group(1), 16) == OA.ENTRY_RIP:"
+STALL = "            elif int(rip.group(1), 16) == cur_rip:"
 
 PLANTS = [
  ("P-A  residual restored: unparsed counted as `executes` (THE SHIPPED DEFECT)",
   [("c = c._replace(unparsed=c.unparsed + 1)", "c = c._replace(executes=c.executes + 1)")],
   {3, 4, 6, 7}),
- ("P-B  stall branch deleted: rip==ENTRY_RIP counted as `executes`",
+ ("P-B  stall branch deleted: rip==cur_rip counted as `executes`",
   [("c = c._replace(stalls=c.stalls + 1)", "c = c._replace(executes=c.executes + 1)")],
-  {2}),
+  {2, 8}),
  ("P-C  rip pattern loosened to [0-9a-f]+ (the D177 producer mismatch)",
   [(r'RE_RIP = re.compile(r"\brip=([0-9a-f]{16})\b")',
     r'RE_RIP = re.compile(r"\brip=([0-9a-f]+)")')],
@@ -83,8 +83,8 @@ PLANTS = [
     r'RE_REFUSED = re.compile(r"(?:\brefused=([01])\b)?")')],
   {6}),
  ("P-H  `rip=` becomes optional-and-safe (missing rip ⇒ 'not a stall')",
-  [(GUARD, "            if ref is None:\n                c = c._replace(unparsed=c.unparsed + 1)"),
-   (STALL, "            elif rip is not None and int(rip.group(1), 16) == OA.ENTRY_RIP:")],
+  [(GUARD, "            if ref is None or cur_rip is None:\n                c = c._replace(unparsed=c.unparsed + 1)"),
+   (STALL, "            elif rip is not None and int(rip.group(1), 16) == cur_rip:")],
   # ⚠️ {4, 7}, NOT {7}: to this plant an UNMATCHED rip and a MISSING rip are the
   #   same condition, so arm 4's base-10 line is swept up with arm 7's. The
   #   separation claim survives and is narrower than "fires 7 alone": P-G fires
@@ -94,16 +94,20 @@ PLANTS = [
  #   decoration: inverting the stall test makes an advanced rip read `stalls` and
  #   an unchanged rip read `executes`, so BOTH controls must go red at once.
  ("P-I  stall test inverted (== becomes !=)",
-  [("            elif int(rip.group(1), 16) == OA.ENTRY_RIP:",
-    "            elif int(rip.group(1), 16) != OA.ENTRY_RIP:")],
-  {1, 2}),
+  [("            elif int(rip.group(1), 16) == cur_rip:",
+    "            elif int(rip.group(1), 16) != cur_rip:")],
+  {1, 2, 8}),
+ ("P-J  per-case `:rip` reverted to `OA.ENTRY_RIP` (D793)",
+  [("            elif int(rip.group(1), 16) == cur_rip:",
+    "            elif int(rip.group(1), 16) == OA.ENTRY_RIP:")],
+  {8}),
  # ⚠️ THE TWO HALF-PLANTS BELOW CRASH RATHER THAN MISREPORT.  That is a real red
  #   — a traceback is strictly louder than a wrong number — but it is NOT an arm
  #   firing, and saying so would launder a crash into a gate reading.
  ("P-D  `refused=` requirement dropped outright (rip alone decides)",
-  [("if ref is None or rip is None:", "if rip is None:")], {-1}),
+  [("if ref is None or rip is None or cur_rip is None:", "if rip is None or cur_rip is None:")], {-1}),
  ("P-E  `rip=` requirement dropped outright (refused alone decides)",
-  [("if ref is None or rip is None:", "if ref is None:")], {-1}),
+  [("if ref is None or rip is None or cur_rip is None:", "if ref is None or cur_rip is None:")], {-1}),
 ]
 
 def run_with(src):
@@ -126,6 +130,7 @@ def ids(fails):
         elif lab.startswith("verdict()"): out.add(5)
         elif "NO `refused=`" in lab: out.add(6)
         elif "NO `rip=`" in lab: out.add(7)
+        elif "per-case :rip" in lab: out.add(8)
         else: out.add(0)
     return out
 
@@ -149,9 +154,9 @@ for name, pairs, expect in PLANTS:
                                                 sorted(got), sorted(expect)))
     for lab, _ in fails:
         print("      · %s" % lab)
-print("\nDISTINCT ARMS DEMONSTRATED LIVE BY A PLANT: %s of 1..7" % sorted(fired))
+print("\nDISTINCT ARMS DEMONSTRATED LIVE BY A PLANT: %s of 1..8" % sorted(fired))
 print("⭐ ARMS 6 AND 7 ARE TWO ARMS, NOT ONE: P-G fires 6 without 7, P-H fires 7 without 6.")
-print("⇒ ALL SEVEN ARMS ARE DEMONSTRATED LIVE BY AT LEAST ONE PLANT, the two positive")
+print("⇒ ALL EIGHT ARMS ARE DEMONSTRATED LIVE BY AT LEAST ONE PLANT, the two positive")
 print("  controls included (P-I). An arm no plant can fire is a green light wired to")
 print("  nothing ([[feedback-a-claim-the-vectors-cannot-distinguish]]).")
 print("\nRED PROBE: %s" % ("every plant fired exactly what it should"

@@ -25,7 +25,7 @@ obey.
   FIELD IT READS.  The offset here is 1, and the reason is this paragraph.
 
 ⭐ THE CONTROLS ARE NOT OPTIONAL AND ARE NOT THE CALLER'S JOB.  This script
-appends two forms to whatever it is asked to probe:
+appends three forms to whatever it is asked to probe:
 
   CTRLPOS  `andq %rcx, %rax`   — the SDM leaves AF undefined, and this is the
                                  instruction whose undefined AF first forced the
@@ -34,16 +34,21 @@ appends two forms to whatever it is asked to probe:
                                  case.
   CTRLNEG  `movq %rcx, %rax`   — writes no flag at all.  It MUST come back with
                                  nothing undefined.
+  CTRLSTALL `movmskps %xmm1, %eax` — x86isa leaves RIP where it was and does not
+                                 refuse (D170).  It MUST come back as stalled in
+                                 every case, and the other two in none: until D793
+                                 a stall was printed as an execution.
 
-If either control fails the script exits 2 and reports NOTHING ELSE, because a
+If a control fails the script exits 2 and reports NOTHING ELSE, because a
 probe that cannot see its own control has not measured the subject — it has
 measured its own blindness.  Batch 18's even offset is caught by CTRLPOS in 4.7
 seconds.
 
-THE PRE-STATES ARE THE HARNESS'S OWN.  The cases are built by patching the bytes
-of the `mov_d` cases inside `run/cases.lsp`, the file `x86lean-diff emit-acl2`
-generates, so the states a probe reports on are the states the differential run
-will actually use — not a re-implementation of them that can drift.
+THE PRE-STATES ARE THE HARNESS'S OWN.  The cases are streamed from the first
+vector of `x86lean-diff emit-acl2 /dev/stdout` via `oracle_availability.pre_states()`
+and patched at each case's own `:rip` via `oracle_availability.rewrite()` (D793),
+so the states a probe reports on are the states the differential run will actually
+use — not a stale `run/cases.lsp` or a re-implementation that can drift.
 
 USAGE
     python3 scripts/oracle_undef_probe.py FORMS.txt [--keep]
@@ -59,7 +64,6 @@ either is copied.
 """
 import os, re, subprocess, sys, tempfile, collections
 import scratch  # scratch dirs that get removed (591 MB leak, 2026-09-09)
-import lean_route  # desk MB: routed through scripts/lean_route.py (fleet lock on a shared seat, bare lake on a runner)
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS. This script dispatched on
 # `"--x" in sys.argv` and otherwise fell through to its main path, so a mistyped
@@ -74,12 +78,15 @@ if __name__ == "__main__":
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import oracle_availability as OA
 
 # ⛔ ODD.  See the header.  An even offset cannot flip a one-bit field.
 UNDEF_OFFSET = 1
 
 CONTROLS = [("CTRLPOS_and_q", "andq %rcx, %rax", "positive: AF is undefined"),
-            ("CTRLNEG_mov_q", "movq %rcx, %rax", "negative: writes no flag")]
+            ("CTRLNEG_mov_q", "movq %rcx, %rax", "negative: writes no flag"),
+            ("CTRLSTALL_movmskps", "movmskps %xmm1, %eax", "stall: RIP stays, no refusal")]
 
 
 def die(msg, code=2):
@@ -136,51 +143,20 @@ def assemble(forms, tmp):
 
 
 def load_pre_states():
-    """The 82 `mov_d` cases from the harness's own emitted file."""
-    p = "run/cases.lsp"
-    if not os.path.exists(p):
-        print("── emitting the differential cases (run/cases.lsp is absent) ──")
-        if lean_route.run("build", ["x86lean-diff"]).returncode != 0:
-            die("building x86lean-diff failed")
-        if run(f"lake env .lake/build/bin/x86lean-diff emit-acl2 {p}").returncode != 0:
-            die("emit-acl2 failed")
-    lines = open(p, encoding="utf-8").read().splitlines()
-    cases, i = [], 0
-    while i < len(lines):
-        if lines[i].startswith('  (:id "mov_d/'):
-            cases.append(lines[i:i + 5])
-            i += 5
-        else:
-            i += 1
-    if not cases:
-        die("no `mov_d` cases found in run/cases.lsp — the emitter's shape changed. "
-            "A probe that cannot find its pre-states reports a failure, not a pass.")
-    return cases
+    """The first vector's real pre-states, streamed from `x86lean-diff emit-acl2 /dev/stdout` via OA.pre_states()."""
+    return OA.pre_states()
 
 
 def build_cases(forms, bytes_by_id, pres, out_path):
-    body = ['(in-package "X86ISA")', "", "(defconst *x86lean-cases*", " '("]
-    n = 0
+    body = []
     for fid, _ in forms:
         hexb = bytes_by_id[fid]
-        bs = [int(hexb[k:k + 2], 16) for k in range(0, len(hexb), 2)]
-        codemem = " ".join("(#x%016x . #x%02x)" % (0x400000 + k, bs[k]) for k in range(len(bs)))
-        for blk in pres:
-            idx = re.match(r'\s*\(:id "mov_d/(\d+)"', blk[0]).group(1)
-            l0 = re.sub(r'\(:id "[^"]+"', f'(:id "{fid}/{idx}"', blk[0], count=1)
-            l0 = re.sub(r":len \d+", f":len {len(bs)}", l0, count=1)
-            l1 = ":bytes (%s)" % " ".join("#x%02x" % x for x in bs)
-            l4 = re.sub(r"\(#x0000000000400000 \. #x[0-9a-f]{2}\) "
-                        r"\(#x0000000000400001 \. #x[0-9a-f]{2}\)",
-                        codemem, blk[4].rstrip(), count=1)
-            if l4 == blk[4].rstrip():
-                die("could not patch the code bytes of a `mov_d` case — the emitter's "
-                    "memory layout changed")
-            body += [l0, l1, blk[2], blk[3], l4]
-            n += 1
-    body.append("))")
-    open(out_path, "w", encoding="utf-8").write("\n".join(body) + "\n")
-    return n
+        for i, blk in enumerate(pres):
+            body.append(OA.rewrite(blk, i, fid, hexb))
+    open(out_path, "w", encoding="utf-8", newline="").write(
+        '(in-package "X86ISA")\n\n(defconst *x86lean-cases*\n \'(\n' + "".join(body) + "))\n"
+    )
+    return len(body)
 
 
 def oracle_run(cases_path, driver, out_path):
@@ -251,13 +227,18 @@ def main():
 
     agg = collections.OrderedDict()
     for cid in A:
-        form = cid.rsplit("/", 1)[0]
+        form, idx = cid.rsplit("/", 1)
         fa, fb = fields(A[cid]), fields(B[cid])
-        d = agg.setdefault(form, {"n": 0, "ref": 0, "undef": collections.Counter(),
+        if fa.get("refused") not in ("0", "1") or not re.fullmatch("[0-9a-f]{16}", fa.get("rip", "")):
+            die(f"case {cid}: the oracle's line has no `refused=` and `rip=` that can be read, "
+                f"so it is no execution: {A[cid][:80]!r}")
+        d = agg.setdefault(form, {"n": 0, "ref": 0, "stall": 0, "undef": collections.Counter(),
                                   "cases_undef": 0})
         d["n"] += 1
-        if fa.get("refused") == "1":
+        if fa["refused"] == "1":
             d["ref"] += 1
+        elif int(fa["rip"], 16) == OA._case_rip(pres[int(idx)]):
+            d["stall"] += 1
         moved = sorted(k for k in fa if fa[k] != fb.get(k))
         if moved:
             d["cases_undef"] += 1
@@ -273,27 +254,34 @@ def main():
     if neg.get("cases_undef", -1) != 0:
         bad.append(f"CTRLNEG `movq %rcx,%rax`: {neg.get('cases_undef')} cases report an "
                    f"undefined field, expected none")
+    for f, want in (("CTRLPOS_and_q", 0), ("CTRLNEG_mov_q", 0), ("CTRLSTALL_movmskps", len(pres))):
+        c = agg.get(f, {})
+        if (c.get("ref"), c.get("stall")) != (0, want):
+            bad.append(f"{f}: {c.get('ref')} refused and {c.get('stall')} stalled of {c.get('n')} cases, "
+                       f"expected 0 and {want}")
     if bad:
         print("⛔⛔ THE PROBE'S OWN CONTROLS FAILED. Nothing below would have meant anything, "
               "so nothing below is printed.")
         for b in bad:
             print("   " + b)
-        print("   The classic cause is a perturbation that cannot move the field: the offset "
+        print("   Where af is the field, the classic cause is a perturbation that cannot move the field: the offset "
               "must be ODD to flip a one-bit flag. See this script's header.")
         sys.exit(2)
 
     w = max(len(f) for f in subject_ids)
-    print(f"  ✔ controls: CTRLPOS sees af in all {pos['n']} cases; CTRLNEG sees nothing")
+    print(f"  ✔ controls: CTRLPOS sees af in all {pos['n']} cases; CTRLNEG sees nothing; CTRLSTALL stalls in all")
     print()
-    print(f"{'form'.ljust(w)}  cases  refused  undef-cases  undefined fields")
+    print(f"{'form'.ljust(w)}  cases  refused  stalled  undef-cases  undefined fields")
     for f in subject_ids:
         d = agg[f]
         fl = ", ".join(f"{k}:{v}" for k, v in sorted(d["undef"].items())) or "—"
-        print(f"{f.ljust(w)}  {d['n']:5d}  {d['ref']:7d}  {d['cases_undef']:11d}  {fl}")
+        print(f"{f.ljust(w)}  {d['n']:5d}  {d['ref']:7d}  {d['stall']:7d}  {d['cases_undef']:11d}  {fl}")
     print()
     print("A form with `refused` equal to its case count is NOT SUPPORTED by this oracle at "
-          "these pre-states; a form with none is executed in all of them. An `undefined "
-          "fields` entry names a field x86isa fills from its undefined generator, with the "
+          "these pre-states. `stalled` counts the cases that end where they began with no "
+          "refusal: x86isa does not run such a form either, unless it jumps to itself. A form "
+          "with 0 in both is executed in all of them. An `undefined fields` "
+          "entry names a field x86isa fills from its undefined generator, with the "
           "number of pre-states in which it does.")
     if "--keep" in sys.argv:
         print(f"\nartefacts kept in {tmp}")

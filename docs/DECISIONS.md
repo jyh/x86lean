@@ -52342,3 +52342,20 @@ No workflow has one of these shapes: the pool reads the same 142 and 3 gates fro
 | `README.md` | `referee`, `row`, `anchor`, `roster`, `gate`, `batch`, `P0`, `T-exact` and `D612` were used before they were explained, or never were; `tier` has two meanings | a table of twelve lines below the links, "Words these pages use". No sentence that a reader has signed was touched, so no new reading is owed |
 
 **Left.** `docs/COVERAGE.md` still has such words on its ninth line. `Main.lean` writes that line, so the cure is a Lean change and waits for the disk.
+
+## D793 — Row 573 (O114): three more scripts read the emitter's cases by their place (12-25, paris z187)
+
+**What it is about.** D784 cured `scripts/oracle_availability.py`, which could not start since a state with another start address came in (D653). reader-gemini named three scripts with the same habits, and paris-gemini wrote the cure (item 148): all three take the states from the pipe of D784 now, and put an instruction where each state starts.
+
+| script | what was wrong | now |
+|---|---|---|
+| `scripts/oracle_undef_probe.py` | it refused over every fresh file of cases since 2026-09-03, the day it was written: it took five lines for a case, the emitter got a sixth that day, and a case has eleven today | it runs |
+| the same | a form that ends where it began with no refusal (a stall, D170) was printed as one that x86isa executes | a column `stalled`, and a third control, `movmskps`, which must stall in every case. A line of the oracle without `refused=` or `rip=` ends the run |
+| `scripts/check_driver_cr4.py` | right, for the first six states all start at `0x400000`; it compared with that number | it compares with each state's own address |
+| `hwprobe/rows_on_x86isa.py` | right, but it read one case out of a file of 1.36 GB, and did not start without that file | the first case of the pipe |
+
+**Asked of x86isa itself**, with the 93 states of the real emitter. The probe of the undefined bits ran 558 cases, twice, and its controls hold. The gate of CR4 was given the state at `0x00007fff12345678` among its six: the old rule reads `movmskps` as executed there, and the new one as stalled. The 971 cases of `rows_on_x86isa.py` are the same text as the old script's, 9,714 lines of 9,714, and the score is the same, line by line.
+
+**What the probe said before.** Its one record is P1 batch 18 (`docs/DIFFERENTIAL-P1-BATCH18.md`), made before the sixth line came in. A stall there would have shown in the batch's differential run, which compares RIP.
+
+**Held by** arm 8 of `check_driver_cr4.py`, which `cr4_parse_redprobe.py` turns red by the old rule alone, and by the three controls of the probe: with the old address one state is missing in the third, with no stall counted all are, and with every case counted the first two are red. Nothing in CI runs the probe or `rows_on_x86isa.py`: both need ACL2.
