@@ -27,7 +27,7 @@ A processor's answer says that the rows are right, and not that the model gives 
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the corpus holds. 124 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the corpus holds. 125 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in the corpus |
 |---|---:|---:|---:|---:|
@@ -52,9 +52,9 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 | rows | lines | lines in the corpus |
 |---:|---:|---:|
-| 1 | 471 | 145 |
-| 2 to 5 | 2,111 | 520 |
-| 6 to 20 | 1,854 | 802 |
+| 1 | 413 | 117 |
+| 2 to 5 | 2,168 | 548 |
+| 6 to 20 | 1,855 | 802 |
 | more | 252 | 151 |
 
 10 lines more are held by a set whose rows are written in C.
