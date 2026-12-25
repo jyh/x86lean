@@ -136,6 +136,18 @@ if [ "${1:-}" != --scanned ]; then
   else
     note "own output: scanned against the gate's list before printing, no listed name"
   fi
+  # The exit code alone does not say that the checks ran: an `exit 0` put near the top of the child was a pass of nothing. So a pass is
+  #   believed only with the child's own last word and with an "ok" line for each check that stands at the left margin of this file, which
+  #   is run once and under no condition. The number is counted here and never typed; the checks inside a loop or a function come on top.
+  if [ "$crc" -eq 0 ]; then
+    least=$(grep -cE '^(run_push|gate_selftest_as) ' "$0"); oks=$(grep -c '^  ok   ' "$OWN/log")
+    if [ "$least" -lt 1 ] || [ "$oks" -lt "$least" ] || ! grep -q '^prove_pre_push: PASS ' "$OWN/log"; then
+      note "FAIL own-output: exit 0 with $oks ok line(s), where this file has $least checks at its left margin, or without its PASS line"
+      crc=1
+    else
+      note "own output: $oks ok lines, at least the $least checks at the left margin of this file"
+    fi
+  fi
   exit "$crc"
 fi
 echo "own output: the proof's stderr is captured and scanned" >&2
@@ -569,6 +581,7 @@ commit_file infra.txt "the box $INFRA_WORD ran it" "docs: a clean subject, a doc
 run_push 1 red-infra-arm origin main
 expect_out red-infra-arm "the infrastructure-name gate RED"
 if grep -qF -- "$INFRA_WORD" "$OUT"; then bad "red-infra-arm: the refusal LEAKS the name"; fi
+if [ "$(remote_tip main)" = "$BEFORE_TIP" ]; then note "       +   red-infra-arm: the remote ref did NOT move"; else bad "red-infra-arm: THE REMOTE REF MOVED"; fi
 git -C "$W" reset -q --hard "$PRE_INFRA"; restore_remote
 
 # ── ARM 11 ── FAIL CLOSED: with gate_scan.py absent the hook cannot read the
@@ -763,6 +776,23 @@ if [ -n "${INFRA_WORD:-}" ]; then
 else
   note "ARM 19d SKIPPED: this repository has no infrastructure-name gate (not covered)"
 fi
+# ARM 19e/19f -- what the unpushed commit itself carries, by the two gates that ARM 19 does not ask: a session URL in a file line, and a
+# lane name in the commit's subject. The tag's own message is clean in both.
+note "ARM 19e tag on an UNPUSHED commit with a session URL in a line expect 1"
+commit_file leak19e.txt "see $SHAPE_5" "docs: a clean message over a dirty line"
+git -C "$W" tag -a tag-unpushed-url -m "a clean message" HEAD
+run_push 1 red-tag-unpushed-url origin refs/tags/tag-unpushed-url
+expect_out red-tag-unpushed-url "carries a forbidden shape (named above)"
+tag_not_landed red-tag-unpushed-url tag-unpushed-url
+git -C "$W" reset -q --hard "$GOOD"; restore_remote
+note "ARM 19f tag on an UNPUSHED commit with a lane name in its subject expect 1"
+commit_file clean19f.txt "nothing wrong with this line" "tidy the $LANE_WORD notes"
+git -C "$W" tag -a tag-unpushed-lane -m "a clean message" HEAD
+run_push 1 red-tag-unpushed-lane origin refs/tags/tag-unpushed-lane
+expect_out red-tag-unpushed-lane "the subject gate RED"
+if grep -qF -- "$LANE_WORD" "$OUT"; then bad "red-tag-unpushed-lane: the output ECHOES the lane word (output withheld)"; fi
+tag_not_landed red-tag-unpushed-lane tag-unpushed-lane
+git -C "$W" reset -q --hard "$GOOD"; restore_remote
 
 # ARM 22 -- THE TAGGER HEADER IS MEASURED BY WHAT IT ADDS (found at the first real
 # push, 2026-10-15): the owner's identity is the author and committer of every public
@@ -1337,6 +1367,29 @@ PATHS_GATE=$SAVEDGATE27; unset SAYS_PATH WANT_CWD
 expect_out said-27e "withheld: the gate cannot be loaded"
 if grep -qF "a planted reason" "$OUT"; then bad "said-27e: an unscanned line was printed"; fi
 
+# ── ARM 28 ── TWO REFS IN ONE PUSH, a refused one and a clean one, in both orders. Every arm above pushes one ref, so a hook that reads the first
+#   ref alone, or lets the last one decide, passed them all (gemini's read of D734). The order is the one the hook SAW, read off its output.
+git -C "$W" checkout -q -f -b red28 "$GOOD"
+commit_file leak28.txt "the record is at $PRIVATE_PATH" "red28: a clean message over a dirty line"
+git -C "$W" checkout -q -b ok28 "$GOOD"
+commit_file clean28.txt "nothing wrong with this line" "ok28: one clean commit"
+two_refs() { # <label> <first ref> <second ref>: neither may arrive, and the hook must have judged them in this order
+  expect_out "$1" "pre-push REFUSED: a commit in"
+  expect_out "$1" "pre-push OK [per-commit"
+  _seen=$(sed -n -e 's/^pre-push REFUSED: the private-paths gate RED .*(refs\/heads\/\([a-z0-9]*\) .*/\1/p' -e 's/^pre-push OK .*: refs\/heads\/\([a-z0-9]*\) -> .*/\1/p' "$OUT" | tr '\n' ' ')
+  if [ "$_seen" = "$2 $3 " ]; then note "       +   $1: the hook judged $2, then $3"; else bad "$1: the hook judged '$_seen', wanted '$2 $3 '"; fi
+  if [ -z "$(remote_tip red28)$(remote_tip ok28)" ]; then note "       +   $1: neither ref reached the remote"; else bad "$1: A REF REACHED THE REMOTE"; fi
+}
+note "ARM 28  a refused ref, then a clean one, in one push             expect 1"
+run_push 1 red-28-first origin red28 ok28
+two_refs red-28-first red28 ok28
+note "ARM 28b a clean ref, then a refused one, in one push             expect 1"
+run_push 1 red-28-last origin ok28 red28
+two_refs red-28-last ok28 red28
+note "ARM 28c the clean one of the two alone (control)                 expect 0"
+run_push 0 green-28-alone origin ok28
+git -C "$W" checkout -q main
+
 # The victim planted beside the sandbox must be untouched (see "the prover's git environment").
 [ "$(victim_sum)" = "$VICTIM_BEFORE" ] \
   || bad "the prover WROTE to the repository GIT_DIR named (the planted victim changed): a git call inherited the caller's GIT_* variables"
@@ -1359,5 +1412,5 @@ if [ "$fail" -eq 0 ]; then
   note "  refusals are the hook's."
   exit 0
 fi
-note "prove_pre_push: FAILED ($fail arm(s))"
+note "prove_pre_push: FAILED ($fail check(s))"
 exit 1
