@@ -184,7 +184,8 @@ _LOST = re.compile(r"python3\s+\S*\$\{\{|python3\s.*\\ |python3\s.*\s--\$\{\{|py
 # D764: where a command may begin. With any other word before it (`FOO=1`, `FOO="a b"`, `env`, `timeout 60`, `echo`) a gate is refused by its line, whatever
 # the word: each rule that named the words let one through.
 _OPEN = re.compile(r"(?:^|[;&|({!]|(?<!\S)(?:run:|then|do|else|if|elif|while|until))\s*$")
-_EXPORT = re.compile(r"(?<![\w./-])export\s")  # what it sets reaches every command behind it, so a gate there is not the bare one (row 549)
+# What these set reaches every command behind them, so a gate there is not the bare one (rows 549, 560).
+_EXPORT = re.compile(r"(?<![\w./-])(?:export\s|(?:declare|typeset)\s(?:[^;&|]*\s)?-\w*x|set\s(?:[^;&|]*\s)?-(?:\w*a\w*(?![^\s;&|])|\w*o\s+allexport))")
 
 # D772: a gate's file as the value of an option that says so, behind a script that is not one: `gate_scan.py push --paths-gate scripts/check_private_paths.py`.
 # The command is the script in front, and `left_out` names it.
@@ -196,8 +197,8 @@ def named(texts):
     """(the gates of the short list that these workflow texts name, the lines that name one in a shape not read here). It reads text and no YAML: a
     line that goes on with `\\` is one line, a comment line is none and takes no line with it, and a step's name or its `if:` is not a command.
     `$BASE` behind a gate is scrub.yml's word for `--base`, which only a pull request has: the gate is read without it and with it, as two (D773). NOT READ: a step's `env:`, so
-    a gate that such a block changes is named without the change; an `export` in a line before it, the same. REFUSED though sound, and loud: a branch of a `case` (`a) …`), and a line with
-    `${{` or `\\ ` behind its gate."""
+    a gate that such a block changes is named without the change; an `export` in a line before it, the same. REFUSED though sound, and loud: a branch of a `case` (`a) …`), a line with
+    `${{` or `\\ ` behind its gate, `python3 ./scripts/…`, and a gate behind a bracket that has closed over an `export`."""
     cmds, unread = [], []
     for text in texts:
         text = re.sub(r"(?m)^[ \t]*#.*$", "", text)
@@ -215,7 +216,7 @@ def named(texts):
                     continue
                 if is_check(" ".join(m[0].split())) and (not after or after[0] in "#;&|)>" or re.match(r"\d>", after)):
                     cmds.append(" ".join(m[0].split()))
-                    rest = rest.replace(m[0], " ", 1)
+                    rest = rest[:m.start()] + " " * len(m[0]) + rest[m.end():]  # that one, not the first of its text (row 560)
             if _TAKES.match(rest):
                 rest = _HANDED.sub(" ", rest)
             if re.search(r"(?<!\S)--check(?![\w-])|(?<![\w.-])check_\w+\.py( --verbose)?(?=\s*($|[;&|>)$\"'`]))", rest):
@@ -741,9 +742,16 @@ def selftest():
                      'FOO="a b" python3 scripts/a.py --check', "FOO='a b' python3 scripts/check_b.py", "FOO=a\\ b python3 scripts/check_b.py", "FOO=$(git rev-parse HEAD) python3 scripts/check_b.py",
                      "env FOO=1 python3 scripts/check_b.py", "timeout 60 python3 scripts/a.py --check", "echo python3 scripts/check_b.py", "python3 scripts/a.py ${{ matrix.mode }}", "python3 scripts/a.py list ${{ matrix.mode }}",
                      "python3 scripts/check_b.py --verbose $OTHER", "python3 scripts/a.py --verbose $BASE --check",
-                     "export FOO=1; python3 scripts/check_b.py", "true && export FOO=1 && python3 scripts/a.py --check", "if export FOO; then python3 scripts/check_b.py; fi"):
+                     "export FOO=1; python3 scripts/check_b.py", "true && export FOO=1 && python3 scripts/a.py --check", "if export FOO; then python3 scripts/check_b.py; fi",
+                     "declare -x FOO=1; python3 scripts/check_b.py", "typeset -rx FOO=1 && python3 scripts/check_b.py", "declare -r -x FOO=1; python3 scripts/a.py --check",
+                     "set -a; FOO=1; python3 scripts/check_b.py", "set -e -ua; FOO=1; python3 scripts/check_b.py", "set -eo allexport; FOO=1; python3 scripts/check_b.py"):
         got = named([step([bad_line, "python3 scripts/ok.py --check"])])
         arm(f"named: a shape not read is said, and never run cut short: {bad_line}", got == (["python3 scripts/ok.py --check"], [bad_line]), got)
+    arm("named: a gate behind its own self-test is the gate, and what sets nothing for the next command changes none (row 560)",
+        named([step(["python3 scripts/check_b.py --selftest && python3 scripts/check_b.py", "python3 scripts/a.py --selftest; python3 scripts/a.py --check", "declare -a X; python3 scripts/check_c.py",
+                     "set -euo pipefail; python3 scripts/check_d.py", "declare X=a-x; python3 scripts/check_e.py", "set -e; echo -a; python3 scripts/check_f.py"])])
+        == (["python3 scripts/check_b.py", "python3 scripts/a.py --check", *(f"python3 scripts/check_{x}.py" for x in "cdef")], []))
+    arm("named: the changed one of two is still said", named([step(["python3 scripts/check_b.py; FOO=1 python3 scripts/check_b.py"])]) == (["python3 scripts/check_b.py"], ["python3 scripts/check_b.py; FOO=1 python3 scripts/check_b.py"]))
     arm("named: a word that goes on in the next line is not cut, in a flag or in the script's name",
         named([step(["python3 scripts/a.py --check --flag=foo\\", "bar", "python3 scripts/check_\\", "b.py", "python3 scripts/a.py --che\\", "ck"])])
         == ([], ["python3 scripts/a.py --check --flag=foo\\ bar", "python3 scripts/check_\\ b.py", "python3 scripts/a.py --che\\ ck"]))

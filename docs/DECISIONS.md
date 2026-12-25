@@ -52031,7 +52031,9 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 
 **Why not the third.** `build` would have to wait for another job. Check 16 refuses that, because the red of the other job would skip `build` whole.
 
-**Owed:** the rehearsal, run 51759864565 on a throwaway branch: one job builds the binary and two of the twenty shards run it. It had not ended when this was written, and no pull request takes this change before it is green. The price after the change is read on the next pull request that runs the shards.
+**Rehearsed:** run 51759864565 on a throwaway branch, green. One job built the binary (7 min 1 s for that step), and two of the twenty shards took it from the artifact in one or two seconds and passed: shard 5 (16 arms) in 41 min 25 s, shard 18 (15 arms) in 52 min 33 s. Shard 18's own test step took 3,133 s; in six earlier runs it took 1,619 to 2,729 s, on whatever machine each run drew. Which machine this one drew was not read, so the difference has no cause here. The job has no time limit of its own that it could meet.
+
+**Owed:** the price after the change, read on the next pull request that runs all twenty shards.
 
 ## D778 — Row 550, item 118 (O114): one reader for each of three lists (12-25, paris z179)
 
@@ -52079,3 +52081,32 @@ Two choices that a reader may want to undo, and why they stand:
 - **The gate was wrong once, and the trial found it.** `kernel_cost.py --selftest-static` ran a function of another name, which the gate did not ask. The function has the flag's name now, and the gate asks for one of that name for each such flag.
 
 **Limits.** Five self-tests read this repository through a caller's `GIT_DIR`. They are red with it, and write nothing: `check_ci_shards`, `check_claims`, `check_flag_strictness`, `check_readme_snapshot`, `user_cost_budget`. Not run here: the self-tests that measure Lean or run ACL2, and the arms of 15 more that need a Lean build or a run of the differential, which a clone does not have: those end early with a planted `GIT_DIR` and without one.
+
+## D780 — Row 560 (O114): a name is asked at each of its dots, and two more shapes are refused (12-25, paris z181)
+
+**What it is about.** reader-gemini read D774 and gave three low findings on two gates. Four shapes of Lean that leak a flag read CLEAN in `check_flag_vecs.py`, which holds the forms that read a flag to the forms that run `flagStates`. Six sound shapes are refused there. `preflight_pool.py` misread eight ways to write a gate and its self-test on one line. X86/ and the two workflows hold none of these shapes, so no verdict was wrong.
+
+**One cause under three of the four.** The gate looked a name up by what stands behind its last dot. In `readerBox.read s` it asked for a function `read`, found none, and never asked `readerBox`, whose own body reads the flag. So `if readerBox.read s then …` in `step` itself was CLEAN, and its printed limits said so: "a reader kept in a record or a list". Each name is asked at each of its dots now, in a string and in an instance too, and that limit is gone.
+- `x.f` calls `T.f` for an `x` of type T alone, so a function with no parameter of its own type is not meant. Without that rule a control went red: `r.res.setWidth` in the PCMPSTR step, beside a planted `Hidden.res (s : Cpu)`.
+
+**Two shapes that are refused now,** because nothing here has a use for them:
+- **A parameter without a type.** `def getB (f) (_ : Nat) : Bool := f.cf`, called with `s.flags 0`, was CLEAN: the first parameter was left out, and the flags were taken for the number.
+- **A command that is not in the first column:** a `macro`, a `structure`, an `instance` and their like inside a `section`.
+
+**`preflight_pool.py`.**
+
+| shape | taken |
+|---|---|
+| `a --selftest && a` was refused | yes: the gate's own place is taken out of the line, not the first text like it |
+| `declare -x FOO=1; a` was read as the bare gate | yes, and `typeset -x`, `set -a` and `set -o allexport`, which the page does not name |
+| `a --no-selftest` is dropped in silence | no: `--checks` prints it by name under NOT ASKED (driven) |
+| `(export FOO=1; b); a` and `python3 ./scripts/a.py` are refused | no: loud, and the docstring says so now |
+| `--check --selftest` is a gate and a self-test | no: it runs as a gate, so nothing is left out |
+| `--selftest=1` is no self-test | no: `argparse` refuses that flag with a value |
+| `a & …` is read as a gate | no: this list says which gates a workflow names, and it names that one |
+
+**Refused, with its reason: the six sound shapes.** `hands_on` refuses a function that gives a `Flags` and hands a state on whole. X86/ has no function that gives a `Flags` and takes a state, so the refusal costs nothing until somebody writes one, and then it names the line. With the new reading it is a second net under the same readers, and it still holds what the first can not see: a state compared or printed whole. That shape is in the printed limits now. `step` itself could not write it today, because `Cpu` has no such instance.
+
+**Held by** 43 new arms on the first gate and 8 on the second, written first: 41 and 7 of them were red on the old code, and the others are controls. (Of the 41, 40 read CLEAN there; the last was caught, as a read.) On the tree as it is, the list of the forms that read a flag is the same, byte for byte, and so are the 145 gates that the two workflows name.
+
+**Not run here:** the two self-tests whole, because the disk of this box holds what writes more than 10 MB. The arms of `check_flag_vecs.py` ran with the planted files in memory, all of them; of `preflight_pool.py`, the arms that read lines of a workflow. CI runs both whole at the next pull request.

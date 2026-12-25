@@ -15,7 +15,8 @@ So a shape that this does not know counts as a read, and turns the gate red with
 the function that holds it; where it stands inside `match k with` on the constructor's first argument it belongs to that kind alone.
 The two lists are compared kind by kind, both ways, and the way from the list to `flagStates` is read too.
 What it can not follow it REFUSES, with the line: a `def` that does not begin its line, `mutual`, `variable`, an instance, a notation or a type that names the
-flags (but for `HOLDERS`), a function of the state that gives them, a `let` whose body it does not find; and what X86/ has no use for today, so that a refusal
+flags (but for `HOLDERS`), a function of the state that gives them, a `let` whose body it does not find, a parameter without a type, a command that is not in the first
+column (`INNER`); and what X86/ has no use for today, so that a refusal
 costs nothing until somebody writes one (`unread`): `in`, `where`, `rec`, `if let`, a `let` whose pattern may fail, a default value that is no constant, a name
 bound in a body that is a function which reads a flag too, a definition that runs as another one (`implemented_by`, `extern`, `csimp`), a default value
 or an instance that is not written as one (`optParam`, `@[instance]`), a type inside the pattern of a `let`.
@@ -24,7 +25,8 @@ WHAT A GREEN DOES NOT SAY (printed beside it):
   - that a read reaches the result: `if s.flags.cf then a else a` is a read here.
   - that a state read after a write is the state before it: `s'.flags.zf` after an iteration counts as a read (the string forms read DF anyway).
   - that the 32 states tell a right rule from a wrong one: `flagStates_cover` says that they are the 32 points, and the differential does the rest.
-  - anything of a flag that is read outside X86/'s imports of Semantics.lean, or of a state taken apart by position (`s.1`, `s.3.cf`, `⟨a, b⟩`).
+  - anything of a flag that is read outside X86/'s imports of Semantics.lean, or of a state taken apart by position (`s.1`, `s.3.cf`, `⟨a, b⟩`)
+    or handed whole to what is no function of X86/ (`s == t`, `repr s`).
   - where an `open` ends: one in a closed section, for one definition or with `hiding` counts for its whole file and for each file of X86/. That refuses more, never less.
   - that a kept flag which its `let` hands on is harmless (`KEPT_THEN_USED` below: each is read by a person and pinned).
 
@@ -62,6 +64,8 @@ NO_RULE = {"in", "where", "rec"}  # words of a body that this has no rule for
 MAY_FAIL = {"true", "false", "none", "some", "nil", "cons"}  # constructors that a pattern may name without a dot
 RUNS_AS = re.compile(r"(?<![\w.'])(implemented_by|extern|csimp)(?![\w'])")  # what runs is another definition than the one that is read
 HIDES = re.compile(r"(?<![\w.'])(?:optParam|autoParam)(?![\w'])|(?:@|(?<![\w.'])attribute\s*)\[[^\]]*(?<![\w.'])instance(?![\w'])[^\]]*\]")  # a default value or an instance that is not written as one
+# A command that `parse` reads, or refuses, in the first column alone: anywhere else it is refused by its word (row 560).
+INNER = re.compile(r"(?<![\w.'])(macro|macro_rules|syntax|declare_syntax_cat|notation|infix[lr]?|prefix|postfix|elab|elab_rules|instance|structure|class|inductive|opaque|axiom|alias|export)(?![\w'])")
 PARSED = {}
 Tok = collections.namedtuple("Tok", "s line col first end")
 Read = collections.namedtuple("Read", "where line kinds text")  # kinds: {name of a scrutinee: frozenset of constructors}
@@ -152,7 +156,7 @@ class Def:
         self.path, self.toks = path, toks
         self.short = toks[1].s.split(".")[-1]
         self.full = ".".join([*space, toks[1].s])
-        self.params, self.defaults, i, depth = [], [], 2, 0
+        self.params, self.defaults, self.untyped, i, depth = [], [], None, 2, 0
         while i < len(toks) and toks[i].s in OPEN:
             j = close(toks, i)
             inner = [t.s for t in toks[i + 1:j]]
@@ -161,7 +165,11 @@ class Def:
                 kind = [plain_name(x) for x in (inner[k + 1:inner.index(":=")] if ":=" in inner else inner[k + 1:])]
                 self.params += [(nm, " ".join(kind), toks[i].s == "(") for nm in inner[:k]]
                 self.defaults += [toks[i + 2 + inner.index(":="):j]] if ":=" in inner else []
+            elif toks[i].s != "[":  # `[Inhabited A]` is a type by itself
+                self.untyped = self.untyped or toks[i]
             i = j + 1
+        if i < len(toks) and toks[i].s not in (":", ":=", "|"):
+            self.untyped = self.untyped or toks[i]
         sig = i
         while i < len(toks) and not (depth == 0 and (toks[i].s == ":=" or toks[i].s == "|" and toks[i].first)):
             depth += (toks[i].s in OPEN) - (toks[i].s in CLOSE)
@@ -317,7 +325,7 @@ class Model:
                 runs = (runs and not (holder and t.first and after.s == ":")) or t.s in (":=", "=>")
                 if holder and not runs:  # the record itself: its fields name the flags, and their default values must not
                     continue
-                named = [g for g in self.defs.get(t.s.split(".")[-1], ()) if runs and g is not self.step]
+                named = [g for part in t.s.split(".") for g in self.defs.get(part, ()) if runs and g is not self.step]
                 if re.search(r"(^|\.)[fF]lags(\.|$)", t.s) or any(self.state_reads(g) or any(p[1] == "Flags" for p in g.params) for g in named):
                     raise Refused(f"{path}:{t.line}: `{what}` names the flags or a function that reads one ({t.s}), and this gate does not follow them there")
         for g in (g for gs in self.defs.values() for g in gs if g is not self.step):
@@ -351,6 +359,8 @@ class Model:
 
         def no(t, what):
             raise Refused(f"{g.path}:{t.line}: {g.full} has {what}, and this gate has no rule for that: {self.text(g, t.line)[:90]}")
+        if g.untyped:
+            no(g.untyped, "a parameter without a type")
         for value in g.defaults:
             if len(value) != 1 or not (value[0].s in ("true", "false", "none", "default") or re.match(r"\d|\"|\.", value[0].s)):
                 no(value[0] if value else toks[0], "a default value that is no constant")
@@ -408,6 +418,10 @@ class Model:
                     if not (head and n == a and w.start() == head.start(1)):
                         raise Refused(f"{path}:{n + 1}: a `{w.group()}` that this does not read: {lines[n].strip()[:90]}")
             other = re.match(r"(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|partial|noncomputable|unsafe|scoped|local|public|meta)\s+)*(\w+)\s*(\S*)", lines[a])
+            for n in range(a, b):
+                for w in INNER.finditer(lines[n]):
+                    if not (other and n == a and w.start() == other.start(1)):
+                        raise Refused(f"{path}:{n + 1}: a `{w.group()}` that this does not read: {lines[n].strip()[:90]}")
             if other and other.group(1) not in HEADS:
                 raise Refused(f"{path}:{a + 1}: a `{other.group(1)}`, which this does not read: {lines[a].strip()[:90]}")
             if other and other.group(1) in ("instance", "structure", "class", "inductive"):
@@ -593,7 +607,16 @@ class Model:
     def resolve(self, d, i):
         """[(definition, does the text before the last dot stand for an argument)] for the name at token i. A local name is no function of the model, and
         `unread` refuses one that is a reader's name too."""
+        return self.named(d, i, d.toks[i].s.split("."))
+
+    def owners(self, d, i):
+        """The definitions that stand before a dot of the name at token i: `readerBox` in `readerBox.read` (row 560). What they read, a field of theirs may read.
+        `x.f` calls `T.f` for an `x` of type T alone, so one with no parameter of its own type is not meant; another name for a type counts as any."""
         parts = d.toks[i].s.split(".")
+        takes = lambda g: any(t.split(" ")[0] == g.full.split(".")[-2] or t.split(" ")[0] in self.defs for _, t, _ in g.explicit())
+        return [g for n in range(1, len(parts)) for g, method in self.named(d, i, parts[:n]) if not method or takes(g)]
+
+    def named(self, d, i, parts):
         if not re.fullmatch(ID, parts[-1]) or (len(parts) == 1 and d.local(parts[0], i)):
             return []
         out = []
@@ -754,7 +777,7 @@ class Model:
                 here[k] = here.get(k, v) & v
             if not all(here.values()):
                 continue
-            if bound or any(x.split(".")[0] in names or state and any(self.state_reads(g) for g in self.defs.get(x.split(".")[-1], ())) for x in shown):
+            if bound or any(x.split(".")[0] in names or state and any(self.state_reads(g) for part in x.split(".") for g in self.defs.get(part, ())) for x in shown):
                 out.append(Read(d.short, t.line, here, self.text(d, t.line)))  # `let { flags, .. } := s`, or a string that prints it
                 continue
             if i + 1 < hi and toks[i + 1].s == ":=" and (toks[i - 1].s in ("with", ",", "{") or toks[i - 1].line < t.line):
@@ -773,6 +796,7 @@ class Model:
                     inner = self.state_reads(g)
                     if inner:
                         out += self.carry(d, i, i, g, method, inner, here)
+                out += [Read(f"{d.short} -> {r.where}", t.line, here, r.text) for g in self.owners(d, i) for r in self.state_reads(g)]
                 continue
             if mode is None:
                 continue
@@ -1046,7 +1070,7 @@ def short(forms, model):
 
 
 LIMITS = ("a read that changes nothing is a read here; a state read after a write counts as the state before; nothing is said of a state taken "
-          "apart by position, of a reader kept in a record or a list, of the last words of statesFor, of code outside the imports of Semantics.lean, or of whether the 32 states tell a right rule from a wrong one")
+          "apart by position, or compared or printed whole, of the last words of statesFor, of code outside the imports of Semantics.lean, or of whether the 32 states tell a right rule from a wrong one")
 
 
 def check(root, listing=False, say=print):
@@ -1278,6 +1302,28 @@ MORE = [
     ("a function of the state that gives a record, and reads a field that is no flag", helped("def ripQ (s : Cpu) : Flags := { (default : Flags) with cf := s.rip == 0 }", NEG + SET % "(ripQ s)"), 0, set()),
     *[(f"a function of a record and of a plain value: {t}", helped(f"def putN (n : {t}) (f : Flags) : Flags := {{ f with af := n == n }}", NEG + SET % "(putN default s.flags)"), 0, set())
       for t in ("UInt64", "UInt8", "Int", "BitVec 8", "BitVec (4 + 4)", "_root_.X86.Flags")],
+    # row 560 (line 316): a reader that stands before the dot, what a command inside a section makes, a parameter without a type
+    *[(f"a reader kept in a record, {how}", helped(BOX + d, new), 1, {".un .neg"}) for how, d, new in (
+        ("called where `step` stands", "", IF % "readerBox.read s"), ("behind a `let` of a function", "", "          let mk := fun (x : Cpu) => readerBox.read x\n" + IF % "mk s"),
+        ("called by a function that gives a record of its own", "structure MyF where\n  cf : Bool\n\ndef getF (s : Cpu) : MyF := { cf := readerBox.read s }", IF % "(getF s).cf"),
+        ("called by a function that gives a Bool", "def getB (s : Cpu) : Bool := readerBox.read s", IF % "getB s"),
+        ("that a function of the state gives", "def Cpu.boxQ (_ : Cpu) : RBox := readerBox", IF % "s.boxQ.read s"),
+        ("that one by patterns gives", "def Cpu.boxQ : Cpu → RBox\n  | _ => readerBox", IF % "s.boxQ.read s"),
+        ("that a function of another name for the state gives", "abbrev St := Cpu\n\ndef Cpu.boxQ (_ : St) : RBox := readerBox", IF % "s.boxQ.read s"),
+        ("that a function of a number gives", "def Nat.boxQ (_ : Nat) : RBox := readerBox", "          let n : Nat := 0\n" + IF % "n.boxQ.read s"),
+        ("in a namespace", "namespace Hidden\n\ndef boxH : RBox := { read := fun s => s.flags.zf }\n\nend Hidden", IF % "Hidden.boxH.read s"),
+        ("in a string that prints it", "", '          let _ := s!"{readerBox.read s}"\n' + NEG))],
+    ("a reader kept in a list", helped("def readersQ : List (Cpu → Bool) := [fun s => s.flags.cf]", IF % "readersQ.any (fun p => p s)"), 1, {".un .neg"}),
+    ("a reader kept in a record, run by an instance", helped(BOX + "instance : Inhabited RBox := ⟨{ read := fun s => readerBox.read s }⟩", NEG), 2, {"names the flags or a function that reads one (readerBox.read)"}),
+    ("a record without a reader", helped("structure NBox where\n  num : Nat → Nat\n\ndef numBox : NBox := { num := fun n => n + 1 }", "          let n := numBox.num 0\n" + NEG), 0, set()),
+    ("a field of a state that a function makes and that keeps the flags", helped("def Cpu.nextQ (s : Cpu) : Cpu := { (default : Cpu) with flags := s.flags }", "          let n := s.nextQ.rip\n" + NEG), 0, set()),
+    *[(f"a parameter without a type: `{of}`", helped(d, IF % call), 2, {"a parameter without a type"}) for of, d, call in (
+        ("(s)", "def getB (s) : Bool := Cpu.halted s", "getB s"), ("{s}", "def getB {s} (n : Nat) : Bool := n == 0", "getB 0"), ("s", "def getB s : Bool := Cpu.halted s", "getB s"),
+        ("(f), and the next one is taken for it", "def getB (f) (_ : Nat) : Bool := f.cf", "getB s.flags 0"), ("(n : Nat) f", "def getB (n : Nat) f : Bool := f.cf", "getB 0 s.flags"))],
+    *[(f"a command that is not in the first column: `{d.split()[0]}`, {how}", helped(BOX + text % d, IF % "s.stopped"), 2, {f"a `{re.match(r'[a-z]+', d)[0]}` that this does not read"})
+      for how, text in (("in a section", "section\n  %s\n\nend"), ("in the line of a section", "section %s\n\nend")) for d in (
+        'macro "peekM" x:term : term => `(($x).flags.cf)', 'notation "peekN" x => Cpu.flags x', 'syntax "peekS" term : term', 'infixl:65 " +++ " => peekI', "structure MyBox where", "instance : Inhabited Nat := ⟨0⟩",
+        "class MyC where", "inductive MyI where", "opaque peekO : Cpu → Bool", "axiom peekA : Cpu → Bool", 'elab "peekE" : term => peekE', "export Hidden (peekQ)")],
     ("a function by patterns that keeps", helped("def keepP : Flags → Flags\n  | f => { f with af := false }", NEG + SET % "(Flags.neg sz a s.flags)"), 0, set()),
     *[(f"no rule: {what}", neg(new), 2, {f"X86.step has {what}"}) for what, new in (
         ("`in`", "          let res := let c := s.flags.cf in if c then a else 0\n"), ("`rec`", "          let rec go (f : Flags) : Bool := f.cf\n" + IF % "go s.flags"),
