@@ -88,46 +88,59 @@ jobs:
       # network): every refusal with the ref unmoved, and the same commit landed with the hook passed over.
       - name: The pre-push hook's own prover (red arms before green, on a scratch bare remote)
         run: sh .githooks/prove_pre_push.sh
+      - name: Prove what a pushed commit can carry past the hook (real pushes to scratch remotes)
+        run: python3 scripts/push_shapes_test.py
+      - name: Drive the range that the next step names (its own bytes, on scratch repositories)
+        run: python3 scripts/push_range_test.py
       - name: Scan the pushed delta
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          # ⛔ THE FALLBACK IS A CONTROL PATH. On a new branch or a first push
-          # `BEFORE` is all-zeros, and reaching back a fixed number of commits
-          # would scan PRE-REPAIR history and red permanently on findings this
-          # repo has already fixed in the tree. Fall back to the tree arm, which
-          # asks the question that actually matters for a push: is the tree clean?
+          # WHAT IS NEW IN THIS PUSH, one range for every scan below. The rule is .githooks/pre-push's, and scripts/push_range_test.py
+          # drives this block from its own bytes on scratch repositories.
           #
-          # ⛔ A REACHABLE `BEFORE` IS NOT ENOUGH (2026-09-16, QUEUE SCRUB-ANCESTRY). This test used to be
-          # existence alone, so a branch moved BACK to an ancestor, whose old tip survives on another fetched
-          # ref, gave an EMPTY `BEFORE..HEAD`, and the gate's own empty-scan refusal turned red on clean
-          # content. Now `BEFORE` must be an ANCESTOR of HEAD and not HEAD itself, which is salt's production
-          # form (`merge-base --is-ancestor`, which subsumes existence). Anything else takes the tree arm.
-          # Driven old-vs-new in a scratch repo before this landed:
-          #   ordinary push     range (both)          equal sha        FAIL (old) -> tree (new)
-          #   moved back        FAIL (old) -> tree    divergent        range(old) -> tree (new; --tree + --history cover it)
-          #   unreachable/zero  tree (both)
-          # and each clause was dropped once: without `!= HEAD` the equal-sha case fails again; with existence
-          # in place of ancestry the moved-back case does.
-          # ⚠️ THE PRIVATE-PATHS ARMS NEED NO DEFAULT-BRANCH LOOKUP. The subject gate below does, on the tree
-          # branch only, because subjects are history and have no tree arm (desk QA).
-          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+          # BEFORE must be an ANCESTOR of HEAD and not HEAD itself (2026-09-16, QUEUE SCRUB-ANCESTRY; `--is-ancestor` subsumes
+          # existence): a branch moved back, or a push of nothing, gave an EMPTY range, and a scan refuses an empty range on clean content.
+          #
+          # ⛔ A PUSH THAT MERGES THE DEFAULT BRANCH IN (row 407; reader-gemini's MEDIUM, and saltbench's rows 280, 289 and 329, whose
+          # form this is): BEFORE..HEAD then holds the default branch's own commits, and a scan refused lines that its accepted-debt lists
+          # hold (158 findings on the parent of 2cb0f860..HEAD). When the merge-base with it is not under BEFORE, this push brought it in,
+          # and what is new is what the branch adds over it. A push whose tip is on the default branch already adds nothing; the default
+          # branch's OWN push is always read, and so is a run that names no ref. The remote-tracking ref is named in full: a tag or a
+          # local head called "origin/<default>" outranks the short name and would choose the range.
+          DEF="${{ github.event.repository.default_branch }}"
+          ORIGIN="refs/remotes/origin/$DEF"
+          RANGE=
+          if [ "${GITHUB_REF:-refs/heads/$DEF}" != "refs/heads/$DEF" ] && git merge-base --is-ancestor HEAD "$ORIGIN" 2>/dev/null; then
+            echo "DECLARED: this push adds no commit, its tip is on $ORIGIN already; its commits, subjects and files are that branch's own run's"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
              && git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null \
              && [ "$BEFORE" != "$(git rev-parse HEAD)" ]; then
-            python3 scripts/check_private_paths.py --range "$BEFORE..HEAD"
-            python3 scripts/check_pr_descriptions.py --range "$BEFORE..HEAD"
-          else
-            echo "no usable BEFORE (absent, unreachable, not an ancestor of HEAD, or HEAD itself) — falling back to the tree arm, declared not silent"
-            python3 scripts/check_private_paths.py --tree
-            # The subject gate has no tree arm: subjects are history. It reads
-            # what this branch adds over the default branch instead.
-            DEF="${{ github.event.repository.default_branch }}"
-            MB=$(git merge-base "origin/$DEF" HEAD)
-            if [ "$MB" != "$(git rev-parse HEAD)" ]; then
-              python3 scripts/check_pr_descriptions.py --range "$MB..HEAD"
-            else
-              echo "DECLARED: HEAD adds no commit over origin/$DEF; its subjects are --history's"
+            RANGE="$BEFORE..HEAD"
+            if MB=$(git merge-base "$ORIGIN" HEAD 2>/dev/null) && [ -n "$MB" ] && [ "$MB" != "$(git rev-parse HEAD)" ] \
+               && ! git merge-base --is-ancestor "$MB" "$BEFORE" 2>/dev/null; then
+              RANGE="$MB..HEAD"
+              echo "this push brought $ORIGIN in ($MB is not under BEFORE): what the branch adds over it"
             fi
+          elif MB=$(git merge-base "$ORIGIN" HEAD 2>/dev/null) && [ -n "$MB" ] && [ "$MB" != "$(git rev-parse HEAD)" ]; then
+            RANGE="$MB..HEAD"
+            echo "no usable BEFORE (absent, unreachable, not an ancestor of HEAD, or HEAD itself): what the branch adds over $ORIGIN"
+          elif git rev-parse HEAD~1 >/dev/null 2>&1; then
+            # The default branch itself was rewritten: its merge-base with itself is HEAD, so "new" has no lower bound.
+            RANGE="HEAD~1..HEAD"
+            echo "DECLARED PARTIAL: no usable BEFORE and no commit over $ORIGIN; the tip commit alone is read here, the rest by the --tree, --messages and --history steps below"
+          else
+            echo "FAIL: no range can be named (no usable BEFORE, no merge-base with $ORIGIN, no parent commit). Refusing to guess."
+            exit 1
+          fi
+          if [ -n "$RANGE" ]; then
+            echo "push delta: $RANGE"
+            python3 scripts/check_private_paths.py --range "$RANGE"
+            python3 scripts/check_pr_descriptions.py --range "$RANGE"
+            # The same commits one at a time, read from git's objects, for all three gates: the scans above read one net diff, and a
+            # clone without the hook, or a push with --no-verify, brings here what a diff does not show (row 407; saltbench #584).
+            python3 .githooks/gate_scan.py push --trailers-gate scripts/check_commit_trailers.py \
+              --paths-gate scripts/check_private_paths.py --infra-gate scripts/check_infra_names.py "$RANGE"
           fi
           # The branch name: a merge subject will quote it, and the forge
           # writes that subject where no hook runs.
@@ -222,7 +235,7 @@ jobs:
         if: success() || failure()
         run: |
           BASE=""
-          if [ "${{ github.event_name }}" = "pull_request" ]; then BASE="--base origin/${{ github.base_ref }}"; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then BASE="--base refs/remotes/origin/${{ github.base_ref }}"; fi
           python3 scripts/check_prose_lean.py --verbose $BASE
 
   # ─────────────────────────────────────────────────────────────────────────

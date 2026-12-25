@@ -35,10 +35,10 @@ hwprobe.yml evexvbmi2-ran af58535f39b6f8ce
 hwprobe.yml evexvnni-ran 2151f9dcf23e28b8
 hwprobe.yml referee c78720c14016da6a
 scrub.yml (beside the jobs) 74a58a6f61072aff
-scrub.yml (its text) e0bd9363f010e0c5
+scrub.yml (its text) 3f1d69d648ca0131
 scrub.yml infra-names 7fd8317a7331761b
 scrub.yml pr-descriptions 4f6f88e67704fef9
-scrub.yml private-paths 6ff84f8ca7c263b6
-scrub.yml prose-lean 25a767de40a85ea2
+scrub.yml private-paths 20deed2e54782c49
+scrub.yml prose-lean 644d87fc2417b0c9
 scrub.yml trailers 7482de6e2140d5a8
 scrub.yml verification-claims b6ea2760334daac9

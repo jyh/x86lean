@@ -283,6 +283,10 @@ PORTED_VERBATIM = {
         "other temp prefix already starts `x86lean-`; the one exception is the GIT_* victim block of "
         "salt #882 (PR #227), whose `selftest-victim-` `mkdtemp` holds a git-only fixture (no `lean` "
         "ever runs there), declared in the same change that brings it; a bare call here stays an offender"),
+    "push_shapes_test.py": (("push-shapes-",),
+        "the fleet's test of what the pre-push hook lets through (saltbench's bytes, row 407; check_flag_strictness.py "
+        "names their blob); its one `mkdtemp` holds git-only fixture repos (no `lean` ever runs there), and an `x86lean-` "
+        "prefix would fork the shared port; kernel-cost-selftest went red on it at x86lean#293's first head"),
 }
 _DIR_PRODUCERS = ("mkdtemp", "TemporaryDirectory")
 _FILE_PRODUCERS = ("mkstemp", "NamedTemporaryFile", "SpooledTemporaryFile", "TemporaryFile")
