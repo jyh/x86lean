@@ -49027,7 +49027,7 @@ README says for how many constructors of `Op` a theorem states the whole post-st
 - **P4.** The census, the forms page and the encodings do not move: no vector and no form is added.
 - **WRONG IF** x86isa disagrees with the model at one of the 32 points. Then the model, or x86isa, is wrong about a condition, and it is reported the same hour.
 
-**Owed before it lands.** The K, shared with T0's. The same question of every other form that reads a flag, and of every pair of state fields (paris-gemini's items 14 and 15): what they find goes into the same states, in this section.
+**Owed before it lands.** The K, shared with T0's. (Read 12-24: D661 §4.) The same question of every other form that reads a flag, and of every pair of state fields (paris-gemini's items 14 and 15): what they find goes into the same states, in this section.
 
 ### 2. Widened before any run: every form that reads a flag, not the conditions alone (12-22, paris z94; the build was still in the queue)
 - **The find** (paris-gemini's item 14, the same solver over every flag that `step` reads). ADOX adds OF, and an ADOX that adds SF passes all 91 states: no pin and no theorem at a memory operand says otherwise. A comment in `Tests/Vectors.lean` said that the states put CF and OF in all four combinations. CF = 0 with OF = 1 occurs in none of them.
@@ -49144,7 +49144,7 @@ D605 wrote "the privilege level as a constant 0". §2 says why that contradicts 
 - **P2 HELD, and its first reading looked like a miss.** This model's side is the same bytes. x86isa's side differed from record 62's file in 7,243 cases, all in fields the model names undefined. Record 62's own driver and cases, run in the same sixteen chunks, give the new records byte for byte in 191,513 of 191,513. x86isa draws undefined flags from a seed that runs from case to case, and that file had been joined from several runs. ⛔ So "the same bytes as an earlier record's oracle file" is a wrong form for this prediction; the right control is the old driver on the same cut.
 - **P4 HELD to the instruction.** The kernel's covered figure goes from 2,778,424 to 2,779,779 of 2,781,898 (99.924 %), and `GPR/other (unclassified)`'s uncovered part from 2,787 to 1,432. No user-space column moves. `hlt` stays on the silicon line.
 - **P6, the differential's five: HELD,** each caught in its own field (record 63 §3). The pins' six: HELD. Asked each pin's question in the kernel, `step` answers true and the wrong model false: `popfq` that loads IF and IOPL at ring 3, or IF alone; one that loads IOPL at ring 3 with IOPL 3, which the ring-3 pin with IOPL 0 does not see; `cli` that clears IF at ring 3; `hlt` that asks CPL ≤ IOPL, which the pin at IOPL 0 does not see; and a `popfq` that goes on with TF set. The axiom gate is CLEAN over 10,648 declarations.
-- **P3 HELD, on both vendors** (hwprobe run 51092815507): `hwprobe/t1_probe.c`, 15 of 15 rows on an AMD EPYC 9V74 under Linux and on an Intel Core i7-8700B under macOS. `cli` and `sti` take a signal with RIP at the instruction and the flags unchanged, from a state with the flags clear and from one with the seven flags and ID set; `popfq` keeps IF at 1 and IOPL at 0 and moves NT and ID; `pushfq` gives the image. The seal's WRONG IF (a `cli` that ring 3 runs) was seen on neither. A plant in each row's place reds 15 of 15 on each, and a wrong declared byte refuses the run. Both are one processor of each vendor, at IOPL 0. **P5 OWED:** the K, with T2. (In ku the batch is read, the field alone is not: D661 §5.)
+- **P3 HELD, on both vendors** (hwprobe run 51092815507): `hwprobe/t1_probe.c`, 15 of 15 rows on an AMD EPYC 9V74 under Linux and on an Intel Core i7-8700B under macOS. `cli` and `sti` take a signal with RIP at the instruction and the flags unchanged, from a state with the flags clear and from one with the seven flags and ID set; `popfq` keeps IF at 1 and IOPL at 0 and moves NT and ID; `pushfq` gives the image. The seal's WRONG IF (a `cli` that ring 3 runs) was seen on neither. A plant in each row's place reds 15 of 15 on each, and a wrong declared byte refuses the run. Both are one processor of each vendor, at IOPL 0. **P5 OWED:** the K, with T2. (In ku the batch is read, the field alone is not: D661 §6.)
 
 ## D637 — Row 367 (O4): T2 of system mode, identification, time and random draws as frame rows; SEALED before any code
 
@@ -49227,7 +49227,7 @@ x86isa was asked with thirteen hand-made cases, every register the forms name lo
 - **P2, the AMD half: HELD** (hwprobe run 51101578836, an AMD EPYC 7763 under Linux): `hwprobe/t2_probe.c`, 12 of 12 rows, the two that the seal left to silicon among them (OF is 0 after `rdrand`, RCX's upper half is 0 after `rdtscp`). A NOP in each row's place reds 12 of 12. ⛔ CF = 0 was not seen in 200,006 draws (200,003 of `rdseed`, 3 of `rdrand`), so on this part the rule that CF = 0 comes with a destination of 0 was not read.
 - **P2, the Intel half: HELD for five of the six forms** (run 51105542564, an Intel Core i7-8700B under macOS): 11 of 11 rows, a NOP in each one's place red on 11 of 11; an AMD EPYC 9V74 repeats 12 of 12 there. CF = 0 was not seen in 200,006 draws (200,003 of `rdseed`, 3 of `rdrand`) on it either, so no processor has shown that half of the rule. **`rdtscp` on Intel is OWED:** that runner's processor reports no RDTSCP (CPUID 80000001H EDX bit 27 is 0), and it needs an Intel part under Linux.
   - The first run's Intel leg (51101578836) had read nothing: its control step wanted twelve rows and stopped the leg before the probe. The two steps now allow that one absence by name, on macOS alone, and red on any other; eleven arms with a stand-in for the probe, among them an absence on Linux, a second absence and a survivor of the NOP.
-- **P5 OWED:** the K, with T1's. (In ku it HELD: D661 §5.)
+- **P5 OWED:** the K, with T1's. (In ku it HELD: D661 §6.)
 - **P2, `rdtscp` on Intel: HELD, and P2 with it (12-24, D754).** Four Xeons under Linux, an 8370C (run 51446322389), a 6973P-C (51523126878), an 8573C (51655336465) and a 6975P-C (51655336685): 12 of 12 rows, and a NOP in each one's place red on 12 of 12.
 - **CF = 0 has been seen since, on both vendors.** Of 200,006 draws it came 128,921 to 144,585 times on each of those four, and 191,433 times on an AMD EPYC 9V45 (run 51560555482), each time with a destination of 0. All but six of the draws are `rdseed`'s, and the count does not say whether one of `rdrand`'s three was among them. An EPYC 7763 and a 9V74 still show none.
 
@@ -49280,7 +49280,7 @@ x86isa answered 260 hand-made cases (13 vectors on the 20 multiply and divide st
 - **P3 HELD at the second run: 0 unexplained,** and its count needs its unit. The twelve entries at named states are the sealed ones. By field, the declared differences grow by 40, because three families are declared at every state and the two new states repeat them (28).
 - **P4 HELD:** no row of the roster is newly claimed, and the coverage page's vector count is all of D653 that it shows.
 - **P5 HELD for three arms, and the fourth was the wrong arm** (§7). Each of the four is caught in the field it names: 12, 2, 4 and the RIP arm's count in record 65 §4. On the old cases, counted from the records: 0, 0, 0; and RIP is 0x400000 before every old step.
-- The whole tree builds with 0 errors; the axiom gate is CLEAN over 14,764 and 10,718 declarations. **P6 OWED:** the K, with T1's and T2's. (In ku it did NOT hold for `Tests.Vectors`: D661 §5.)
+- The whole tree builds with 0 errors; the axiom gate is CLEAN over 14,764 and 10,718 declarations. **P6 OWED:** the K, with T1's and T2's. (In ku it did NOT hold for `Tests.Vectors`: D661 §6.)
 - **P6, the half on `Tests.Coverage`: NOT READABLE (12-24, D754).** The one run that read the module (CI 51154662979, +449,499 unfoldings, 3.15 %) holds the changes of D635, D636, D637, D638 and D653 to it.
 
 ## D654 — Rows 377, 386, 388, 389 and 391 (O4): what a stop says, when a flag is undefined, the edition behind the manual's numbers, and comments that a later batch overtook (12-22, paris z97)
@@ -49378,7 +49378,7 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 2. No other pin turned round, no statement of `X86/Theorems.lean` changed, and the whole test tree builds.
 3. The differential's emission, 1,357,426,690 bytes, has the same sha256 before and after (29dbeef58ced).
 4. The five planted defects are wrong on 9, 8, 8, 1 and 3 rows, and on exactly the rows that the generator names. In the first of the two runs the pin itself had stopped at its recursion depth, on the clean model and on two planted ones, so there its red said nothing; the second run asks for the pin's own reason, and all five have it.
-5. **Kernel cost, in ku: NOT held** (D661 §5). `X86.State` leaves its budget by this decision alone. The ms half is owed with the K.
+5. **Kernel cost, in ku: NOT held** (D661 §6). `X86.State` leaves its budget by this decision alone. The ms half is owed with the K.
 
 ## D660 — README read whole by a reader who wrote none of it, and mended (O4, O88; 12-22, paris z100, on the paper seat's page)
 **What was read.** The paper seat had README read at 9ebcfb5c by a head that had written none of it. Every number that it recounted was right; the words around some of them were not. This commit takes its page: 24 edits, laid on this branch's newer text by a three-way merge, with this branch's numbers, state and list of faults kept where the two met (six places).
@@ -49400,7 +49400,7 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 ## D661 — The cost gates are asked before a K, batch by batch (O4; 12-22, paris z101)
 
 ### 1. The reading
-- A hosted run over the whole stack (CI 51154662979, base ed25d1cd, T0 through D658) read six units over one batch's allowance in ku. It is a sum of many batches, so it does not say which one owes what.
+- A hosted run over the whole stack (CI 51154662979, base ed25d1cd, T0 with the branches that stood on it that day) read six units over one batch's allowance in ku. It is a sum of many batches, so it does not say which one owes what.
 - Run 51175402719 read the six at ten commits of the stack, one machine a commit. ku is exact (D187), so one reading each is the reading. **The control:** its two ends are CI's own twelve figures.
 
 | unfoldings added | X86.State | X86.Serialize | Tests.Vectors | Tests.Nonvacuity | Tests.Anchors | Tests.AnchorsEvexGather |
@@ -49421,7 +49421,19 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 - The other 150 modules were not read at T0's head. In the whole stack's run each is inside its allowance, so T0's part could be over only if a later batch took as much away.
 - The ms half is katmai's to read, with T0's K. An `ms` line is written from that reading if it asks for one.
 
-### 4. The branch behind T0 (D636 to D658): five units over, each with its batch
+### 4. The K, KZ15, against its seal (12-24, paris z160)
+- **The run.** katmai, base 9ebcfb5c → head 9c6ac969, 4 repeats, 8 passes alternated, 4 h 51 min, `kernel_delta.py` exit 0. The head has every `.lean` change of T0; what came after it is prose and the ledger's row. The box ran macOS 27.3.1, and KZ14 had run on 27.2.
+- ⚠️ **The first pass of each side ran on a loud box:** loads of 17 and 30, 2,498 and 2,476 s, where the six others took 2,081 to 2,092. The launch was at 2.38. So the verdict was read twice, on the whole file and without those two passes: exit 0 both times.
+- **C HELD.** The base side's sum is 726 s (KZ14's head: 723), and 159 of 160 units are within 10 % of KZ14's. The new system did not move kernel times.
+- **P1 HELD.** No unit over, undecided or refused. No `ms` line is needed.
+- ⛔ **P2 MISSED on one row of eleven.** `X86.Theorems` was sealed at +30 to +300 ms and reads −10 (+20 without the first passes; the band is 69 and 64). I had priced two theorems by `simp [step, …]` from D628's two and the chain, which rose by 245 together; how much of that was D628's was never read. The other ten rows are inside, `Tests.Vectors` at +57 (sealed +25 to +90, allowed 149) among them.
+- **P3 HELD on the whole file:** of the 149 units outside the table one rises past its band, `Tests.AnchorsEvexGf`, +65 ms or 1.2 %. ⛔ **Without the first passes it is MISSED:** six rise, the most that was sealed, and three of them by more than 2 % of their base (`Tests.AnchorsMmxSil` +14 ms, `Tests.AnchorsShufM` +12, `X86.Program` +5). None uses more than 0.15 of its allowance.
+- **P4 HELD.** The ledger's row is written by `kernel_drift.py --record` on the ms verdict, with no window row.
+- **The whole tree:** 726.0 → 728.1 s.
+
+### 5. The branch behind T0 (D636 to D658): five units over, each with its batch
+*(Sections 5 to 8 were 4 to 7 until this branch took master with T0's own section 4, 12-24. Two commits of the branch name them by the old numbers.)*
+
 | unfoldings added | X86.State | X86.Serialize | Tests.Vectors | Tests.Nonvacuity | Tests.Anchors | Tests.AnchorsEvexGather |
 |---|---:|---:|---:|---:|---:|---:|
 | D636 (T1) | 0 | 5 | 931 | 0 | 48,746 | 0 |
@@ -49439,14 +49451,14 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 - The five lines name T0's merge commit, so they are written when it exists. They were written once in a copy, at T0's head, and replayed through the gate: red without them, accepted with them, red with a sixth for `Tests.Vectors`.
 - The three NEW modules (`X86.Sys`, `Tests.AnchorsStops`, `Tests.FlagsKept`) have their `@ku` lines, the counts that the run printed. Their ceilings in ms come from the kernel-delta verdict and from the K.
 
-### 5. Four predictions about the K, read here as far as ku goes
+### 6. Four predictions about the K, read here as far as ku goes
 - **D653's P6 did NOT hold for `Tests.Vectors`:** sealed at +0.3 to +1.0 %, and D617, D653 and D654 together add 9.4 % (1,729 on 18,336). I counted rows. The module's ku is in its definitions: a vector costs it nothing (D632), and D653 added the builders of its states. `Tests.Coverage` was not read by batch; the whole stack adds 3.1 % to it.
 - **D658's point 5 did NOT hold:** "no unit is expected to leave its budget", and `X86.State` does, by D658 alone.
 - **D637's P5 HELD:** `X86.Theorems` grows by the new theorems (+4,092, 0.69 %). Besides it only `X86.Syntax` (+1,054), `X86.Serialize` (+869), `X86.Coverage` (+5) and `X86.Semantics` (+2) move.
 - **D636's P5 is NOT SETTLED by this.** It is about the new field alone, and T1's commit has the field and the four forms in one: `X86.Theorems` +13,568 (2.34 %), all of the model +14,307. What the field cannot exceed: 0 in `X86.State`, where 352 was the comparison, and 239 in `X86.Effects`.
 - The readings: every `X86` module at c389154b, c66adeae and 8e2b1247, hosted run 51177581450; its control is the first run's figures for two modules, equal.
 
-### 6. Six subjects without a decision number, found before the K
+### 7. Six subjects without a decision number, found before the K
 - Six commits of this branch touch a `.lean` file, and their subjects began with a row or a record and not with a decision ("Row 395: ...", "Record 65 ..."). `window_batches` then cannot derive k. No line of `delta_accept.txt` applies in such a window, and `kernel_drift.py --record` refuses the K's row after the K has run.
 - **The repair:** the six subjects are written again, D638 twice, D653, D655 twice and D654, on a new branch. Every commit after the first of them has a new name; every tree is the same bytes. No gate changes. k is 9 before and after.
 - Row 369's commit (one comment in `X86/State.lean` that a later batch had overtaken, and a shard plan's file names) had no decision of its own. It counts as D654, whose subject that comment is, so that the window does not grow by it.
@@ -49462,7 +49474,7 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 
 - **The rule for the next branch:** ask `window_batches` when a branch is cut and again before its K. It takes a second.
 
-### 7. The same run in milliseconds, on hosted machines
+### 8. The same run in milliseconds, on hosted machines
 - Its kernel-delta verdict reads three units over one batch's allowance and three undecided, all in the branch behind T0, and refuses the three NEW modules. **T0's `Tests.Vectors` is inside its allowance in ms.**
 
 | unit | ms added | one batch's allowance | reading | share of the whole stack's window (k = 12) |
@@ -49474,12 +49486,12 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 | `X86.State` | 9.0 ± 1.3 | 9.0 | undecided | 0.099 |
 | `Tests.AnchorsEvexMovA` | 2,650 ± 690 | 2,458.2 | undecided | 0.106 |
 
-- Five of the six are section 4's units. `Tests.AnchorsEvexMovA` is new here: its own file did not change, and in ku it is inside its allowance (391,824 of 817,837). Its 55 rows call `emAgrees`, which takes the reason for a stop since D638, and D638 alone adds the whole of it (hosted legs on either side of it; their control, `Tests.AnchorsEvexGather`, reads as in section 4).
+- Five of the six are section 5's units. `Tests.AnchorsEvexMovA` is new here: its own file did not change, and in ku it is inside its allowance (391,824 of 817,837). Its 55 rows call `emAgrees`, which takes the reason for a stop since D638, and D638 alone adds the whole of it (hosted legs on either side of it; their control, `Tests.AnchorsEvexGather`, reads as in section 5).
 - The three ceilings are registered as the verdict printed them. The six `ms` lines are written with the five `ku` lines, when T0 is in master.
 - Replayed on that run's own ten shards, under the reworded name of the same tree: with the ceilings and the lines the job is accepted (rc 1 to 0), and without the lines it stays red. The K on katmai reads all of this again, on one quiet machine.
 
 ## D662 — Row 398 (O4, O8): the preflight asks whether a branch's decisions can be counted (12-22, paris z101)
-- D661 §6 found six commits without a decision number by luck, before a K of hours whose record they would have made impossible. `delta_accept.py --check-window` asks it in a second, by the ledger's own `window_batches`.
+- D661 §7 found six commits without a decision number by luck, before a K of hours whose record they would have made impossible. `delta_accept.py --check-window` asks it in a second, by the ledger's own `window_batches`.
 - **Red** when an unnumbered `.lean` commit stands beside any other; it names each by sha and subject. One unnumbered commit alone is one batch, and is not asked.
 - **How often:** of the last 45 merges into master ten touch a `.lean` file, and five of the ten are mixed (#222, #238, #240, #273, #276).
 - **It runs in `preflight.sh` and not in CI.** The cure is to write the subjects again. Before a pull request that is free; afterwards it takes a reader's head away from under the read.
