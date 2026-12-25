@@ -31,7 +31,7 @@ STATIC and reads source, never runs it.
 [[feedback-a-probe-must-create-its-condition]] [[feedback-make-the-probe-cheap]]
 
 ## WHAT COUNTS AS PROTECTED
-* `argparse` with `.parse_args()` — refuses unknown flags by construction.
+* `argparse` with `.parse_args()`, under no condition — refuses unknown flags by construction.
   `.parse_known_args()` does NOT count: it swallows them, which is the defect.
 * a call to `portable.strict_flags(__file__)` before any work.
 
@@ -106,7 +106,8 @@ def protected(src: str) -> bool:
             if (name in ("strict_flags", "_strict_flags") and n.args
                     and isinstance(n.args[0], ast.Name) and n.args[0].id == "__file__" and always(n)):
                 return True
-            calls.add(name)
+            if name != "parse_args" or always(n):
+                calls.add(name)
     return "parse_args" in calls and "parse_known_args" not in calls
 
 
@@ -247,6 +248,9 @@ def selftest() -> int:
         odd_main("if __name__ == \"main\":\n    main()\n"), odd_main("print(__name__)\nif x:\n    main()\n"), odd_main('if __name__ == "__main__" and x:\n    main()\n'),
         odd_main('if __name__ == "__main__" or x:\n    main()\n'), odd_main('if __name__ != "__main__" and x:\n    main()\n')] == [None, 2, 1, 1, None, None, 1, 1], "⛔ an `if` that asks `__name__` for another thing is named by its line")
     ok(protected('import argparse\nap.parse_args()\n'), "argparse .parse_args() counts")
+    ok(protected('import argparse\ndef main():\n    ap.parse_args()\nif __name__ == "__main__":\n    main()\n'), "argparse .parse_args() in main() counts")
+    for what, src in (("in `if False:`", 'import argparse\nif False:\n    ap.parse_args()\n'), ("in a self-test", 'import argparse\ndef selftest():\n    ap.parse_args()\n')):
+        ok(not protected(src), f"⛔ a .parse_args() {what} is NOT protection")
     ok(not protected('import argparse\nap.parse_known_args()\n'),
        "⛔ .parse_known_args() does NOT count — it SWALLOWS unknown flags, which is the defect")
     ok(not protected('if "--selftest" in sys.argv:\n    pass\n'),

@@ -52265,3 +52265,19 @@ None is under 10, for each of these jobs begins with a step that waits for the n
 **The gate's green line** called five of these jobs "NOT BOUNDED". It says now which jobs have a limit on the job alone, with the minutes, and which have none, both read from `ci.yml`.
 
 **Limits.** At a limit on the job the job ends CANCELLED and names no step, as it did at 360 minutes; D477 has the other way, a limit on each step, for the jobs that come near it. No gate asks a new job for a limit; check 18 only makes its author read it.
+
+## D788 — Rows 567 and 569 (O114): what the readings of D780, D781 and D782 found (12-25, paris z186)
+
+**What it is about.** reader-gemini read three decisions about this repository's own checks, gemini scored the first two, and paris-gemini wrote a patch for those. No file of the repository has one of the shapes. Each was driven here before it was taken.
+
+| where | what was wrong | now |
+|---|---|---|
+| `check_flag_strictness.py` | a script counted as one that refuses an unknown flag when its `parse_args()` stood in `if False:` or in a self-test. The same question was asked of `strict_flags` already | asked of both. 0 of the 330 tracked scripts change state |
+| `check_flag_vecs.py` | `x.f s` was followed to `T.f` only when the full name of `T.f` has two dots. A type outside `namespace X86` gives one dot, so a flag read through its method was not seen | every function whose name has something other than `X86` before the last dot may be a method |
+| `portable.py`, the first line of a red run | a held check that runs another held check lost its own first sentence; a line that is a ⛔ alone hid the finding below it | the outer check's sentence is kept; such a line is passed over |
+
+**The patch for the second row was not taken.** It asks whether the word before the last dot is a type, from the types that the model declares and a list of the library's. That sees the shape above and loses two that were seen before: a type whose bracket touches its name (`structure RBox(n : Nat)`), and a method of a library type that is not on the list (`Prod.peek`). The rule that stands needs no list, and what it does not know it follows. A false red costs a look; a read that is missed costs a form its flag vectors.
+
+**Not taken from the reading of D782.** Eleven of the twelve red ends of `oracle_availability.py --check-encodings` name no file in their first line. All of its tables stand in that one script, whose name is in the command.
+
+**Held by** three arms, six arms and three arms. With the old rule back, the first is red on two, the second on two, the third on two; the other arms are controls. One of them holds that a plain function of the namespace is no method, and is red when every dotted name counts as one.

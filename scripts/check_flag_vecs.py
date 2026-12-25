@@ -627,7 +627,7 @@ class Model:
             if named or parts[0] == "" or parts[0] in d.locals or parts[0][:1].islower():
                 if named and parts[0] != "":
                     out.append((g, False))
-                elif g.full.count(".") > 1 and len(parts) > 1:
+                elif len(parts) > 1 and g.full.rpartition(".")[0] not in ("", "X86"):  # a function of the model's own namespace is no method; behind any other name it may be one
                     out.append((g, True))
         return out
 
@@ -1346,6 +1346,16 @@ MORE = [
     ("a type inside the pattern of a `let`", helped("", "          let ((x : Val), c) := (a, s.flags.cf)\n          let res := if c then x else 0\n"), 2, {"a type inside the pattern of a `let`"}),
     ("a type behind the pattern of a `let`", helped("", "          let (x, c) : Val × Bool := (a, true)\n          let res := if c then x else 0\n"), 0, set()),
     ("an instance with the record's name", helped(PEEK + "\n\ninstance Flags : Coe Cpu Bool := ⟨peekQ⟩", IF % "(s : Bool)"), 2, {"instance Flags"}),
+    ("a method of a structure outside the namespace", [(SEM, "\nnamespace X86", "\nstructure RBox where\n  read : X86.Cpu → Bool\n\ndef RBox.make (_ : RBox) : RBox := { read := fun s => s.flags.cf }\n\nnamespace X86"),
+        (SEM, HELP, "def b0 : RBox := { read := fun _ => true }\n\n" + HELP), (SEM, NEG, IF % "b0.make.read s")], 1, {".un .neg"}),
+    ("a method of a type of the library, outside the namespace", [(SEM, "\nnamespace X86", "\ndef Prod.peek (p : X86.Cpu × Nat) : Bool := p.1.flags.cf\n\nnamespace X86"), (SEM, NEG, IF % "(s, 0).peek")], 1, {".un .neg"}),
+    ("a method of a type of the library, inside it", helped("def Prod.peek (p : Cpu × Nat) : Bool := p.1.flags.cf", IF % "(s, 0).peek"), 1, {".un .neg"}),
+    ("a method of a type whose bracket touches its name", helped("structure RBox(n : Nat) where\n  read : Cpu → Bool\n\ndef RBox.make (_ : RBox 0) : RBox 0 := { read := fun s => s.flags.cf }\n\n"
+        "def b0 : RBox 0 := { read := fun _ => true }", IF % "b0.make.read s"), 1, {".un .neg"}),
+    ("a plain function of the namespace is no method", helped("structure NBox where\n  num : Nat → Nat\n\ndef numBox : NBox := { num := fun n => n + 1 }\n\ndef num (s : Cpu) : Bool := s.flags.cf",
+        "          let n := numBox.num 0\n" + NEG), 0, set()),
+    ("a plain function outside every namespace is no method", [(SEM, "\nnamespace X86", "\ndef num (s : X86.Cpu) : Bool := s.flags.cf\n\nnamespace X86"),
+        (SEM, HELP, "structure NBox where\n  num : Nat → Nat\n\ndef numBox : NBox := { num := fun n => n + 1 }\n\n" + HELP), (SEM, NEG, "          let n := numBox.num 0\n" + NEG)], 0, set()),
     ("a default value in the state's record", [(SEM, HELP, PEEK + "\n\n" + HELP), ("X86/State.lean", "  flags : Flags := {}\n", "  extra : Bool := peekQ default\n  flags : Flags := {}\n")], 2, {"structure Cpu"}),
     *[(f"another definition runs: {w}", helped(PEEK + "\n\n" + d, NEG), 2, {f"`{w}`"}) for w, d in (
         ("implemented_by", "@[implemented_by peekQ] def quick (_s : Cpu) : Bool := false"), ("csimp", "@[csimp] theorem q_s : quick = peekQ := sorry"), ("extern", 'attribute [extern "q"] peekQ'))],

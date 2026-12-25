@@ -285,7 +285,8 @@ FIRST_LINE = []   # what `first_line` was given in the run that `finding_first` 
 def first_line(where, cause, step, others=0):
     """The sentence for the first line of a red run: the file, the cause, the next step. The first call of a run is the one that counts.
 
-    One line of at most 200 characters; a long cause is cut, never the step. The rest of a finding stands below, in the check's own words."""
+    A long cause is cut so that the line has 200 characters; `where` and `step`, the caller's own words, never are, so together they must be shorter than that.
+    The rest of a finding stands below, in the check's own words."""
     cause = " ".join(str(cause).split())
     more = f" (and {others} more)" if others > 0 else ""
     room = max(0, 200 - len(f"FAIL {where}: {more}. {step}."))
@@ -296,7 +297,7 @@ def first_line(where, cause, step, others=0):
 def finding_first(fn):
     """For the function of a check that prints and returns the exit code: a red run says first what is wrong (D782).
 
-    Of 33 checks that were driven red, nine printed what they had read before what they had found, one of them under 246 lines. What `fn`
+    Of 33 checks that were driven red, nine printed what they had read before what they had found, one of them under 229 lines. What `fn`
     prints is held here; when it ends red, one line goes out before it: what `first_line` was given, or else the first held line that begins
     with ⛔. Nothing held is dropped, and a run that ends with 0 prints what it printed. In GitHub Actions the line is an error command too, so
     it stands on the run's page before the log can be opened.
@@ -305,7 +306,7 @@ def finding_first(fn):
     """
     @functools.wraps(fn)
     def held(*a, **k):
-        out, red = io.StringIO(), True
+        out, red, outer = io.StringIO(), True, FIRST_LINE[:]
         FIRST_LINE.clear()
         try:
             with contextlib.redirect_stdout(out):
@@ -318,7 +319,7 @@ def finding_first(fn):
         finally:
             text = out.getvalue()
             if red:
-                where, said = FIRST_LINE[0] if FIRST_LINE else (None, next((x.strip().lstrip("⛔ ") for x in text.splitlines() if x.strip().startswith("⛔")), None))
+                where, said = FIRST_LINE[0] if FIRST_LINE else (None, next((x.strip().lstrip("⛔ ") for x in text.splitlines() if x.strip().startswith("⛔") and x.strip("⛔ ")), None))
                 if said:
                     print(f"FAIL {where}: {said}" if where else f"FAIL {said}")
                     if os.environ.get("GITHUB_ACTIONS") == "true":
@@ -326,7 +327,7 @@ def finding_first(fn):
                         at = f" file={name}" + (f",line={line}" if line.isdigit() else "") if where else ""
                         print(f"::error{at}::" + said.replace("%", "%25"))
             sys.stdout.write(text)
-            FIRST_LINE.clear()
+            FIRST_LINE[:] = outer
     return held
 
 
@@ -511,6 +512,10 @@ def selftest() -> int:
     ok(run_held(says(1, one), ci=True)[1][1] == "::error file=docs/A.md,line=7::says 9, derives 12 at 50%25. Correct it."
        and run_held(says(1, two), ci=True)[1][1] == "::error file=docs/B.md::x. y." and run_held(says(1), ci=True)[1][1] == "::error::held finding"
        and run_held(says(0, one), ci=True)[1] == read, "in GitHub Actions the line is an error command too, with the file and the line, and only when red")
+    ok(run_held(says(1, one, end=sys.exit)) == (("exit", None), read), "an exit without a code is no red")
+    inner = finding_first(says(0, two))
+    ok(run_held(says(1, one, end=inner))[1][0] == "FAIL docs/A.md:7: says 9, derives 12 at 50%. Correct it.", "a held check that runs another one keeps its own first sentence")
+    ok(run_held(lambda: print("  ⛔  \n  ⛔ the finding") or 1) == (1, ["FAIL the finding", "  ⛔  ", "  ⛔ the finding"]), "a line of the mark alone is no finding, and hides none")
     long = run_held(says(1, ("docs/A.md", "c" * 500, "Correct it", 3)))[1][0]
     ok(len(long) == 200 and long.endswith("c… (and 3 more). Correct it."), "a long cause is cut to 200 characters in all, and the step is kept")
 
