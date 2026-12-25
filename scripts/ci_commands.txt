@@ -351,6 +351,8 @@ python3 scripts/check_evex_mask.py
 python3 scripts/check_evex_mask.py --selftest
 python3 scripts/check_flag_strictness.py
 python3 scripts/check_flag_strictness.py --selftest
+python3 scripts/check_flag_vecs.py
+python3 scripts/check_flag_vecs.py --selftest
 python3 scripts/check_int_cases.py --selftest
 python3 scripts/check_lean_route.py
 python3 scripts/check_lean_route.py --selftest

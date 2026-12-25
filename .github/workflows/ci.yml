@@ -354,6 +354,15 @@ jobs:
           python3 scripts/check_stop_reasons.py --selftest
           python3 scripts/check_stop_reasons.py
 
+      # Row 521 (D752): `isFlagVec` names by hand the forms that read a flag, the only ones that run the 32 states where SF and OF part. The gate derives
+      # them from the code that `step` runs, where a mention of a flag is a read unless it is shown to be a keep. STATIC: it builds nothing.
+      - name: The forms that read a flag run the flag states
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
+        run: |
+          python3 scripts/check_flag_vecs.py --selftest
+          python3 scripts/check_flag_vecs.py
+
       # ⛔ NEVER BARE `lake` ON A SHARED SEAT (fleet law 2026-08-06, two OOM incidents; desk MB).
       # Every elaboration a script starts goes through scripts/lean_route.py, which takes
       # ../saltbuild.sh where it exists and bare lake here, where it cannot. The gate is STATIC; its

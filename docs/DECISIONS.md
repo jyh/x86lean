@@ -51535,7 +51535,7 @@ So the rows held the first four all along, and nothing held the last.
 - **The self-test** has 219 arms, 17 of them new. 43 changes to the new code were made one at a time, and each is red. The first round had one that was green, a rule that skips the pair of zeros; each pair has a plant of its own since.
 - **Not built:** a wrong model in Lean. The plants are lines of the hand model.
 
-**What it still does not say.** The pairs are five and one bit is turned at a time, so a rule that is wrong only elsewhere is not seen: "equal if they differ in no bit or in two" passes A11, and all 1,381 rows of doublewords and quadwords. The gate prints that. The default NaN and the two zeros go into the next rows of set BX (row 510).
+**What it still does not say.** The pairs are five and one bit is turned at a time, so a rule that is wrong only elsewhere is not seen: "equal if they differ in no bit or in two" passes A11, and all 1,381 rows of doublewords and quadwords. ⚠️ **"Only elsewhere" was too much, corrected by D752:** some rules that are wrong at ONE turned bit pass too, for A11 asks that the mask moves there and not which way. The gate prints both. The default NaN and the two zeros go into the next rows of set BX (row 510).
 
 **Row 500 (from D738), with this build:** a number of functions that stood without its rows. AnchorsEvexFma's 288 is compared since D740: its bracket is a product, and 287 there is red for the rows and for the functions. AnchorsCmp's 64 was not. Its bracket gives the split by form now, `64 functions and 416 rows of the legacy forms, 384 functions and 2,312 rows of the VEX forms`; 63 is red, and so is a row less. No code moved, and the count of numbers read stays 63.
 
@@ -51592,3 +51592,21 @@ So the rows held the first four all along, and nothing held the last.
 **Held by** 18 arms, five of them through the real command line. Nine changes of the code are each red: no joining of lines, no step bodies, a command cut short, the unread lines dropped, scrub.yml not read, the refusal ignored, an empty reading accepted, the whole list for the short one, and the link left relative.
 
 **What it does not say.** It is not the preflight: it runs no self-test and no `--tree`, `--history` or `--range`. A gate that starts Lean comes back UNREAD and not green, as before.
+
+## D752 — Row 521 (O4): the forms that read a flag are derived from the model, and a shape that the reader does not know is a read (12-24, paris z164)
+
+**Why.** D651 gave 32 more states to the forms that read a flag before they write one, because no shared state holds SF apart from OF. Which forms those are was a list by hand: 13 entries of `isFlagVec`, and `sysStates` for PUSHFQ. A form that starts to read a flag, or an entry that goes, moved no gate.
+
+**What it is.** `scripts/check_flag_vecs.py` reads the code that `step` runs: Semantics.lean and what it imports, 19 files. Every mention of a flag is a read unless it is shown to be a keep: a record update, a flag that goes to its own field, or an argument that the called function, read the same way, does not read. A `let` is followed to its uses. A read inside `match k with` belongs to that kind alone. The result is compared with the two lists, kind by kind and both ways, and so is the way in `statesFor` from the list to the states.
+
+**What it finds.** 14 forms of 173 constructors read a flag, and the lists have those 14: nothing missing, nothing too much. None of the five earlier branches of `statesFor` takes one of them.
+
+**From a draft.** The 14 forms and the first reader are paris-gemini's. Its reader looked for the shapes of a read and took any other for none. Of 26 changes to the model's text it misses six reads (the record under a name, the record given to an unknown function, a new function of the state, a pipe, a pattern, a wildcard arm) and calls a read three things that are none. So the default was turned round, and a shape that nobody thought of is red with its line.
+
+**One thing is read by a person and pinned:** in `Flags.rotFlags` the `let` that keeps CF at a count of zero is also used for OF at a count of one. There it is a bit of the operand or the result, never the old CF. Another such use, or this one gone, is refused by name.
+
+**Held by** 65 arms: each of the 14 entries taken out, 42 changes to the text of the model or of the vectors, the pin changed both ways, a file gone, and the command line. Thirty changes to the gate's own code, one at a time, are each red. The first round had six that were green: one guarded nothing and is gone, one was a rule that refused too much, and four have arms now.
+
+**What it does not say.** The gate prints it: a read that changes nothing is a read here, a state read after a write counts as the state before, and a state taken apart by position is not followed. No Lean ran. The plants are text, and no compiler saw them.
+
+**A sentence of D748 that was false (gemini's reader, line 284).** The gate of the element widths said that A11 misses a rule only where two elements differ in more than one bit. It misses more. A float LT or NLE with its sources exchanged, LT stepped as NEQ_OQ, LE as EQ, and a signed LT by a subtraction that wraps are each wrong at some state with one bit turned, and A11 reads the same as for the right rule. At its five pairs the floats are equal numbers or a NaN, and of a turned bit it asks that the mask moves and not which way. The line that the gate prints and D748 say so now. The cure is two more pairs, bytes 0x00 with 0x01 and 0x7F with 0x80. In gemini's model all five are seen then. It changes text that Lean runs, so it comes with the next build (row 523).
