@@ -360,6 +360,10 @@ def selftest():
     arm("PLANT: a row of SIX fields is a finding too, with the file and the line",
         any("malformed" in x and f".tsv:{len(base.splitlines()) + 1}: " in x and "got 6" in x for x in f), str(f))
 
+    # D783: only the header's own five words are the header; a claim whose id is `id` was one too, and no finding told it
+    f, _ = with_tsv(base + "id\t2\t7bb57ee\techo 3\tREADME.md\n")
+    arm("PLANT: a claim with the id `id` is asked like any other", any(x.startswith("id: published '2' but derives '3'") for x in f), str(f))
+
     # the prose is held against one value for each id, and that was the last one in the file
     for what, row in (("", base.splitlines()[-1]), (", with a blank behind it too", base.splitlines()[-1].replace("\t", " \t", 1))):
         f, _ = with_tsv(base + row + "\n")

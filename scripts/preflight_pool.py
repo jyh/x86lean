@@ -176,9 +176,10 @@ def is_selftest(cmd):
 
 
 # D756, D764: a script's name, or a mode, that a matrix fills in, and any word that is cut and goes on in the next line: which gate it is, is not in
-# the text. A `${{ … }}` behind a `--flag` is that flag's value, and is let through. D783: a `$` in the script's own name, which a loop of the shell fills in, the same.
+# the text. A `${{ … }}` behind a `--flag` is that flag's value, and is let through. D783: a `$` in the script's own name, which a loop of the shell fills in, the same, and D791: for `sh`, `-m` and a path alone too.
 _LOST = re.compile(r"python3\s+\S*\$\{\{|python3\s.*\\ |python3\s.*\s--\$\{\{|python3\s(?:.*\s)?(?!-)\S+\s+\$\{\{"
-                   r"|python3\s+[\"']?(?:\./)?(?:scripts|hwprobe)/[\w./-]*\$|(?<![\w./-])(?:\./)?(?:scripts|hwprobe)/check_\w*\$")
+                   r"|python3\s+[\"']?(?:\./)?(?:scripts|hwprobe)/[\w./-]*\$|(?<![\w./-])(?:\./)?(?:scripts|hwprobe)/check_\w*\$"
+                   r"|(?:(?<![\w./-])(?:ba)?sh\s+[\"']?(?:\./)?|(?<![\w.])\./)(?:scripts|hwprobe)/[\w./-]*\$|python3\s+-m\s+(?:scripts|hwprobe)\.[\w.]*\$")
 
 # D764: where a command may begin. With any other word before it (`FOO=1`, `FOO="a b"`, `env`, `timeout 60`, `echo`) a gate is refused by its line, whatever
 # the word: each rule that named the words let one through.
@@ -238,7 +239,7 @@ def short(cmds, tree):
 
 # a command of a workflow that is a script of this repository, or its own binary, to the end of that command. A script that is called by its path alone,
 # and one that `-m` names, are such commands too (D783): with a word behind it, `./scripts/check_b.py x` was told nowhere.
-_RUNS = re.compile(r"(?<![\w./\"-])(?:(?:python3|bash|sh)\s+(?:\./)?[\w.][\w./-]*\.(?:py|sh)|python3\s+-m\s+(?:scripts|hwprobe)\.\w+|\./[\w./-]+\.(?:py|sh)|lake env \.lake/[\w./-]+)(?![\w.-])(?:(?!\s\d>)[^\n;&|>)])*")
+_RUNS = re.compile(r"(?<![\w./\"-])(?:(?:python3|bash|sh)\s+(?:\./)?[\w.][\w./-]*\.(?:py|sh)|python3\s+-m\s+(?:scripts|hwprobe)(?:\.\w+)+|\./[\w./-]+\.(?:py|sh)|lake env \.lake/[\w./-]+)(?![\w.-])(?:(?!\s\d>)[^\n;&|>)])*")
 
 
 def left_out(cmds, part, tree):
@@ -765,9 +766,11 @@ def selftest():
     for bad_line in ("python3 .githooks/scan.py --a-gate scripts/check_b.py scripts/check_d.py", "python3 .githooks/scan.py --a scripts/check_b.py", "python3 .githooks/scan.py --a-gate scripts/check_b.py --check",
                      'python3 scripts/check_b.py --a-gate scripts/check_d.py "$X"', "FOO=1 python3 .githooks/scan.py --a-gate scripts/check_b.py", "echo --a-gate scripts/check_b.py",
                      "python3 .githooks/scan.py --a-gate scripts/check_b.py; echo scripts/check_d.py", "python3 .githooks/scan.py --a-gate scripts/check_b.py; echo done",
-                     "for g in b c; do python3 scripts/check_$g.py; done", 'python3 "scripts/check_${g}.py" --verbose', "for t in a b; do python3 scripts/$t; done", "./scripts/check_$g.py x"):
+                     "for g in b c; do python3 scripts/check_$g.py; done", 'python3 "scripts/check_${g}.py" --verbose', "for t in a b; do python3 scripts/$t; done", "./scripts/check_$g.py x",
+                     "sh scripts/$g.sh", "bash ./scripts/${g}_gate.sh", "python3 -m scripts.check_$g", "for g in b c; do ./scripts/$g.sh; done"):
         got = named([step([bad_line])])
         arm(f"named: and only there: {bad_line}", got == ([], [bad_line]), got)
+    arm("named: a word behind a script's name that the shell fills in is let through", named([step(["bash scripts/a.sh $X", "cat scripts/$g.txt"])]) == ([], []))
     arm("named: a flag's value that a matrix fills in is let through", named([step(["python3 scripts/a.py --shard ${{ matrix.shard }}/8 --out s-${{ matrix.shard }}.json"])]) == ([], []))
     arm("named: `--verbose` changes what is printed, so the gate is a bare one, and scrub.yml's $BASE behind it asks it twice, as a push and as a pull request",
         named([step(["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose $BASE"])]) == (["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose", "python3 scripts/check_c.py --verbose --base refs/remotes/origin/master"], []))
@@ -780,11 +783,11 @@ def selftest():
         arm(f"a self-test is told from a gate: {c}", is_selftest(c) == want)
     d = scratch.mkdtemp("x86lean-ppool-left-")
     os.makedirs(os.path.join(d, ".github", "workflows"))
-    for y, runs in (("ci.yml", ["./scripts/check_b.py x", "python3 -m scripts.check_c x"]), ("scrub.yml", ["./scripts/d.sh", "echo ./e.py.txt"])):
+    for y, runs in (("ci.yml", ["./scripts/check_b.py x", "python3 -m scripts.check_c x"]), ("scrub.yml", ["./scripts/d.sh", "echo ./e.py.txt", "python3 -m scripts.vacuity.f"])):
         with open(os.path.join(d, ".github", "workflows", y), "w", encoding="utf-8") as fh:
             fh.write(step(runs))
     got = left_out([], [], d)
-    arm("a script that a workflow calls by its path alone, or by `-m`, is named with its words", got == (0, ["check_b.py x", "-m scripts.check_c x", "d.sh"]), got)
+    arm("a script that a workflow calls by its path alone, or by `-m`, is named with its words", got == (0, ["check_b.py x", "-m scripts.check_c x", "d.sh", "-m scripts.vacuity.f"]), got)
     # The list is the real preflight's.
     ltmp = scratch.mkdtemp("x86lean-ppool-list-")
     cmds, _own = derive(ROOT, ltmp)

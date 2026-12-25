@@ -52318,3 +52318,16 @@ None is under 10, for each of these jobs begins with a step that waits for the n
 **Not taken.** A first vector with some of its cases missing and another vector behind it: the emitter builds every case before it writes the first and writes them in order, so it can not die into that. A result line without a case line, or a case with the index -1: this script numbers the cases itself, and `report()` refuses a form whose results are not as many as its states.
 
 **Held by** seven cases that are red on the old code, and four planted faults of `oa_parse_redprobe.py`, three of them in the parser that runs. The whole self-test asks x86isa through a file of 1.6 GB and waits for the disk (row 557).
+
+## D791 — Row 572 (O114): what the reading of D783 found (12-25, paris z186)
+
+**What it is about.** reader-gemini read D783 (line 326): nothing wrong in what it does, two places that no arm held or no rule named.
+
+| where | what was missing | now |
+|---|---|---|
+| `check_claims.py` | D783 lets only the header's own five words be the header, so that a claim whose id is `id` is asked too. No arm asked that | one does, and it is red with the old rule |
+| `preflight_pool.py` | it tells which commands of a workflow it does not run. A shell script whose name a loop fills in (`sh scripts/$g.sh`), the same behind `python3 -m`, and a module in a folder below `scripts` were told nowhere | the first two are refused as lines that it can not read, the third is named |
+
+No workflow has one of these shapes: the pool reads the same 142 and 3 gates from `ci.yml` and `scrub.yml` as before, and leaves no line unread. A word behind a script's name that the shell fills in is let through as before, with an arm that says so.
+
+**Held by** seven arms, six of them red on the old rules; the seventh is the control.
