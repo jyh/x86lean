@@ -1446,6 +1446,17 @@ def vectors : List Vec :=
   -- both sides.  `bothRefused` is what makes the two models agree here.
   , { id := "ud2", mnemonic := "ud2", asm := "ud2", bytes := "0f0b"
     , instr := ⟨.ud2, 2⟩ }
+  -- T0 of system mode (D635): INT3 and UD1. ⚠️ Both models refuse, and `bothRefused` compares nothing after a refusal,
+  -- so these three say "it stops" and no more. INT3 is a TRAP (RIP past it) and UD1 a FAULT (RIP at it); that
+  -- difference is refereed by silicon's saved RIP (`hwprobe/t0_probe.c`) and pinned by `step_int3`/`step_ud1`.
+  -- The control that executes is `nop`, above, in the same run. UD1's memory operand is never read: the SIB form's
+  -- address is whatever the state's registers make it.
+  , { id := "int3", mnemonic := "int3", asm := "int3", bytes := "cc"
+    , instr := ⟨.int3, 1⟩ }
+  , { id := "ud1_r", mnemonic := "ud1", asm := "ud1l %eax, %ecx", bytes := "0fb9c8"
+    , instr := ⟨.ud1 (R .rax), 3⟩ }
+  , { id := "ud1_m", mnemonic := "ud1", asm := "ud1l 0x10(%rax,%rcx,4), %edx", bytes := "0fb9548810"
+    , instr := ⟨.ud1 (.mem { base := some .rax, index := some .rcx, scale := .s4, disp := 0x10 }), 5⟩ }
   , { id := "retq", mnemonic := "retq", asm := "retq", bytes := "c3"
     , instr := ⟨.ret, 1⟩ }
   , { id := "leaveq", mnemonic := "leaveq", asm := "leaveq", bytes := "c9"
@@ -4283,9 +4294,10 @@ def vectors : List Vec :=
   -- (`adcxq`/`adoxq` at `r64,r64` and `m,r64`) and their `.d` siblings.
   --
   -- ⚠️ THE CONTENT IS THE FLAGS THEY LEAVE ALONE.  Each reads one carry and writes
-  -- one flag; the pre-states' flag seeds (0, 5, 63 and the random tail) put CF and
-  -- OF in all four combinations, so an `adcx` that read OF, or an `adox` that wrote
-  -- CF, differs in the cases where the two flags differ.  The `.d` forms carry the
+  -- one flag. CF and OF stand in all four combinations in `flagStates` (D651), so an
+  -- `adcx` that read OF, or an `adox` that wrote CF, differs there. (Until D651 this
+  -- said that the shared states do it. They never hold CF = 0 with OF = 1, and SF = OF
+  -- in all of them, so an `adox` that added SF agreed everywhere.)  The `.d` forms carry the
   -- 32-bit zero-extension.  x86isa executes both (`oracle_availability.py`, 88/88).
   , { id := "adcx_rr_q", mnemonic := "adcx", asm := "adcxq %rcx, %rax"
     , bytes := "66480f38f6c1", instr := ⟨.adx false .q .rax (R .rcx), 6⟩ }
@@ -6512,17 +6524,46 @@ def fsBareBase (v : Vec) : Option (BitVec 64) :=
       if e.seg == some .fs && e.disp == 0 && e.index.isNone then some (if e.base.isSome then 0x10 else 0x2010) else none
   | _ => none
 
+/-- ⭐⭐⭐ D651 — THE FLAG POINTS THE 91 NEVER HOLD. `mkPre` takes SF from bit 4 of the seed and OF from bit 5, and every seed
+in `preStates` has the two equal, so there `jl` is never taken, `jge` always is, and `jle` is `je`. One state for each of
+the 32 points of (CF, PF, ZF, SF, OF), the point's bits in that order; AF is the parity of the five and DF of CF, ZF and OF. RAX and RCX (and
+the quadword at RBX, which is RCX's) differ at every width, so a move that is made leaves another register than one that is
+not. `flagStates_cover` holds the 32 points against an edit of `mkPre`. -/
+def flagStates (base : Nat) : List Cpu :=
+  (List.range 32).map fun p =>
+    let b (k : Nat) : Nat := p / 2 ^ k % 2
+    let s := mkPre 0x0123456789ABCDEF 0x0F1E2D3C4B5A6978
+      (b 0 + 2 * b 1 + 4 * ((b 0 + b 1 + b 2 + b 3 + b 4) % 2) + 8 * b 2 + 16 * b 3 + 32 * b 4
+        + 64 * ((b 0 + b 2 + b 4) % 2))
+    { s with mxcsr := mxcsrFor (base + p), xmm := zmmHiPattern (ymmHiPattern s.xmm (base + p)) (base + p) }
+
+/-- D651: state `p` holds the point whose bits are `p`'s, so the 32 states hold the 32 points, each once. -/
+theorem flagStates_cover :
+    (flagStates 91).map (fun s => (s.flags.cf, s.flags.pf, s.flags.zf, s.flags.sf, s.flags.of)) =
+      (List.range 32).map (fun p => (p.testBit 0, p.testBit 1, p.testBit 2, p.testBit 3, p.testBit 4)) := by decide
+
+/-- ⭐ D651: the forms that read a flag before they write one, the only vectors that run `flagStates`: the conditions; the
+carry forms (ADC, SBB, RCL, RCR, CMC, ADCX, and ADOX's OF); LOOPE and LOOPNE; and the string forms, which read DF. -/
+def isFlagVec (v : Vec) : Bool :=
+  match v.instr.op with
+  | .jcc .. | .setcc .. | .cmov .. | .adx .. | .strop .. | .repstrop .. => true
+  | .bin .adc .. | .bin .sbb .. | .rot .rcl .. | .rot .rcr .. | .flagop .cmc => true
+  | .loop .loope .. | .loop .loopne .. => true
+  | _ => false
+
 /-- ⭐⭐ D432 F4 (C) — THE STATES ONE VECTOR RUNS: `preStates` for every vector, and for the MXCSR moves alone
 `mxcsrLoadStates` after them, at indices 88-95 of the differential's emission. ⭐ D436 F7 (A): the legacy compares alone
 run `cmpStates` after them, at indices 88-111, and CVTPS2PD's two `cvtps2pdStates`, at 88-93. ⭐ D437 part A: MINPD and
 MAXPD's five run `minmaxStates`, at 88-97. ⭐ D600 §5: the two loads through FS with no displacement run `preStates` with FS's
-base moved (`fsBareBase`), and not the shared ones. Every other vector's case list is byte-identical to what it was. -/
+base moved (`fsBareBase`), and not the shared ones. ⭐ D651: the forms that read a flag run `flagStates` after them, at
+91-122. Every other vector's case list is byte-identical to what it was. -/
 def statesFor (v : Vec) (seed : UInt64) (nRandom : Nat) : List Cpu :=
   let ps := preStates seed nRandom
   if isMxcsrVec v then ps ++ mxcsrLoadStates ps.length
   else if isCmpVec v then ps ++ cmpStates ps.length
   else if isCvtps2pdVec v then ps ++ cvtps2pdStates ps.length
   else if isMinMaxPdVec v then ps ++ minmaxStates ps.length
+  else if isFlagVec v then ps ++ flagStates ps.length
   else match fsBareBase v with
     | some b => ps.map fun s => { s with fsBase := b }
     | none => ps

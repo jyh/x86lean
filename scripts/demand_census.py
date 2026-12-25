@@ -1238,7 +1238,7 @@ STRING  = {"movs","stos","lods","cmps","scas"}
 REPS    = {"rep","repe","repz","repne","repnz"}
 EXACT = {
     "retq":"retq", "ret":"retq", "leaveq":"leaveq", "leave":"leaveq",
-    "ud2":"ud2", "nop":"nop", "nopw":"nop", "nopl":"nop", "nopq":"nop",
+    "ud2":"ud2", "int3":"int3", "ud1l":"ud1", "ud1q":"ud1", "ud1w":"ud1", "ud1":"ud1", "nop":"nop", "nopw":"nop", "nopl":"nop", "nopq":"nop",
     "cltq":"cltq", "cwtl":"cwtl", "cbtw":"cbtw", "cqto":"cqto",
     "cltd":"cltd", "cwtd":"cwtd",
     "clc":"clc", "stc":"stc", "cmc":"cmc", "cld":"cld", "std":"std",
@@ -2937,15 +2937,27 @@ def attribution(name, counts, model, fns, n, n_sym, fh):
                 cells_covered={k: v for k, v in per_cell_cov.items()},
                 name_route_asm=A_name, body_route_asm=A_body, total=tot)
 
+# ⭐ Row 362 (D634): the `_decide` classes a LABELLED line credits (silicon, VEX table, bound, EVEX). Every other class
+# (`unmapped`, `outscope`, `mapped` with no model row) is credited by no row. `report` refuses (exit 3) when the
+# labelled part of the bucket table does not sum to those four lines, so this set and the lines cannot drift apart.
+LABELLED_CLASSES = frozenset({"silicon", "silicon-vex", "vex", "bound", "silicon-evex"})
+
+
 def ext_table(name, counts, model, fh):
     """⛔ THE UNCOVERED WORK, BUCKETED BY ISA EXTENSION — the number P2 has to
     price.  The vector buckets are read off the operands; only the GPR bucket
-    consults a table, and that table's default is PRINTED."""
+    consults a table, and that table's default is PRINTED.
+
+    ⭐ Row 362 (D634): "NOT covered" here is the complement of the DIFFERENTIAL figure (D337), so a bucket holds
+    instructions a labelled line credits as well as those no row credits. glibc's VEX-128 bucket read 9,827 with
+    `vmulsd` at its head, and its own author read that as unmodelled: 9,326 of them are credited on a labelled line
+    and the 501 no row credits are FMA4. Each row now prints the two parts, and the mnemonics of the second."""
     mapped, unmapped, outscope, _pad, rest = _split(counts, model)
     tot = sum(rest.values()) or 1
     buckets = collections.Counter()
     covered_buckets = collections.Counter()
-    detail, by_mn = {}, {}
+    labelled_buckets = collections.Counter()
+    detail, bare, by_mn = {}, {}, {}
     for (m, _kind, _o, ext), k in rest.items():
         # ⛔ THROUGH `_decide`, NOT PAST IT — this loop used to carry its own
         # copy of the three-conjunct test.
@@ -2960,6 +2972,10 @@ def ext_table(name, counts, model, fh):
             continue
         buckets[ext] += k
         detail.setdefault(ext, collections.Counter())[m] += k
+        if _cls in LABELLED_CLASSES:
+            labelled_buckets[ext] += k
+        else:
+            bare.setdefault(ext, collections.Counter())[m] += k
         # ⭐⭐ AND THE SAME RESIDUE KEYED THE OTHER WAY ROUND.  `miss_all` keys a
         # vector residue as `movq (vector operand)`, which ERASES the register
         # file — so the tool that prices P2 sees one number for a mnemonic and
@@ -2976,14 +2992,21 @@ def ext_table(name, counts, model, fh):
         key = roster_mnemonic(_r) if (_r is not None and form_in_scope(ext)) else m
         by_mn.setdefault(key, collections.Counter())[ext] += k
     fh.write("\n#### What is NOT covered, bucketed by ISA extension\n\n")
-    fh.write("| bucket | occurrences | share of column | the mnemonics in it |\n")
-    fh.write("|---|---|---|---|\n")
+    fh.write("NOT covered means outside the differential figure (D337). Part of each bucket is credited on a "
+             "labelled line above (silicon, VEX table, bound or EVEX); the rest is credited by no row, and its "
+             "mnemonics are the last column (D634).\n\n")
+    fh.write("| bucket | occurrences | share of column | on a labelled line | by no row | the mnemonics in it "
+             "| the mnemonics no row credits |\n")
+    fh.write("|---|---|---|---|---|---|---|\n")
     for ext, k in buckets.most_common():
         top = ", ".join(f"`{m}`" for m, _ in detail[ext].most_common(6))
-        fh.write(f"| {ext} | {k:,} | {100.0*k/tot:.2f}% | {top} |\n")
+        none = ", ".join(f"`{m}`" for m, _ in bare[ext].most_common(6)) if ext in bare else "—"
+        lab = labelled_buckets.get(ext, 0)
+        fh.write(f"| {ext} | {k:,} | {100.0*k/tot:.2f}% | {lab:,} | {k - lab:,} | {top} | {none} |\n")
     return ({e: k for e, k in buckets.items()},
             {e: k for e, k in covered_buckets.items()},
-            {m: dict(c) for m, c in by_mn.items()})
+            {m: dict(c) for m, c in by_mn.items()},
+            {e: k for e, k in labelled_buckets.items()})
 
 def shape_split(mem, model):
     """⭐ STATUS 7c — (differential, silicon, VEX) MEMORY-FORM counts, by the SAME `_split` and the same three set
@@ -3334,7 +3357,15 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                else "⚙ VEX table (differential, D341), implemented" if m in vex_set else "—")
         fh.write(f"| {i} | `{m}` | {k:,} | {100.0*k/tot:.2f}% | {ref} |\n")
     att = attribution(name, counts, model, fns or {}, n, n_sym, fh)
-    ext, ext_covered, miss_by_ext = ext_table(name, counts, model, fh)
+    ext, ext_covered, miss_by_ext, ext_labelled = ext_table(name, counts, model, fh)
+    # ⛔ Row 362 (D634): the bucket table's labelled part is decided by CLASS and the four lines above by SET, so the
+    # two are compared on every run, and a difference refuses rather than prints a table that disagrees with its lines.
+    _lines = silicon + vexn + boundn + evexn
+    if sum(ext_labelled.values()) != _lines:
+        print(f"⛔ D634: {name}: the bucket table credits {sum(ext_labelled.values()):,} on a labelled line, the four "
+              f"lines {_lines:,} (silicon {silicon:,}, VEX {vexn:,}, bound {boundn:,}, EVEX {evexn:,}); "
+              f"LABELLED_CLASSES and the lines' sets disagree. Nothing written.")
+        sys.exit(3)
     # ⚠️ THE FULL uncovered map rides in the JSON, not just the top 40.  The P2
     # roster is priced by JOINING K's SIMD forms against this demand, and a
     # truncated list would price the tail at zero — which is the direction that
@@ -3350,7 +3381,7 @@ def report(name, counts, model, fh, fns=None, n=0, n_sym=0, mem=None, msk=None):
                 silicon_evex_all={r: k for r, k in mapped.items() if r in evx_set},
                 miss=miss.most_common(40), miss_all=dict(miss),
                 attribution=att, ext=ext, ext_covered=ext_covered,
-                miss_by_ext=miss_by_ext,
+                miss_by_ext=miss_by_ext, ext_labelled=ext_labelled,
                 # ⭐ STATUS 7c: the memory-form part of each credited figure (None when no tally was kept)
                 covered_mem=cov_m, silicon_mem=sil_m, vex_mem=vex_m,
                 # ⭐ D352 (STATUS 7d): the modelled part of each memory-form figure (None when not read)
@@ -3683,8 +3714,8 @@ def _selftest_arms(tally):
     _mp, _um, _os, _pad, _rest = _split(synth, _M)
     c_tot = sum(_rest.values())
     c_cov = sum(k for r, k in _mp.items() if r in _M)
-    buckets, cov_buckets, by_ext = ext_table("conservation", synth, _M,
-                                             io.StringIO())
+    buckets, cov_buckets, by_ext, _lab = ext_table("conservation", synth, _M,
+                                                   io.StringIO())
     ok = (c_cov + sum(buckets.values()) == c_tot and c_tot == 235
           and c_cov == 170 and sum(cov_buckets.values()) == c_cov
           # ⛔ the per-mnemonic keying is the SAME residue, not a second count
@@ -3696,6 +3727,26 @@ def _selftest_arms(tally):
           f"== total {c_tot} (padding {_pad} excluded)" +
           ("" if ok else "   EXPECTED 170 + 65 == 235 (D367: the 3 `lock addq` are credited)"))
     bad += [] if ok else ["conservation"]
+    # ⭐ Row 362 (D634): the bucket table's two parts. `vmulsd` at VEX.128 is a silicon row's (D337), `vfmaddsd` (FMA4)
+    # maps to nothing, so the VEX-128 row reads 13 = 9 on a labelled line + 4 by no row, and the printed row says so.
+    _s2 = collections.Counter({("vmulsd", "vector", "CC", "VEX-128 (v… xmm)"): 9,
+                               ("vfmaddsd", "vector", "CC", "VEX-128 (v… xmm)"): 4,
+                               ("movdqa", "vector", "CC", "SSE-legacy (xmm)"): 5})
+    _fh2 = io.StringIO()
+    _b2, _c2, _x2, _l2 = ext_table("labelled", _s2, _M, _fh2)
+    _row = [ln for ln in _fh2.getvalue().splitlines() if ln.startswith("| VEX-128")]
+    ok = (_b2 == {"VEX-128 (v… xmm)": 13} and _l2 == {"VEX-128 (v… xmm)": 9} and _c2 == {"SSE-legacy (xmm)": 5}
+          and _row == ["| VEX-128 (v… xmm) | 13 | 72.22% | 9 | 4 | `vmulsd`, `vfmaddsd` | `vfmaddsd` |"])
+    print(("  ✔ " if ok else "  ⛔ ") + f"D634 labelled split: VEX-128 {_b2} = labelled {_l2} + by no row; row {_row}"
+          + ("" if ok else "   EXPECTED 13 = 9 + 4, and only `vfmaddsd` in the last column"))
+    bad += [] if ok else ["d634:labelled"]
+    # ⭐ D634 §5 (reader-gemini on #292, LOW 1): a bucket that a labelled line credits whole prints a dash in the last column.
+    _fh3 = io.StringIO()
+    ext_table("whole", collections.Counter({("vmulsd", "vector", "CC", "VEX-128 (v… xmm)"): 9}), _M, _fh3)
+    _row = [ln for ln in _fh3.getvalue().splitlines() if ln.startswith("| VEX-128")]
+    ok = _row == ["| VEX-128 (v… xmm) | 9 | 100.00% | 9 | 0 | `vmulsd` | — |"]
+    print(("  ✔ " if ok else "  ⛔ ") + f"D634 §5: a bucket credited whole names no mnemonic as uncredited; row {_row}")
+    bad += [] if ok else ["d634:whole"]
 
     # ── ⚖️ D337: the silicon class, the mapping it needed, and NO POOLING ──────
     d337 = 0
@@ -4174,6 +4225,35 @@ def _selftest_arms(tally):
         f"{_re['vex_all']}, silicon {_re['silicon_all']}, covered {_re['covered']}, not in (a) "
         f"{sum(_re['miss_all'].values())} of {_re['total']}", "evex-line")
     d337 += 1
+    # ⭐ D634 §5 (reader-gemini on #292, MED 1): report()'s own refusal when the bucket table and the four lines disagree.
+    # The fixture has one instance of every class, found through `_decide` and not typed, and it reports (the control);
+    # with one class out of LABELLED_CLASSES the same fixture must stop with rc 3.
+    global LABELLED_CLASSES
+    _classes, _one = LABELLED_CLASSES, {}
+    for _m in sorted(silicon_of(_M) | vex_of(_M) | bound_of(_M) | {"vmovdqa32"}):
+        for _e in ("SSE-legacy (xmm)", "MMX (mm)", "VEX-128 (v… xmm)", "AVX2/AVX (ymm)", AVX512_REG):
+            _one.setdefault(_decide(_m, _e, _M)[2], (_m, "vector", "AA", _e))
+    _fxd = collections.Counter({_one[_c]: 3 + _i for _i, _c in enumerate(sorted(_classes & set(_one)))})
+    with contextlib.redirect_stdout(io.StringIO()):
+        _rd = report("fixture-d634", _fxd, _M, io.StringIO(), {}, 1, 1)
+    arm(_classes <= set(_one) and sum(_rd["ext_labelled"].values()) == sum(_fxd.values()),
+        f"D634 §5: CONTROL: one instance of each of the {len(_classes)} classes, and report() credits all "
+        f"{sum(_fxd.values())} on a labelled line; no instance found for {sorted(_classes - set(_one)) or 'none'}",
+        "d634:guard:control")
+    d337 += 1
+    for _drop in sorted(_classes):
+        LABELLED_CLASSES, _out, _rc = _classes - {_drop}, io.StringIO(), 0
+        try:
+            with contextlib.redirect_stdout(_out):
+                report("fixture-d634", _fxd, _M, io.StringIO(), {}, 1, 1)
+        except SystemExit as e:
+            _rc = e.code
+        finally:
+            LABELLED_CLASSES = _classes
+        arm(_rc == 3 and "D634: fixture-d634" in _out.getvalue(),
+            f"D634 §5: report() refuses (rc {_rc}, wanted 3) when the bucket table leaves out the class `{_drop}`",
+            "d634:guard:" + _drop)
+        d337 += 1
     # ⭐ Z3-C4 (D522 §1): a C4 row's register-file instances land on the EVEX line under `evex:<m>`, and its VEX.128 and
     # legacy instances stay on the SILICON line under the bare name: the census choice §1 made (no silicon line moves).
     _fxc = collections.Counter({("vmovq", "vector", "AA", AVX512_REG): 4,

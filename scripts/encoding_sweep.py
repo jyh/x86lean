@@ -16,7 +16,7 @@ scripts/encoding_sweep_baseline.tsv with its reason; a NEW one fails (rc 1), and
 now refereed or gone (STALE: the declaration outlived its condition).
 
 NOT READ, and printed beside every verdict: opmask, zeroing and embedded broadcast/rounding encodings (wave Z2's); VEX
-and legacy encodings (their referee is the x86isa differential, through XED's decode, TRUSTBASE); a mnemonic no EVEX
+and legacy encodings (their referee is the x86isa differential, through x86isa's own decoder, TRUSTBASE); a mnemonic no EVEX
 probe referees (it is not credited on the EVEX line); the corpus's DEMAND for a key (instances are printed, not judged).
 
 Usage: encoding_sweep.py --corpus DIR [--rev REV] [--json OUT]
@@ -204,7 +204,7 @@ def judge(probe, cnt, baseline):
 
 
 LIMITS = ("NOT READ: opmask, zeroing and embedded broadcast/rounding encodings (Z2's); VEX and legacy encodings (the "
-          "differential's, through XED); mnemonics no EVEX probe referees; demand is printed, never judged; ModRM only "
+          "differential's, through x86isa's own decoder); mnemonics no EVEX probe referees; demand is printed, never judged; ModRM only "
           "as register (mod 11) or memory, so a memory form's addressing (displacement size, disp8*N compression, SIB, "
           "RIP-relative) is one key; a baseline reason's content (only its presence)")
 

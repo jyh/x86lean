@@ -32,9 +32,9 @@ will land here and in SaltBench together.
 x86lean is an executable, machine-checked semantics of **user-level 64-bit x86**
 in Lean 4. It answers one question exactly: given the processor's visible state
 and one instruction, what is the state afterwards. Every instruction form is a
-total function `step`. Theorems in `X86/` apply `step` to **84 of the 169**
+total function `step`. Theorems in `X86/` apply `step` to **86 of the 171**
 constructors of the instruction syntax `Op`, each for at least one form: they
-state the whole post-state as an equation for 44, so what those forms do not
+state the whole post-state as an equation for 46, so what those forms do not
 change is **proved** unchanged, not assumed; part of it for 25; only whether the
 step halts for 13; and for 2 only that the step equals another form's, with no
 post-state stated. One of those 2 is `vex`, the constructor that carries the
@@ -48,7 +48,7 @@ not differentially"). `scripts/step_theorem_census.py` derives these numbers, an
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
 as the executable oracle every differential run is checked against, the K
 semantics of x86-64 read mechanically as a coverage source, Sail as a planned
-third reference, and Intel XED for decoding.
+third reference, and clang for the bytes of every differential vector.
 
 Where the SDM leaves a bit undefined the model does not pick a value: it draws
 one from an oracle carried in the state, so no theorem can depend on it.
@@ -71,7 +71,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
   memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
-- **Instructions.** 244 mnemonics in 1676 differentially tested forms, covering
+- **Instructions.** 246 mnemonics in 1679 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
   forms, and 149 of them are alias spellings of another row. 148 of those
   mnemonics take an XMM operand (`movdqa`/`movdqu`/`movaps`/`movups` and the scalar
@@ -110,10 +110,14 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   ones), so two vendors return different bits, and a processor's value is claimed
   only to lie inside the bound. They have a section of their own in
   `docs/COVERAGE.md` and a line of their own in the demand census.
-- **Validation.** Every form is run against ACL2 x86isa on 155730 generated cases
-  with zero unexplained disagreements; disagreements inside SDM-undefined
-  regions are recorded as such per form. Agreement is evidence gathered by
-  execution, never a theorem about the other model.
+- **Validation.** Every form is run against ACL2 x86isa on 165123 generated cases
+  with zero unexplained disagreements. A disagreement is one field of one case
+  (a register, a flag, RIP, a memory window). Two classes are explained:
+  disagreements inside SDM-undefined regions, recorded as such per form; and
+  2173 disagreements on a defined value, declared by vector and field, each with
+  the independent source that agrees with this model (the SDM's text, a
+  processor, or another public model). Agreement is evidence
+  gathered by execution, never a theorem about the other model.
 - **Refereed by a processor, not differentially (D330 onward).**
   612 more mnemonics are implemented that ACL2 x86isa refuses to execute or
   stalls on, so no differential vector can exist for them. They began with
@@ -128,98 +132,39 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   rows derived from the SDM's rules, run on hosted x86-64 runners'
   processors — and the model is pinned to most of those rows by `decide` (four
   EVEX sets have no pin; `TRUSTBASE.md` names them). The rows
-  are chosen, not swept over the pre-states, and none is counted in the 202
-  above; `docs/COVERAGE.md` lists every one in its own table, and both counts
+  are chosen, not swept over the pre-states, and none is in the count of
+  instructions above; `docs/COVERAGE.md` lists every one in its own table, and both counts
   here are read from it by `scripts/check_readme_snapshot.py`.
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded but class B, class A's families A1 to A8 and class C's families C1, C2, C3, C4, C5, C6, C7, C8, C9, C10a, C10b, C11a, C11b and C11c (AVX-512: no form that
-  reads or writes an opmask register but the four moves `kmovb`/`kmovw`/`kmovd`/`kmovq` (Z2-1, D567; set BU) and the logic and flags `kand`/`kandn`/`kor`/`kxor`/`kxnor`/`kadd`/`knot`/`kshiftl`/`kshiftr`/`kunpck`/`kortest`/`ktest` (Z2-2, D569; set BV; the `Opmask:` line names those credited) and the masked spellings (merge `{k}` or zero `{z}`) of Z2-3a's register-destination forms (D571; set BW; the census credits the 181 mnemonics of `hwprobe/mk_evexkw_rows.py`'s `POP`, and none with a broadcast, an embedded rounding or MXCSR arithmetic; since Z2-13, D594, the packed add, subtract and multiply too, MXCSR's flags from the selected elements alone; set CL, the `POP` of `hwprobe/mk_evexfk_rows.py`) and the masked stores of the eight EVEX moves that take an opmask (merge only; Z2-3b, D579; set CA; no masked extract or narrowing move to memory) and the gathers and the scatters, `vpgather{d,q}{d,q}`, `vgather{d,q}p{s,d}`, `vpscatter{d,q}{d,q}` and `vscatter{d,q}p{s,d}`, which exist only under an opmask (Z2-7, D581; set CC; the `Gathers and scatters:` line names them) and the results into a mask, `vpcmp[u]*` with an imm8 predicate, the named `vpcmpeq*`/`vpcmpgt*`, `vptestm*`/`vptestnm*` and `vpmov*2m` (Z2-4a, D573; set BX), and the
-  floating-point compares `vcmpp{s,d}` at all 32 predicates, plain and with `{sae}`, unmasked only (Z2-9, D585; set CE; the
-  `Opmask result:` line names those credited; an integer one of doublewords or quadwords also with a broadcast, Z2-13, D592; set CJ), the bit shuffle `vpshufbitqmb` and the FP classes
-  `vfpclassp{s,d}`, plain or under a write mask (Z2-11, D588; set CG; the same line) and the selects, the blends `vpblendm{b,w,d,q}`/`vblendmp{s,d}` under a write mask (merge or zero) or none and the masks into a vector `vpmovm2*`/`vpbroadcastm*` (Z2-5a, D574; set BY; the `Opmask select:` line names those credited; a doubleword or quadword blend also with a broadcast, D592; set CJ), the compressions `vpcompress{d,q}`/`vcompressp{s,d}` to a register (Z2-13, D593; set CK; the same line), `{sae}` alone (on the register form at EVEX.512) only for those
-  compares, `vgetexpp{s,d}`, `vminp{s,d}`, `vmaxp{s,d}` and `vgetmantp{s,d}` (Z2-10, D586; set CF), the conversions `vcvtps2pd`/`vcvttps2dq`/`vcvttpd2dq` (Z2-8, D584; set CD), and `vrndscalep{s,d}` at every scale, `vreducep{s,d}` and `vrangep{s,d}` (D596; set CN; the `EVEX sae:` line names those credited), embedded rounding (`{er}`, on the register form at EVEX.512) only for
-  the 20 mnemonics of Z4-R (set BS, D557) and `vscalefp{s,d}` and `vdivp{s,d}` (set CO, D597; the `EVEX er:` line names them), an unmasked broadcast (`{1toN}` on the memory
-  source) only for the 19 mnemonics of Z4-B (set BR, D556) and `vpmaxud` (set CM, D595; the `EVEX bcst:` line names them; the model steps `{er}` and `{1toN}` on more forms than
-  these, which no processor has read, and `TRUSTBASE.md` gives the rule that admits them), each of these three modifiers under a
-  write mask, merge or zero, for the same mnemonics and no other (Z2-12, D589; set CH), and no EVEX mnemonic but
-  the seventeen of class B (the six moves, `vmovdqa32/64` and `vmovdqu8/16/32/64`, the eight logic spellings, `vinserti32x4`,
-  `vextracti32x4`, `vbroadcasti32x4`) and the 56 of family A1 (VEX.256 rows the model computes per
-  128-bit lane: the packed-integer add, subtract, multiply, multiply-add, saturating, min/max and average
-  kinds, `vpsadbw`, `vpshufb`, the packs and unpacks, and the eight FP logic spellings) and the 13 shifts of
-  family A2 (`vpsrlw`/`vpsrld`/`vpsrlq`, `vpsraw`/`vpsrad` and `vpsllw`/`vpslld`/`vpsllq` by imm8 or by one
-  xmm or m128 count, the variable `vpsravd`/`vpsllvd`/`vpsrlvd`, and the byte shifts `vpsrldq`/`vpslldq`)
-  and the 3 moves of family A3 (`vmovups`, `vmovaps`, and `vmovntdq`, a store only) and the 6 broadcasts of
-  family A4 (`vpbroadcastb/w/d/q`, also from a GPR, `vbroadcastss`, `vbroadcastsd`) and the 13 of family A5, the
-  in-lane imm shuffles, dups, abs and clmul (`vpshufd`/`vpshuflw`/`vpshufhw`, `vmovshdup`/`vmovsldup`/`vmovddup`,
-  `vpabsb`/`vpabsw`/`vpabsd`, `vshufps`/`vshufpd`, `vpalignr`, `vpclmulqdq`) and the 4 cross-lane permutes of
-  family A6 (`vpermq` and `vpermpd` by imm8 and by a variable index, `vpermd`, `vpermps`, at EVEX.256 and EVEX.512
-  only) and the 12 widening moves of family A7 (`vpmovzx*`/`vpmovsx*`, every kind) and the 49 FP kinds of
-  family A8 (`vaddps/pd`, `vsubps/pd`, `vmulps/pd`, the 36 packed FMA3 spellings and the 7 packed conversions,
-  MXCSR.RC read and its sticky flags written; `vdivps/pd` not taken; `docs/COVERAGE.md`'s
-  `EVEX lane:` line names all 156) and the 15 VEX.128-only mnemonics of class C's family C4 at EVEX.128 (`vmovd`,
-  `vmovq`, `vmovlps/hps/lpd/hpd`, `vpextrb/w/d/q`, `vextractps`, `vpinsrb/w/d/q`, each its VEX.128 twin's meaning;
-  the `EVEX 128:` line names all 15) and the 25 of class C's family C3 (the 128-bit block moves under their other
-  spellings, `vinsertf32x4`/`vinserti64x2`/`vinsertf64x2` and their `vextract`/`vbroadcast` twins, the same moves on a
-  256-bit half at EVEX.512, `vinsert`/`vextract`/`vbroadcast` `i32x8`/`f32x8`/`i64x4`/`f64x4`, and the block shuffles
-  `vshufi32x4`/`vshuff32x4`/`vshufi64x2`/`vshuff64x2`; `siliconTable` rows carrying class B's EVEX token) and the 2 of
-  class C's family C1 (the VNNI dot products `vpdpwssd`, `vpaddd` of the accumulator and `vpmaddwd` of the sources, and
-  `vpdpbusd`, unsigned-by-signed bytes, neither saturating; `siliconTable` rows carrying the same token) and the 14 of
-  class C's family C2 (the full-width variable permutes `vpermb` and `vpermw`, D492's fold at new widths, and the
-  two-table `vpermi2*`/`vpermt2*` in b, w, d, q, ps and pd; the same token) and the 2 of class C's family C5 (the
-  bitwise ternary logic `vpternlogd` and `vpternlogq`, one truth table over every bit, the same bits for both without a
-  mask; the same token) and the 6 of class C's family C6 (the VBMI2 concatenating shifts `vpshld{w,d,q}` and
-  `vpshrd{w,d,q}`, each element the SDM's concat shifted by imm8 mod w; the same token) and the 18 of class C's family
-  C7 (the down-converts `vpmov{,s,us}{wb,db,qb,dw,qw,qd}`, truncating, signed-saturating or unsigned-saturating, to a
-  register or as a store; the same token) and the 7 of class C's family C8 (the variable word shifts `vpsrlvw`,
-  `vpsravw` and `vpsllvw`, the dword rows' rule at words, and the immediate rotates `vprol{d,q}` and `vpror{d,q}`;
-  the same token) and the 2 of class C's family C11a (the quadword low multiply `vpmullq` and the multishift
-  `vpmultishiftqb`; the same token) and the 1 of class C's family C11b (the GF(2) affine transform
-  `vgf2p8affineqb`; the same token) and the 2 of class C's family C11c (the conflict detection `vpconflictd` and the
-  leading-zero count `vplzcntd`; the same token) and the 1 of class C's family C9 (the quadword alignment `valignq`;
-  the same token) and the 1 of class C's family C10a (the round-to-scale `vrndscalepd`, at every scale since D596; the same token)
-  and the 4 of class C's family C10b (the approximations `vrcp14pd`, `vrcp14ps`, `vrsqrt14pd` and `vrsqrt14ps`,
-  register sources, `T-bound` at the SDM's 2^-14; `boundTable` rows carrying the same token) and the 2 of Z2-8 (the
-  exponent extracts `vgetexpps` and `vgetexppd`, D584; the same token) and the 2 of Z2-10 (the mantissas `vgetmantps` and
-  `vgetmantpd`, D586; the same token; its `vminp{s,d}` and `vmaxp{s,d}` are on the `EVEX lane:` line, and so are `vpmaxud`, D595, and
-  `vdivp{s,d}`, D597) and the 5 of D596 (`vrndscaleps`, `vreducep{s,d}` and `vrangep{s,d}`; the same token) and the 2 of D597 (`vscalefp{s,d}`; the same token),
-  which Z1-2 to Z1-10, Z3-C4, Z3-C3, Z3-C1, Z3-C2, Z3-C5, Z3-C6, Z3-C7, Z3-C8, Z3-C11a, Z3-C11b, Z3-C11c, Z3-C9,
-  Z3-C10a and Z3-C10b model unmasked at every length the SDM defines for each and registers 0-31, refereed by silicon
-  alone, D483, D484, D485, D487, D488, D489, D490, D492, D493, D494, D522, D525, D526, D527, D529, D531, D532, D534,
-  D536, D537, D538, D540, D542 and D543; the ZMM upper bits are state
-  since Z1-0, D481, for the MAXVL = 512 rule a VEX write obeys), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
-  VEX.128 and VEX.256 register twins of main-table rows in the differential
-  (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the
-  six packed moves, loads and stores (V9b) and `vmovddup`'s memory source (D359)
-  at both lengths; the moves' aligned
-  kinds' #GP (16 bytes at VEX.128, 32 at VEX.256) is refereed by a processor,
-  since x86isa executes those forms. And 23 VEX forms refereed
-  by a processor (V4 at VEX.128; V7, V8b and V8c at both lengths; V8c adds
-  `vpbroadcastd` and the memory forms of `vpmaddwd`, `vpmulhrsw`, `vpmaddubsw`
-  and `vpackssdw`). So YMM appears only as those forms' operands; there is no
-  other AVX/AVX2 instruction (no FMA, no gather, no cross-lane permute), and no
-  other VEX memory form. SSSE3 and SSE4 beyond the eight mnemonics refereed by a processor
-  above (`pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`, and the SSSE3
-  `pmaddubsw` `pmulhrsw`), the SHA extensions beyond the three SHA-256
-  mnemonics above (no `sha1*`), x87, MMX beyond
-  the forms `docs/COVERAGE.md` lists (D402-D410), the rest of SSE3, the SSE/SSE2 forms not listed above, segmentation and paging, privileged
-  and system instructions, interrupts and exceptions beyond the faults named
-  below, memory ordering and multi-threading, 32-bit and 16-bit modes. The
-  vectors' SIMD content by class is derived, not written here:
-  [`docs/PRIMITIVE-CENSUS.md`](docs/PRIMITIVE-CENSUS.md).
-  *(Until 2026-10-20 the first clause read "AVX and everything VEX- or
-  EVEX-encoded (so no YMM or ZMM register)". It was false from V3 (D341) on,
-  in the under-claiming direction, and no gate reads a scope sentence.)*
-  *(Until 2026-10-23 the twins' clause read "`vpxor` also in its VEX.128
-  memory form", false from V9a (D353) on, the same under-claiming direction.)*
-  *(Until 2026-09-30 these two bullets said the scope was the integer
-  instruction set and that SSE was out of scope. Both were written on 09-03,
-  and the first vector semantics landed on 09-04; the list below them was the
-  current one.)*
-- **No decoder yet.** "These bytes mean this instruction" is trusted to Intel
-  XED and recorded as trusted in the coverage table. A Lean decoder for the
-  covered subset is a later phase.
+- **Not in scope: an instruction form that [`docs/COVERAGE.md`](docs/COVERAGE.md)
+  does not list.** That file is generated from the model's own tables. It names
+  each mnemonic, its operand shapes and its referee, and for AVX-512 the
+  mnemonics claimed with an embedded broadcast, with embedded rounding, with
+  `{sae}`, and with an opmask as their operand or result. The model steps some of
+  these modifiers on more mnemonics than are claimed; no processor has read
+  those, and `TRUSTBASE.md` gives the rule that admits them. The vector forms
+  under a write mask have no table there yet: the ones claimed are the `POP`
+  lists of `hwprobe/mk_evexkw_rows.py` and `hwprobe/mk_evexfk_rows.py`, and the
+  masked stores of D579.
+- **Whole classes that are out:** x87; AMD's FMA4 and XOP; the SHA-1
+  instructions; paging, and segmentation beyond the FS and GS bases; privileged
+  and system instructions; interrupts and exceptions beyond the faults named
+  below; memory ordering and multi-threading; 32-bit and 16-bit modes.
+- **How much of real code that leaves out** is counted in
+  [`docs/DEMAND-CENSUS.md`](docs/DEMAND-CENSUS.md), over compiled user-space
+  programs and the Linux kernel: how many instructions no row of the model
+  credits, by class, with the most frequent of their names. In the user-space
+  programs none of them is an SSE, AVX or AVX2 instruction, and most are x87.
+  *(Until 2026-12-21 a list written by hand stood here. It still said "no FMA,
+  no gather, no cross-lane permute" after all three had been modelled.)*
+- **No decoder.** The syntax tree beside each differential vector is written by
+  hand and its bytes come from clang, so "these bytes mean this instruction" is trusted, not
+  proved. It is tested wherever a referee runs, because x86isa and a processor
+  each decode the bytes themselves. A Lean decoder for the covered subset is a
+  later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No
+  output of XED was ever used.)*
 - **Rows of the roster not modelled, with the reason** — 21 of 525, and
   **nothing on that list is merely undone**:
   - 19 rows the oracle does not implement (the BMI group and `movnti`), so no
@@ -248,8 +193,13 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
     cannot be a deletion nobody checked.
   - 0 rows of available work. This is what the number means: the residue is
     fully accounted for, and the partition is checked rather than asserted.
-- **Faults** are modelled as refusals of `step`, not as exception delivery:
-  division by zero and quotient overflow, `ud2`, non-canonical addresses.
+- **Faults and traps** are modelled as refusals of `step`, not as exception
+  delivery: division by zero and quotient overflow; `ud1` and `ud2`; `int3`, a
+  trap, so RIP is past it; a misaligned operand where the form demands
+  alignment; a LOCK prefix where none is allowed; a reserved bit loaded into
+  MXCSR; `hlt` and `incssp` as a user process meets them; a branch or return to a
+  non-canonical address; and a non-canonical address for the byte that a
+  bit-string instruction touches.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
   yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
   cannot carry are refereed against processors instead (`hwprobe/`).
@@ -398,7 +348,7 @@ undefined regions the SDM names. Evidence and findings in
 bug (non-canonical branch targets) that nothing inside this repository could
 have caught.
 
-**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 60 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
+**P1 SEALED — 21 batches landed. P2 IN PROGRESS — 62 batches landed.** ⭐ **P1's AVAILABLE WORK IS ZERO**: every
 remaining row either has no encoding, is refused by the oracle at every
 pre-state (measured, `scripts/oracle_availability.py`), or was declined by a
 recorded decision. The roster stands at
@@ -409,7 +359,7 @@ spellings or narrowings of another (`jz` for `je`, `sal` for `shl`, `stos m` for
 against ACL2 x86isa on every batch:
 
 ```
-1676 vectors · 91 pre-states · 155730 cases · 0 unexplained · 0 oracle leaks
+1679 vectors · 91 pre-states · 165123 cases · 0 unexplained · 2173 declared oracle divergences · 0 oracle leaks
 ```
 
 ⚠️ **THE AUTHORITATIVE LIST IS GENERATED, NOT WRITTEN HERE.**
@@ -443,7 +393,8 @@ the loop group and the flag-control singles · NOP/UD2/RETQ/LEAVEQ, including th
 first form whose whole meaning is a FAULT.
 
 **Refused rather than approximated**, each with its reason recorded: `xchg` at
-memory (implicit LOCK, an atomicity claim a single-threaded model cannot make),
+memory (implicit LOCK, an atomicity claim a single-threaded model cannot make;
+modelled since D76, without that claim),
 `bswap` at 16 bits (the SDM leaves the whole result undefined, so the
 undefined-BIT oracle is the wrong instrument), and the bit-string `m,r` shape of
 BT/BTS/BTR/BTC (modelled since D331).

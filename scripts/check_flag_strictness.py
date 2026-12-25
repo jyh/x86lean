@@ -45,6 +45,11 @@ STATIC and reads source, never runs it.
   an `if`, or a non-literal value anywhere at top level makes the file a script again.
   Every excluded file is NAMED in the verdict line, so the exclusion can be read.
 
+## A FILE KEPT EQUAL WITH OTHER REPOSITORIES (row 407, 2026-12-23)
+* `SIBLING` below: a script that refuses an unknown word by its own code, which this gate cannot recognise, and that must
+  not be changed here alone. It is exempt BY ITS BYTES: the refusal was driven at that blob (rc 2), and a file with any
+  other bytes is unprotected again. It is named in the verdict line.
+
 ## ⚠️ WHAT THIS GATE DOES NOT CLAIM
 It checks that a REFUSAL MECHANISM IS PRESENT, not that it is correctly placed.
 A `strict_flags` call sitting after an expensive block would pass here and still
@@ -52,6 +57,7 @@ run the block. Placement is a reader's job; this catches the population that has
 no mechanism at all, which is the one that was 32 scripts wide this morning.
 **Stated so the green is not read wider than it is measured.**
 """
+import hashlib
 import os
 import re
 import sys
@@ -131,6 +137,20 @@ def classify(src: str) -> str:
     return "data" if data_only(src) else "unprotected"
 
 
+SIBLING = {     # path: the git blob at which an unknown flag was driven and refused
+    "scripts/push_shapes_test.py": "d7c9abe21b66c11be1780039955a9d6d40a82988",     # `--bogus`: "no case named ['--bogus']", rc 2
+}
+
+
+def sibling(rel, raw):
+    return SIBLING.get(rel) == hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+
+
+def lost_siblings(tracked, sib=None):
+    """The exempt paths that are tracked no more: their row would wait, unseen, for whatever file takes the name next."""
+    return sorted(set(SIBLING if sib is None else sib) - set(tracked))
+
+
 def population():
     """Every TRACKED .py in the repository, from git — the AUTHORITY, not a glob.
 
@@ -167,8 +187,10 @@ def scan(scripts_dir=None):
         return [(p.name, classify(p.read_text(encoding="utf-8"))) for p in sorted(d.glob("*.py"))]
     out = []
     for rel in population():
-        with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-            out.append((rel, classify(fh.read())))
+        with open(os.path.join(ROOT, rel), "rb") as fh:
+            raw = fh.read()
+        state = classify(raw.decode("utf-8"))
+        out.append((rel, "sibling" if state == "unprotected" and sibling(rel, raw) else state))
     return out
 
 
@@ -234,8 +256,16 @@ def selftest() -> int:
     ok(not both, f"no tracked file is both protected and data (the states are disjoint){': ' + ', '.join(both) if both else ''}")
     ok(scan() and all(isinstance(t, tuple) for t in scan()),
        "CONTROL — scan() reads the real scripts directory and returns rows")
-    ok({s for _, s in scan()} <= {"protected", "data", "unprotected"},
-       "every row's state is one of the three named states")
+    ok({s for _, s in scan()} <= {"protected", "data", "unprotected", "sibling"},
+       "every row's state is one of the four named states")
+    ok(lost_siblings(["a.py", "b.py"], {"b.py": "0", "gone.py": "0"}) == ["gone.py"] and lost_siblings(["b.py"], {"b.py": "0"}) == [],
+       "⛔ an exempt path that is tracked no more is named, and one that is tracked is not")
+    ok(not lost_siblings(population()), "every path in SIBLING is a tracked file")
+    for rel in sorted(set(SIBLING) & set(population())):
+        with open(os.path.join(ROOT, rel), "rb") as fh:
+            raw = fh.read()
+        ok(sibling(rel, raw) and classify(raw.decode("utf-8")) == "unprotected", f"{rel} is exempt at its pinned bytes, and needs to be")
+        ok(not sibling(rel, raw + b"\n") and not sibling("scripts/other.py", raw), "⛔ one byte more, or another path, and it is not exempt")
     pop = [n for n, _ in scan()]
     ok(any(n.startswith("hwprobe/") for n in pop),
        "the population reaches OUTSIDE scripts/ — hwprobe/ is in it (the 62-of-67 defect)")
@@ -261,6 +291,13 @@ def main() -> int:
     data = [n for n, s in rows if s == "data"]
     excluded = (f"{len(data)} data module(s) with no main path EXCLUDED, each named: "
                 f"{', '.join(data)}" if data else "0 data modules excluded")
+    sib = [n for n, s in rows if s == "sibling"]
+    lost = lost_siblings([n for n, _ in rows])
+    if lost:
+        print(f"⛔ flag-strictness gate: {len(lost)} row(s) of SIBLING name a file that is not tracked: {', '.join(lost)}. Take the row out.")
+        return 1
+    if sib:
+        excluded += f"; {len(sib)} exempt at its pinned bytes: {', '.join(sib)}"
     base = load_baseline()
     if "--write-baseline" in sys.argv:
         with open(BASELINE, "w", encoding="utf-8", newline="") as fh:
@@ -287,8 +324,8 @@ def main() -> int:
               "or use argparse with .parse_args().")
         print(f"  (also seen: {excluded})")
         return 1
-    print(f"flag-strictness gate: CLEAN — {len(rows) - len(unprotected) - len(data)} of "
-          f"{len(rows) - len(data)} scripts refuse an unknown flag; {excluded}"
+    print(f"flag-strictness gate: CLEAN — {len(rows) - len(unprotected) - len(data) - len(sib)} of "
+          f"{len(rows) - len(data) - len(sib)} scripts refuse an unknown flag; {excluded}"
           + (f"; {len(unprotected)} accepted by the baseline" if unprotected else
              "; the baseline is EMPTY, which is the strongest form")
           + (f"; {len(gone)} baseline entr{'y' if len(gone)==1 else 'ies'} now protected "

@@ -24,7 +24,7 @@ oracle-leaks=0  missing=0
 cannot distinguish them and must not try; covered by identity, like batch 5's
 `jcc` synonyms. And `,one` is an **encoding** distinction: `D1` carries the count
 in the opcode, `C1 ib` in a byte, and both decode to `.imm8 1`. Separate vectors
-because the *bytes* differ, and the bytes are what XED is trusted for.
+because the *bytes* differ, and the bytes are clang's.
 
 ## ⭐ SAR's CF is DEFINED where SHL's and SHR's is not
 

@@ -48375,6 +48375,8 @@ It puts other rows in a set's own table: the set's functions, bytes, rule, textb
 - **Owed:** one dispatch at a draw that is not 0, green on both legs.
 - **Draw 5 (dispatch 50533064514 at dc459947, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so the nine AVX-512 sets were not read at draw 5, and their nine `-ran` jobs are red, as they are built to be when no leg reads a set. The owed reading at a draw that is not 0 is HELD for every set those two parts run, and still OWED for the AVX-512 sets. Draw 6 was dispatched for them (50562643299).
 - **Draw 6 (dispatch 50562643299 at f4805937, read 12-19):** both referee legs green, on an Intel Core i7-8700B and an AMD EPYC 7763. Neither has AVX-512, so it reads as draw 5 does: the nine `-ran` jobs are red as built. Still owed: an AVX-512 part on each vendor at a draw that is not 0.
+- **Draw 7 (dispatch 51000713883 at 7e6bb666, read 12-22):** all twelve jobs green, on an Intel Core i7-8700B and an AMD EPYC 9V74, which has AVX-512. On the EPYC, 107 readings over 38,773 rows have 0 disagreements, the nine AVX-512 sets among them. Ten readings disagree, and each is a plant: nine of one row, and the alignment set's 26. The AMD half is HELD. Still owed: an Intel part with AVX-512 at a draw that is not 0.
+- **Draw 8 (dispatch 51007779475 at 97b652cc, read 12-22):** all twelve jobs green, on the same Intel Core i7-8700B and an AMD EPYC 9V45, a second AMD model with AVX-512. The Linux job's 851 result lines are draw 7's but for the processor's name (21 lines), an address (26), and the numbers of plants and wrong rules (8). So draw 7's totals hold on it, and the owed half is still an Intel part with AVX-512; draw 9 (51025654753, on row 324's branch) drew an AMD EPYC 7763, which has no AVX-512, so it reads none of the nine sets.
 
 ## D618 — Row 339 (O4): a locked instance is its own form; the roster's parts sum to its gap; and the census picks the objdump it reads
 
@@ -48803,3 +48805,217 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **kernel-delta, n = 10.** 902 s a shard at draw 1.0: 198 minutes, and 280 at 1.41. ku-delta stays at 2. The three jobs hold 17 slots at once.
 - **It is the plan for this landing**, whose pull request and whose first push to master both weigh #285's tree against the chain's. After it both sides are the chain's tree, 3,495 s in all, and 10 shards are twice too many: the plan is owed once more then.
 - **WRONG IF** a kernel-delta shard passes 300 minutes.
+
+## D634 — Row 362 (O4): the census's "What is NOT covered" tables split each bucket into the part a labelled line credits and the part no row credits
+
+- **Why (row 359, read-only, 12-19).** glibc's VEX-128 bucket read 9,827 with `vmovsd`, `vmulsd` and `vaddsd` at its head, and this seat read that as unmodelled work. `_decide` was run on every (mnemonic, bucket) of glibc's `miss_by_ext`, with the model read from the chain. Its classes sum to every one of glibc's published lines: silicon 10,335 + 1,197 = 11,532, VEX table 8,045, bound 76, EVEX 8,365, not mapped 14,964, out of scope 6. VEX-128: 7,230 are on the silicon line, 2,080 on the VEX-table line, 16 on the bound line, and 501 are not mapped. The 501 are FMA4, AMD's four-operand form (`vfmaddsd` 405, `vfnmaddsd` 80, `vfmsubsd` 15, `vfmaddss` 1). ymm: 5,303 VEX table, 3,059 silicon, 7 bound, 0 unmapped. So "NOT covered" is the complement of the differential figure (D337, D342). The decision is right; the table did not say which part of each bucket a labelled line credits.
+- **The change.** `ext_table` adds three things to each bucket row: the part credited on a labelled line, the part credited by no row, and the mnemonics of the second part. One sentence above each table says what NOT covered means. The labelled part is decided by `_decide`'s class (`LABELLED_CLASSES`: silicon, silicon-vex, vex, bound, silicon-evex). The four lines are decided by set membership. ⛔ So `report` compares the two on every run, and refuses with exit 3 and writes nothing when they differ. The JSON carries the labelled part as `ext_labelled`.
+- **Regenerated** against `~/x86lean-corpus/corpus` with `--debug`. With D634's additions taken back out, the document equals the chain's byte for byte: 1,271 lines, 129 bucket rows, and in each row labelled + no row = occurrences. The JSON equals the chain's except for `ext_labelled`, and in each of the ten columns `ext_labelled` sums to its four lines.
+- **What it shows.** Of each column's NOT covered, the part no row credits: cc1 62 of 125, coreutils 1,927 of 2,394, glibc 14,970 of 42,988 (x87 13,773 of it), dav1d 23 of 107,965, ffmpeg 230 of 99,763, vlc-codec 0 of 105, vlc-video_chroma 0 of 6,034, vpx 110 of 64,121, x264 251 of 28,666, the kernel 5,450 of 5,586. In the codec columns, the VEX-128 instructions no row credits are AMD's XOP and FMA4 (`vpperm`, `vphaddwq`, `vpmacsww`, `vfmaddps`). No runner part drawn so far reports either.
+- **The self-test**: 810 arms, PASS, including a new arm, `D634 labelled split`. Its input is `vmulsd` 9 and `vfmaddsd` 4 at VEX-128, so the row must read 13 = 9 + 4 with only `vfmaddsd` in the last column. **Four mutants, each red:** dropping silicon-vex from the class set (rc 3), printing the whole bucket as "by no row" (rc 1), listing every mnemonic in the last column (rc 1), and crediting nothing (rc 3).
+- **WRONG IF** a later regeneration refuses with D634's exit 3. That would mean a labelled line credits a class that `LABELLED_CLASSES` does not name, or the reverse.
+
+### 2. A red D634 made, found by the whole list (12-19, paris z88)
+- `census_redprobe.py` reds slice 4 of 6 with a NameError, `_cls`. Its mutant "`ext_table` grows a second copy of the covered/not-covered test" replaces the `_decide` call with a copy of the covered test, and D634's labelled split reads `_decide`'s class from that same line. The probe died before it reached a verdict.
+- The mutant keeps the class from `_decide` now, so what it duplicates is still only the COVERED test. With that, the probe reads PASS: control + 198 mutations, every one caught.
+- ⚠️ D634 was pushed after the twelve doc gates and the census self-test, not the whole preflight list. It was found when the whole list of the branch above it (row 324's) ran. The list is run whole on this branch before its PR.
+
+### 3. README's list of what is out of scope was false in both directions it could be read, and is not a list any more (12-21, a reader's find)
+- **The find** (paper, 12-21): "there is no other AVX/AVX2 instruction (no FMA, no gather, no cross-lane permute)" had been false since D424. `docs/COVERAGE.md` at the same commit names 60 FMA3 mnemonics, 5 VEX gathers and 6 cross-lane permutes; it names at least 411 VEX mnemonics where the README said 56; and 46 of SSSE3 and SSE4 "beyond the eight". All of it claimed less than there is.
+- **Why it could happen.** The bullet was 84 lines, extended by hand at each batch, and no gate read it. It carried three notes of its own that said when it had been false before, each in the same direction.
+- **The change.** The bullet names `docs/COVERAGE.md`, which is generated, in place of a list, and then only the classes that are out whole. It says where the generated file has a gap: the vector forms under a write mask have no table there.
+- **What §1's split shows of it.** Over the user-space columns the instructions no row credits are 17,573: x87 15,693, and in the VEX-128 bucket 738, which are fifteen mnemonics of AMD's FMA4 and XOP. The SSE and YMM buckets are 0.
+- **WRONG IF** a mnemonic of SSE, AVX or AVX2 appears in the last column of a user-space table. The README's sentence is then false, and no gate says so.
+
+### 4. README did not say that the model and x86isa differ on defined values (12-21, the same reader)
+- **The find** (paper, 12-21): the Validation bullet named one class of recorded disagreement, the SDM-undefined regions. Every record has a second, `oracle-divergence`: 2,173 over the main table's 155,730 cases, 3,251 over all the tables' 182,120. The status block left the field out too. A reader of README could not learn that they exist.
+- **The change.** Both places say it, with the main table's figure, because both count the main table's cases. Each entry of `knownDivergences` has to name an independent source that agrees with this model, and the sentence says that, not that the model follows the SDM.
+- ⛔ **The unit, wrong in this section's first text (9ebb69e2) and right now:** it said "2,173 cases". `compareRecsBy` adds the number of differing FIELDS, and one case can hold several, so neither this figure nor `explained` can be subtracted from the cases. Only `matched` counts cases. The first text also counted the entries' sources by a search that missed the ten that are templates; no count of them stands here.
+- **The gate.** `check_readme_snapshot.py` reads both numbers against the record's first result line. Three new mutations, one of them on the record: each red.
+- **TRUSTBASE.md** named `knownDivergences` once, in a clause about K. It says now that such cases exist, how many, who decides one, and that an entry which stops diverging fails the run.
+- "None is counted in the 202 above" had been wrong since the count above became 244; it names the count and gives no number now.
+
+### 5. The review of #292 at 97b652cc: a refusal that no arm asked for (12-22, paris z94)
+- **The find** (reader-gemini, MED 1). `report()` refuses when the bucket table and the four labelled lines disagree. With that line put to `if False:` the self-test was still green, 810 arms: they called `ext_table`, never `report()`.
+- **The arms.** A fixture with one instance of each class, found through `_decide` and not typed, is reported (the control). Then each class is taken out of `LABELLED_CLASSES` in turn, and each of the five must stop with rc 3. The reader's mutant reds all five.
+- **LOW 1.** A bucket that is credited whole prints a dash in its last column. One arm reads that row.
+
+## D635 — Row 324 (O4): T0 of system mode, `int3` and `ud1`, SEALED before any code; the two do not stop the same way
+
+**Why now.** D605's default, as row 324 holds it, is "T0 and row 322 alone, after the x87 commission". Row 322 is D606. x87 (row 309) went to another seat on 12-19, so T0 is this seat's next build. Nothing is built here, and it lands after the chain's PR and D634's.
+
+**The demand** (D634's census, the kernel column alone): `int3` 1,427 and `ud1l` 685, both in `GPR/other (unclassified)`. Together they are 2,112 of the column's 5,450 that no row credits. No user-space column has a lone `int3` or any `ud1`. Runs of two or more `int3` are padding and are never counted (`_classify`).
+
+**What the referees can see, read before the design.**
+- x86isa (`machine/inst-listing.lisp`, `instructions/interrupts.lisp`): `UD1` is `x86-illegal-instruction`, which records `:ud` with `:instruction-address start-rip` and sets RIP to the next instruction. `INT3` is `x86-int3`, which sets RIP to the next instruction and pushes `(:interrupt 3)` onto `fault`.
+- ⛔ **The differential cannot tell them apart.** `x86isa_driver.lisp` prints `refused=1` when `ms` or `fault` is set. `bothRefused` (Main.lean) then counts the case as agreement and compares nothing else, because "a refused instruction has no post-state either model is claiming". So a T0 built "in `ud2`'s form" would read 2,112 agreeing cases that say only "this stops". It would say nothing about the two claims that differ: whether the processor took a trap or a fault, and where RIP was left.
+- The architecture: `int3` is a TRAP. #BP is delivered with RIP after the instruction. `ud1` is a FAULT. #UD is delivered with RIP at the instruction, as `ud2`'s anchor `ud2_faults_without_advancing_rip` already says for ud2. A ring-3 probe on Linux and macOS reads both through the signal: SIGTRAP with the saved RIP one byte on, and SIGILL with it unmoved.
+
+**The design.**
+1. **Syntax.** `Instr.int3`, one byte (`cc`). `Instr.ud1 (src : Operand)`: `0f b9 /r`, so its length is its ModRM's, and a memory operand is decoded and never read.
+2. **Semantics.** `ud1` halts as `ud2` does: RIP unmoved, `.byDesign "ud1: #UD"`. `int3` moves RIP past itself, then halts with `.byDesign "int3: #BP, a trap"`. The halt is the model's stop; RIP is the one part of the state the trap fixes.
+3. **Referees.** x86isa through the differential, for "it stops", with `mov_mr` as the control that executes (batch 20's rule). Silicon at ring 3 on both hosted vendors, for the kind and RIP: one signal handler records the signal number and the saved RIP minus the start.
+4. **Census.** Both credited by mnemonic once differential vectors run them. The kernel's covered figure rises by 2,112, and nothing else moves.
+
+**Predictions, sealed.**
+- **P1.** x86isa: every case of each vector reads `refused=1`. The model halts in every case. 0 unexplained.
+- **P2.** Silicon, on an Intel and an AMD part: `int3` reads SIGTRAP and RIP start + 1; `ud1` reads SIGILL and RIP start, at a register form and at a memory form, whatever the address. That holds for an address that is not mapped too, because the operand is never read.
+- **P3.** Census: the kernel's covered figure goes from 2,776,312 to 2,778,424, and `GPR/other (unclassified)`'s part credited by no row falls by exactly 2,112. Every user-space column is byte for byte unmoved.
+- **P4.** Mutants, each red on the arm named: `int3` left at its start (silicon's RIP and an anchor); `ud1` moved past itself (the same); `ud1`'s memory operand read (the unmapped-address probe on silicon, and an anchor at an address no window maps); `int3`'s length as two bytes (`cd 03`'s length, the assembler cross-check). ⚠️ No mutant here can be caught by x86isa's differential alone, because of `bothRefused`. That is the point of the seal.
+- **WRONG IF** a processor reports `int3` with RIP at the instruction, or `ud1` with RIP past it; or x86isa executes either instead of refusing.
+
+### 2. BUILT, and the predictions read (12-19 PST, paris z88)
+- **The code.** `Instr.int3` and `Instr.ud1 (src : Operand)` in `ud2`'s class (Syntax, Semantics, the coverage table, the census's map `ud1l` → `ud1`). Theorems `step_int3` (RIP moves by the length, then it halts) and `step_ud1` (a halt at its start, when the operand carries no LOCK; with one, `step` refuses it as every unlisted locked form, also #UD at its start). Pin `t0_int3_traps_ud1_faults`. Three vectors: `int3`, `ud1_r`, and `ud1_m` at a SIB address. The whole tree builds: 193 jobs, 0 errors.
+- **P1 HELD.** 273 new cases, refused on both sides in 273 of 273; 0 unexplained. The whole run is 182,393 cases (record 61).
+- **P3 HELD, to the instruction.** The kernel's covered figure goes from 2,776,312 to 2,778,424. Its `GPR/other (unclassified)` NOT covered falls from 4,899 to 2,787, and the part a labelled line credits stays 9. Every other column's JSON entry is unchanged.
+- **P4.** HELD for three of the four mutants. Asked the pin's question, a `step` with INT3 left at its start reads false, and so do one with UD1 moved past itself and one with INT3 executed; the control reads true. The first is D605's literal "in `ud2`'s form". `wrongT0Executes` is caught by the differential in `refused` (261). ⛔ **One arm the seal named does not exist:** "`ud1`'s memory operand read, … an anchor at an address no window maps". A read leaves no trace in this model's state, so no pin can see one. Only silicon's `ud1_m_page0` row can, as SIGSEGV in place of SIGILL. The mutant on `int3`'s length is the assembler cross-check's, as sealed.
+- **P2 OWED:** `hwprobe/t0_probe.c` and three steps in `hwprobe.yml` (build, a NOP plant that must red all four rows, the referee). It compiles for x86-64 on the dev box. ⚠️ Run there under Rosetta, it hung in the kernel (state U) and printed nothing, which D457's rule already says: an emulator is not a referee.
+
+### 3. P2 read on silicon: HELD on two Intel parts under two systems; the AMD half is owed (hwprobe 50580112330, a push at 36a421e8, draw 0, read 12-19)
+- **Intel Xeon 6973P-C (ubuntu-latest, Linux) and Intel Core i7-8700B (macos-15-intel, macOS), each:** `int3` SIGTRAP with RIP start + 1; `ud1_r`, `ud1_m_sib` and `ud1_m_page0` SIGILL with RIP at the start. The page-0 row is an operand address no process maps, so a UD1 that read its operand would have raised SIGSEGV. Neither part did. 4 of 4 rows agree on each leg, and the NOP plant reds 4 of 4 on each.
+- **The AMD half, read 12-22: HELD** on an AMD EPYC 7763 (hwprobe 51025654753 at 7abb8c32, Linux): 4 of 4 rows, `int3` SIGTRAP with RIP start + 1 and the three `ud1` rows SIGILL at the start; the NOP plant reds 4 of 4. (It was owed until then: both legs of the first push drew Intel.) That run ends red for another reason: the macOS leg lost its connection to the artifact service in five attempts, after its readings and before the later sets.
+- The prediction's macOS half was a guess written as fact ("SIGTRAP with the saved RIP one byte on"). It is a reading now, on one part.
+
+## D639 — "Intel XED decodes" was false in seven public places; what is trusted is said as it is (O38; the paper seat's fresh reader)
+
+**The find.** README.md (twice), TRUSTBASE.md, the header of `docs/COVERAGE.md`, `X86/Coverage.lean`'s docstring, PROVENANCE.md and the paper said that the AST comes from Intel XED's structured output. **No output of XED was ever used here.** The AST beside each vector is written by hand; its bytes and length are clang's.
+
+**It was on record three times and stayed public.** D241 counted "zero word-bounded script mentions and no vendored artifact". D276 found that `/usr/bin/xed` is Xcode's editor. D341 wrote "there is no XED on this box ... no script runs Intel XED". None of the three changed a public sentence.
+
+**Why no gate saw it.** `check_source_roles.py` had a row for XED whose claim was "the coverage table records the trust". It asked whether `docs/COVERAGE.md` prints the label `XED (trusted)`, and `Main.lean` prints that label by itself. A claim checked against a label that this repository writes is true whatever the world is.
+
+**What changed.** Every sentence above but the docstring. The fifth row of `docs/source-roles.tsv` names clang, and its claim is asked of the tree: `check_encodings.py` runs that assembler on every vector, and `ci.yml` runs that script. The old row is an arm of the self-test, and it reds.
+
+**What is trusted, stated once** (TRUSTBASE.md, "Decode trust"): that clang's bytes are the instruction the text names, and that the hand-written AST is that instruction. The second is tested wherever x86isa or a processor runs the bytes, because each decodes them itself.
+
+**More copies, found within hours by the same reader and a search for the old sentence.** Eight in four pages of `docs/` (TACAS-G1-POSITIONING, five; TACAS-G6-RELATED-WORK; TACAS-PRICING; DIFFERENTIAL-P1-BATCH7) and one in CLAUDE.md. All are corrected here, and the pages that compare models keep the old words beside the new. One of them had concluded that "both models reach for XED": only x86isa does.
+
+**The first version of this correction did not build.** `Main.lean`'s sentence and `scripts/primitive_census.py`'s carried bare quotation marks inside a string. `docs/COVERAGE.md` had been edited by hand to the right text, so every gate that reads the page was green. The page is now compared with what the binary prints.
+
+**Owed.** The label `XED (trusted)`, the docstrings in `X86/Coverage.lean` and `X86/Syntax.lean`, and two comments of `Tests/Vectors.lean`: a `.lean` change of metered modules, so it rides the next K. The paper's sentences: done in #292's `paper/x86lean-semantics.tex`; the arXiv text is on its own branch. The image for the artifact: built again (run 51000298238), not published yet.
+
+### 2. The review of #292 at 97b652cc: the claim asked for words, and three more copies (12-22, paris z94)
+- **The find** (reader-gemini, MED 2). `check_source_roles.py` holds clang's row to a command that `check_encodings.py` runs. It read every line that is not a comment, so the old XED row would have passed on a docstring. It reads the first argument of each call that runs a command now. Three arms were red on the old code: a docstring, a message, an assigned string.
+- **The other half had no arm:** that `ci.yml` runs the script. Three now: no such step, the step commented out, only its self-test. The reader's mutant reds all three.
+- **Copies.** `docs/TACAS-PRICING.md` still said "we are second of three" at decoding, two lines under "no decoder"; of the three only x86isa decodes. `scripts/form_sweep.py` and `hwprobe/mk_ksel_rows.py` gave XED an answer and a verdict that nobody runs. A fourth is in the docstring of `Op.ksel`'s step, `X86/Semantics.lean`: it joins the owed list above and rides the next K.
+
+## D650 — Row 380 (O4): the plant of the delta gate's red arm had aged until it could not be decided (12-22, paris z94)
+
+**The find** (kent's note on #286, @148,046,656). `kernel-delta-redfirst` proves that the kernel-delta gate sees a planted cost. On #286 it read NEUTRAL: arm 2 could not decide its own plant at `--repeats 4`.
+
+**What was read.** The arm's reading in the 42 of the last 60 CI runs whose log has one (2026-12-17 to 12-22).
+- The plant is a fixed 512 constructors in `X86.Syntax`. The budget it has to clear is 18.7 % of that module's own cost, and the module grows. When the plant was sized it stood at 18 times its budget. Over the 42 runs it stood at 1.02 to 2.02 times, median 1.67.
+- The run's own band was up to 0.75 of a budget wide. So a plant at 1.7 is decided on a quiet runner and not on a loud one: arm 2 was undecided in five runs, four of them since 12-20. Two more read UNMEASURED by arm 1's rule, which expects about one in twenty.
+- So the plant was too small, and the rule stays as it is.
+- ⛔ **Every PASS printed the reading beside the budget, and nobody divided them.** The code's own comment still said "18x".
+
+**The change.**
+1. **The plant has two parts.** The 512 constructors stay, and beside them, in the same file, stands one theorem of 48,000 steps of kernel evaluation (`plant_work`), each step forced before the next, so its cost is linear.
+   - ⛔ **More constructors was the first plan, and it could not be sized.** The same file with 1,024 of them read 6,640 ms at a load of 16 and 30,800 at 118, and 512 read 11,600 at 65: the kernel's milliseconds are wall time. 1,536 do not elaborate.
+   - The theorem's reading holds: 32,000 steps took 2.9, 3.4 and 4.1 s at loads of 25 to 47. The whole plant, as arm 2 profiles it, read 7,420 ms beside a base of 3,580 (loads 25 and 19): +3,840 where the budget is 670, so 5.7 times.
+2. The verdict line, which CI publishes, says how many times its budget the plant stood at. Under `PLANT_MARGIN_FLOOR` (3.0) it adds that the plant is AGEING. It does not red: the plant was still convicted, and the cure is a larger number.
+3. The reading is printed against the budget the verdict used. It quoted arm 1's (885.4 ms on #286, where the verdict applied 980.8, off arm 2's own base).
+4. `bias_detectable` is cached. Its draws are seeded, so it is a function of its arguments; eight values are equal with and without the cache. The two self-tests that call it went from 225 s to 142 on the same loaded box.
+
+**Checked.** Five arms. Three are red on the old code and green now: a plant at 2.4 times its budget is named AGEING and passes, one at 4.5 times is not, and the printed budget is arm 2's. Two hold the new part: the planted file has a theorem of the steps asked for, and arm 2's plant carries the registered number. A plant without the theorem reds both, and an arm 2 that uses the old plant reds the second.
+
+**WRONG IF** two CI runs at the new size leave arm 2 undecided, or read the plant under 3.0 times its budget.
+
+### 2. Row 390: a change that no profiled unit reads is not measured (12-22, paris z95)
+- **The find.** #292's only Lean change is one string in `Main.lean`. Nothing imports `Main`, and no unit of either delta gate reads it. The two jobs measured it anyway. ku-delta read +0 on every unit. kernel-delta's ten shards took 13 runner-hours, and the job ended red, UNMEASURABLE (run 51033467011): `Tests.AnchorsVexSilO` +335 ms ± 347 and `X86.Coverage` +11.8 ± 10.1. One runner, shard 6, had read both; its readings spread by 0.42 of their median, and the other nine shards' by 0.06 to 0.36. Their Δku is +0.
+- **The rule was already written,** for the ledger (`kernel_drift.unprofiled_root_reason`, on #176): a `[[lean_exe]]` root at both revisions, that the profiler does not list and no `.lean` imports, at either. Its comment said that the delta job goes on measuring such a pair, "a free null-model control". It is not free, and on a loud runner the control is a red that somebody has to explain.
+- **The change.** `null_pair_reason` and `identity_reason` ask that predicate. `ku_delta.py` takes its skip from the same function. Nothing else moves: an unreadable lakefile, an import of the root, or one library `.lean` beside it, and the range is measured.
+- **Checked.** Eight arms, red first on the old logic (three red there and green now; the five controls, each a range that must be measured, are green on both). On real ranges: #292's 25 paths SKIP; this branch and #286 MEASURE.
+- **What it gives up:** the null-model reading that such a change bought. The band's own calibration does not use it.
+- **WRONG IF** a range that this rule skips has a unit whose Δku is not 0.
+
+### 3. Row 365: the shard plan for the lighter tree, eight and not fewer (12-22, paris z95)
+- **What the row asked.** #286 cut the kernel's time to under a quarter, so ten shards are "twice too wide". It asked for fewer.
+- **What the run says** (51033467011, #292 at f5c2cea8, both sides #286's tree). Ten jobs of 52 to 115 minutes. The plan's weights were for a heavier base, so the shards hold 269 to 471 s of the new tree. The price of D614 (draw × (18 + 0.2 × load)) read 3 to 10 minutes high on the ten.
+- **Fewer shards do not pay.** A shard's fixed cost is about 18 minutes of a job of 90. Four balanced shards would take 202 minutes for 13.5 runner-hours; ten take 92 for 15.3.
+- **The plan: n = 8, balanced** at 460 s a shard: 110 minutes at draw 1.0 and 139 at this run's slowest (1.26). That is the wait of today's ten (112 and 141), with two runners fewer.
+- **What a pull request waits for is not this job.** kernel-delta's last shard ended at minute 135. The self-tests, five at a time by the helm's word of 10-13, end near minute 220. The helm agreed to SEVEN at a time (bus @149,023,310): the two runners that kernel-delta gives up, so a run holds the same fifteen, and it ends near minute 170.
+- **WRONG IF** a shard of the first run at n = 8 passes 160 minutes at a draw under 1.41, or the last self-test of that run ends after minute 200 with no wait for a runner.
+
+## D651 — Row 382 (O4): the signed conditions were never told apart; 32 designed flag states for Jcc, SETcc and CMOVcc, SEALED before any code
+
+**The find** (paris-gemini, 12-22, checked by gemini at the source and by paris at the recorded run). `mkPre` takes SF from bit 4 of a state's seed and OF from bit 5, and every seed in use has the two equal. So SF = OF in all 91 pre-states.
+- In the run of record 61's tree x86isa took `jl` in 0 of 91 cases and `jge` in 91 of 91. Only 6 of the 32 points of (CF, PF, ZF, SF, OF) occur.
+- So the differential cannot tell `jle` from `je`, `jg` from `jne`, `jo` from `js`, `jl` from a jump that is never taken, or `jge` from one that always is. Twenty wrong formulas, at least one for each of the sixteen conditions, agree with the right one on every state.
+- One pin has a state with SF ≠ OF (`cc_table`, one point, ZF = 1). It does not refuse `le` read as ZF or `g` read as its complement.
+- **The model is not known to be wrong.** `Cc.eval` is the manual's table, read again line by line. What was missing is the evidence.
+
+**The design.**
+1. `flagStates`: 32 states, one for each point of (CF, PF, ZF, SF, OF). AF is the parity of the five and DF is clear. RAX and RCX differ at every width, so a move that is made and one that is not leave different registers.
+2. `statesFor` gives them to the vectors whose instruction is `jcc`, `setcc` or `cmov`, after the 91, as the MXCSR loads have theirs. 139 vectors. No other vector's list moves.
+3. A theorem, `cc_eval_reads_five`: two flag records that agree on CF, PF, ZF, SF and OF give every condition one value. With it, agreement at the 32 points is agreement at every flag record.
+4. A theorem that the 32 states hold the 32 points, so that a later edit of `mkPre` cannot make two of them move together again without a red build.
+
+**Predictions, sealed.**
+- **P1.** 4,448 new cases (139 × 32), 0 unexplained and none declared. The whole run goes from 182,393 to 186,841 cases, the main table from 156,003 to 160,451.
+- **P2.** Both sides' records of the 182,393 old cases are the same bytes as before.
+- **P3, the wrong models.** Each of the twenty is caught by the new cases at exactly (the points where it differs) × (the vectors of its condition), and by the old cases at 0. For `jl` read as never taken: 16 × 9 = 144. For `le` read as ZF: 8 × 8 = 64.
+- **P4.** The census, the forms page and the encodings do not move: no vector and no form is added.
+- **WRONG IF** x86isa disagrees with the model at one of the 32 points. Then the model, or x86isa, is wrong about a condition, and it is reported the same hour.
+
+**Owed before it lands.** The K, shared with T0's. (Read 12-24: D661 §4.) The same question of every other form that reads a flag, and of every pair of state fields (paris-gemini's items 14 and 15): what they find goes into the same states, in this section.
+
+### 2. Widened before any run: every form that reads a flag, not the conditions alone (12-22, paris z94; the build was still in the queue)
+- **The find** (paris-gemini's item 14, the same solver over every flag that `step` reads). ADOX adds OF, and an ADOX that adds SF passes all 91 states: no pin and no theorem at a memory operand says otherwise. A comment in `Tests/Vectors.lean` said that the states put CF and OF in all four combinations. CF = 0 with OF = 1 occurs in none of them.
+- For the others no wrong single flag passes, and a wrong pair does: ADC, SBB, RCL, RCR, CMC and ADCX read as CF ∨ SF, LOOPE as ZF ∨ SF, a string form's DF as DF ∨ (SF ≠ OF).
+- **The change to the design.** `flagStates` go to every vector whose instruction reads a flag before it writes one: §1's 139, and ADCX and ADOX (8), ADC and SBB (16), RCL and RCR (29), LOOPE and LOOPNE (4), CMC (1), the string forms (20) and the repeated ones (28). 245 vectors. DF is the parity of CF, ZF and OF, and not clear, because the string forms read it.
+- **P1 is now** 7,840 new cases (245 × 32), 0 unexplained: 182,393 to 190,233, and the main table 156,003 to 163,843. **P2** stands. **P3** gains ADOX read as adding SF: 16 points × 4 vectors = 64. **P4** stands.
+- **Not in this record** (item 15). Other inputs move together in every state: the low half of XMM0 equals RCX and the quadword at RBX, so a load of either into XMM0 changes only what lies above it. RDX is the complement of RAX in 87 of 91. That is another table of states, row 383.
+
+### 3. Two statements of §1 were wrong, corrected before any run (12-22, paris z94, on the paper seat's question)
+- **§1 said that one pin has a state with SF ≠ OF, and that nothing refuses `le` read as ZF.** Three do: `cc_table` (CF, ZF and OF set), and `jle_taken_on_sign_overflow_mismatch` and `jg_not_taken_there` (SF alone). They are kernel tests, and their expected values are the manual's as we read it.
+- **§1 said twenty wrong formulas. There are 22,** all of them silent in the differential. The kernel tests refuse eight: `jl` never taken, `jge` always, `le` as ZF, `g` as its complement, `o` as SF, `s` as OF, and the negations of the last two. Those are the mistakes a person would make. The other fourteen need a stranger formula, such as `be` read as CF ∨ (ZF ≠ SF), and pass both.
+- **So what was missing is narrower than §1 says:** not every test of the signed conditions, but every test of them against a second source. ADOX's register forms have a theorem too (`step_adox_reg`); its memory forms have neither.
+- **P3 now reads** "each of the twenty-two". The rest of the seal stands.
+
+### 4. ADOX's rule has a second source, which §2 and §3 left out (12-22, paris z94, on the paper's fresh reader)
+- `hwprobe/mk_int_rows.py` holds 144 ADOX rows, in all four forms, with SF ≠ OF in 72 of them, and an AMD EPYC 7763 and an Intel Core i7-8700B agree with every one (D330). So processors do say that ADOX adds OF, from memory too.
+- The model is not run on those rows: they are "carried" by the differential vectors, and those were the ones that could not see the flag. §2's states close that.
+- **The lesson for this section.** Three statements about what "no test" sees were made from the states and the pins, and each was refuted by a file that had not been searched: the anchors, the theorems, and then the probe's rows. A statement that nothing sees a thing names the places that were read.
+
+### 5. The run (record 62): x86isa agrees at all 32 settings (12-22, paris z95)
+- **Not one defined field differs in the new cases.** The whole run: 191,513 cases, 0 unexplained, the declared divergences unmoved (3,251). So the model was right about every condition, and there is now a second source that says so.
+- **P1 HELD in what it is about (0 unexplained, none declared) and MISSED in its count:** 9,120 new cases, not 7,840. §2 counted 16 vectors of ADC and SBB, and there are 56, so 285 vectors read a flag and not 245. The rule in §2 (every form that reads a flag before it writes one) is what the code does; the list under it was counted by hand. The main table goes from 156,003 to 165,123.
+- **P2 HELD.** The model's records of the 182,393 old cases are the same bytes, in order.
+- **P3 HELD, all 22 and ADOX's, each at exactly the count sealed,** scored against x86isa's own post-states and not against the model's: 139 of 139 conditional vectors part the 32 settings as the manual does. `jl` read as never taken 144, `le` read as ZF 64, ADOX read as adding SF 64; 0 of the 22 differ from the right formula at any setting that the 91 states hold.
+- **P4 HELD:** the coverage page the binary writes is byte for byte the tree's, before this record's own line.
+- **The reading was wrong twice before it was right,** and both times it was the reader: the condition was first taken from a mnemonic column that says `jcc` for all of them, then the signature left out R8 to R15, where two SETcc vectors write. Each error showed as vectors that x86isa "does not part", which is how a real disagreement would have shown. The comparator was the check on the reader.
+
+## D661 — The cost gates are asked before a K, batch by batch (O4; 12-22, paris z101)
+
+### 1. The reading
+- A hosted run over the whole stack (CI 51154662979, base ed25d1cd, T0 with the branches that stood on it that day) read six units over one batch's allowance in ku. It is a sum of many batches, so it does not say which one owes what.
+- Run 51175402719 read the six at ten commits of the stack, one machine a commit. ku is exact (D187), so one reading each is the reading. **The control:** its two ends are CI's own twelve figures.
+
+| unfoldings added | X86.State | X86.Serialize | Tests.Vectors | Tests.Nonvacuity | Tests.Anchors | Tests.AnchorsEvexGather |
+|---|---:|---:|---:|---:|---:|---:|
+| D635 | 0 | 10 | 52 | 0 | 400 | 0 |
+| D651 | 0 | 0 | 12,334 | 15 | 278 | 0 |
+| T0, both | 0 | 10 | **12,386** | 15 | 678 | 0 |
+| allowance | 587 | 230 | 5,164 | 21,121 | 218,697 | 243,066 |
+
+### 2. What T0 owes: one line
+- `Tests.Vectors` alone is over. The adder is `flagStates_cover` (D651), which reads all 32 flag states by `decide`; the module's base is 4,989 unfoldings, so one small theorem is 2.5 times it.
+- D632's route: a `ku` line at base 9ebcfb5c3 in `scripts/delta_accept.txt`, its decisions derived by `file_decisions`. T0's window has k = 3 (D635, D639, D651) and no unlabelled commit.
+- **The share is 0.947 of the window, so the margin is thin:** 13,072 allowed, 12,386 used. One more theorem of this kind in T0 would not fit.
+- Replayed through `apply_ku` on that run's shards with T0's figures: red without the line, accepted with it, and red again with a second line for a unit that needs none.
+- ⛔ The line names a base. If master moves before T0 lands, the line is inert and the unit is red: write it again at the new base.
+
+### 3. Not covered
+- The other 150 modules were not read at T0's head. In the whole stack's run each is inside its allowance, so T0's part could be over only if a later batch took as much away.
+- The ms half is katmai's to read, with T0's K. An `ms` line is written from that reading if it asks for one.
+
+### 4. The K, KZ15, against its seal (12-24, paris z160)
+- **The run.** katmai, base 9ebcfb5c → head 9c6ac969, 4 repeats, 8 passes alternated, 4 h 51 min, `kernel_delta.py` exit 0. The head has every `.lean` change of T0; what came after it is prose and the ledger's row. The box ran macOS 27.3.1, and KZ14 had run on 27.2.
+- ⚠️ **The first pass of each side ran on a loud box:** loads of 17 and 30, 2,498 and 2,476 s, where the six others took 2,081 to 2,092. The launch was at 2.38. So the verdict was read twice, on the whole file and without those two passes: exit 0 both times.
+- **C HELD.** The base side's sum is 726 s (KZ14's head: 723), and 159 of 160 units are within 10 % of KZ14's. The new system did not move kernel times.
+- **P1 HELD.** No unit over, undecided or refused. No `ms` line is needed.
+- ⛔ **P2 MISSED on one row of eleven.** `X86.Theorems` was sealed at +30 to +300 ms and reads −10 (+20 without the first passes; the band is 69 and 64). I had priced two theorems by `simp [step, …]` from D628's two and the chain, which rose by 245 together; how much of that was D628's was never read. The other ten rows are inside, `Tests.Vectors` at +57 (sealed +25 to +90, allowed 149) among them.
+- **P3 HELD on the whole file:** of the 149 units outside the table one rises past its band, `Tests.AnchorsEvexGf`, +65 ms or 1.2 %. ⛔ **Without the first passes it is MISSED:** six rise, the most that was sealed, and three of them by more than 2 % of their base (`Tests.AnchorsMmxSil` +14 ms, `Tests.AnchorsShufM` +12, `X86.Program` +5). None uses more than 0.15 of its allowance.
+- **P4 HELD.** The ledger's row is written by `kernel_drift.py --record` on the ms verdict, with no window row.
+- **The whole tree:** 726.0 → 728.1 s.

@@ -22,12 +22,21 @@
   `scripts/axiom_gate_selftest.sh` is the standing evidence that the allowlist fires.
 
 ## Decode trust
-The model's AST is produced by Intel XED (Apache-2.0) in phase 1; a Lean decoder for the covered
-subset is a later phase. Until then, "this instruction's bytes mean this AST node" is TRUSTED, not
-proven, and the coverage table carries a decode-trust column saying so per form.
+No decoder is part of this repository. The AST beside each differential vector is WRITTEN BY HAND, and its bytes and length
+are clang's, assembled from the vector's own text and assembled again in CI (`scripts/check_encodings.py`). So "this
+instruction's bytes mean this AST node" is TRUSTED, not proven, in two steps: that clang's bytes are the instruction the text
+names, and that the AST is that instruction.
 
-The asm front end (`scripts/asm_front.py`, D297) sits on the same trust line with a different
-decoder: it maps the AT&T text an `objdump` prints (LLVM or GNU binutils) onto the AST, and takes
+The second step is TESTED wherever a referee runs. x86isa decodes the bytes with a decoder of its own, and a processor
+decodes them on silicon, so an AST for another instruction shows as a disagreement in every case where the two leave
+different states, an undefined flag apart. A form that neither has run rests on the hand alone.
+
+⛔ Until 2026-12-21 this section said that Intel XED produces the AST. No output of XED was ever used (D639). The coverage
+table's decode-trust column still prints the label `XED (trusted)`, the decoder that the first plan named; the label changes
+with the next batch that changes `X86/Coverage.lean`. A Lean decoder for the covered subset is a later phase.
+
+The asm front end (`scripts/asm_front.py`, D297) sits on the same trust line, and there a
+decoder does run, `objdump`'s: the front end maps the AT&T text an `objdump` prints (LLVM or GNU binutils) onto the AST, and takes
 each instruction's length from the byte count the disassembler printed. So for a translated program,
 "these bytes mean this text" is the disassembler's claim, TRUSTED. "This text means this AST node"
 is the front end's claim, TESTED rather than proven: its selftest translates every differential
@@ -223,6 +232,9 @@ steps some of these under a write mask too.
 ## What is validated, not proven
 Agreement with ACL2 x86isa is EVIDENCE gathered by execution (the differential runs recorded in
 `docs/DIFFERENTIAL-*.md`), never a theorem about that system.
+Where the two differ on a DEFINED value, the difference is declared in `knownDivergences` (`Main.lean`), by vector and field, with
+the independent source that agrees with this model: 2,173 differing fields over the main table's 155,730 cases at P2 batch 60
+(a case can differ in several). A declared entry that stops diverging fails the run, as an undeclared difference does.
 ⛔ *This paragraph read "Agreement with ACL2 x86isa, with K, and with real hardware is EVIDENCE
 gathered by execution (differential and co-simulation runs recorded per form)" until 2026-09-12.*
 **Two of its three sources have never been run:** K is READ — for coverage, and to arbitrate a

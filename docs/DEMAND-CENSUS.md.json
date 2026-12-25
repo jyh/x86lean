@@ -154,6 +154,10 @@
     "SSE-legacy (xmm)": 4
    }
   },
+  "ext_labelled": {
+   "GPR/other (unclassified)": 42,
+   "SSE-legacy (xmm)": 21
+  },
   "covered_mem": 1680670,
   "silicon_mem": 9,
   "vex_mem": 0,
@@ -719,6 +723,17 @@
    "vpmovmskb": {
     "AVX2/AVX (ymm)": 1
    }
+  },
+  "ext_labelled": {
+   "GPR/other (unclassified)": 105,
+   "VEX-128 (v\u2026 xmm)": 152,
+   "AVX2/AVX (ymm)": 99,
+   "AVX (state)": 13,
+   "AVX-512 (register file)": 89,
+   "SSE-legacy (xmm)": 5,
+   "AVX-512 (result into a mask)": 2,
+   "AVX-512 (opmask register instruction)": 1,
+   "AVX-512 (masked, register destination)": 1
   },
   "covered_mem": 283968,
   "silicon_mem": 3,
@@ -3010,6 +3025,28 @@
     "AVX-512 (broadcast, result into a mask)": 1
    }
   },
+  "ext_labelled": {
+   "GPR/other (unclassified)": 7,
+   "SSE-legacy (xmm)": 1040,
+   "AVX-512 (EVEX, no new state)": 28,
+   "AVX-512 (register file)": 4978,
+   "VEX-128 (v\u2026 xmm)": 9326,
+   "AVX2/AVX (ymm)": 8369,
+   "AVX (state)": 708,
+   "BMI2": 36,
+   "BMI1": 64,
+   "AVX-512 (result into a mask)": 1166,
+   "AVX-512 (opmask register instruction)": 1069,
+   "AVX-512 (masked, register destination)": 246,
+   "AVX-512 (masked, memory destination)": 2,
+   "SSE (MXCSR state)": 72,
+   "AVX-512 (embedded rounding, unmasked)": 795,
+   "AVX-512 (suppress all exceptions, unmasked)": 71,
+   "AVX-512 (embedded rounding, masked)": 23,
+   "AVX-512 (suppress all exceptions, masked)": 2,
+   "AVX-512 (broadcast, unmasked)": 15,
+   "AVX-512 (broadcast, result into a mask)": 1
+  },
   "covered_mem": 199546,
   "silicon_mem": 4094,
   "vex_mem": 4189,
@@ -4984,6 +5021,23 @@
     "SSE-legacy (xmm)": 18
    }
   },
+  "ext_labelled": {
+   "SSE-legacy (xmm)": 14899,
+   "AVX2/AVX (ymm)": 44624,
+   "VEX-128 (v\u2026 xmm)": 11028,
+   "AVX (state)": 679,
+   "AVX-512 (register file)": 33899,
+   "AVX-512 (opmask register instruction)": 314,
+   "AVX-512 (broadcast, masked)": 10,
+   "AVX-512 (broadcast, unmasked)": 662,
+   "AVX-512 (masked, memory destination)": 60,
+   "AVX-512 (masked, register destination)": 912,
+   "AVX-512 (result into a mask)": 343,
+   "AVX-512 (EVEX, no new state)": 99,
+   "BMI2": 392,
+   "AVX-512 (mask into a vector)": 16,
+   "AVX-512 (broadcast, result into a mask)": 5
+  },
   "covered_mem": 72572,
   "silicon_mem": 13578,
   "vex_mem": 8957,
@@ -6719,6 +6773,17 @@
     "AVX2/AVX (ymm)": 2
    }
   },
+  "ext_labelled": {
+   "MMX (mm)": 1422,
+   "SSE-legacy (xmm)": 18763,
+   "VEX-128 (v\u2026 xmm)": 33462,
+   "AVX2/AVX (ymm)": 45395,
+   "AVX (state)": 255,
+   "AVX-512 (EVEX, no new state)": 6,
+   "AVX-512 (register file)": 222,
+   "AVX-512 (opmask register instruction)": 4,
+   "AVX-512 (masked, register destination)": 4
+  },
   "covered_mem": 1141670,
   "silicon_mem": 14766,
   "vex_mem": 18510,
@@ -6839,6 +6904,9 @@
    "pmuludq": {
     "SSE-legacy (xmm)": 70
    }
+  },
+  "ext_labelled": {
+   "SSE-legacy (xmm)": 105
   },
   "covered_mem": 52372,
   "silicon_mem": 2,
@@ -6981,6 +7049,11 @@
    "psubusb": {
     "SSE-legacy (xmm)": 192
    }
+  },
+  "ext_labelled": {
+   "SSE-legacy (xmm)": 6002,
+   "SSE2 (fence)": 8,
+   "MMX (mm)": 24
   },
   "covered_mem": 42856,
   "silicon_mem": 2674,
@@ -8052,6 +8125,15 @@
    "leal": {
     "32-bit address size (67)": 86
    }
+  },
+  "ext_labelled": {
+   "SSE-legacy (xmm)": 49486,
+   "VEX-128 (v\u2026 xmm)": 2738,
+   "AVX2/AVX (ymm)": 11592,
+   "AVX (state)": 163,
+   "AVX-512 (register file)": 24,
+   "AVX-512 (EVEX, no new state)": 1,
+   "MMX (mm)": 7
   },
   "covered_mem": 239041,
   "silicon_mem": 6283,
@@ -9910,6 +9992,24 @@
     "AVX-512 (result into a mask)": 4
    }
   },
+  "ext_labelled": {
+   "MMX (mm)": 2720,
+   "SSE-legacy (xmm)": 6510,
+   "VEX-128 (v\u2026 xmm)": 13060,
+   "AVX (state)": 144,
+   "AVX2/AVX (ymm)": 3647,
+   "BMI2": 8,
+   "AVX-512 (register file)": 1674,
+   "AVX-512 (opmask register instruction)": 165,
+   "AVX-512 (masked, register destination)": 414,
+   "AVX-512 (EVEX, no new state)": 3,
+   "AVX-512 (masked, memory destination)": 15,
+   "AVX-512 (result into a mask)": 47,
+   "AVX-512 (embedded rounding, unmasked)": 2,
+   "AVX-512 (broadcast, unmasked)": 2,
+   "AVX-512 (mask into a vector)": 2,
+   "AVX-512 (broadcast, result into a mask)": 2
+  },
   "covered_mem": 142725,
   "silicon_mem": 4012,
   "vex_mem": 2872,
@@ -9954,8 +10054,8 @@
  },
  "vmlinux-kernel": {
   "total": 2781898,
-  "covered": 2776312,
-  "pct": 99.79920183989492,
+  "covered": 2778424,
+  "pct": 99.87512123018169,
   "silicon": 82,
   "silicon_pct": 0.0029476278425736675,
   "silicon_all": {
@@ -9988,14 +10088,6 @@
    "vprord": 8
   },
   "miss": [
-   [
-    "int3",
-    1427
-   ],
-   [
-    "ud1l",
-    685
-   ],
    [
     "pushfq",
     476
@@ -10147,6 +10239,14 @@
    [
     "vprord",
     8
+   ],
+   [
+    "xrstor64",
+    8
+   ],
+   [
+    "xrstors64",
+    8
    ]
   ],
   "miss_all": {
@@ -10178,7 +10278,6 @@
    "lidtq": 4,
    "vmmcall": 27,
    "xgetbv": 5,
-   "int3": 1427,
    "rdtsc": 110,
    "inw": 14,
    "inb": 198,
@@ -10239,7 +10338,6 @@
    "sysretq": 1,
    "lslq": 1,
    "sysretl": 1,
-   "ud1l": 685,
    "fnstsw": 1,
    "fnstcw": 1,
    "fxsave": 1,
@@ -10265,14 +10363,14 @@
     "-": 2781898
    },
    "cells_covered": {
-    "-": 2776312
+    "-": 2778424
    },
    "name_route_asm": 0,
    "body_route_asm": 0,
    "total": 2781898
   },
   "ext": {
-   "GPR/other (unclassified)": 4899,
+   "GPR/other (unclassified)": 2787,
    "system register operand": 345,
    "CPUID": 41,
    "RDRAND": 7,
@@ -10293,7 +10391,7 @@
    "segment base %fs:/%gs: (P2 addition 1)": 7
   },
   "ext_covered": {
-   "GPR/other (unclassified)": 2725664,
+   "GPR/other (unclassified)": 2727776,
    "mov imm64 / movabs (P2 addition 3)": 6281,
    "segment base %fs:/%gs: (P2 addition 1)": 33463,
    "LOCK prefix (P2 addition 2)": 9023,
@@ -10353,9 +10451,6 @@
    },
    "xgetbv": {
     "XSAVE": 5
-   },
-   "int3": {
-    "GPR/other (unclassified)": 1427
    },
    "rdtsc": {
     "TSC": 110
@@ -10588,9 +10683,6 @@
    "sysretl": {
     "GPR/other (unclassified)": 1
    },
-   "ud1l": {
-    "GPR/other (unclassified)": 685
-   },
    "fnstsw": {
     "x87 (st)": 1
    },
@@ -10639,6 +10731,17 @@
    "clwb": {
     "GPR/other (unclassified)": 1
    }
+  },
+  "ext_labelled": {
+   "GPR/other (unclassified)": 9,
+   "MMX (mm)": 1,
+   "SSE2 (fence)": 43,
+   "SSE-legacy (xmm)": 4,
+   "VEX-128 (v\u2026 xmm)": 44,
+   "AVX2/AVX (ymm)": 8,
+   "AVX-512 (EVEX, no new state)": 10,
+   "AVX (state)": 1,
+   "SSE2 (nt store)": 16
   },
   "covered_mem": 787447,
   "silicon_mem": 16,

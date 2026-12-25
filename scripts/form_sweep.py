@@ -19,7 +19,7 @@ probe or some vector? A probe's form is read from the bytes its generator or its
 An address is `Ea.offset`'s, whatever instruction carries it, so the second table answers for every class and is not asked again.
 
 NOT READ, and printed in the document: the kernel's column; the encoding (`83 /7` and `81 /7`
-are one shape; which of two encodings a byte string is, is XED's answer); an operand's VALUE (a shift by 0 is the shape a shift by 5 is).
+are one shape; which of two encodings a vector has is the assembler's choice); an operand's VALUE (a shift by 0 is the shape a shift by 5 is).
 
 Usage: form_sweep.py --corpus DIR     read the corpus, write the JSON and the document (about a minute)
        form_sweep.py --write          write the document again from the committed JSON (after a vector is added)

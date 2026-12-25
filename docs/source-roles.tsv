@@ -7,13 +7,13 @@
 # CLAIM column is what carries the load.
 #
 # ⛔ THE TABLE IS THE POPULATION OF THE SENTENCE, NOT OF THE MODELS.  Five things are named
-# and D239 §3's three roles cover only the SEMANTICS ones; the SDM is a DOCUMENT and XED is a
-# DECODER.  Every row therefore carries a KIND, and every row states a claim the tree can be
+# and D239 §3's three roles cover only the SEMANTICS ones; the SDM is a DOCUMENT and clang is an
+# ASSEMBLER.  Every row therefore carries a KIND, and every row states a claim the tree can be
 # asked about — or says NONE, in the table, rather than by omission.
 #
 # COLUMNS (tab-separated):
 #   name    the thing, as the sentence names it
-#   kind    SEMANTICS | DOCUMENT | DECODER
+#   kind    SEMANTICS | DOCUMENT | ASSEMBLER
 #   role    for SEMANTICS: EXECUTED | READ-MECHANICALLY | NAMED-AS-INTENT   (D239 §3)
 #           for every other kind: the claim's short name, or NONE
 #   claim   the checker key in check_source_roles.py that derives this row from the tree
@@ -25,11 +25,10 @@
 # word-bounded matcher finds `x86isa` in 16 script files.  ⇒ NAMED-AS-INTENT is DERIVED here,
 # not assumed from the sentence that already says it.
 #
-# ⚠️ AND `XED` HAS NO CONSUMED ARTIFACT EITHER — zero word-bounded mentions in any script, no
-# `vendor/xed` — but it is NOT named-as-intent: `Main.lean` writes `XED (trusted)` into every
-# coverage-table row, so its claim is RECORDED DECODE TRUST, checkable against the generated
-# table.  That is a third kind of claim, and it is why a two-valued EXECUTED/NOT gate could
-# not have expressed this sentence.
+# ⛔ UNTIL 2026-12-21 THE FIFTH ROW NAMED INTEL XED "FOR DECODING", AND IT WAS FALSE (D639).  This file said beside it that
+# XED has no consumed artifact, and passed it all the same: the row's claim was that the coverage table PRINTS `XED (trusted)`,
+# which a label satisfies.  No XED output has ever been read here.  The row now names what gives the bytes, and its claim is
+# asked of the tree: the script that assembles every vector again runs clang, and CI runs that script.
 #
 # 📌 SCOPE OF THE CLOSURE CHECK, STATED SO THE EXCLUSION IS NOT SILENT: closure (iii) is over
 # the models the DIFFERENTIAL HARNESS INVOKES.  `vendor/liblisa` is vendored and read by
@@ -49,4 +48,4 @@ Intel SDM	DOCUMENT	NONE	none	the Intel SDM for the intent
 ACL2 x86isa	SEMANTICS	EXECUTED	harness_invokes	ACL2 x86isa as the executable oracle every differential run is checked against
 K x86-64	SEMANTICS	READ-MECHANICALLY	artifact_read	the K semantics of x86-64 read mechanically as a coverage source
 Sail	SEMANTICS	NAMED-AS-INTENT	no_code_path	Sail as a planned third reference
-Intel XED	DECODER	DECODE-TRUST-RECORDED	coverage_table_trust	Intel XED for decoding
+clang	ASSEMBLER	BYTES-REASSEMBLED	assembler_reruns	clang for the bytes of every differential vector

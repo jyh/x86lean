@@ -496,6 +496,12 @@ theorem cc_table :
           true,  false ]  -- le g
       := by decide
 
+/-- ⭐⭐ D651: a condition reads CF, PF, ZF, SF and OF and nothing else. The differential runs every conditional form at each
+of the 32 points of those five (`flagStates`), so by this theorem its agreement there is agreement at every flag record. -/
+theorem cc_eval_reads_five (c : Cc) (f g : Flags) (hc : f.cf = g.cf) (hp : f.pf = g.pf) (hz : f.zf = g.zf)
+    (hs : f.sf = g.sf) (ho : f.of = g.of) : c.eval f = c.eval g := by
+  cases c <;> simp only [Cc.eval, hc, hp, hz, hs, ho]
+
 theorem call_pushes_return_address :
     ((step ⟨.call (.rel 0x100), 5⟩ (mk { rsp := 0x8000 } (rip := 0x1000))).mem.readSize .q 0x7FF8)
       = 0x1005 := by decide
@@ -1389,6 +1395,16 @@ is the one the instruction started at. -/
 theorem ud2_faults_without_advancing_rip :
     let s := step ⟨.ud2, 2⟩ (mk (rip := 0x400000))
     (s.ms.isSome, s.rip) = (true, 0x400000) := by decide
+
+/-- T0 (D635): INT3 is a TRAP, so it halts with RIP PAST it, and UD1 a FAULT, at it. The differential cannot tell
+these apart (`bothRefused`), so this pin and silicon's saved RIP are the arms that do. UD1's memory form at an
+address no state maps halts the same way: its operand is never read. -/
+theorem t0_int3_traps_ud1_faults :
+    let a := step ⟨.int3, 1⟩ (mk (rip := 0x400000))
+    let b := step ⟨.ud1 (.reg .rax), 3⟩ (mk (rip := 0x400000))
+    let c := step ⟨.ud1 (.mem { base := some .rax, disp := 0x7ff0 }), 6⟩ (mk (rip := 0x400000))
+    (a.ms.isSome, a.rip, b.ms.isSome, b.rip, c.ms.isSome, c.rip, c.mem.read 0x7ff0)
+      = (true, 0x400001, true, 0x400000, true, 0x400000, 0) := by decide
 
 /-- RET near: RIP comes off the stack and RSP moves up by eight
 (SDM Vol. 2A, RET). -/

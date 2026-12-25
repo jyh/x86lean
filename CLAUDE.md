@@ -153,4 +153,4 @@ The seat repo's plan brief for this campaign — `2026-09-02-PLAN-x86lean-person
 mercutio's draft at the Captain's word, as amended by the helm's rulings in the boot brief: theorems on the three
 standard axioms only (bv_decide confined to test executables and a separately labelled tier);
 P0's exit = one differential run of 20 scalar forms against x86isa with zero unexplained
-disagreements; P1 priced as an executor WAVE; XED decode trust visible in the coverage table.
+disagreements; P1 priced as an executor WAVE; decode trust visible in the coverage table (planned as XED's; no output of XED is used: TRUSTBASE.md).

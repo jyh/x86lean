@@ -188,7 +188,10 @@ MUTATIONS = [
     ("`ext_table` grows a second copy of the covered/not-covered test",
      "        _r, covered, _cls = _decide(m, ext, model)",
      '        _r = to_roster(m, ext, model)\n'
-     '        covered = (_r is not None and _kind == "plain" and _r in model)'),
+     '        covered = (_r is not None and _kind == "plain" and _r in model)\n'
+     # ⭐ D634: `ext_table` reads the class too (the labelled split), so the copy keeps it from `_decide`; what this
+     # mutant duplicates is the COVERED test, and without the class it died of a NameError before any verdict.
+     '        _cls = _decide(m, ext, model)[2]'),
 
     # ⚖️⚖️ D337 — COUNT MECHANISMS, NOT VOICES.  The silicon-refereed class must
     # never reach the differential headline, and each way it could is planted.
