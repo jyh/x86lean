@@ -1452,7 +1452,7 @@ note "ARM 30  the purged commit again, and no call fails (control)     expect 1"
 run_hook 1 red-30-purged - 1 "refs/heads/main $P30 refs/heads/main $H29"
 expect_out red-30-purged "is not what this clone last fetched"
 note "ARM 30b git can not list this clone's copies of main and master  expect 1"
-run_hook 1 red-30b-no-list "refs/remotes/origin/main" 1 "refs/heads/main $P30 refs/heads/main $H29"
+run_hook 1 red-30b-no-list "refs/remotes/origin/mai[n]" 1 "refs/heads/main $P30 refs/heads/main $H29"
 fired red-30b-no-list
 expect_out red-30b-no-list "could not say which branch of origin it holds"
 # The same commit again, sent to origin by its URL, and `ls-remote` fails (gemini's read of x86lean row 522, LOW 1). The hook took any name but `origin` for another
@@ -1531,6 +1531,64 @@ run_hook 1 red-30n-no-say "for-each-ref --count=1 --format=%(refname) refs/remot
 fired red-30n-no-say
 TO_NAME=; git -C "$W" remote rename up30 origin 2>/dev/null; git -C "$W" config remote.origin.followRemoteHEAD never
 
+# ARM 30o to 30t -- A REMOTE NAMED `origin/sub` KEEPS ITS BRANCHES BELOW refs/remotes/origin/ TOO (row 561, by paris-gemini). Taken for origin's, they let a
+#   leak that was fetched from it pass unread to a third remote (30o), also when that remote is gone and its refs are not (30t: git keeps them while
+#   origin's own refspec covers them); and a clone whose one remote is `origin/sub` was refused a clean push (30p).
+#   git 2.54 refuses `git remote add origin/sub` beside `origin` and 2.48 does not; both use such a remote where the config has it, so it is written there.
+nested30() { git -C "$W" config "remote.$1.url" "$2" && git -C "$W" config "remote.$1.fetch" "+refs/heads/*:refs/remotes/$1/*"; }
+R30SUB="$SBX/r30sub.git"; git init -q --bare "$R30SUB"
+K30O=$(git -C "$W" commit-tree -m "the record is at $PRIVATE_PATH" "$H29^{tree}")
+nested30 origin/sub "$R30SUB"
+git -C "$W" push -q --no-verify origin/sub "$K30O:refs/heads/leak" 2>/dev/null && git -C "$W" fetch -q origin/sub || bad "ARM 30o fixture: origin/sub fetch failed"
+TO_NAME=other30; TO_URL=https://forge.invalid/o/other30
+note "ARM 30o origin can not be asked, a leak from origin/sub to a third  expect 1"
+run_hook 1 red-30o-origin-sub "ls-remote --heads origin" 1 "refs/heads/leak $K30O refs/heads/leak $Z29"
+fired red-30o-origin-sub
+expect_out red-30o-origin-sub "carries a forbidden shape"
+note "ARM 30p no origin, the one remote is origin/sub: clean, then a leak expect 0, 1"
+git -C "$W" remote rename origin tmp30 2>/dev/null || bad "ARM 30p fixture: rename failed"
+git -C "$W" fetch -q origin/sub || bad "ARM 30p fixture: fetch of origin/sub failed"
+TO_NAME=origin/sub; TO_URL="$R30SUB"
+run_hook 0 green-30p-sole-sub - 1 "refs/heads/clean $H29 refs/heads/clean $Z29"
+expect_out green-30p-sole-sub "this clone's copy of its refs was believed"
+run_hook 1 red-30q-sole-sub-leak - 1 "refs/heads/leak $K30O refs/heads/leak $Z29"
+expect_out red-30q-sole-sub-leak "carries a forbidden shape"
+git -C "$W" update-ref -d refs/remotes/origin/sub/leak        # tmp30 holds a copy of it, and git 2.54 renames over no ref that is there
+git -C "$W" remote rename tmp30 origin 2>/dev/null || bad "ARM 30q fixture: rename back failed"
+git -C "$W" config remote.origin.followRemoteHEAD never
+note "ARM 30t the same leak when origin/sub is removed, its refs are not  expect 1"
+git -C "$W" fetch -q origin/sub && git -C "$W" remote remove origin/sub 2>/dev/null
+[ -z "$(git -C "$W" remote | grep sub)" ] && git -C "$W" rev-parse --verify --quiet refs/remotes/origin/sub/leak >/dev/null || bad "ARM 30t fixture: a remote that is gone, with its refs, was wanted"
+TO_NAME=other30; TO_URL=https://forge.invalid/o/other30
+run_hook 1 red-30t-removed-sub "ls-remote --heads origin" 1 "refs/heads/leak $K30O refs/heads/leak $Z29"
+fired red-30t-removed-sub
+expect_out red-30t-removed-sub "carries a forbidden shape"
+git -C "$W" update-ref -d refs/remotes/origin/sub/leak
+note "ARM 30s a remote named origin/main is not origin's default branch   expect 0"
+M30=$(git -C "$W" rev-parse --verify --quiet refs/remotes/origin/main) || bad "ARM 30s fixture: this clone has no copy of origin's main"
+R30MAIN="$SBX/r30main.git"; git init -q --bare "$R30MAIN"
+git -C "$W" update-ref -d refs/remotes/origin/main
+nested30 origin/main "$R30MAIN"
+git -C "$W" push -q --no-verify origin/main "$H29:refs/heads/topic" 2>/dev/null && git -C "$W" fetch -q origin/main || bad "ARM 30s fixture: origin/main fetch failed"
+TO_NAME=; TO_URL=
+run_hook 0 green-30s-origin-main - 1 "refs/heads/main $H29 refs/heads/main $H29"
+git -C "$W" remote remove origin/main 2>/dev/null
+git -C "$W" update-ref -d refs/remotes/origin/main/topic && git -C "$W" update-ref refs/remotes/origin/main "$M30" || bad "ARM 30s: the clone's copy of origin's main was not put back"
+# ARM 30u, 30v -- A CLONE OF ONE BRANCH WITH A SLASH IN ITS NAME (`git clone --single-branch -b rel/one`) holds no name one level below refs/remotes/origin/,
+#   and is a clone of origin all the same. Taken for a stranger to origin, it could send a commit again that origin took back (gemini's read of saltbench #659).
+note "ARM 30u only origin's rel/one is here, and origin can not be asked  expect 1"
+git -C "$W" update-ref -d refs/remotes/origin/main && git -C "$W" update-ref refs/remotes/origin/rel/one "$P30" || bad "ARM 30u fixture: rel/one was not made"
+[ "$(git -C "$W" for-each-ref --format='%(refname)' refs/remotes/origin/)" = refs/remotes/origin/rel/one ] || bad "ARM 30u fixture: rel/one alone was wanted"
+TO_NAME=$REMOTE; run_hook 1 red-30u-slash-only "ls-remote --heads origin" 1 "refs/heads/rel/one $P30 refs/heads/rel/one $H29"
+fired red-30u-slash-only
+expect_out red-30u-slash-only "origin could not be asked what it has now"
+note "ARM 30v the same clone, and another place (control)               expect 0"
+TO_NAME=other30; TO_URL=https://forge.invalid/o/other30
+run_hook 0 green-30v-elsewhere "ls-remote --heads origin" 1 "refs/heads/rel/one $P30 refs/heads/rel/one $H29"
+fired green-30v-elsewhere
+TO_NAME=; TO_URL=
+git -C "$W" update-ref -d refs/remotes/origin/rel/one && git -C "$W" update-ref refs/remotes/origin/main "$M30" || bad "ARM 30v: the clone's copy of origin's main was not put back"
+
 # ARM 31 -- THE OLDEST COMMIT IS NOT THE ONE WITH THE OLDEST DATE. An orphan branch: P has the leak, A and B stand on P, M joins them. A takes the leak out
 #   and is dated before P (a rebase or a wrong clock does that), so by date A was the last of the list, its parent P the base, and P was never read.
 dated() { ( GIT_AUTHOR_DATE="2026-12-24T$1:00 -0800"; GIT_COMMITTER_DATE=$GIT_AUTHOR_DATE; export GIT_AUTHOR_DATE GIT_COMMITTER_DATE; shift; "$@" ); }
@@ -1551,6 +1609,24 @@ orphan31 skew31 10:00
 run_push 1 red-31b-skewed origin skew31
 expect_out red-31b-skewed "p-skew31.txt"
 [ -z "$(remote_tip skew31)" ] && note "       +   red-31b-skewed: nothing arrived" || bad "red-31b-skewed: THE LEAK IS ON THE REMOTE"
+git -C "$W" checkout -q -f main
+
+# ARM 32 -- paths gate could not look -> exit 3, hook blames no commit; true finding -> exit 1 naming commit (row 555).
+no_advice() { for w in "Rewrite those commits" "Fix them here" "Reword the commit" "Drop the name"; do expect_no_out "$1" "$w"; done; }
+git -C "$W" checkout -q -f -b b32 "$H29"
+commit_file clean32.txt "clean" "b32: clean"; C32=$(git -C "$W" rev-parse HEAD); R32="refs/heads/b32 $C32 refs/heads/b32 $H29"
+run_hook 1 red-32a-no-range "--unified=0 --no-color" 1 "$R32"; fired red-32a-no-range
+expect_out red-32a-no-range "the private-paths gate could NOT RUN"; no_advice red-32a-no-range
+git -C "$W" rev-parse refs/remotes/origin/main > "$W/.git/shallow"
+run_hook 1 red-32b-shallow - 1 "$R32"
+expect_out red-32b-shallow "the private-paths gate could NOT RUN"; no_advice red-32b-shallow
+mv "$W/.git/shallow" "$SBX/shallow32"; run_hook 0 green-32b-whole - 1 "$R32"
+commit_file leak32.txt "clean" "b32: at $PRIVATE_PATH"; L32=$(git -C "$W" rev-parse HEAD); L32S=$(git -C "$W" rev-parse --short=8 "$L32")
+( cd "$W" && "$PY" scripts/check_private_paths.py --range "$H29..$L32" ) > "$OUT" 2>&1; rc32=$?
+[ "$rc32" -eq 1 ] && note "  ok   red-32c-gate exit=1" || bad "red-32c-gate: exit=$rc32 expected=1"; expect_out red-32c-gate "$L32S"
+run_hook 1 red-32c-finding - 1 "refs/heads/b32 $L32 refs/heads/b32 $H29"
+expect_out red-32c-finding "the private-paths gate RED"; expect_out red-32c-finding "Fix them here"
+expect_out red-32c-finding "$L32S"; expect_no_out red-32c-finding "the private-paths gate could NOT RUN"
 git -C "$W" checkout -q -f main
 
 # The victim planted beside the sandbox must be untouched (see "the prover's git environment").

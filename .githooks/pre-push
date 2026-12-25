@@ -94,6 +94,11 @@ for need in "$ROOT/$GATE" "$ROOT/$TRAILER_GATE" "$ROOT/$SUBJECT_GATE" "$ROOT/$IN
   fi
 done
 
+could_not_run() {
+  echo "pre-push REFUSED: $1 could NOT RUN on $2 (exit $3). Its line above says what it could not read." >&2
+  echo "  No commit was judged: do not reword or rewrite one." >&2
+}
+
 # EVERY PUSH IS JUDGED BY ORIGIN's REFS, whichever remote it goes to. origin is the public forge, so a commit it has is public already, and
 #   sending it to another remote discloses nothing new. A push elsewhere says so in its receipt (prove_pre_push.sh ARM 26). $1, the remote's
 #   name, is never printed: it can be a URL. LIMIT: in a clone whose origin is NOT the public remote, what origin has is not read on its way out.
@@ -112,8 +117,9 @@ default_remote_branch() {
     git rev-parse --verify --quiet "$d" >/dev/null 2>&1; case $? in 0) printf '%s\n' "$d"; return 0 ;; 1) ;; *) return 2 ;; esac
   fi
   # One question for both names, so that "neither is here" (1) and "git could not say" (2) are two answers: after the second nothing is pushed
-  #   (prove_pre_push.sh ARM 30b). The list is sorted, so main comes before master.
-  b=$(git for-each-ref --count=1 --format='%(refname)' refs/remotes/origin/main refs/remotes/origin/master 2>/dev/null) || return 2
+  #   (prove_pre_push.sh ARM 30b). The list is sorted, so main comes before master. Each name ends in a class of one letter, for git takes a plain
+  #   name for a folder too, and a remote named `origin/main` keeps its branches in that folder (ARM 30s).
+  b=$(git for-each-ref --count=1 --format='%(refname)' 'refs/remotes/origin/mai[n]' 'refs/remotes/origin/maste[r]' 2>/dev/null) || return 2
   [ -n "$b" ] || return 1
   printf '%s\n' "$b"
 }
@@ -131,9 +137,17 @@ cat > "$TMPIN"
 #   can not be asked. When git can not say where origin is: yes (prove_pre_push.sh ARM 30d to 30h). LIMIT: a host alias of ssh is another host here.
 place() { sed -E 's,^[a-z+]+://,,; s,^[^/@]*@,,; s,^([^/:]+)(:[0-9]+)?[:/]+,\1/,; s,/+$,,; s,\.git$,,' | tr '[:upper:]' '[:lower:]'; }
 #   A clone that holds no copy of a ref of origin (its one remote has another name) has nothing to believe: every commit is read (ARM 30l, 30m).
+#   ORIGIN's COPIES ARE THE NAMES ONE LEVEL BELOW refs/remotes/origin/, here and in the list below. A remote named `origin/sub` keeps its branches one
+#   level further down, and they stay there when that remote is removed, so its name can not be asked (ARM 30o to 30t). LIMIT, of that list: a
+#   commit that only a branch of origin with a slash in its name holds is read again, which refuses too much, never too little. A clone that holds no other
+#   branch than such a one is a clone of origin all the same, and is asked by the remote's configuration (ARM 30u, by gemini).
 to_origin() {
-  o=$(git for-each-ref --count=1 --format='%(refname)' refs/remotes/origin/ 2>/dev/null) || return 0
-  [ -n "$o" ] || return 1
+  o=$(git for-each-ref --count=1 --format='%(refname)' 'refs/remotes/origin/*' 2>/dev/null) || return 0
+  if [ -z "$o" ]; then      # none one level below: origin's own branches with a slash in the name, or another remote's? With no remote `origin`, another's
+    o=$(git for-each-ref --count=1 --format='%(refname)' refs/remotes/origin/ 2>/dev/null) || return 0
+    [ -n "$o" ] || return 1
+    git config --get-regexp '^remote\.origin\.' >/dev/null 2>&1; [ $? -ne 1 ] || return 1
+  fi
   o=$( { git remote get-url --all origin && git remote get-url --push --all origin; } 2>/dev/null ) || return 0
   printf '%s\n' "$o" | place | grep -qxF -e "$(printf '%s\n' "$1" | place)"
 }
@@ -166,7 +180,7 @@ if git ls-remote --heads origin < /dev/null > "$TIPS" 2>/dev/null; then
     fi
   fi
 elif [ -n "$BRNOTE" ] && ! to_origin "${2:-}"; then
-  git for-each-ref --format='%(objectname)%09%(refname)' refs/remotes/origin/ > "$TIPS"
+  git for-each-ref --format='%(objectname)%09%(refname)' 'refs/remotes/origin/*' > "$TIPS"
   BRNOTE="$BRNOTE [origin could not be asked what it has now: this clone's copy of its refs was believed, and no list accepted a finding]"
   LISTS=/dev/null
 else
@@ -363,24 +377,24 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   scan_rc=0
   ( cd "$ROOT" && "$PY" "$SCAN" push --trailers-gate "$ROOT/$TRAILER_GATE" --paths-gate "$ROOT/$GATE" \
       --infra-gate "$ROOT/$INFRA_GATE" --public "$LISTS" --default "${DEF#refs/remotes/origin/}" "$RANGE" ) < /dev/null || scan_rc=$?
-  if [ "$scan_rc" -ne 0 ]; then
-    if [ "$scan_rc" -eq 1 ]; then
-      echo "pre-push REFUSED: a commit in ${RANGE} carries a forbidden shape (named above)." >&2
-    else
-      echo "pre-push REFUSED: the per-commit scan could NOT RUN on ${RANGE} (exit ${scan_rc})." >&2
-    fi
+  if [ "$scan_rc" -gt 1 ]; then
+    could_not_run "the per-commit scan" "$RANGE" "$scan_rc"; bad=1
+  elif [ "$scan_rc" -ne 0 ]; then
+    echo "pre-push REFUSED: a commit in ${RANGE} carries a forbidden shape (named above)." >&2
     echo "  This repository is PUBLIC; the 2026-08-16 purge's scope is standing law." >&2
     echo "  Rewrite those commits BEFORE the push -- amend or rebase them, never fix" >&2
     echo "  forward: a later commit that removes a line leaves the blob in the one" >&2
     echo "  that added it, and the old object stays served by sha until the forge" >&2
     echo "  collects it." >&2
-    echo "    git rebase -i --exec 'git commit --amend --no-edit' <base>" >&2
+    echo "    git rebase -i <base>    # mark each commit named above: reword (a message) or edit (a file); take the line out" >&2
     bad=1
   fi
 
   # ---- ARM 2: the ruled firewall line at PATHS ------------------------------
   # </dev/null so the gate cannot consume the ref lines still queued above.
-  if ! ( cd "$ROOT" && "$PY" "$GATE" --range "$RANGE" ) < /dev/null; then
+  arm_rc=0; ( cd "$ROOT" && "$PY" "$GATE" --range "$RANGE" ) < /dev/null || arm_rc=$?
+  if [ "$arm_rc" -gt 1 ]; then could_not_run "the private-paths gate" "$RANGE" "$arm_rc"; bad=1
+  elif [ "$arm_rc" -ne 0 ]; then
     echo "pre-push REFUSED: the private-paths gate RED on ${RANGE} (${local_ref:-<ref>} -> ${remote_ref:-<ref>})." >&2
     echo "  The findings above name the commit or the added line. Fix them here," >&2
     echo "  where it is still free: once pushed, the objects are served by sha." >&2
@@ -388,7 +402,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
 
   # ---- ARM 3: lane names and family references in what the push adds ------
-  if ! ( cd "$ROOT" && "$PY" "$SUBJECT_GATE" --range "$RANGE" --public "$LISTS" ) < /dev/null; then
+  arm_rc=0; ( cd "$ROOT" && "$PY" "$SUBJECT_GATE" --range "$RANGE" --public "$LISTS" ) < /dev/null || arm_rc=$?
+  if [ "$arm_rc" -gt 1 ]; then could_not_run "the subject gate" "$RANGE" "$arm_rc"; bad=1
+  elif [ "$arm_rc" -ne 0 ]; then
     echo "pre-push REFUSED: the subject gate RED on ${RANGE} (${local_ref:-<ref>} -> ${remote_ref:-<ref>})." >&2
     echo "  The findings above name the commit and the surface, never the word." >&2
     echo "  Reword the commit now (amend or rebase): a pushed subject stays in" >&2
@@ -400,7 +416,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # Salt's ARM 4, ported: the ratchet form, where an added line byte-identical to a
   # baselined line of the same file passes (a verbatim move) and an edited line that
   # keeps a name is NEW. CI runs the same arm, after the objects are public.
-  if ! ( cd "$ROOT" && "$PY" "$INFRA_GATE" --range "$RANGE" ) < /dev/null; then
+  arm_rc=0; ( cd "$ROOT" && "$PY" "$INFRA_GATE" --range "$RANGE" ) < /dev/null || arm_rc=$?
+  if [ "$arm_rc" -gt 1 ]; then could_not_run "the infrastructure-name gate" "$RANGE" "$arm_rc"; bad=1
+  elif [ "$arm_rc" -ne 0 ]; then
     echo "pre-push REFUSED: the infrastructure-name gate RED on ${RANGE} (${local_ref:-<ref>} -> ${remote_ref:-<ref>})." >&2
     echo "  The findings above name file:line, never the name. Drop the name from the" >&2
     echo "  line (a role word, a pool number); the baseline grows only by a reviewed act." >&2

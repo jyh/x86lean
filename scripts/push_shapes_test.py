@@ -741,6 +741,38 @@ alone_infra_gate = alone("check_infra_names.py", lambda w: f"the box {w.name} ra
 alone_subject_gate = alone("check_pr_descriptions.py", lambda w: f"for {w.lane} only")
 
 
+# settings of git that reach a reader of `git log`: gpg's words before a signed commit's id (math-gemini, 2026-12-25), and the text in another encoding
+READER = ("", "log.showSignature=true", "i18n.logOutputEncoding=UTF-16", "i18n.commitEncoding=UTF-16")
+
+
+def configured(gate, leak):
+    """A signed commit, clean and then with a leak in its message: whatever the reader's git is set to, the gate's exit is the same and it names the commit."""
+    def case(r):
+        wrong, gpg = [], os.path.join(os.path.dirname(r.W), "gpg.sh")
+        with open(gpg, "w", encoding="utf-8", newline="") as fh:
+            fh.write("#!/bin/sh\necho 'gpg: Signature made by nobody' >&2\necho '[GNUPG:] GOODSIG 0 nobody'\n")
+        os.chmod(gpg, 0o755); r.g("config", "gpg.program", gpg)
+        for want, line in ((0, CLEAN), (1, leak(r.w))):
+            r.add("a.txt", f"for {want}"); head = r.g("cat-file", "commit", "HEAD").partition("\n\n")[0]
+            s = r.raw(f"{head}\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----\n\ndocs: x\n\n{line}")
+            for key, _, value in (c.partition("=") for c in READER):
+                key and r.g("config", key, value)
+                p = subprocess.run([sys.executable, "scripts/" + gate, "--range", "HEAD~1..HEAD"], cwd=r.W, env=ENV, capture_output=True)
+                key and r.g("config", "--unset", key)
+                named = s[:10].encode() in p.stdout and b"gpg:" not in p.stdout       # by its id, and by nothing in front of it
+                if p.returncode != want or want and not named:
+                    wrong.append(f"{'a leak' if want else 'a clean message'} under {key or 'no setting'}: exit {p.returncode}, not {want}" if p.returncode != want
+                                 else f"a leak under {key or 'no setting'}: the commit is not named by its id alone")
+        return Alone(wrong)
+    return case
+
+
+alone_paths_gate_under_other_settings = configured("check_private_paths.py", lambda w: "at " + w.path)
+alone_trailer_gate_under_other_settings = configured("check_commit_trailers.py", lambda w: "see " + w.url)
+alone_infra_gate_under_other_settings = configured("check_infra_names.py", lambda w: f"the box {w.name} ran it")
+alone_subject_gate_under_other_settings = configured("check_pr_descriptions.py", lambda w: f"for {w.lane} only")
+
+
 def alone_commit_msg_scan(r):
     """What the commit-msg hook asks: a message that is not UTF-8 is read, and a key behind a byte order mark is found."""
     wrong = []

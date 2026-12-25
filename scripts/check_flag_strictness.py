@@ -164,7 +164,7 @@ def classify(src: str) -> str:
 
 
 SIBLING = {     # path: the git blob at which an unknown flag was driven and refused
-    "scripts/push_shapes_test.py": "d7c9abe21b66c11be1780039955a9d6d40a82988",     # `--bogus`: "no case named ['--bogus']", rc 2
+    "scripts/push_shapes_test.py": "ec724a0923421a93c2e47b8734532c07b0a37ebb",     # `--bogus`: "no case named ['--bogus']", rc 2
 }
 
 

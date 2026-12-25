@@ -52393,3 +52393,27 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 **What it is about.** D782 lets a red check say first what is wrong. gemini found one that still did not: `check_source_roles.py` over a row with two fields ends by `sys.exit("⛔ …")`, whose text goes to stderr, so there was no `FAIL` line and nothing on the page of the run. paris-gemini wrote the cure: where nothing else was given, `finding_first` in `scripts/portable.py` takes the first line of that text that holds more than the mark.
 
 **Driven** on the file itself with such a row: no line before, a `FAIL` line and an `::error::` line now, exit 1 both times. Four arms, two of them controls: a line that the check gave itself comes first, and an exit by a number, or by the mark alone, prints no empty `FAIL`.
+
+## D797 — Rows 555, 561 and 576 (O114): the push hook says when it could not look, and whose branches it believes (12-25, paris z188)
+
+**What it is about.** `.githooks/pre-push` reads what a push carries before it is public. Pull request 296 gave this repository the rules of its siblings; two faults were left, and both are older than it.
+
+- **A refusal blamed a commit when a call had failed** (row 555). `check_private_paths.py --range` ended by 1 in a shallow clone, or where git failed, and the hook then told the author to rewrite a commit. It ends by 3 there now, and the hook says that no commit was judged. The cure is gemini's and paris-gemini's (item 123), arms 32a to 32c.
+- **A remote named `origin/sub` was taken for origin** (row 561, found by reader-gemini). git keeps its branches below `refs/remotes/origin/` too. With origin out of reach, a leak that had been fetched from there passed unread to a third remote; and a clone that has only such a remote was refused a clean push. The hook asks the names one level below `refs/remotes/origin/` and no deeper. **The limit:** a commit that only a branch of origin with a slash in its name holds is read again, which refuses too much and never too little.
+- **That cure lost one refusal, and gemini found it** (saltbench pull request 659, LOW 1). A clone of one branch whose name has a slash (`git clone --single-branch -b rel/one`) has no name one level below, so it was no clone of origin any more, and could send a commit again that origin took back. Where there are deeper names and a remote `origin` is configured, the addresses are compared as before. Arm 30u is red without it, 30v is its control.
+- **Not the first cure for it:** paris-gemini's asked the list of remotes, and it lets the leak pass once that remote is removed, for git leaves the refs behind. Arm 30t asks exactly that.
+- **The fixture of arms 30o to 30t did not build under git 2.54** (row 576, found by bench): that version refuses `git remote add origin/sub` beside `origin`, and a rename over a ref that is there. 2.48 does both, so it was green here. The remote is written into the configuration now, and the ref is taken away before the rename.
+- **Driven whole** with D798's files, by the prover and `push_shapes_test.py` (196 cases): on a hosted machine with git 2.56.1 (Scrub run 51790045532), and the prover here with 2.48.1. Run 51790036346 has arm 30u without the cure: red there and nowhere else.
+
+## D798 — Row 568 (O114): four gates read what a setting, a header or a replaced object hid (12-25, paris z188)
+
+**What it is about.** The gates on trailers, private paths, infrastructure names and pull requests are kept equal with the sibling repositories. math, gemini, math-gemini and paris-gemini found ways past them; this is their cure, cut for this copy (items 145 and 146).
+
+- **A commit whose header names another encoding** hid its words from the hook and from CI. Such a commit is refused, and git's output is asked for in UTF-8 whatever the reader's configuration says.
+- **`git replace` shows another object than the one that is public.** Every call of these programs has it switched off.
+- **An added line that an attribute, a NUL byte, a diff driver or a setting hides** is still an added line, and is read.
+- **A submodule that `.gitmodules` hides,** an empty listing taken for a clean tree, and a claim behind a line that opens with a code span of three backticks: each is read, or refused.
+- **The advice of two refusals was wrong:** `git rebase --exec 'git commit --amend --no-edit'` changes no message. It says now which commits to mark, and how.
+- **Item 129 is not taken whole.** Its text cures the same readers as these patches do, and not the replaced object nor the odd encoding. Its test cases are in.
+- `check_flag_strictness.py` exempts `push_shapes_test.py` by its bytes. The new bytes were given an unknown word: rc 2.
+- **Not covered, found by gemini since:** a commit with two `encoding` headers, of which git goes by the first (saltbench pull request 659 has a cure). It is the next change of these files.
