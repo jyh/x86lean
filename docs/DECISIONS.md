@@ -51619,9 +51619,9 @@ So the rows held the first four all along, and nothing held the last.
 
 **Why.** D651 gave 32 more states to the forms that read a flag before they write one, because no shared state holds SF apart from OF. Which forms those are was a list by hand: 13 entries of `isFlagVec`, and `sysStates` for PUSHFQ. A form that starts to read a flag, or an entry that goes, moved no gate.
 
-**What it is.** `scripts/check_flag_vecs.py` reads the code that `step` runs: Semantics.lean and what it imports, 19 files. Every mention of a flag is a read unless it is shown to be a keep: a record update, a flag that goes to its own field, or an argument that the called function, read the same way, does not read. A `let` is followed to its uses. A read inside `match k with` belongs to that kind alone. The result is compared with the two lists, kind by kind and both ways, and so is the way in `statesFor` from the list to the states.
+**What it is.** `scripts/check_flag_vecs.py` reads the code that `step` runs: Semantics.lean and what it imports, 19 files. Every mention of a flag is a read unless it is shown to be a keep: a record update, a flag that goes to its own field, or an argument that the called function, read the same way, does not read. A `let` is followed to its uses. A read inside `match k with` belongs to that kind alone. The result is compared with the two lists, kind by kind and both ways, and so is the way in `statesFor` from the list to the states. *(Corrected 12-24, D757: the record that a keep makes was not followed, nor a `let` that goes on in its own line, so a read behind one of them passed as none.)*
 
-**What it finds.** 14 forms of 173 constructors read a flag, and the lists have those 14: nothing missing, nothing too much. None of the five earlier branches of `statesFor` takes one of them.
+**What it finds.** 14 forms, in 11 of the 173 constructors, read a flag, and the lists have those 14: nothing missing, nothing too much. None of the five earlier branches of `statesFor` takes one of them.
 
 **From a draft.** The 14 forms and the first reader are paris-gemini's. Its reader looked for the shapes of a read and took any other for none. Of 26 changes to the model's text it misses six reads (the record under a name, the record given to an unknown function, a new function of the state, a pipe, a pattern, a wildcard arm) and calls a read three things that are none. So the default was turned round, and a shape that nobody thought of is red with its line.
 
@@ -51711,3 +51711,19 @@ So the rows held the first four all along, and nothing held the last.
 **Held by** 25 new arms. 29 changes to the script, one at a time and in memory, are each red, and the script as it stands is green. Eight of them read green at first. The fault was the driver's: those arms copy the script from the disk, so the change never reached them.
 
 **What it does not say.** `named` still reads text and no YAML. A gate that a workflow calls through a script of its own, or an action, is not seen.
+
+## D757 — Row 527 (O114, line 288): what a keep makes is followed, and what the reader of the flags can not follow it refuses (12-24, paris z168)
+
+**What was wrong.** D752 says that a mention of a flag is a read unless it is shown to be a keep. The keep itself was the hole. `{ s.flags with af := false }` keeps CF, and nobody asked what became of that record: `let f := { s.flags with af := false }` and then `f.cf` read CLEAN. So did the record that a function gives, `(Flags.inc sz a s.flags).cf`. A second hole was in the layout: of `let c := s.flags.cf; let r := c` in one line the use of `r` was not seen, and the same in brackets ended the gate without a verdict. A third: PUSHFQ has its 32 states by a branch of its own, and nothing asked whether an earlier branch takes it. reader-gemini and gemini found them. The model has none of the shapes today, so the list of the 14 forms was right, and it is the same 14 after the cure.
+
+**The cure.** Each keep hands back the record that it makes, and that record is followed by the same rule: to a `let`, through a branch, into a function that gives a `Flags`, until it is the flags of a state or the end of such a function. Anything else is a read. A `;` ends a value and begins a body. PUSHFQ is asked against each branch before its own.
+
+**The reader's question** was whether anything holds that what the `.pushfq` arm makes is what `sysStates` returns. Nothing did. The shape is pinned now: the list that the `match` makes is the one that goes out, and the second `match` gives the state back as it is for that kind. The lists by hand are pinned too: the whole body is one `match` on the vector's instruction.
+
+**What it can not follow it refuses, with the line.** A `def` that does not begin its line, `mutual`, `variable`, a notation, an alias, an instance or a type that names the flags or calls a function that reads one, a function of the state that gives the flags, a pair with them, a function without a type, a `let` whose body it does not find. None stands in the 19 files; of the types that name the flags it knows three, the record, its table of places and the state.
+
+**More holes of the same kind, found by attack on the cure.** A string, an index or a value given by name in front of the record moved the count of the arguments, so another parameter was asked. A name in a string that prints was not seen. A kept CF used as `cf.not` was not seen. An arrow written `↦` hid the function behind it.
+
+**Held by** 152 arms, 65 before. Of the first 54 new changes to the text the old gate got 43 wrong. 59 changes to the gate's own code, one at a time and in memory, are each red, one of them because the run no longer ends. In the first round 19 of 62 were green: three of those guarded nothing and are gone, and the others had no arm, or the driver had asked the wrong arms.
+
+**What it does not say.** What D752 lists still stands. No Lean ran and no compiler saw the plants; some would not compile, and they are there for the reader's sake alone.

@@ -9,9 +9,13 @@ THE RULE. In the code that `step` runs, EVERY mention of a flag is a READ unless
   - a keep: `{ F with .. }`, `flags := F`, or a flag that goes to its own field unchanged (`cf := f.cf`, `let cf := if n = 0 then f.cf else ..`);
   - an argument of a function of X86/ whose own code, read by this same rule, does not read that parameter;
   - a `let` (`let zf := s.flags.zf`): then each use of the name is the mention, where it stands.
+A keep makes a record, and so does a function that gives a `Flags`. That record still holds flags of before, so it is followed in its turn by the same rule
+(`made`), until it is the flags of a state, or what a function that gives a `Flags` gives.
 So a shape that this does not know counts as a read, and turns the gate red with its line. A read belongs to the arm of `step` that holds it or that calls
 the function that holds it; where it stands inside `match k with` on the constructor's first argument it belongs to that kind alone.
 The two lists are compared kind by kind, both ways, and the way from the list to `flagStates` is read too.
+What it can not follow it REFUSES, with the line: a `def` that does not begin its line, `mutual`, `variable`, an instance, a notation or a type that names the
+flags (but for `HOLDERS`), a function of the state that gives them, a `let` whose body it does not find.
 
 WHAT A GREEN DOES NOT SAY (printed beside it):
   - that a read reaches the result: `if s.flags.cf then a else a` is a read here.
@@ -32,6 +36,7 @@ import functools
 import os
 import re
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIELDS = ("cf", "pf", "af", "zf", "sf", "of", "df")
@@ -41,10 +46,13 @@ KEPT_THEN_USED = {
     ("rotFlags", "cf"): "OF reads `cf` at n = 1 alone, and there `cf` is a bit of the operand or the result: it is f.cf only at n = 0 (t = 0)",
 }
 ID = r"[^\W\d][\w'!?]*"
-TOKEN = re.compile(rf"{ID}(?:\.{ID})*|\.{ID}(?:\.{ID})*|\d[\w#]*|:=|=>|\|\|\||\|\||&&&|&&|<<<|>>>|\^\^\^|~~~|\+\+|→|\.\.|\S")
+TOKEN = re.compile(rf"\"[^\"\n]*(?:\"|$)|{ID}(?:\.{ID})*|\.{ID}(?:\.{ID})*|\d[\w#]*|:=|=>|\|\|\||\|\||&&&|&&|<<<|>>>|\^\^\^|~~~|\+\+|→|\.\.|\S")
 WORDS = {"let", "if", "then", "else", "match", "with", "fun", "do", "in", "return", "have", "show", "from", "by", "for", "where", "at"}
 MARK, NEST = re.compile(r"/-|--|\"|'"), re.compile(r"/-|-/")  # where code may turn into a comment or a string, and a comment into another depth
 OPEN, CLOSE = {"(": ")", "{": "}", "[": "]", "⟨": "⟩"}, {")", "}", "]", "⟩"}
+HEADS = set("def abbrev instance structure class inductive theorem example namespace section end open import attribute set_option deriving "
+            "termination_by decreasing_by".split())  # what may begin a line of a file; a notation, a macro, an alias or an axiom is refused
+HOLDERS = {"Flags", "FlagField", "Cpu"}  # the types that name the flags: the record, its table of places, and the state
 PARSED = {}
 Tok = collections.namedtuple("Tok", "s line col first end")
 Read = collections.namedtuple("Read", "where line kinds text")  # kinds: {name of a scrutinee: frozenset of constructors}
@@ -77,9 +85,16 @@ def strip(text, name):
             m = re.compile(r'"(?:\\.|[^"\\])*"', re.S).match(text, i)
             if not m:
                 raise Refused(f"{name}:{text.count(chr(10), 0, i) + 1}: a string that does not end")
-            if re.search(r"\{[^}]*\bflags\b[^}]*\}", m.group()) and text[i - 1:i] == "!":
-                raise Refused(f"{name}:{text.count(chr(10), 0, i) + 1}: a string that prints a flag: this gate does not read inside strings")
-            out.append('"' + re.sub(r"[^\n]", " ", m.group()[1:-1]) + '"')
+            body = m.group()[1:-1]
+            shown = re.sub(r"[^\n]", " ", body)
+            if text[i - 1:i] == "!":
+                line, bare = f"{name}:{text.count(chr(10), 0, i) + 1}", re.sub(r"\\.", "  ", body, flags=re.S)
+                if re.search(r"\{[^}]*\bflags\b", bare):
+                    raise Refused(f"{line}: a string that prints a flag: this gate does not read inside strings")
+                shown = re.sub(r"[^{}]*(\{[^{}]*\}|$)", lambda b: re.sub(r"[^\n]", " ", b.group()[:b.start(1) - b.start()]) + b.group(1), bare)
+                if bare.count("{") != len(re.findall(r"\{[^{}]*\}", bare)) or "\n" in shown and shown.strip():
+                    raise Refused(f"{line}: a string that prints something, with a string or a line inside it")
+            out.append('"' + shown + (" " if "\n" in shown else '"'))
             i = m.end()
         elif re.match(r"'(\\.|[^\\'])'", text[i:i + 4]) and not re.match(r"[\w'!?]", text[i - 1:i] or " "):
             m = re.match(r"'(\\.|[^\\'])'", text[i:i + 4])
@@ -99,7 +114,7 @@ def tokens(code, above=0):
     for ln, line in enumerate(code.split("\n"), above + 1):
         first = True
         for m in TOKEN.finditer(line):
-            out.append(Tok(m.group(), ln, m.start(), first, m.end()))
+            out.append(Tok("=>" if m.group() == "↦" else m.group(), ln, m.start(), first, m.end()))
             first = False
     return out
 
@@ -117,7 +132,7 @@ class Def:
             inner = [t.s for t in toks[i + 1:j]]
             if ":" in inner:
                 k = inner.index(":")
-                kind = inner[k + 1:inner.index(":=")] if ":=" in inner else inner[k + 1:]
+                kind = [x.removeprefix("X86.") for x in (inner[k + 1:inner.index(":=")] if ":=" in inner else inner[k + 1:])]
                 self.params += [(nm, " ".join(kind), toks[i].s == "(") for nm in inner[:k]]
             i = j + 1
         sig = i
@@ -131,18 +146,25 @@ class Def:
                 self.takes.append(" ".join(part))
                 part = []
             else:
-                part.append(t.s)
+                part.append(t.s.removeprefix("X86."))
+        self.gives = part  # the type of what it gives: nothing where none is written
         self.locals, self.binders = {p[0] for p in self.params}, set()
         for i in range(self.lo, len(toks)):
             if toks[i].s in ("let", "fun", "have"):
                 j, depth = i + 1, 0
-                while j < len(toks) and not (depth == 0 and toks[j].s in (":=", "=>", ":")):
+                while j < len(toks) and not (depth == 0 and toks[j].s in (":=", "=>", ":", "←")):
                     depth += (toks[j].s in OPEN) - (toks[j].s in CLOSE)
                     if re.fullmatch(ID, toks[j].s) and not (depth and toks[j + 1].s == ":="):  # `{ flags := g, .. }` binds g
                         self.locals.add(toks[j].s)
                         self.binders.add(j)
                     j += 1
-        self.groups = groups(self)
+        self.groups, self.matches = groups(self)  # and for each group the token of its `match`, None for the function's own patterns
+
+    def local(self, name, i):
+        """May the name at token i be a local one: a parameter, or bound before it in the arms that it stands in."""
+        if name not in self.locals or name in {p[0] for p in self.params}:
+            return name in self.locals
+        return any(b < i and self.toks[b].s == name and all(lo <= i < hi for _, arms in self.groups for _, lo, hi in arms if lo <= b < hi) for b in self.binders)
 
     def explicit(self):
         return [p for p in self.params if p[2]] + [(f"#{i}", t, True) for i, t in enumerate(self.takes)]
@@ -187,8 +209,9 @@ def arms_at(toks, i, hi):
 
 def groups(d):
     """[(what is matched: the names, one for each pattern, or None for an expression; its arms)]"""
-    toks, out = d.toks, []
+    toks, out, at = d.toks, [], []
     if d.lo < len(toks) and toks[d.lo].s == "|":
+        at.append(None)
         out.append(([f"#{i}" for i in range(len(d.takes))], arms_at(toks, d.lo, len(toks))))
     for i in range(d.lo, len(toks)):
         if toks[i].s != "match":
@@ -204,20 +227,46 @@ def groups(d):
             j += 1
         names.append(part)
         if j + 1 < len(toks) and toks[j + 1].s == "|" and toks[j + 1].first:
+            at.append(i)
             out.append(([p[0] if len(p) == 1 else None for p in names], arms_at(toks, j + 1, len(toks))))
-    return out
+    return out, at
+
+
+def glued(toks, j):
+    """Does token j hang on the one before it: `(..).cf`, `xs[0]`, `s!"..."`?"""
+    return j > 0 and toks[j].s[0] in '.["' and toks[j - 1].end == toks[j].col and toks[j - 1].line == toks[j].line
+
+
+def ends(toks, j):
+    """Does an expression that has token j behind it end there? A new line ends it only if it begins with a thing: an operator there goes on with it."""
+    if j >= len(toks) or toks[j].s in CLOSE or toks[j].s in (",", ";", "else"):
+        return True
+    s = toks[j].s
+    if s == "|":
+        return toks[j].first and not (j + 1 < len(toks) and toks[j + 1].line == toks[j].line and toks[j + 1].col == toks[j].end)
+    return toks[j].first and (s in OPEN or s in ("let", "have", "if", "match") or s not in WORDS and re.match(rf"{ID}|\d|\"", s) is not None)
+
+
+def around(toks, i, lo):
+    """The bracket that token i stands in, or None."""
+    depth = 0
+    for j in range(i - 1, lo - 1, -1):
+        depth += (toks[j].s in CLOSE) - (toks[j].s in OPEN)
+        if depth < 0:
+            return j
+    return None
 
 
 class Model:
     def __init__(self, root):
-        self.root, self.defs, self.enums, self.ops, seen, todo = root, collections.defaultdict(list), {}, {}, set(), [SEM]
+        self.root, self.defs, self.enums, self.ops, self.others, seen, todo = root, collections.defaultdict(list), {}, {}, [], set(), [SEM]
         while todo:
             path = todo.pop()
             if path in seen:
                 continue
             seen.add(path)
             code = strip(read(root, path), path)
-            todo += [m.replace(".", "/") + ".lean" for m in re.findall(r"^import (X86\.\S+)", code, re.M)]
+            todo += [m.replace(".", "/") + ".lean" for m in re.findall(r"\bimport\s+(?:all\s+)?(X86\.\S+)", code)]
             self.file(path, code)
         self.files = sorted(seen)
         self.memo, self.busy, self.kept, self.mentions = {}, set(), set(), collections.Counter()
@@ -225,32 +274,54 @@ class Model:
         if len(steps) != 1:
             raise Refused(f"{len(steps)} definitions of X86.step in {SEM}, not one")
         self.step = steps[0]
+        for path, what, toks in self.others:  # a type or an instance runs functions that no arm calls by name
+            runs = False
+            for t in toks:  # what stands behind a `:=` or an arrow is run; before it a name is a constructor's or a field's
+                runs = runs or t.s in (":=", "=>")
+                named = [g for g in self.defs.get(t.s.split(".")[-1], ()) if runs and g is not self.step]
+                if re.search(r"(^|\.)[fF]lags(\.|$)", t.s) or any(self.state_reads(g) or any(p[1] == "Flags" for p in g.params) for g in named):
+                    raise Refused(f"{path}:{t.line}: `{what}` names the flags or a function that reads one ({t.s}), and this gate does not follow them there")
+        for g in (g for gs in self.defs.values() for g in gs if g is not self.step):
+            untold = not g.gives and (g.params or any(t.s.split(".")[-1] == "Flags" for t in g.toks))
+            if untold or "Flags" in g.gives and (g.gives != ["Flags"] or any("Cpu" in p[1].split(" ") for p in g.params)):
+                raise Refused(f"{g.path}:{g.toks[0].line}: {g.full} gives {' '.join(g.gives) or 'what it does not say'}: this gate follows a function of a "
+                              "record of flags that gives one, and no function of the state that does, no pair and no option")
 
     def file(self, path, code):
         """The definitions and the enumerated types of one file. Read once for each text: nothing changes them afterwards."""
         if (path, code) not in PARSED:
-            was = self.defs, self.enums, self.ops
-            self.defs, self.enums, self.ops = collections.defaultdict(list), {}, {}
+            was = self.defs, self.enums, self.ops, self.others
+            self.defs, self.enums, self.ops, self.others = collections.defaultdict(list), {}, {}, []
             self.parse(path, code)
-            PARSED[path, code] = self.defs, self.enums, self.ops
-            self.defs, self.enums, self.ops = was
-        defs, enums, ops = PARSED[path, code]
+            PARSED[path, code] = self.defs, self.enums, self.ops, self.others
+            self.defs, self.enums, self.ops, self.others = was
+        defs, enums, ops, others = PARSED[path, code]
+        self.others += others
         for name, ds in defs.items():
             self.defs[name] += ds
         self.enums.update(enums)
         self.ops = ops or self.ops
 
     def parse(self, path, code):
-        space = []
+        space, stack = [], []
         lines = code.split("\n")
         heads = [i for i, ln in enumerate(lines) if ln[:1].strip() and ln[0] not in "|)}]"] + [len(lines)]
         for a, b in zip(heads, heads[1:]):
-            m = re.match(r"(namespace|end)\b\s*(\S*)", lines[a])
+            m = re.match(r"(?:noncomputable\s+)?(namespace|section|end)\b\s*(\S*)", lines[a])
             if m:
-                space = [*space, m.group(2)] if m.group(1) == "namespace" else space[:-1] if m.group(2) else space
-                continue
+                stack = [*stack, m.group(2) if m.group(1) == "namespace" else ""] if m.group(1) != "end" else stack[:-1]
+                space = [x for x in stack if x]
             head = re.match(r"(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|partial|noncomputable|unsafe)\s+)*(def|abbrev|inductive)\b", lines[a])
-            if not head:
+            for n in range(a, b):
+                for w in re.finditer(r"(?<![\w.'])(def|abbrev|mutual|variable|renaming)(?![\w'])", lines[n]):
+                    if not (head and n == a and w.start() == head.start(1)):
+                        raise Refused(f"{path}:{n + 1}: a `{w.group()}` that this does not read: {lines[n].strip()[:90]}")
+            other = re.match(r"(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|partial|noncomputable|unsafe|scoped|local|public|meta)\s+)*(\w+)\s*(\S*)", lines[a])
+            if other and other.group(1) not in HEADS:
+                raise Refused(f"{path}:{a + 1}: a `{other.group(1)}`, which this does not read: {lines[a].strip()[:90]}")
+            if other and other.group(1) in ("instance", "structure", "class", "inductive") and other.group(2) not in HOLDERS:
+                self.others.append((path, other.group(1) + " " + other.group(2), tokens("\n".join(lines[a:b]), a)))
+            if m or not head:
                 continue
             toks = tokens(" " * head.start(1) + lines[a][head.start(1):] + "\n" + "\n".join(lines[a + 1:b]), a)
             if head.group(1) == "inductive":
@@ -334,6 +405,8 @@ class Model:
                 depth += 1
             elif s in OPEN:
                 depth -= 1
+            elif depth <= 0 and s == ";":
+                return None  # the `let` before it has its value already
             elif depth <= 0 and s == ":=":
                 if toks[j - 1].first or toks[j - 2].s in ("with", ",", "{"):
                     return "field", [toks[j - 1].s], None
@@ -360,16 +433,30 @@ class Model:
         return not any(t.first and t.col <= toks[k].col for t in toks[k + 1:i + 1])
 
     @staticmethod
-    def scope(d, k):
-        """The tokens where the names of the `let` at k can be used: to the first line that starts left of it."""
-        toks, j, value = d.toks, k + 1, None
-        while j < len(toks) and not (toks[j].first and toks[j].col < toks[k].col):
-            if value is None and toks[j].first and toks[j].col <= toks[k].col:
-                value = j
+    def scope(d, k, i):
+        """The tokens where the names of the `let` at k can be used, its value being known to reach token i. A `let` that begins its line: to the first line
+        that starts left of it. Another: to the end of the arm or of the bracket that it stands in, which is too much rather than too little."""
+        toks, own = d.toks, d.toks[k].first
+        stop = min((hi for _, arms in d.groups for _, lo, hi in arms if lo <= k < hi), default=len(toks))
+        body, last, depth, j = None, k, 0, k + 1
+        while j < stop:
+            t = toks[j]
+            if depth == 0 and t.first and t.col <= toks[k].col:
+                if own and t.col < toks[k].col:
+                    break
+                body, last = body or j, j
+            depth += (t.s in OPEN) - (t.s in CLOSE)
+            if depth < 0:
+                break
+            if depth == 0 and t.s == ";":
+                body, last = body or j + 1, None
             j += 1
-        return (value if value is not None else k + 1), j
+        if toks[k - 1].s != "if" and (body is None or own and last is not None and toks[last].s in ("let", "have")):
+            raise Refused(f"{d.path}:{toks[k].line}: a `let` without a body that this can find: {Model.text(d, toks[k].line)}")
+        return max(body or 0, i + 1), j
 
-    def atom_left(self, toks, j, lo):
+    @staticmethod
+    def atom_left(toks, j, lo):
         """The first token of the atom that ends at token j, or None when none does."""
         s = toks[j].s
         if s in CLOSE:
@@ -386,29 +473,34 @@ class Model:
         """(head token, how many atoms stand before the one that ends at token i) when that is an argument by itself, else None. A mention that begins a
         statement is no argument: a word stands there, or the count runs past the parameters, and it stays a read."""
         toks, j, n, head = d.toks, i, 0, None
-        while j - 1 >= d.lo:
+        while j - 1 >= d.lo and self.let_before(toks, j, d.lo) is None:  # a new statement is no argument of the line over it
             k = self.atom_left(toks, j - 1, d.lo)
             if k is None:
                 break
-            glued = toks[j].s.startswith(".") and toks[j - 1].end == toks[j].col and toks[j - 1].line == toks[j].line
+            hangs = glued(toks, j)
             j = k
-            n += not glued
+            n += not hangs
             head = j
-        return None if head is None else (self.head(toks, j, i), n)
+            if toks[j].s == "(" and toks[j + 2].s == ":=":  # a named argument: the place of the others is not known
+                return None
+        if head is None or toks[j - 1].s == "@":
+            return None
+        return self.head(toks, j, i), n, j
 
     @staticmethod
     def head(toks, j, i):
         """The head that begins at token j: `(..).f` is headed by its `.f`."""
         if toks[j].s in OPEN:
             k = close(toks, j) + 1
-            while k < i and toks[k].s.startswith(".") and toks[k - 1].end == toks[k].col:
+            if k < i and glued(toks, k):
                 return k
         return j
 
-    def resolve(self, d, i):
-        """[(definition, does the text before the last dot stand for an argument)] for the name at token i."""
+    def resolve(self, d, i, twin=False):
+        """[(definition, does the text before the last dot stand for an argument)] for the name at token i. A local name is no function of the model;
+        `twin`: but where arguments stand behind it and it is none itself, it may be."""
         parts = d.toks[i].s.split(".")
-        if not re.fullmatch(ID, parts[-1]) or (len(parts) == 1 and parts[0] in d.locals):
+        if not re.fullmatch(ID, parts[-1]) or (len(parts) == 1 and d.local(parts[0], i) and not (twin and self.atoms(d, i) and not self.call_of(d, i))):
             return []
         out = []
         for g in self.defs.get(parts[-1], ()):
@@ -431,31 +523,87 @@ class Model:
             return ps[:at] + ps[at + 1:]
         return ps
 
-    def args(self, d, i):
-        """The atoms written after token i, each the text of one token, or None for a longer one."""
+    @staticmethod
+    def atoms(d, i):
+        """The atoms written after token i: [(the text of one token, or None for a longer one; its last token)]"""
         toks, j, out = d.toks, i + 1, []
         while j < len(toks):
             s = toks[j].s
-            if s in OPEN:
-                k = close(toks, j)
-                out.append(None)
-                j = k + 1
-            elif s in WORDS or not re.match(rf"\.?{ID}|\d|\"|_", s):
+            k = close(toks, j) if s in OPEN else j
+            if s not in OPEN and (s in WORDS or not re.match(rf"\.?{ID}|\d|\"|_", s)):
                 break
-            elif s.startswith(".") and toks[j - 1].end == toks[j].col and toks[j - 1].line == toks[j].line:
+            if glued(toks, j):
                 if out:
-                    out[-1] = None
-                j += 1
+                    out[-1] = None, k
             else:
-                out.append(s)
-                j += 1
+                out.append((None if s in OPEN else s, k))
+            j = k + 1
         return out
+
+    @staticmethod
+    def place(d, a, b):
+        """Where the value of the expression in tokens a to b goes, unchanged: ("with", the brace) · ("field", its name, the brace) · ("let", its names, the
+        `let`, did it come through a branch) · ("tail",) · ("here", a, b): none of these, the brackets round it taken in · None: a part of it is taken."""
+        toks, open_, branch = d.toks, False, False  # open_: an `if`, a `match` or a `let` in front: it goes on to the end of what it stands in
+        while a > d.lo and glued(toks, a):
+            a = Model.atom_left(toks, a - 1, d.lo)
+            if a is None:
+                return None
+        while True:
+            p, lo = toks[a - 1].s, d.lo
+            if a > lo and p == "(" and (open_ or close(toks, a - 1) == b + 1):
+                a, b, open_ = a - 1, close(toks, a - 1), False
+                continue
+            if a > lo and p == "{" and not open_ and b + 1 < len(toks) and toks[b + 1].s == "with":
+                return "with", a - 1
+            if not open_ and not ends(toks, b + 1):
+                return "here", a, b
+            up = Model.let_before(toks, a, lo)
+            if up is None and a == lo:
+                return ("tail",)
+            if up is None and p == ":=":
+                to, brace = Model.target(d, a), around(toks, a, lo)
+                if to and to[0] == "let":
+                    return *to, branch
+                return ("field", to[1][0], brace) if to and brace is not None and toks[brace].s == "{" else None
+            if up is None and p in ("then", "else"):
+                up, need, j = None, 1, a - 2
+                while j >= lo and up is None:
+                    need += (toks[j].s == "else") - (toks[j].s == "if")
+                    up = j if need == 0 else None
+                    j -= 1
+                branch = True
+            elif up is None and p == "=>":
+                for m, (_, arms) in zip(d.matches, d.groups):
+                    if any(lo_ == a for _, lo_, _ in arms):
+                        if m is None:
+                            return ("tail",)
+                        up, branch = m, True
+            if up is None:
+                return None if open_ else ("here", a, b)
+            a, open_ = up, True
+
+    @staticmethod
+    def let_before(toks, a, lo):
+        """The `let` whose body begins at token a: the line over it at its own column, or what a `;` ends. None: no `let`."""
+        depth, semi = 0, toks[a - 1].s == ";"
+        if not semi and not toks[a].first:
+            return None
+        for j in range(a - 1, lo - 1, -1):
+            depth += (toks[j].s in CLOSE) - (toks[j].s in OPEN)
+            if depth < 0:
+                return None
+            if depth == 0 and toks[j].s in ("let", "have") and (semi or toks[j].first and toks[j].col == toks[a].col):
+                return j
+            if depth == 0 and not semi and toks[j].first and toks[j].col <= toks[a].col:
+                return None
+        return None
 
     # ── the reads ────────────────────────────────────────────────────────────
 
     def carry(self, d, i, call, g, method, reads, here):
         """The reads of a called function, said of the caller: a kind stays known when the call hands on a matched name or a constructor."""
-        written = dict(zip([p[0] for p in self.places(g, method)], self.args(d, call)))
+        written = dict(zip([p[0] for p in self.places(g, method)], [x for x, _ in self.atoms(d, call)]))
         out = []
         for r in reads:
             kinds, dead = dict(here), False
@@ -502,13 +650,18 @@ class Model:
         out, toks, outer = [], d.toks, outer or {}
         for i in range(lo, hi):
             t = toks[i]
-            if i in d.binders:
+            shown = re.findall(rf"{ID}(?:\.{ID})*", t.s) if t.s[0] == '"' else []
+            bound = state and i in d.binders and t.s == "flags" and (around(toks, i, d.lo) or 0) and toks[around(toks, i, d.lo)].s == "{"
+            if i in d.binders and not bound:
                 continue
             parts = t.s.split(".")
             here = self.kinds_at(d, i, types)
             for k, v in outer.items():
                 here[k] = here.get(k, v) & v
             if not all(here.values()):
+                continue
+            if bound or any(x.split(".")[0] in names or state and any(self.state_reads(g) for g in self.defs.get(x.split(".")[-1], ())) for x in shown):
+                out.append(Read(d.short, t.line, here, self.text(d, t.line)))  # `let { flags, .. } := s`, or a string that prints it
                 continue
             if i + 1 < hi and toks[i + 1].s == ":=" and (toks[i - 1].s in ("with", ",", "{") or toks[i - 1].line < t.line):
                 if t.s == "flags" and not self.record_update(toks, i):
@@ -522,7 +675,7 @@ class Model:
             if mode is None and state and "flags" in parts and not (parts[0] == "flags" and len(parts) == 1 and "flags" in d.locals):
                 mode, rest = "flags", parts[parts.index("flags") + 1:]
             if mode is None and state:
-                for g, method in self.resolve(d, i):
+                for g, method in self.resolve(d, i, twin=True):
                     inner = self.state_reads(g)
                     if inner:
                         out += self.carry(d, i, i, g, method, inner, here)
@@ -548,23 +701,16 @@ class Model:
         return " ".join(t.s for t in d.toks if t.line == line)
 
     def mention(self, d, i, hi, mode, rest, types, here, outer):
-        toks = d.toks
-        t, prev, nxt = toks[i], toks[i - 1], toks[i + 1] if i + 1 < len(toks) else None
-        end = nxt is None or nxt.first or nxt.s in (",", "}", "else", ")")
-        lone = prev.s in (":=", "then", "else", "=>") and end
-        to = self.target(d, i)
+        t, to = d.toks[i], self.target(d, i)
         me = [Read(d.short, t.line, here, self.text(d, t.line))]
         if mode == "flags" and not rest:
-            if prev.s == "{" and nxt is not None and nxt.s == "with":
-                return []
-            if lone and to and to[0] == "field" and to[1] == ["flags"]:
-                return []
-            if prev.s == ":=" and lone and to and to[0] == "let" and len(to[1]) == 1:
-                return self.uses(d, to, hi, "flags", types, outer, here)
-        elif mode == "flags" and len(rest) == 1 and lone and to and to[1] == rest and not (to[0] == "let" and prev.s == ":="):
-            if to[0] == "let":
-                self.keep(d, to, hi)
-            return []
+            return self.made(d, i, i, me, types, here, outer, hi)
+        if mode == "flags" and len(rest) == 1:
+            at = self.place(d, i, i)
+            if at and at[0] == "field" and at[1] == rest[0]:
+                return self.made(d, at[2], close(d.toks, at[2]), me, types, here, outer, hi)
+            if at and at[0] == "let" and at[1] == rest and at[3]:
+                return self.keep(d, at, i, me, types, here, outer, hi)
         call = self.call_of(d, i)
         if call:
             found = self.resolve(d, call[0])
@@ -580,30 +726,59 @@ class Model:
                 if known:
                     # what the function makes of a flag that it reads may still be named by a `let`: the read stands at the call, for the kinds there
                     return out
-        if mode == "value" or rest:
-            if to and to[0] == "let":
-                return self.uses(d, to, hi, "value", types, outer, here)
+        if to and to[0] == "let":
+            return self.uses(d, to, i, hi, "value", types, outer, here)
         return me
 
-    def uses(self, d, to, hi, mode, types, outer, here):
-        lo, end = self.scope(d, to[2])
+    def made(self, d, a, b, me, types, here, outer, hi):
+        """The reads of the record of flags that stands in tokens a to b. `me`: the read that it is where nothing here knows what becomes of it."""
+        at = self.place(d, a, b)
+        if at and at[0] == "with":
+            return self.made(d, at[1], close(d.toks, at[1]), me, types, here, outer, hi)
+        if at and (at[0] == "field" and at[1] == "flags" or at[0] == "tail" and d.gives == ["Flags"]):
+            return []
+        if at and at[0] == "let" and len(at[1]) == 1:
+            return self.uses(d, at, b, hi, "flags", types, outer, here)
+        call = self.call_of(d, at[1]) if at and at[0] == "here" else None
+        found = self.resolve(d, call[0]) if call else []
+        out = []
+        for g, method in found:
+            ps, n, atoms = self.places(g, method), call[1] - 1, self.atoms(d, call[0])
+            if not 0 <= n < len(ps) or len(atoms) < len(ps):
+                return me
+            out += self.carry(d, a, call[0], g, method, self.param_reads(g, ps[n][0]), here)
+            if "Flags" in g.gives:
+                out += self.made(d, call[2], atoms[len(ps) - 1][1], me, types, here, outer, hi)
+        return out if found else me
+
+    def uses(self, d, to, i, hi, mode, types, outer, here):
+        lo, end = self.scope(d, to[2], i)
         # the kinds known where the flag was taken hold for each use; a name `_` is used nowhere
         names = {n: mode for n in to[1] if n != "_"}
         merged = dict(outer)
         for k, v in here.items():
             merged[k] = merged.get(k, v) & v
-        return self.follow(d, lo, min(end, hi), names, types, outer=merged) if names else []
+        key = d.path, d.full, lo, min(end, hi), tuple(names.items()), frozenset(types.items()), frozenset(merged.items())
+        if key not in self.memo:  # `let f := { f with .. }`, thirty times in a row, is thirty readings and not two to the thirtieth
+            found = self.follow(d, lo, min(end, hi), names, types, outer=merged) if names else []
+            self.memo[key] = list({(r.where, r.line, r.text, frozenset(r.kinds.items())): r for r in found}.values())
+        return self.memo[key]
 
-    def keep(self, d, to, hi):
-        """A `let` that keeps a flag under the flag's own name: its use as anything but that field is a thing for a person to read."""
-        lo, end = self.scope(d, to[2])
-        name = to[1][0]
-        for i in range(lo, min(end, hi)):
-            if d.toks[i].s != name or (i + 1 < len(d.toks) and d.toks[i + 1].s == ":="):
+    def keep(self, d, to, i, me, types, here, outer, hi):
+        """A `let` that keeps a flag under the flag's own name. Its use as that field makes a record, which is followed; any other is a thing for a person to
+        read."""
+        lo, end = self.scope(d, to[2], i)
+        name, out = to[1][0], []
+        for j in range(lo, min(end, hi)):
+            s = d.toks[j].s
+            if not (s.split(".")[0] == name or s[0] == '"' and name in re.findall(ID, s)) or j in d.binders or (j + 1 < len(d.toks) and d.toks[j + 1].s == ":="):
                 continue
-            into = self.target(d, i)
-            if not (d.toks[i - 1].s == ":=" and into and into[1] == [name] and into[0] == "field"):
+            into = self.place(d, j, j) if s == name else None
+            if into and into[0] == "field" and into[1] == name:
+                out += self.made(d, into[2], close(d.toks, into[2]), me, types, here, outer, hi)
+            else:
                 self.kept.add((d.short, name))
+        return out
 
     def forms(self):
         """{(constructor of Op, kind or None): the reads}"""
@@ -657,7 +832,7 @@ def listed(model, root):
     """{(constructor, kind)} that the vectors give `flagStates`, and the faults of the way there."""
     code = strip(read(root, VEC), VEC)
     m2 = Model.__new__(Model)
-    m2.defs, m2.enums, m2.ops = collections.defaultdict(list), {}, {}
+    m2.defs, m2.enums, m2.ops, m2.others = collections.defaultdict(list), {}, {}, []
     m2.file(VEC, code)
 
     def one(name):
@@ -677,8 +852,9 @@ def listed(model, root):
     def patterns(name, want):
         """The constructors whose arm of `name` gives `want`, kind by kind; a pattern narrower than a kind is refused."""
         out, d = set(), one(name)
-        if len(d.groups) != 1:
-            raise Refused(f"{name}: {len(d.groups)} matches, not one")
+        body = [t.s for t in d.toks[d.lo:]]
+        if len(d.groups) != 1 or body[:3] != ["match", d.params[0][0] + ".instr.op", "with"] or d.groups[0][1][-1][2] != len(d.toks):
+            raise Refused(f"{name}: its body is not one `match` on the instruction of its vector")
         for pats, lo, hi in d.groups[0][1]:
             if [t.s for t in d.toks[lo:hi]] != [want]:
                 continue
@@ -691,15 +867,24 @@ def listed(model, root):
                 out |= expand(p[0][1:], kind, name)
         return out
 
+    def near(name):
+        """Every form that an arm of `name` may take, a narrower pattern being the whole kind: for a branch that must not have a form."""
+        out, d = set(), one(name)
+        for pats, lo, hi in d.groups[0][1] if len(d.groups) == 1 else [([["_"]], 0, 0)]:
+            for p in pats if [t.s for t in d.toks[lo:hi]] != ["false"] else ():
+                kind = p[1][1:] if len(p) > 1 and re.fullmatch(r"\." + ID, p[1]) else None
+                out |= expand(p[0][1:], kind, name) if p[0].startswith(".") else {f for op in model.ops for f in expand(op, None, name)}
+        return out
+
     faults, flag = [], patterns("isFlagVec", "true")
     if not flag:
         raise Refused("isFlagVec names no form")
     way = one("statesFor")
     flat = " ".join(t.s for t in way.toks)
     # the whole way, from the definition of `last` to the branch: a branch in between of another shape is no match
-    wired = re.search(r"edgeStates v ss\.length ((?:if \w+ v then last \( ps \+\+ \w+ ps\.length \) else )*)if isFlagVec v (?:\|\| \w+ v )?then "
+    wired = re.search(r"edgeStates v ss\.length ((?:if \w+ v then last \( ps \+\+ \w+ ps\.length \) else )*)if isFlagVec v (?:\|\| (\w+) v )?then "
                       r"let ss := if isFlagVec v then ps \+\+ flagStates ps\.length else ps "
-                      r"last \( if \w+ v then ss \+\+ \w+ ss\.length else ss \)", flat)
+                      r"last \( if \w+ v then ss \+\+ \w+ ss\.length else ss \) (?=else match v\.instr\.op with )", flat)
     if not wired:
         faults.append("NOT WIRED: `statesFor` does not give `ps ++ flagStates ps.length` to a vector of isFlagVec, in the shape that this reads")
     earlier = re.findall(r"if (\w+) v then last", wired.group(1)) if wired else []
@@ -710,13 +895,22 @@ def listed(model, root):
     for f in sorted(flag & set(taken), key=str):
         faults.append(f"TAKEN EARLIER: {show(f)} is in {taken[f]}, whose branch of `statesFor` comes first and gives no flagStates")
     direct = set()
-    m = re.search(r"\| \.(\w+) k => (\w+) k ps", flat)
+    # the forms that have states of their own: the first arm of the match behind the branches, and the function there gives on what its match makes
+    m = re.search(r"else match v\.instr\.op with \| \.(\w+) k => (\w+) k ps (?=\| [._])", flat)
     if m:
         op, d = m.group(1), one(m.group(2))
-        for pats, lo, hi in (d.groups[0][1] if d.groups else ()):
+        whole = re.match(r"let (\w+) := match k with \| .* => ps (\w+)\.zipIdx\.map fun \( (\w+) , \w+ \) => "
+                         r"let \3 := \{ \3 with sys := \w+ \w+ \} match k with ", " ".join(t.s for t in d.toks[d.lo:]))
+        last = [([p[0] for p in pats if p], " ".join(t.s for t in d.toks[lo:hi])) for pats, lo, hi in (d.groups[1][1] if len(d.groups) > 1 else ())]
+        kept = lambda kind: next((does for names, does in last if kind in names or "_" in names), None) == "s"
+        for pats, lo, hi in (d.groups[0][1] if whole and whole.group(1) == whole.group(2) and [p[0] for p in d.params] == ["k", "ps"] else ()):
             if " ".join(t.s for t in d.toks[lo:hi]) == "ps ++ flagStates ps.length":
                 for p in pats:
-                    direct |= expand(op, p[0][1:], m.group(2))
+                    direct |= expand(op, p[0][1:], m.group(2)) if kept(p[0]) else set()
+        before = [*earlier, *([wired.group(2)] if wired and wired.group(2) else [])]
+        for f in sorted(direct - flag, key=str):
+            for name in (x for x in before if f in near(x)):
+                faults.append(f"TAKEN EARLIER: {show(f)} is in {name}, whose branch of `statesFor` comes before its own states and gives no flagStates")
     return flag, direct, earlier, faults
 
 
@@ -758,8 +952,8 @@ def check(root, listing=False, say=print):
             say(f"  {op:18} {r.where}, line {r.line}: {r.text}")
     for x in faults:
         say(f"check_flag_vecs: {x}")
-    say(f"check_flag_vecs: {'FAIL, ' + str(len(faults)) if faults else 'CLEAN'}: {len(short(set(reads), model))} forms of {len(model.ops)} constructors "
-        f"read a flag ({len(reads)} kinds), {len(short(flag, model))} in isFlagVec and {len(short(direct, model))} by its own states; {len(model.mentions)} mentions "
+    say(f"check_flag_vecs: {'FAIL, ' + str(len(faults)) if faults else 'CLEAN'}: {len(short(set(reads), model))} forms, in {len({f[0] for f in reads})} of the "
+        f"{len(model.ops)} constructors, read a flag ({len(reads)} kinds), {len(short(flag, model))} in isFlagVec and {len(short(direct, model))} by its own states; {len(model.mentions)} mentions "
         f"followed in {len(model.files)} files; {len(earlier)} earlier branches of statesFor take none of them. LIMITS: {LIMITS}")
     return 1 if faults else 0
 
@@ -820,11 +1014,183 @@ PLANTS = [
     ("`step` under another name", SEM, "\ndef step (i", "\ndef stepp (i", 2, {"0 definitions of X86.step"}),
 ]
 
+PEEK = "def peekQ (s : Cpu) : Bool := s.flags.cf"
+IF, SET = "          let res := if %s then a else 0\n", "          let s := s.setFlags %s\n"
+IS_FLAG = "def isFlagVec (v : Vec) : Bool :=\n  match v.instr.op with\n"
+
+
+def neg(new):
+    return [(SEM, NEG, new)]
+
+
+def helped(definition, new):
+    return [(SEM, HELP, definition + "\n\n" + HELP), (SEM, NEG, new)]
+
+
+# row 527: (name, edits, rc, what the faults are about; None: any)
+MORE = [
+    # 1. what a keep makes
+    ("the record that a keep makes, by a `let`", neg("          let f := { s.flags with af := false }\n" + IF % "f.cf"), 1, {".un .neg"}),
+    ("the record that a keep makes, by a `let`, with a projection behind it", neg(IF % "{ s.flags with af := false }.cf"), 1, {".un .neg"}),
+    ("the record that a keep makes, by a `let`, in brackets, with a projection", neg(IF % "({ s.flags with af := false }).cf"), 1, {".un .neg"}),
+    ("the record that a keep makes, by a `let`, given to a condition", neg(IF % "Cond.eval .b { s.flags with af := false }"), 1, {".un .neg"}),
+    ("the record that a keep makes, by a `let`, in a branch", neg("          let f := if a = 0 then { s.flags with af := false } else { s.flags with af := true }\n" + IF % "f.cf"), 1, {".un .neg"}),
+    ("the record that a keep makes, by a `let`, in a branch, nobody reads it", neg("          let f := if a = 0 then { s.flags with af := false } else { s.flags with af := true }\n" + NEG + SET % "f"), 0, set()),
+    ("the record that a function of a keep gives", neg("          let f := Flags.inc sz a s.flags\n" + IF % "f.cf"), 1, {".un .neg"}),
+    ("the record that a function of a keep gives, with a projection behind it", neg(IF % "(Flags.inc sz a s.flags).cf"), 1, {".un .neg"}),
+    ("the record that a function of a keep gives, kept", neg("          let f := Flags.inc sz a s.flags\n" + NEG + SET % "f"), 0, set()),
+    ("the record that a function of a keep gives, through a second function", neg("          let f := Flags.dec sz a (Flags.inc sz a s.flags)\n" + IF % "f.cf"), 1, {".un .neg"}),
+    ("the record that a function of a keep gives, of a function that reads", neg("          let f := Flags.rotFlags .rol sz a a 1 1 false s.flags\n" + IF % "f.zf"), 1, {".un .neg"}),
+    ("a flag kept by a field, the record read", neg("          let g := { (default : Flags) with cf := s.flags.cf }\n" + IF % "g.cf"), 1, {".un .neg"}),
+    ("a flag kept by a `let`, the record read", neg("          let cf := if a = 0 then s.flags.cf else false\n          let g := { (default : Flags) with cf := cf }\n" + IF % "g.cf"), 1, {".un .neg"}),
+    ("a kept flag in brackets that go on", neg("          let g := { (default : Flags) with cf := (if a = 0 then s.flags.cf else false) != true }\n" + NEG + SET % "g"), 1, {".un .neg"}),
+    ("a kept flag, its `let` with a method", neg("          let cf := if a = 0 then s.flags.cf else false\n" + IF % "cf.not"), 2, {"kept flag"}),
+    ("a kept record, the operator in the next line", neg("          let g := { (default : Flags) with\n            cf := s.flags.cf\n              != true }\n" + NEG + SET % "g"), 1, {".un .neg"}),
+    ("a record as the tail of a block", neg("          let f :=\n            let u := false\n            { s.flags with af := u }\n" + IF % "f.cf"), 1, {".un .neg"}),
+    ("a record as the tail of a block, kept", neg("          let f :=\n            let u := false\n            { s.flags with af := u }\n" + NEG + SET % "f"), 0, set()),
+    ("a part of the arguments alone", neg("          let f := Flags.logic sz a false\n" + NEG + SET % "(f s.flags)"), 1, {".un .neg"}),
+    ("a part of the arguments alone, the record among them", helped("def twoQ (f : Flags) (a : Val) : Flags := { f with af := a = 0 }",
+                                                                    "          let g := twoQ s.flags\n" + IF % "(g a).cf"), 1, {".un .neg"}),
+    ("a record in one line, kept", neg("          let f := s.flags; let r := a\n          let res := Flags.subResult sz 0 r\n" + SET % "f"), 0, set()),
+    ("a record behind a `;`, kept", neg("          let f := (let u := false; { s.flags with af := u })\n" + NEG + SET % "f"), 0, set()),
+    ("a record at the end of a function that gives another thing", helped("def tailQ (f : Flags) : Val := f", IF % "tailQ s.flags = 0"), 1, {".un .neg"}),
+    ("a record in a field of another thing", neg("          let p : Prod Flags Val := { fst := s.flags, snd := a }\n" + IF % "p.fst.cf"), 1, {".un .neg"}),
+    # 2. lets in one line
+    ("two `let`s in one line, the second read", neg("          let c := s.flags.cf; let r := c\n" + IF % "r"), 1, {".un .neg"}),
+    ("two `let`s in one line, the second read, the first read in the next line", neg("          let c := s.flags.cf; let r := c\n" + IF % "c"), 1, {".un .neg"}),
+    ("two `let`s in one line, the second read, of no flag", neg("          let c := true; let r := c\n" + IF % "r"), 0, set()),
+    ("two `let`s in one line, the second read, nobody reads", neg("          let c := s.flags.cf; let r := a\n          let res := Flags.subResult sz 0 r\n"), 0, set()),
+    ("a `let` in brackets", neg(IF % "(let c := s.flags.cf; c)"), 1, {".un .neg"}),
+    ("a `let` in brackets of no flag", neg(IF % "(let c := true; c)"), 0, set()),
+    ("a `let` over its own name", neg("          let c := s.flags.cf; let c := c && true\n" + IF % "c"), 1, {".un .neg"}),
+    ("a `let` behind an arrow, its body to the left", neg("          let res := match sz with\n            | .b => let c := s.flags.cf\n              if c then a else 0\n            | _ => a\n"), 1, None),
+    ("a `let` with its body to the left", [(SEM, HELP, "def dedent (s : Cpu) (a : Val) : Val :=\n    let c := s.flags.cf\n  if c then a else 0\n\n" + HELP), (SEM, NEG, "          let res := dedent s a\n")], 2, {"a `let` without a body"}),
+    ("two `let`s, and their body to the left", [(SEM, HELP, "def dedent (s : Cpu) (a : Val) : Val :=\n    let c := s.flags.cf\n    let d := a\n  if c then d else 0\n\n" + HELP),
+                                              (SEM, NEG, "          let res := dedent s a\n")], 2, {"a `let` without a body"}),
+    ("a `let` behind an arrow does not reach the next arm", neg("          let res := match sz with\n            | .b => let c := s.flags.cf; a\n"
+                                                              "            | _ => let c := true; if c then a else 0\n"), 0, set()),
+    # 5. names
+    ("a function with the name of a local", helped("def res (s : Cpu) : Bool := s.flags.cf", IF % "res s"), 1, {".un .neg"}),
+    ("a `def` that does not begin its line", [(SEM, HELP, "mutual\n  def peekQ (s : Cpu) : Bool := s.flags.cf\nend\n\n" + HELP), (SEM, NEG, IF % "peekQ s")], 2, {"mutual"}),
+    ("a `partial def` is a function", helped("partial " + PEEK, IF % "peekQ s"), 1, {".un .neg"}),
+    ("a `nonrec def`", helped("nonrec def peekQ (s : Cpu) : Bool := s.flags.cf", IF % "peekQ s"), 2, {"`def`"}),
+    ("`open .. in def`", helped("open Nat in def peekQ (s : Cpu) : Bool := s.flags.cf", IF % "peekQ s"), 2, {"`def`"}),
+    ("a `section` with a name", [(SEM, HELP, "section Q\n\nend Q\n\n" + HELP)], 0, set()),
+    ("the bare name `flags` bound", neg("          let { flags, .. } := s\n" + IF % "Cond.eval .b flags"), 1, {".un .neg"}),
+    ("`X86.Flags` is `Flags`, a keep", helped("def keepQ (f : X86.Flags) : X86.Flags := { f with cf := true }", NEG + SET % "(keepQ s.flags)"), 0, set()),
+    ("`X86.Flags` is `Flags`, a read", helped("def keepQ (f : X86.Flags) : X86.Flags := { f with cf := !f.cf }", NEG + SET % "(keepQ s.flags)"), 1, {".un .neg"}),
+    ("a function of the state that gives the flags", helped("def peekF (s : Cpu) : Flags := s.flags", IF % "(peekF s).cf"), 2, {"peekF"}),
+    ("a function that gives a pair with the flags", helped("def peekF (f : Flags) : Flags × Bool := (f, false)", IF % "(peekF s.flags).1.cf"), 2, {"peekF"}),
+    ("a type with a flag record in it", helped("structure Hold where\n  fl : Flags", IF % "(Hold.mk s.flags).fl.cf"), 2, {"Hold"}),
+    ("an instance that reads a flag", helped("instance : Coe Cpu Bool := ⟨fun s => s.flags.cf⟩", IF % "(s : Bool)"), 2, {"instance"}),
+    ("a notation that reads a flag", helped('notation "CFOF" s => Flags.cf (Cpu.flags s)', IF % "(CFOF s)"), 2, {"notation"}),
+    *[(f"{what} before the record", helped(f"def putQ {takes} (f h : Flags) : Bool := f.cf", IF % f"{call} s.flags default"), 1, {".un .neg"}) for what, takes, call in (
+        ("a string", "(n : String)", 'putQ "x"'), ("a string that prints", "(n : String)", 'putQ s!"x"'), ("a character", "(c : Char)", "putQ 'x'"),
+        ("an index", "(n : Nat)", "putQ xs[0]"), ("a value for a name", "{g : Flags}", "putQ (g := default)"), ("`@` and a value", "{g : Flags}", "@putQ default"))],
+    ("a name in a string that prints", neg("          let c := s.flags.cf\n          let _ := s!\"{c}\"\n" + NEG), 1, {".un .neg"}),
+    ("a function of the state in a string that prints", helped(PEEK, "          let _ := s!\"{peekQ s}\"\n" + NEG), 1, {".un .neg"}),
+    ("a `public import`", [(SEM, "import X86.Flags\n","public import X86.Flags\n")], 0, set()),
+    # my own attack on the cure
+    ("a function under `↦`", helped(PEEK, "          let g := fun t ↦ peekQ t\n          let res := match sz with\n            | .b => if g s then a else 0\n            | _ => a\n"), 1, {".un .neg"}),
+    ("a function under `λ`", helped(PEEK, "          let g := λ t => peekQ t\n" + IF % "g s"), 1, {".un .neg"}),
+    ("a `let` by an arrow of a monad", helped(PEEK, "          let res := Id.run do\n            let c ← peekQ s\n            let d := c\n            pure (if d then a else 0)\n"), 1, {".un .neg"}),
+    ("a function given on under a name that is local elsewhere", helped("def res (s : Cpu) : Bool := s.flags.cf", "          let q := List.map res [s]\n" + NEG), 1, {".un .neg"}),
+    ("an instance that calls a reader", [(SEM, HELP, PEEK + "\n\ninstance : Coe Cpu Bool := ⟨peekQ⟩\n\n" + HELP), (SEM, NEG, IF % "(s : Bool)")], 2, {"instance"}),
+    ("a notation that calls a reader", [(SEM, HELP, PEEK + "\n\nnotation \"Q\" => peekQ\n\n" + HELP), (SEM, NEG, IF % "(Q s)")], 2, {"notation"}),
+    ("an alias", [(SEM, HELP, PEEK + "\n\nalias pq := peekQ\n\n" + HELP), (SEM, NEG, IF % "pq s")], 2, {"alias"}),
+    ("a field of a type that calls a reader", [(SEM, HELP, PEEK + "\n\nstructure Hold where\n  st : Cpu\n  c : Bool := peekQ st\n\n" + HELP), (SEM, NEG, IF % "({ st := s } : Hold).c")], 2, {"Hold"}),
+    ("`open .. renaming`", [(SEM, HELP, "open Flags renaming inc → up\n\n" + HELP)], 2, {"renaming"}),
+    ("thirty records in a row, kept", neg("".join("          let f := { %s with af := false }\n" % (f or "s.flags") for f in ["", *"f" * 29]) + NEG + SET % "f"), 0, set()),
+    ("thirty records in a row, read", neg("".join("          let f := { %s with af := false }\n" % (f or "s.flags") for f in ["", *"f" * 29]) + IF % "f.cf"), 1, {".un .neg"}),
+    ("a function without a type", helped("def peekF (f : Flags) := { f with af := false }", IF % "(peekF s.flags).cf"), 2, {"peekF"}),
+    ("another name for the type", helped("abbrev Fl := Flags", NEG), 2, {"Fl"}),
+    ("a record taken apart by a `let`", neg("          let { cf, .. } := s.flags\n" + IF % "cf"), 1, {".un .neg"}),
+    ("a record taken apart by its places", neg("          let ⟨c, _, _, _, _, _, _⟩ := s.flags\n" + IF % "c"), 1, {".un .neg"}),
+    ("a record in a `fun`", neg("          let g := fun (b : Bool) => { s.flags with af := b }\n" + IF % "(g true).cf"), 1, {".un .neg"}),
+    ("a record compared", neg(IF % "{ s.flags with af := false } == s.flags"), 1, {".un .neg"}),
+    ("a kept flag in a `bif`", neg("          let g := { (default : Flags) with cf := bif s.flags.cf then true else false }\n" + NEG + SET % "g"), 1, {".un .neg"}),
+    ("a kept flag under a `match`", neg("          let g := { (default : Flags) with cf := match sz with\n            | .b => s.flags.cf\n            | _ => false }\n" + NEG + SET % "g"), 0, set()),
+    ("sysStates drops the flags in its second match", [(VEC, "    | .popfq => { s with mem := s.mem.writeSize .q (s.regs.get .rsp) (popfValue i) }\n", "    | .popfq => { s with mem := s.mem.writeSize .q (s.regs.get .rsp) (popfValue i) }\n    | .pushfq => { s with flags := {} }\n")], 1, {".sysflag .pushfq"}),
+    # 3, 4. the vectors
+    *[(f"`pushfq` taken by {p}", [(VEC, IS_FLAG.replace("isFlagVec", p), IS_FLAG.replace("isFlagVec", p) + "  | .sysflag .pushfq => true\n")], 1,
+       {".sysflag .pushfq"}) for p in ("isMxcsrVec", "isShiftClEdgeVec")],
+    ("`pushfq` in isFlagVec too", [(VEC, IS_FLAG, IS_FLAG + "  | .sysflag .pushfq => true\n")], 0, set()),
+    ("`pushfq` in isFlagVec and in isShiftClEdgeVec", [(VEC, x, x + "  | .sysflag .pushfq => true\n") for x in (IS_FLAG, IS_FLAG.replace("isFlagVec", "isShiftClEdgeVec"))],
+     0, set()),
+    ("a wildcard takes `pushfq`", [(VEC, ".dshift _ _ _ _ .cl => true\n  | _ => false", ".dshift _ _ _ _ .cl => true\n  | _ => true")], 1, {".sysflag .pushfq"}),
+    ("sysStates drops what it made", [(VEC, "  qs.zipIdx.map fun (s, i) =>\n    let s := { s with sys := sysPattern i }\n", "  ps.zipIdx.map fun (s, i) =>\n    let s := { s with sys := sysPattern i }\n")], 1, {".sysflag .pushfq"}),
+    ("isFlagVec turned over", [(VEC, "def isFlagVec (v : Vec) : Bool :=\n  match", "def isFlagVec (v : Vec) : Bool :=\n  !match")], 2, {"isFlagVec"}),
+    ("isFlagVec asks another thing", [(VEC, "def isFlagVec (v : Vec) : Bool :=\n  match v.instr.op with", "def isFlagVec (v : Vec) : Bool :=\n  match w.instr.op with")], 2, {"isFlagVec"}),
+    ("the match on the instruction goes to another function", [(VEC, "    | .sysflag k => sysStates k ps\n", "    | .sysflag k => sysStates k ps |>.take 3\n")], 1, {".sysflag .pushfq"}),
+]
+
+
+TEXT = {}  # the files of the tree, read once by the self-test before its workers are made
+
+
+def drive(edits, drop=None):
+    """rc, and what `check` says of the tree with these edits, or without the file `drop`."""
+    with tempfile.TemporaryDirectory(prefix="flag-vecs-") as tmp:
+        for f, body in TEXT.items():
+            if f == drop:
+                continue
+            os.makedirs(os.path.dirname(os.path.join(tmp, f)), exist_ok=True)
+            for path, old, new in edits:
+                if path == f:
+                    if body.count(old) != 1:
+                        return None, [f"the plant's text stands {body.count(old)} times in {f}: {old.strip()[:60]!r}"]
+                    body = body.replace(old, new)
+            with open(os.path.join(tmp, f), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        lines = []
+        return check(tmp, say=lines.append), lines
+
+
+def subjects(lines):
+    """What the lines are about: the form of each fault, or its words."""
+    out = set()
+    for ln in lines[:-1]:
+        m = re.match(r"check_flag_vecs: (?:NO STATES|READS NONE|TAKEN EARLIER): (\.\w+(?: \.\w+)?) ", ln)
+        out.add(m.group(1) if m else "NOT WIRED" if "NOT WIRED" in ln else ln)
+    return out
+
+
+def planted(job):
+    """One arm: (name, did it do what it must, what it did)"""
+    name, edits, want, about = job
+    try:
+        rc, lines = drive(edits)
+    except RecursionError:
+        return name, False, "RecursionError"
+    ok = rc == want and (about is None or (subjects(lines) == about if want < 2 else all(w in lines[-1] for w in about)))
+    return name, ok, (rc, lines)
+
+
+def jobs(model):
+    """The arms that change the tree: the list and the states, an entry less each time, then the plants."""
+    flag, direct, _, _ = listed(model, ROOT)
+    body = TEXT[VEC]
+    at = body.index("def isFlagVec")
+    mid = body[at:body.index("\n\n", at)]
+    out = [("the tree as it is", [], 0, set())]
+    for entry in short(flag, model):
+        new, n = re.subn(rf"\| {re.escape(entry)}(?: \.\.)? (?=\||=>)", "", mid)  # each line keeps its column, and a line keeps an entry
+        want = {show(f) for f in flag if entry in (f".{f[0]}", show(f))}
+        out.append((f"{entry} leaves the list", [(VEC, mid, new)] if n == 1 else [(VEC, "no such text", "")], 1, want))
+    for f in sorted(direct):
+        out.append((f"{show(f)} loses its own states", [(VEC, f"    | .{f[1]} => ps ++ flagStates ps.length\n", "")], 1, {show(f)}))
+    for name, path, old, new, want, about in PLANTS:
+        if "two calls deep" in name:
+            for call in ("s.peek2 a", "Cpu.peek2 s a", "(s.setRip nr).peek2 a"):
+                out.append((f"{name}: {call}", [(path, old, new), (SEM, NEG, f"          let res := {call}\n")], 1, {".un .neg"}))
+            name = "a function of the state that no arm calls"
+        out.append((name, [(path, old, new)], want, about))
+    return out + MORE
+
 
 def selftest():
-    import shutil
+    import multiprocessing
     import subprocess
-    import tempfile
     bad = ran = 0
 
     def arm(name, ok, got=""):
@@ -834,58 +1200,10 @@ def selftest():
         print(f"  {'ok  ' if ok else 'FAIL'} {name}" + ("" if ok else f": {got}"))
 
     model = Model(ROOT)
-    files = [*model.files, VEC]
-    text = {f: read(ROOT, f) for f in files}
-
-    def drive(edits, drop=None):
-        """rc, and what the lines are about: the form of each fault, or the words of a refusal"""
-        with tempfile.TemporaryDirectory(prefix="flag-vecs-") as tmp:
-            for f in files:
-                if f == drop:
-                    continue
-                os.makedirs(os.path.dirname(os.path.join(tmp, f)), exist_ok=True)
-                body = text[f]
-                for path, old, new in edits:
-                    if path == f:
-                        if body.count(old) != 1:
-                            return None, [f"the plant's text stands {body.count(old)} times in {f}: {old.strip()[:60]!r}"]
-                        body = body.replace(old, new)
-                with open(os.path.join(tmp, f), "w", encoding="utf-8") as fh:
-                    fh.write(body)
-            lines = []
-            return check(tmp, say=lines.append), lines
-
-    def subjects(lines):
-        out = set()
-        for ln in lines[:-1]:
-            m = re.match(r"check_flag_vecs: (?:NO STATES|READS NONE|TAKEN EARLIER): (\.\w+(?: \.\w+)?) ", ln)
-            out.add(m.group(1) if m else "NOT WIRED" if "NOT WIRED" in ln else ln)
-        return out
-
-    rc, lines = drive([])
-    arm("the tree as it is", rc == 0, lines)
-    flag, direct, _, _ = listed(model, ROOT)
-    body = text[VEC]
-    at = body.index("def isFlagVec")
-    mid = body[at:body.index("\n\n", at)]
-    for entry in short(flag, model):
-        new, n = re.subn(rf"\| {re.escape(entry)}(?: \.\.)? (?=\||=>)", "", mid)  # each line keeps its column, and a line keeps an entry
-        want = {show(f) for f in flag if entry in (f".{f[0]}", show(f))}
-        rc, lines = drive([(VEC, mid, new)])
-        arm(f"{entry} leaves the list", n == 1 and rc == 1 and subjects(lines) == want, lines)
-    for f in sorted(direct):
-        rc, lines = drive([(VEC, f"    | .{f[1]} => ps ++ flagStates ps.length\n", "")])
-        arm(f"{show(f)} loses its own states", rc == 1 and subjects(lines) == {show(f)}, lines)
-    for name, path, old, new, want, about in PLANTS:
-        edits = [(path, old, new)]
-        if "two calls deep" in name:
-            for call in ("s.peek2 a", "Cpu.peek2 s a", "(s.setRip nr).peek2 a"):
-                rc, lines = drive([*edits, (SEM, NEG, f"          let res := {call}\n")])
-                arm(f"{name}: {call}", rc == 1 and subjects(lines) == {".un .neg"}, lines)
-            name = "a function of the state that no arm calls"
-        rc, lines = drive(edits)
-        ok = rc == want and (subjects(lines) == about if want < 2 else all(w in lines[-1] for w in about))
-        arm(name, ok, (rc, lines))
+    TEXT.update({f: read(ROOT, f) for f in [*model.files, VEC]})
+    with multiprocessing.get_context("fork").Pool(min(6, os.cpu_count() or 1)) as pool:
+        for got in pool.imap(planted, jobs(model)):
+            arm(*got)
     saved = dict(KEPT_THEN_USED)
     KEPT_THEN_USED[("rotFlags", "of")] = "a pin of nothing"
     rc, lines = drive([])
