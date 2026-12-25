@@ -4,6 +4,8 @@
 
 <!-- census-model: vectors=1241 forms=971 -->
 
+**This page is a census of one day, 2026-10-24, with the 1241 vectors that the model had then.** Each count, table and verdict below is of that day, and nothing holds them against the model of today. The model has grown since: docs/EVIDENCE.md says what each form stands on now.
+
 ## What this measures, and what it does not
 
 A **form** is a printed mnemonic (width suffix, condition code and prefixes included) plus the class of each operand. The model side is the **1241** differential vectors, which execute **971** distinct forms. A candidate is **ALL COVERED** when every form its code executes is one of them and every addressing mode it uses is one some vector uses.
@@ -19,7 +21,7 @@ A **form** is a printed mnemonic (width suffix, condition code and prefixes incl
 
 ## The vectors' SIMD and floating-point content (derived)
 
-The README's scope lines name these classes and point here for the counts.
+How many of that day's vectors touch each class.
 
 | class | vectors |
 |---|---:|

@@ -1446,7 +1446,7 @@ INSN_RE = re.compile(r"^\s*([0-9a-f]+):\s+(?:\{[a-z0-9]+\}\s+)*([a-z][a-z0-9._]*
 # match `%mm0` — the `%` must be followed by `x`, `y` or `z` — so every MMX
 # instruction whose objdump mnemonic happens to map to a roster name was counted
 # as COVERED.  `movq %mm0, %mm3` is spelled `movq`, maps to `mov`, and this model
-# has no MMX register file at all.
+# had no MMX register then (D401 gave it the eight).
 # ⚠️ IT WAS SILENT ON THE OLD CORPUS AND LOUD ON THE NEW ONE: `%mm[0-7]` occurs
 # 0 times in glibc and 0 times in cc1 (x86-64 compilers do not emit MMX), and
 # 15 690 times in libx264 and 421 in libvpx.  A gap in a declared exclusion list

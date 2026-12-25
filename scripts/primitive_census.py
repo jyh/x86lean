@@ -57,7 +57,7 @@ Usage:  primitive_census.py --src DIR [--fetch] [--out docs/PRIMITIVE-CENSUS.md]
         primitive_census.py --selftest
         primitive_census.py --silicon-join [--work DIR]   (the join alone over this tree; no pinned sources; CI's build job)
 """
-import os, re, sys, json, shutil, argparse, itertools, subprocess, tempfile, collections
+import os, re, sys, json, shutil, argparse, datetime, itertools, subprocess, tempfile, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -1087,8 +1087,7 @@ SSE3 = {"movddup", "movshdup", "movsldup", "haddps", "haddpd", "hsubps", "hsubpd
 
 
 def simd_content(forms):
-    """How many VECTORS touch each SIMD/FP class — derived from the vectors, so
-    the README's scope line can point here instead of carrying a number."""
+    """How many VECTORS touch each SIMD/FP class — derived from the vectors."""
     cls = collections.defaultdict(set)
     for f, vids in forms.items():
         mn, ops = f
@@ -1119,6 +1118,9 @@ def render(meta, nvec, nforms, modes_ok, rows, unlock, strict_ok, all_s2n, simd=
       "docs/PRIMITIVE-CENSUS.md` (needs `x86lean-diff` built, clang and network; the "
       "sources are cloned into `<dir>` at the commits below).\n")
     w(f"<!-- census-model: vectors={nvec} forms={nforms} -->\n")
+    w(f"**This page is a census of one day, {datetime.date.today()}, with the {nvec} vectors that the model had then.** Each count, "
+      "table and verdict below is of that day, and nothing holds them against the model of today. The model has grown since: "
+      "docs/EVIDENCE.md says what each form stands on now.\n")
     w("## What this measures, and what it does not\n")
     w(f"A **form** is a printed mnemonic (width suffix, condition code and prefixes "
       f"included) plus the class of each operand. The model side is the **{nvec}** "
@@ -1164,7 +1166,7 @@ def render(meta, nvec, nforms, modes_ok, rows, unlock, strict_ok, all_s2n, simd=
     w("")
     if simd:
         w("## The vectors' SIMD and floating-point content (derived)\n")
-        w("The README's scope lines name these classes and point here for the counts.\n")
+        w("How many of that day's vectors touch each class.\n")
         w("| class | vectors |\n|---|---:|")
         for k, v in simd.items():
             w(f"| {k} | {v} |")

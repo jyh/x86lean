@@ -158,7 +158,7 @@ def selftest():
             for name, (_, artifact, _) in SETS.items():
                 for s in systems:
                     os.makedirs(os.path.join(td, "%s-%s" % (artifact, s)), exist_ok=True)
-                    with open(os.path.join(td, "%s-%s" % (artifact, s), name + "_leg.out"), "w") as f:
+                    with open(os.path.join(td, "%s-%s" % (artifact, s), name + "_leg.out"), "w", encoding="utf-8") as f:
                         f.write("%s Some Processor 7 @ 3.20GHz  \n" % word)
             if change:
                 change(td)
@@ -171,7 +171,7 @@ def selftest():
 
     def write(system, body, name="evexgf"):
         def go(td):
-            with open(os.path.join(td, "%s-%s" % (SETS[name][1], system), name + "_leg.out"), "w") as f:
+            with open(os.path.join(td, "%s-%s" % (SETS[name][1], system), name + "_leg.out"), "w", encoding="utf-8") as f:
                 f.write(body)
         return go
     rc, out = run()

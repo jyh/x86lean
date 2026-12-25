@@ -52000,3 +52000,13 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 **Prediction, sealed:** in the run that this push starts, `legs-ran` is green with 20 lines read and 0 faults, whatever processor the forge draws. WRONG IF it is red while both legs are green.
 
 **Not read here:** one arm of set BR's self-test asks Lean for the widths of the model, and the disk of this box holds every Lean build. CI runs it at the next pull request.
+
+## D776 — Row 552 (O112, O4): five sentences that named a limit which no longer holds (12-25, paris z178)
+
+**What it is about.** paris-gemini read the pages for limits that a later decision lifted. Two of the pages are written by scripts, so the text is mended in the script and the page follows.
+- **docs/P2-ROSTER.md said that the model has no vector register file**, and that a differential run would see no vector result. True on the day that the column was first measured; D85 gave both sides the registers, and D341, D481, D266 and D401 the rest. The page says both now, and that the opmask registers are in neither report.
+- It said too that AVX-512 is the one batch that needs another oracle, and named candidates. Processors read those forms since D483, and EVIDENCE.md says what each form stands on.
+- The same two sentences stood in comments of `oracle_availability.py`, and one like them in `demand_census.py`. The page's reader named the pages alone; I looked for the copies.
+- **docs/PRIMITIVE-CENSUS.md is a census of one day**, 2026-10-24, with 1,241 vectors, and nothing on it said so. Its counts stay as they were measured. A line at its head gives the day, and the script writes that line at the next census. The page also said that the README points to it, and the README does not.
+
+**Waits for a Lean build here:** four places of COVERAGE.md, whose text is in Main.lean, and the note on the vector registers in X86/State.lean, which still says that no instruction writes them.

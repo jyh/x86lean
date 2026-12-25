@@ -240,17 +240,19 @@ pessimistic collapse publishes all 11,682 as refusing. The second table above is
 that split, and it exists because the sentence claiming it was impossible
 outlived the code that made it possible.
 
-⛔ **AVX-512 refuses in BOTH arms** — the one batch this oracle cannot answer,
-and the only one that needs another (K as an executable oracle, Sail, or the
-hardware co-simulation on kenai).
+⛔ **AVX-512 refuses in BOTH arms.** This oracle answers for no form of that
+batch, so no vector can hold one. Processors do, on chosen rows (`hwprobe/`,
+since D483), and `docs/EVIDENCE.md` says what each form stands on.
 
 ⚠️⚠️ **AND "EXECUTES" IS NOT "DIFFERENTIABLE".** The oracle running a form
 without a fault says it can be ASKED. It does not say the harness can SEE the
-answer: `x86l-post` reports 16 GPRs, RIP, the flags and two memory windows, and
-`X86/State.lean` has no vector register file at all. A P2 differential run today
-would execute every vector form on both sides and observe none of their results
-— which does not report "unknown", it positively reports agreement. **That is
-P2's real harness cost, and this run does not reduce it by one line.**
+answer. When this column was first measured, `x86l-post` reported 16 GPRs, RIP,
+the flags and two memory windows, and the model had no vector register: a
+differential run would have executed every vector form on both sides and observed
+none of their results, which does not report "unknown", it positively reports
+agreement. **Both sides report the vector registers now** (D85), with the upper
+halves of YMM (D341) and ZMM (D481), MXCSR (D266) and the MMX registers (D401),
+so a result there is compared. The opmask registers are in neither report.
 
 
 ## The wave

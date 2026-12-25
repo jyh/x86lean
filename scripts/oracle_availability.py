@@ -3151,12 +3151,12 @@ def report(forms, res, n, quiet=False):
 #
 # ⚠️⚠️ AND "EXECUTES" IS NOT "DIFFERENTIABLE".  x86isa running a form without a
 # fault says the ORACLE can be asked.  It does not say the harness can SEE the
-# answer: `x86l-post` reports 16 GPRs, RIP, the flags and two memory windows,
-# and `X86/State.lean` has no vector register file at all (absent at P0 on
-# purpose).  A P2 differential run today would execute every vector form on both
-# sides and OBSERVE none of their results — which does not report "unknown", it
-# positively reports agreement ([[feedback-unobserved-regions-report-agreement]]).
-# THAT is P2's harness cost, and this run does not reduce it by one line.
+# answer.  On the day of this run `x86l-post` reported 16 GPRs, RIP, the flags and
+# two memory windows, and `X86/State.lean` had no vector register file (absent at
+# P0 on purpose): a P2 differential run would have executed every vector form on
+# both sides and OBSERVED none of their results — which does not report "unknown",
+# it positively reports agreement ([[feedback-unobserved-regions-report-agreement]]).
+# THAT was P2's harness cost, and D85 paid it: both sides report the registers now.
 CR4_OFF = "nil"
 CR4_ON  = "'((4 . #x600))"          # OSFXSR | OSXMMEXCPT — what an OS sets
 
@@ -3356,8 +3356,8 @@ P2_FORMS = [
     #    itself the control that says the CR4 arm is changing the right thing. ──
     ("movq_mmx",   "movq %mm1, %mm0",             "0f6fc1",       "executes", "executes"),
     ("paddw_mmx",  "paddw %mm1, %mm0",            "0ffdc1",       "executes", "executes"),
-    # ── batch 5, AVX-512: 3.7%.  ⛔ REFUSES IN BOTH ARMS — the one batch this
-    #    oracle cannot answer at all, and the only one that needs another. ──
+    # ── batch 5, AVX-512: 3.7%.  ⛔ REFUSES IN BOTH ARMS: this oracle answers for
+    #    no form of it, and processors referee it instead (hwprobe/, since D483). ──
     ("vmovdqa32",  "vmovdqa32 (%rbx), %zmm0",     "62f17d486f03", "refuses", "refuses"),
     ("vpaddw_z",   "vpaddw %zmm1, %zmm2, %zmm0",  "62f16d48fdc1", "refuses", "refuses"),
     # ── batch 6, CET-IBT: 1.8% ──
