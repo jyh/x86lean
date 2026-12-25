@@ -25,9 +25,9 @@ CONTENT.  A rebase, a force-push, or a range whose endpoints hide an intermediat
 change all defeat the first and none defeat the second.
 
 CONDITION (2) -- THE CONSUMED SET, DERIVED BY MEASURING WHAT THE SHARD RUNS.
-A shard runs exactly two commands:
-    lake build x86lean-diff
-    lake env .lake/build/bin/x86lean-diff selftest-shard <k> 6
+A shard runs exactly one command, on the binary that the job `build-diff` of the same run built (D777; each shard built its own until then):
+    lake build x86lean-diff                                          in build-diff
+    lake env .lake/build/bin/x86lean-diff selftest-shard <k> 6       in each shard
 `selftest-shard` dispatches to `driveWrong`, which is PURE COMPUTATION --
 `emitAll`/`parseRecords`/`compareRecs`.  Measured: all four `IO.FS` sites in
 `Main.lean` lie in other subcommands, and the selftest path spawns no process,

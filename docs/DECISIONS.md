@@ -52010,3 +52010,23 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 - **docs/PRIMITIVE-CENSUS.md is a census of one day**, 2026-10-24, with 1,241 vectors, and nothing on it said so. Its counts stay as they were measured. A line at its head gives the day, and the script writes that line at the next census. The page also said that the README points to it, and the README does not.
 
 **Waits for a Lean build here:** four places of COVERAGE.md, whose text is in Main.lean, and the note on the vector registers in X86/State.lean, which still says that no instruction writes them.
+
+## D777 — Row 545 (O13, O114): one job builds the binary that the twenty shards run (12-25, paris z178)
+
+**What it is about.** paris-gemini's page had three cuts to what a pull request costs in CI. I priced each on real runs before I built one.
+
+| cut | what it saves | taken |
+|---|---|---|
+| each of the 20 self-test shards builds `x86lean-diff` for itself; one job builds it for all | 158 to 189 runner-minutes a run, on four runs of 12-24 and 12-25 (a median of 7.5 to 9.7 minutes a shard), less the one build | yes |
+| the three red-first jobs of the cost gates only where those gates changed | 89 to 124 minutes of a run, for 13 of the last 40 merges; none of it is what a pull request waits for | no |
+| a short way for a change of docs/ alone | 2 of the last 40 merges | no |
+
+**What stands now.** The job `build-diff` builds the binary and hands it on as an artifact of the same run, so it is of the same commit. The shards wait for it, and build nothing.
+
+**The danger in it, and its guard.** A job that is skipped takes with it each job that waits for it, and a run in which nothing failed is green. So a wrong `if:` on `build-diff` would skip all twenty shards in silence. Check 5 of `check_ci_shards.py` asks it now: a job that the shards wait for is there, waits for the skip gate alone, and has the shards' own `if:` or none. Six planted faults are red, and the control is green. Where `build-diff` fails, the shards are skipped and the run is red by it.
+
+**Why not the second.** The list of files that would let a job be skipped has to hold everything that it reads. The self-test of `kernel_cost.py` reads every script of the repository, by a pattern, so a short list is wrong and a full one skips almost nothing. The helm's ruling of 2026-09-11 says the same of the shards: a content digest, never a list of paths.
+
+**Why not the third.** `build` would have to wait for another job. Check 16 refuses that, because the red of the other job would skip `build` whole.
+
+**Owed:** the rehearsal, run 51759864565 on a throwaway branch: one job builds the binary and two of the twenty shards run it. It had not ended when this was written, and no pull request takes this change before it is green. The price after the change is read on the next pull request that runs the shards.

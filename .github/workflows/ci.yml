@@ -1492,8 +1492,35 @@ jobs:
         # a pull_request (the checkout is the merge ref) and the ref's own branch otherwise.
         run: python3 scripts/selftest_skip.py --decide --event "${{ github.event_name }}" --ref-name "${{ github.ref_name }}" --base-ref "${{ github.base_ref }}"
 
-  selftest:
+  # ⭐ D777 (row 545): ONE JOB BUILDS THE BINARY THAT THE TWENTY SHARDS RUN. Each shard built it for itself, 8 to 10 minutes a shard and 158 to 189
+  # runner-minutes a run (four runs of 12-24 and 12-25). The artifact is this run's own, so it is built from this run's commit.
+  # ⛔ Its `if:` is the shards' own, and it waits for the gate alone (check_ci_shards.py, check 5): a job that the shards wait for and that is skipped
+  # takes all twenty with it, and a run in which nothing failed is green. Where it FAILS the shards are skipped too, and the run is red by this job.
+  build-diff:
     needs: selftest-gate
+    if: needs.selftest-gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ci-${{ github.workflow }}-build-diff-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+      - name: Build the differential executable
+        run: lake build x86lean-diff
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x86lean-diff
+          path: .lake/build/bin/x86lean-diff
+          if-no-files-found: error
+          retention-days: 3
+
+  selftest:
+    needs: [selftest-gate, build-diff]
     if: needs.selftest-gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     concurrency:
@@ -1527,8 +1554,12 @@ jobs:
           auto-config: false
           build: false
           test: false
-      - name: Build the differential executable
-        run: lake build x86lean-diff
+      - uses: actions/download-artifact@v4
+        with:
+          name: x86lean-diff
+          path: .lake/build/bin
+      - name: The binary that build-diff built (an artifact does not keep the bit that lets it run)
+        run: chmod +x .lake/build/bin/x86lean-diff
       - name: "Harness selftest shard ${{ matrix.shard }} of 20"
         run: lake env .lake/build/bin/x86lean-diff selftest-shard ${{ matrix.shard }} 20
 
