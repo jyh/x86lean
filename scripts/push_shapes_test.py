@@ -857,6 +857,25 @@ def message_chat_url_without_its_scheme(r): return r.add("a.txt", msg="docs: x\n
 def message_windows_path_that_ends_at_a_root(r): return r.add("a.txt", msg="docs: x\n\nin ..\\" + r.w.path.split("/")[0])
 
 
+def encoded(r, text, written, *names):
+    """A commit whose header says IBM037, or has a header for each of `names`, whatever its text is written in."""
+    r.add("a.txt"); head = r.g("cat-file", "commit", "HEAD").partition("\n\n")[0]
+    return r.raw((head + "".join(f"\nencoding {n}" for n in names or ("IBM037",)) + "\n\n").encode() + text.encode(written))
+
+
+# git turns the text for every reader of `git log`, and gate_scan.py reads the bytes: a wrong header blinds the first, a true one the second
+def message_lane_word_under_a_wrong_encoding(r): return encoded(r, r.w.title, "utf-8")
+def message_session_url_in_another_encoding(r): return encoded(r, "docs: x\n\nsee " + r.w.url, "cp037")
+# git goes by the first header, so what a second one says is asked of nobody
+def message_in_the_encoding_of_a_second_header(r): return encoded(r, "docs: x\n\nsee " + r.w.url, "cp037", "", "IBM037")
+def message_in_the_encoding_of_a_second_header_behind_utf8(r): return encoded(r, "docs: x\n\nsee " + r.w.url, "cp037", "UTF-8", "IBM037")
+
+
+def clean_message_under_an_empty_encoding(r):
+    """git turns no text for a header without a name, and the gates pass it: so does the scan."""
+    r.add("a.txt"); head = r.g("cat-file", "commit", "HEAD").partition("\n\n")[0]; r.raw(f"{head}\nencoding \n\ndocs: x")
+
+
 def alone_every_message_is_read(r):
     """Each gate over two commits, with the leak in the message of the OLDER one: a reader that stops at the first message says clean."""
     wrong = []

@@ -52435,3 +52435,12 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 **Held by** 57 arms; each of 37 changes to the new rules, taken alone, turns the self-test red. Two had not at first: one was dead code, and is gone; the other had no arm for a brace inside a string.
 
 **Not covered.** A report of `--cpuid` may still stop between two of its lines, and a program that refuses several rows between two refusals.
+
+## D800 — Row 577 (O114): a commit with two `encoding` headers is refused (12-25, paris z189)
+
+**What it is about.** git goes by the first `encoding` header of a commit and writes only one itself. With a second one behind a blank or a UTF-8 header, a message in the second one's encoding is read by nobody. gemini found it, and bench cured it in saltbench pull request 659; this is that cure, for this copy.
+
+- **Driven red first:** a message with a session's address, in EBCDIC behind two headers, landed on the remote past the whole push hook here, in both forms. The hook and the trailer gate refuse two headers now.
+- **D798 said that a commit in another encoding is refused, and at a push that was half so.** The gates that read the whole range refused it, by chance of what the garbled text looked like to them; the hook's own reading of each commit had no such rule. It has it now, and two push cases ask for that reason by name.
+- **An old line with a NUL byte, or a byte that is no UTF-8, is found to be old.** Before, a push that copied one was refused: too much, and not too little.
+- **Held by** five push cases, six forms of the header in the trailer gate's self-test, and two arms of the paths gate; without its cure each is red.

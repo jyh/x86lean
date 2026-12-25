@@ -316,6 +316,11 @@ def push_mode(trailers, paths, infra, rev_range: str, tips=None, name=None) -> i
         short = sha[:10]
         head, message = commit_text(objs, sha)       # no list accepts a header
         text = [(short, head + "\n\n" + message)]
+        encodings = [l[9:].strip() for l in head.split("\n") if l.startswith("encoding ")]
+        if len(encodings) > 1:       # git goes by the first and writes one; what a second one says was not read
+            msg_bad.append((short, "two encoding headers: make the commit again", ""))
+        elif encodings and encodings[0] and encodings[0].lower() not in ("utf-8", "utf8"):       # the bytes above were read as UTF-8, so what they say was not read
+            msg_bad.append((short, "an encoding header that is not UTF-8: unset i18n.commitEncoding, then make the commit again", ""))
         msg_bad += [(short, what, ln) for _, what, ln in trailers.scan(text)]
         msg_bad += [(short, what, "") for _, what, _ in paths.scan([(short, head)])]
         msg_bad += [(short, "an infrastructure name", ln) for _, ln, _ in infra.scan([(short, head)])]

@@ -869,11 +869,11 @@ def mainline(rev_range: str, name=None) -> tuple:
 
 def only_new(hits: list, trees: list) -> list:
     """The hits whose line stands in no tracked file of these commits. A line that is moved, or indented anew, was public before."""
-    want = sorted({line for _, _, line in hits})
+    want = sorted({line for _, _, line in hits})      # git is asked for the longest piece between the bytes that it can not be asked for; the whole line is compared below
     if not want or not trees:
         return hits
     p = subprocess.run(["git", "grep", "-a", "-h", "--no-line-number", "--no-column", "--no-color", "-F", "-f", "-", *trees, "--", ":/"],
-                       input="\n".join(want) + "\n", capture_output=True, text=True, encoding="utf-8", errors="replace")
+                       input="\n".join(max(re.split("[\0\ufffd]", l), key=len) for l in want) + "\n", capture_output=True, text=True, encoding="utf-8", errors="replace")
     if p.returncode > 1:                # 1 is "no match"; anything else is "could not look"
         raise subprocess.CalledProcessError(p.returncode, p.args, stderr=p.stderr)
     held = {l.strip() for l in p.stdout.splitlines()}
@@ -2282,6 +2282,26 @@ def _self_test_inner() -> int:
             if key:
                 subprocess.run(["git", "config", "--unset", key], check=True)
         subprocess.run(["git", "reset", "-q", "--hard", "HEAD~1"], check=True)
+        # an old line that carries a NUL or an invalid UTF-8 byte is held too, and a new line beside it is still left
+        with open(os.path.join(tmp17, "raw17"), "wb") as fh17:
+            fh17.write(b"\0 see " + q17.encode() + b" row 7\n" + b"\xff see " + q17.encode() + b" row 7\n")
+        subprocess.run(["git", "add", "raw17"], check=True)
+        subprocess.run(g17 + ["commit", "-q", "-m", "raw17"], check=True)
+        raw17_want = [f"q\0 see {q17} row 7", f"\ufffd but see {q17} row 7"]
+        raw17_in = [f"\0 see {q17} row 7", f"\ufffd see {q17} row 7", *raw17_want]
+        try:
+            raw17_left = [h[2] for h in only_new([("x", "w", l) for l in raw17_in], ["HEAD"])]
+            if raw17_left != raw17_want:
+                failures.append(f"only_new must hold old NUL/non-UTF-8 lines and leave new ones beside them: got {len(raw17_left)} left, not 2")
+        except subprocess.CalledProcessError:
+            failures.append("only_new must not fail git grep when a line carries a NUL byte")
+        with open(os.path.join(tmp17, "raw17_copy"), "wb") as fh17:
+            fh17.write(b"one\n\xff see " + q17.encode() + b" row 7\n")
+        subprocess.run(["git", "add", "raw17_copy"], check=True)
+        subprocess.run(g17 + ["commit", "-q", "-m", "raw17_copy"], check=True)
+        if range17("HEAD~1..HEAD")[0] != 0:
+            failures.append("--range over a copied old line with a non-UTF-8 byte must exit 0")
+        subprocess.run(["git", "reset", "-q", "--hard", "HEAD~2"], check=True)
         # what the default branch has already is not charged to a branch that takes it in; and the default branch's own push is asked
         commit17("branch work", c="c")
         subprocess.run(["git", "checkout", "-q", "-b", "side", "HEAD~1"], check=True)
