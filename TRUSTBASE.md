@@ -4,9 +4,9 @@
 - Every theorem in the main tier (everything outside `X86.Native` and the test tree) depends on at
   most the three standard axioms: `propext`, `Classical.choice`, `Quot.sound`.
 - `bv_decide`, `native_decide`, and anything that introduces `Lean.ofReduceBool` or a per-computation
-  native axiom are CONFINED to (a) test executables and (b) the separately labelled tier `X86Native`,
-  which has its own CI gate line and its own column in the coverage table, and which no main-tier
-  theorem imports. (Amended at P0: a separate `lean_lib` rather than a sibling module `X86.Native`,
+  native axiom are CONFINED to (a) test executables and (b) the separately labelled library `X86Native`,
+  which no module of the main tier imports (`scripts/check_tier_isolation.sh`, in CI). It holds two theorems, one
+  of them by `native_decide`, so that the axiom gate can be seen to fire; no row of `docs/COVERAGE.md` rests on it. (Amended at P0: a separate `lean_lib` rather than a sibling module `X86.Native`,
   because a sibling module is one stray `import` away from the model tree while a separate library
   cannot be imported by accident. See docs/DECISIONS.md D7.)
 - The CI gate is an ALLOWLIST of exactly the three names, checked per declaration. It is NOT a
@@ -205,8 +205,8 @@ no EVEX.128 form; set BA) and family A7's 12 widening moves (D493, NOT lane reus
 every length on one fold, `vpmovxAux512`, the source's elements in order; set BB) and family A8's 49 FP kinds (D494:
 VADDP/VSUBP/VMULP S/D, the 36 packed FMA3 kinds and the 7 packed conversions, MXCSR.RC read and the sticky flags the OR
 over every lane; lane reuse but the widening and narrowing conversions, one fold `cvtpkEvex`; VDIVPS/VDIVPD came later, with D597;
-an unmasked exception and MXCSR.DAZ/FTZ refuse, as at VEX; set BC; `docs/COVERAGE.md`'s `EVEX lane:` line names all
-156) and class C's family C4 (D522: 15 VEX.128-only mnemonics at EVEX.128 by seven `EvexOp` arms, each its VEX.128
+an unmasked exception and MXCSR.DAZ/FTZ refuse, as at VEX; set BC; `docs/COVERAGE.md`'s `EVEX lane:` line names them
+all) and class C's family C4 (D522: 15 VEX.128-only mnemonics at EVEX.128 by seven `EvexOp` arms, each its VEX.128
 twin's meaning with bits 511:128 zeroed, and at registers 0-15 its twin by `rfl`, `X86.C4.*_lo`; set BD, whose probe
 also reads RAX and R9 and runs vmovq's two memory forms in both assemblers' encodings, D522 §11; the `EVEX 128:` line
 names all 15) and class C's family C3 (D525: 25 mnemonics by twelve `EvexOp` arms over three spelling types: the 128-bit

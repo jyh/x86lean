@@ -51798,3 +51798,11 @@ The page's one shape for the script, `m,r — no alignment rule, not modelled`, 
 **Held by** 48 new arms (200 in all) and three new sentences. My attack is 74 shapes that must be red and 11 that must not; the gate before this lets 47 of the 74 through. The second round of it was made against the cure and found five more. Of 46 changes to the new code, one at a time and in memory, 12 were green at first: seven showed code that nothing needs, which is gone, three had no arm, and two change nothing that a tree can show. gemini's own 47 plants are red.
 
 **What it does not say.** A state that is taken apart by position is still not followed, and it says so. A second list behind `flagStates` in `sysStates` is refused although it would do no harm: the pin is meant to be tight. "`m,r` — l; not modelled" is still not seen in a row, and no row says it.
+
+## D762 — Row 536 (O4, O38): two sentences of TRUSTBASE.md that were not so (12-24, paris z170)
+
+paris-gemini read the page sentence by sentence (item 82), and I read both at the object.
+- **`X86Native` has no column in the coverage table.** `docs/COVERAGE.md` does not name it. What CI has is the gate that no module of the main tier imports it, and the self-test of the axiom gate, which must fire on it. The page says that now.
+- **The `EVEX lane:` line names 163 mnemonics, not 156.** The 156 of D494 are all in it and seven came later. The page gives no number there now, because no gate reads it.
+
+**What it does not say.** The page leaves out a good part of what the claims rest on: the axiom gate's own file and what it does not scan, the generators of the processor rows, the harvest of the readings, the tables that are kept by hand. That list is item 82's second part, and row 536 holds it.
