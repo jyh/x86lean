@@ -52387,3 +52387,9 @@ No workflow has one of these shapes: the pool reads the same 142 and 3 gates fro
 The 28 were read by hand: none is a gap. Eight are the same function (the larger of two equal words, a shift by the whole width, a ninth byte of eight), two stand where no row's kind uses the number, and 18 are in the wrong models that the self-tests keep. 104 lines of `docs/EVIDENCE.tsv` say `rows` in `limits` now, and no other column moved.
 
 **The fourth, `mk_bound_rows.py`, keeps its `-`, with a true reason:** its rows want no value, for a processor's answer is judged by a bound. Its pins stand on both sides of the bound itself. **Open:** none stands at the low end of the exponent. With `1 <= bexp(r)` moved to 0, a pattern of a denormal number is taken for an answer at 190 of the pairs tried in RCP's window, and no pin says no. It wants a line in `Tests/AnchorsBound.lean`.
+
+## D796 — Item 151 (O114): a check that ends by `sys.exit("…")` has a first line too (12-25, paris z187)
+
+**What it is about.** D782 lets a red check say first what is wrong. gemini found one that still did not: `check_source_roles.py` over a row with two fields ends by `sys.exit("⛔ …")`, whose text goes to stderr, so there was no `FAIL` line and nothing on the page of the run. paris-gemini wrote the cure: where nothing else was given, `finding_first` in `scripts/portable.py` takes the first line of that text that holds more than the mark.
+
+**Driven** on the file itself with such a row: no line before, a `FAIL` line and an `::error::` line now, exit 1 both times. Four arms, two of them controls: a line that the check gave itself comes first, and an exit by a number, or by the mark alone, prints no empty `FAIL`.

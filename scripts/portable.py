@@ -299,14 +299,14 @@ def finding_first(fn):
 
     Of 33 checks that were driven red, nine printed what they had read before what they had found, one of them under 229 lines. What `fn`
     prints is held here; when it ends red, one line goes out before it: what `first_line` was given, or else the first held line that begins
-    with ⛔. Nothing held is dropped, and a run that ends with 0 prints what it printed. In GitHub Actions the line is an error command too, so
-    it stands on the run's page before the log can be opened.
+    with ⛔, or else the text of a `SystemExit`. Nothing held is dropped, and a run that ends with 0 prints what it printed. In GitHub Actions
+    the line is an error command too, so it stands on the run's page before the log can be opened.
     LIMITS: a run that is killed loses what was held; what a child process or stderr prints comes before it. So do not put it on a `main` that
     also runs the self-test.
     """
     @functools.wraps(fn)
     def held(*a, **k):
-        out, red, outer = io.StringIO(), True, FIRST_LINE[:]
+        out, red, outer, exit_msg = io.StringIO(), True, FIRST_LINE[:], None
         FIRST_LINE.clear()
         try:
             with contextlib.redirect_stdout(out):
@@ -315,11 +315,13 @@ def finding_first(fn):
             return rc
         except SystemExit as e:
             red = e.code not in (0, None)
+            if isinstance(e.code, str):
+                exit_msg = next((x.strip().lstrip("⛔ \t").strip() for x in e.code.splitlines() if x.strip().lstrip("⛔ \t").strip()), None)
             raise
         finally:
             text = out.getvalue()
             if red:
-                where, said = FIRST_LINE[0] if FIRST_LINE else (None, next((x.strip().lstrip("⛔ ") for x in text.splitlines() if x.strip().startswith("⛔") and x.strip("⛔ ")), None))
+                where, said = FIRST_LINE[0] if FIRST_LINE else (None, next((x.strip().lstrip("⛔ \t").strip() for x in text.splitlines() if x.strip().startswith("⛔") and x.strip().lstrip("⛔ \t").strip()), None) or exit_msg)
                 if said:
                     print(f"FAIL {where}: {said}" if where else f"FAIL {said}")
                     if os.environ.get("GITHUB_ACTIONS") == "true":
@@ -516,6 +518,19 @@ def selftest() -> int:
     inner = finding_first(says(0, two))
     ok(run_held(says(1, one, end=inner))[1][0] == "FAIL docs/A.md:7: says 9, derives 12 at 50%. Correct it.", "a held check that runs another one keeps its own first sentence")
     ok(run_held(lambda: print("  ⛔  \n  ⛔ the finding") or 1) == (1, ["FAIL the finding", "  ⛔  ", "  ⛔ the finding"]), "a line of the mark alone is no finding, and hides none")
+    ok(run_held(lambda: (print("  ok  read"), sys.exit("⛔ docs/source-roles.tsv:9: expected 5 fields, got 2")), ci=True)
+       == (("exit", "⛔ docs/source-roles.tsv:9: expected 5 fields, got 2"),
+           ["FAIL docs/source-roles.tsv:9: expected 5 fields, got 2",
+            "::error::docs/source-roles.tsv:9: expected 5 fields, got 2",
+            "  ok  read"]),
+       "a string SystemExit with nothing else given becomes the FAIL and ::error line")
+    ok(run_held(lambda: sys.exit("  ⛔  \n  first real line\n  second line"))[1] == ["FAIL first real line"],
+       "a multi-line SystemExit skips a bare-mark line and keeps one line")
+    ok(run_held(says(0, one, end=lambda: sys.exit("⛔ tail")))[1][0] == "FAIL docs/A.md:7: says 9, derives 12 at 50%. Correct it."
+       and run_held(says(0, end=lambda: sys.exit("⛔ tail")))[1][0] == "FAIL held finding",
+       "CONTROL - an explicit first_line or held ⛔ line wins over SystemExit text")
+    ok(run_held(lambda: sys.exit(2))[1] == [] and run_held(lambda: sys.exit("  ⛔  "))[1] == [] and run_held(lambda: sys.exit(""))[1] == [],
+       "CONTROL - an integer or empty/mark-only SystemExit prints no bare FAIL line")
     long = run_held(says(1, ("docs/A.md", "c" * 500, "Correct it", 3)))[1][0]
     ok(len(long) == 200 and long.endswith("c… (and 3 more). Correct it."), "a long cause is cut to 200 characters in all, and the step is kept")
 
