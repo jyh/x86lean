@@ -31,6 +31,8 @@ if __name__ == "__main__":
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NATIVE = "X86Native"
+PART = r"(?:«[^»]*»|[^\s«.]+)"      # a part in «» may hold a space or a line end, and `»` ends the name unless a dot follows
+NAME = rf"{PART}(?:\.{PART})*|\S"
 
 
 def without_comments(text):
@@ -46,6 +48,11 @@ def without_comments(text):
             out.append(" ")
         elif depth:
             i += 1
+        elif text[i] == "«":      # a name in «» is one word, and `--` or `/-` in it is no comment
+            end = text.find("»", i)
+            end = len(text) if end < 0 else end + 1
+            out.append(text[i:end])
+            i = end
         elif two == "--":
             end = text.find("\n", i)
             i = len(text) if end < 0 else end
@@ -57,7 +64,7 @@ def without_comments(text):
 
 def imports(text):
     """The modules that a Lean file's header imports. The header ends at the first word that is not a part of it."""
-    words, got, i = re.findall(r"(?:«[^»]*»|\S)+", without_comments(text)), [], 0      # a name in «» may hold a space
+    words, got, i = re.findall(NAME, without_comments(text)), [], 0
     while i < len(words) and words[i] in ("module", "prelude"):
         i += 1
     while i < len(words):
@@ -136,6 +143,9 @@ def selftest():
         ("a comment that begins with a slash", {syn: "/-/-x-/\nimport X86Native\n"}, 1, "X86/Syntax.lean → X86Native", True),
         ("inside a comment `/-/-` opens two", {syn: "/- /-/- a -/ -/ import X86Native -/\nimport X86.Basic\n"}, 0, "CLEAN", None),
         ("behind a name with a space", {syn: "import «Foo Bar»\nimport X86Native\n"}, 1, "X86/Syntax.lean → X86Native", True),
+        ("behind a name that holds two dashes", {syn: "import «Foo--Bar»\nimport X86Native\nimport «Baz»\n"}, 1, "X86/Syntax.lean → X86Native", True),
+        ("behind a name that holds `/-`", {syn: "import «Foo/-Bar»\nimport X86Native\n"}, 1, "X86/Syntax.lean → X86Native", True),
+        ("behind a name in «» without a space", {syn: "import «A»import X86Native\n"}, 1, "X86/Syntax.lean → X86Native", False),
         ("a module of the tier's own folder", {syn: "import X86Native.More\n"}, 1, "X86/Syntax.lean → X86Native.More", True),
         ("the root file itself", {"X86.lean": "import X86.Basic\nimport X86Native\n"}, 1, "X86.lean → X86Native", True),
         ("by way of a third file", {syn: "import Lab\n", "Lab.lean": "import X86.Basic\nimport X86Native\n"}, 1, "X86/Syntax.lean → Lab.lean → X86Native", False),

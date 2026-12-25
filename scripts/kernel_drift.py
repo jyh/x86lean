@@ -118,6 +118,7 @@ usage:
   kernel_drift.py --selftest
 exit: 0 CLEAN · 1 OVER · 2 REFUSED · 3 UNMEASURABLE
 """
+import functools
 import hashlib
 import json
 import math
@@ -527,13 +528,42 @@ def exempt_reason(path):
     return None
 
 
+# ⭐ D765: WHAT A FULL SHA NAMES NEVER CHANGES, so a question about it is asked of git once in a run. The self-test asked 41,000 (7 minutes); most were the
+# same few again, one walk after another. Only a sha of 40 digits is remembered: HEAD, a branch, `x^` and a short sha are asked each time, for they move or
+# may come to name another commit. An answer of None ("unreadable") is not remembered either.
+_ANSWERS = {}
+
+
+def once(fn):
+    """`fn(rev…, repo=ROOT, …)`, remembered where every revision it is given is a full sha. `revs`: how many of its first arguments are revisions."""
+    revs = fn.__code__.co_varnames[:fn.__code__.co_argcount].index("repo")
+
+    @functools.wraps(fn)
+    def ask(*a, **k):
+        named = [x for x in a[:revs] if isinstance(x, str)]
+        key = (fn.__name__, tuple(tuple(x) if isinstance(x, list) else x for x in a), tuple(sorted(k.items())))
+        if len(a) < revs or not all(re.fullmatch(r"[0-9a-f]{40}", x) for x in named):
+            return fn(*a, **k)
+        if _ANSWERS.get(key) is None:
+            _ANSWERS[key] = fn(*a, **k)
+        return _ANSWERS[key]
+    return ask
+
+
 # ⛔ ROW 87: `--no-renames` on every changed-path diff here and in kernel_delta / kernel_delta_history. A rename-following
 # diff lists only a renamed file's NEW name, so a `.lean` moved to a docs path vanished from every "touches a .lean?" test.
+@once
 def _changed_paths(base, head, repo=ROOT):
     return [p for p in kd.git("diff", "--name-only", "--no-renames", base, head, cwd=repo).split("\n")
             if p.strip()]
 
 
+@once
+def _is_ancestor(lo, hi, repo=ROOT):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", lo, hi], cwd=repo, capture_output=True).returncode == 0
+
+
+@once
 def _touches(base, head, paths, repo=ROOT):
     return bool(kd.git("diff", "--name-only", "--no-renames", base, head, "--", *paths, cwd=repo).strip())
 
@@ -567,6 +597,14 @@ def _tree_paths(rev, repo=ROOT):
 
 
 def _profiled_at(paths):
+    """`_profiled` over the `.lean` files of the list, each list of them once in a run (D765)."""
+    key = ("_profiled", kd.kernel_cost.modules, tuple(p for p in paths if p.endswith(".lean")))
+    if key not in _ANSWERS:
+        _ANSWERS[key] = _profiled(key[2])
+    return _ANSWERS[key]
+
+
+def _profiled(paths):
     """`kernel_cost.modules()` over a revision's file list. The function globs the
     current directory, so it runs in a scratch dir holding EMPTY files at the same paths.
     That way the list comes from the profiler's own code, not from a copy of its globs."""
@@ -586,6 +624,7 @@ def _profiled_at(paths):
         shutil.rmtree(d, ignore_errors=True)
 
 
+@once
 def _exe_roots_at(rev, repo=ROOT):
     """{path} of every `[[lean_exe]]` root in `rev`'s lakefile.toml, or None if unreadable."""
     # ⛔ NOT `kd.git`: it EXITS on a git failure (rc 2), and a revision with no lakefile.toml
@@ -609,6 +648,7 @@ def _exe_roots_at(rev, repo=ROOT):
     return roots
 
 
+@once
 def _imported_at(rev, repo=ROOT):
     """{module} named by any `import` line of any tracked `.lean` in `rev`.
     ⛔ Parsed in Python. `git grep -E '\\b…'` matches nothing on this git (fleet map),
@@ -708,8 +748,7 @@ def records_step(rec, base, head, repo=ROOT):
     # join is what DECIDES whether a row counts, so it must reject an incoherent
     # row rather than rely on today's writers never producing one.
     for lo, hi in ((base, rh), (rh, head)):
-        if subprocess.run(["git", "merge-base", "--is-ancestor", lo, hi],
-                          cwd=repo, capture_output=True).returncode != 0:
+        if not _is_ancestor(lo, hi, repo):
             return False
     # ... and nothing between them may move a reading.
     return not _touches(rh, head, ["*.lean"] + PROFILER_PATHS, repo)
@@ -767,6 +806,7 @@ def reading_input(path):
 READING_V = 2
 
 
+@once
 def reading_tree(rev, repo=ROOT, *, version):
     """sha256/16 of every reading input at `rev` (READING_INPUTS), as `git ls-tree`
     names them (mode, blob, path). version=2 also leaves out every `.lean` that
@@ -970,10 +1010,10 @@ def ledger_partition(ledger, steps, buckets, slid, head="HEAD", repo=ROOT, maste
     for k in ledger:
         if k in used:
             continue
-        anc = subprocess.run(["git", "merge-base", "--is-ancestor", k, head], cwd=repo, capture_output=True).returncode
-        if k not in chain and anc == 0 and (master_used is None or k in master_used):
+        anc = _is_ancestor(k, head, repo)
+        if k not in chain and anc and (master_used is None or k in master_used):
             merged.append(k)
-        elif landing is not None and master_named is not None and k in master_named and k not in chain and anc == 0:
+        elif landing is not None and master_named is not None and k in master_named and k not in chain and anc:
             landing.append(k)
         else:
             other.append(k)
@@ -2052,6 +2092,41 @@ def selftest():
     ok(_x == "unclassified",
        f"⛔ …and an exe root beside an UNARGUED path is `unclassified`, not `neither` (got {_x})",
        plant="exe root + unargued path")
+
+    # ⭐ D765: a full sha is asked of git once in a run, and everything that can come to name something else is asked each time.
+    def _asks(f):
+        """(what f gives, how many processes it started)"""
+        n, real = [0], subprocess.run
+
+        def counted(*a, **k):
+            n[0] += 1
+            return real(*a, **k)
+        subprocess.run = counted
+        try:
+            return f(), n[0]
+        finally:
+            subprocess.run = real
+    _x1 = _xg("rev-parse", "HEAD")
+    _of = lambda rev: _asks(lambda: (reading_tree(rev, _xr, version=1), _imported_at(rev, _xr), _is_ancestor(_x1, rev, _xr), _changed_paths(_x1, rev, _xr)))
+    _f1, _ = _of(_x1)
+    ok(_of(_x1) == (_f1, 0), "a full sha asked again starts no process and answers the same")
+    _h1, _n1 = _of("HEAD")
+    _xput({"X86/A.lean": "import X86.New\ndef a := 9\n"}); _xg("add", "-A"); _xg("commit", "-qm", "moved")
+    _h2, _n2 = _of("HEAD")
+    ok(_h1 == _f1 and _n1 == _n2 == 4 and _h2[0] != _h1[0] and "X86.New" in _h2[1] and _h2[3] == ["X86/A.lean"],
+       f"⛔ …and HEAD is asked each time: a commit between two questions changes the answers ({_n1} and {_n2} processes)", plant="HEAD remembered")
+    ok(_of(_x1[:12])[1] == _of(_x1[:12])[1] == 4, "…and so is a short sha", plant="a short sha remembered")
+    _x3 = _xg("rev-parse", "HEAD")
+    ok([_asks(lambda: _is_ancestor(_x3, _x1, _xr)) for _ in "ab"] == [(False, 1), (False, 0)], "…a No is remembered like a Yes")
+    _xg("rm", "-q", "lakefile.toml"); _xg("commit", "-qm", "no lakefile"); _x2 = _xg("rev-parse", "HEAD")
+    ok([_asks(lambda: _exe_roots_at(_x2, _xr)) for _ in "ab"] == [(None, 1)] * 2, "⛔ …and what could not be read is asked again", plant="None remembered")
+    _mods = kd.kernel_cost.modules
+    _p1 = _profiled_at(["X86/A.lean", "Main.lean"])
+    try:
+        kd.kernel_cost.modules = lambda: ["another"]
+        ok("another" not in _p1 and _p1 and _profiled_at(["X86/A.lean", "Main.lean"]) == {"another"}, f"…and another `modules()` is another question (got {_p1})")
+    finally:
+        kd.kernel_cost.modules = _mods
 
     # ⭐ READING DIGEST v2 (systems, 2026-11-07; paper's REC (2)): the digest leaves out what the classifier argues away,
     #   so a row SLIDES across a master move whose only `.lean` is an unprofiled exe root — #176's shape — and every row

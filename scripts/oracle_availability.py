@@ -4398,25 +4398,75 @@ def bytes_of(disasm):
     return "".join(out)
 
 
-def encode_forms(asms, objdump="objdump"):
-    """{asm: hex} — one .s per form, so a form the assembler refuses is NAMED
-    rather than silently shifting its neighbours' bytes."""
+_FORM_HEAD = re.compile(r"^[0-9a-f]+ <x86lean_f(\d+)>:$")
+
+
+def _encode_one(a, objdump, td):
+    """The hex of one form, alone in its own .s, or the assembler's refusal of it."""
+    src, obj = os.path.join(td, "f.s"), os.path.join(td, "f.o")
+    open(src, "w", encoding="utf-8").write("    .text\n    %s\n" % a)
+    r = subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu", "-c", src, "-o", obj], capture_output=True, text=True)
+    if r.returncode != 0:
+        return "ASSEMBLER REFUSED: " + (r.stderr.strip().splitlines() or ["?"])[-1]
+    return bytes_of(subprocess.run([objdump, "-d", "--section=.text", obj], capture_output=True, text=True).stdout)
+
+
+def encode_forms(asms, objdump="objdump", size=400):
+    """{asm: hex}. D765: up to `size` forms in one .s, each behind a label of its own, and the listing is cut at the labels, so no form can take or shift
+    a neighbour's bytes. A .s that the assembler refuses is halved until the refused form stands alone: it is NAMED, as when each form had its own .s. Where
+    the labels of the listing are not the ones that were written (a form without a byte), the forms are asked one by one."""
     out = {}
-    with tempfile.TemporaryDirectory(prefix="x86lean-encode-") as td:
-        for i, a in enumerate(asms):
-            src = os.path.join(td, "f%d.s" % i); obj = os.path.join(td, "f%d.o" % i)
-            open(src, "w", encoding="utf-8").write("    .text\n    %s\n" % a)
-            r = subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu",
-                                "-c", src, "-o", obj],
-                               capture_output=True, text=True)
+
+    def ask(part, td):
+        if len(part) > 1:
+            src, obj = os.path.join(td, "b.s"), os.path.join(td, "b.o")
+            with open(src, "w", encoding="utf-8") as fh:
+                fh.write("    .text\n" + "".join("x86lean_f%d:\n    %s\n" % (i, a) for i, a in enumerate(part)))
+            r = subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu", "-c", src, "-o", obj], capture_output=True, text=True)
             if r.returncode != 0:
-                tail = (r.stderr.strip().splitlines() or ["?"])[-1]
-                out[a] = "ASSEMBLER REFUSED: " + tail
-                continue
-            d = subprocess.run([objdump, "-d", "--section=.text", obj],
-                               capture_output=True, text=True).stdout
-            out[a] = bytes_of(d)
+                ask(part[:len(part) // 2], td)
+                ask(part[len(part) // 2:], td)
+                return
+            heads, lines = [], {}
+            for ln in subprocess.run([objdump, "-d", "--section=.text", obj], capture_output=True, text=True).stdout.splitlines():
+                m = _FORM_HEAD.match(ln)
+                if m:
+                    heads.append(int(m.group(1)))
+                    lines[heads[-1]] = []
+                elif heads:
+                    lines[heads[-1]].append(ln)
+            if heads == list(range(len(part))):
+                out.update((a, bytes_of("\n".join(lines[i]))) for i, a in enumerate(part))
+                return
+        out.update((a, _encode_one(a, objdump, td)) for a in part)
+
+    asms = list(dict.fromkeys(asms))
+    with tempfile.TemporaryDirectory(prefix="x86lean-encode-") as td:
+        for k in range(0, len(asms), size):
+            ask(asms[k:k + size], td)
     return out
+
+def encode_arms():
+    """D765: many forms in one .s read as each one alone. The one-by-one reading is the reference, over the widest and the first form of each length."""
+    first = {}
+    for r in sorted([*P2_FORMS, *FORMS], key=lambda r: (len(r[2]), r[1])):
+        first.setdefault(len(r[2]), r[1])
+    some = [*first.values(), *(r[1] for r in P2_FORMS[::40])]
+    refused, two, empty = "movq $1, %zmm0", "nop\n    addl %eax, %ebx", "# no instruction"
+    bad = 0
+    for tool in ["objdump"] + [GNU_OBJDUMP] * os.path.exists(GNU_OBJDUMP):
+        with tempfile.TemporaryDirectory(prefix="x86lean-encode-") as td:
+            alone = {a: _encode_one(a, tool, td) for a in dict.fromkeys([*some, refused, two, empty])}
+        for what, asked in (("%d forms, one of each length" % len(some), some), ("a refused form in the middle is named, and its neighbours keep their bytes", [*some[:3], refused, *some[3:]]),
+                            ("a form of two lines", [*some[:3], two, *some[3:]]), ("a form without a byte, so that two labels are one", [*some[:3], empty, *some[3:]])):
+            for size in (400, 5):
+                got = encode_forms(asked, tool, size)
+                ok = got == {a: alone[a] for a in asked} and (refused not in asked or got[refused].startswith("ASSEMBLER REFUSED: "))
+                bad += not ok
+                print("  %s %s, %d to a file, as one by one (%s)" % ("✔" if ok else "⛔", what, size, "GNU" if tool == GNU_OBJDUMP else "LLVM"))
+    if bad or len(some) < 10:
+        print("⛔ oracle-encoding gate: RED — forms read together are not read as each one alone (%d arm(s); %d forms)" % (bad, len(some)))
+    return bad or len(some) < 10
 
 
 def _forms5(rows):
@@ -4526,6 +4576,8 @@ def encoding_check():
         return 1
     print("  ✔ control: the shipped table passes the same check unplanted")
 
+    if encode_arms():
+        return 1
     tools = [("LLVM (PATH)", "objdump")]
     if os.path.exists(GNU_OBJDUMP):
         tools.append(("GNU binutils", GNU_OBJDUMP))

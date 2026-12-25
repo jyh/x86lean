@@ -276,7 +276,7 @@ class Model:
             seen.add(path)
             code = strip(read(root, path), path)
             todo += [m.replace(".", "/") + ".lean" for m in re.findall(r"\bimport\s+(?:all\s+)?(X86\.\S+)", code)]
-            self.opened |= {w for m in re.findall(r"^open (.*)$", code, re.M) for w in m.split()}
+            self.opened |= {w for m in re.findall(r"(?<![\w.])open\s+([^;\n]*)", code) for w in m.split()}
             other = RUNS_AS.search(code)
             if other:
                 raise Refused(f"{path}:{code.count(chr(10), 0, other.start()) + 1}: `{other.group()}`: what runs is another definition than the one that this reads")
@@ -301,8 +301,19 @@ class Model:
             if untold or "Flags" in g.gives and (g.gives != ["Flags"] or any("flags" in t.s.split(".") for t in g.toks[2:])):
                 raise Refused(f"{g.path}:{g.toks[0].line}: {g.full} gives {' '.join(g.gives) or 'what it does not say'}: this gate follows a function of a "
                               "record of flags that gives one, and no function of the state that does, no pair and no option")
+            whole = self.hands_on(g) if "Flags" in g.gives else None
+            if whole:
+                raise Refused(f"{g.path}:{whole.line}: {g.full} gives Flags and hands on `{whole.s}`, which may hold a state, whole: what reads it there, this "
+                              "gate does not follow")
             self.unread(g)
         self.unread(self.step)
+
+    def hands_on(self, g):
+        """The token where a function takes a state, or anything but the plain values of the model, and uses it otherwise than by a field: line 297's
+        `{ .. with cf := readerBox.read s }`. By patterns, any such parameter is one. X86/ has no function that gives Flags and takes a state."""
+        plain = lambda kind: kind in ("Bool", "Nat", "Val", "Flags") or kind.split(".")[-1] in self.enums
+        held = {p[0] for p in g.params if not plain(p[1])}
+        return g.toks[1] if not all(map(plain, g.takes)) else next((t for t in g.toks[g.lo:] if t.s in held), None)
 
     def unread(self, g):
         """Refuse what this has no rule for, with its line. X86/ has none of it (row 537: each of them read CLEAN, or red by luck)."""
@@ -1088,6 +1099,7 @@ PLANTS = [
 ]
 
 PEEK = "def peekQ (s : Cpu) : Bool := s.flags.cf"
+HIDDEN = "namespace Hidden\n\n" + PEEK + "\n\nend Hidden\n\n"
 IF, SET = "          let res := if %s then a else 0\n", "          let s := s.setFlags %s\n"
 OWN, SENT = "    | .pushfq => ps ++ flagStates ps.length\n    | _ => ps\n", "(popfValue i) }\n    | _ => s\n"
 FIRST, GOES, PRE = "  | .bin .adc .. | .bin .sbb ..", "  let last (ss : List Cpu) : List Cpu :=\n", "  let ps := preStates seed nRandom\n"
@@ -1201,6 +1213,18 @@ MORE = [
     *[(f"a function of the state that gives the flags, {how}", helped(d, IF % f"({call}).cf"), 2, {"getF gives Flags"}) for how, d, call in (
         ("by patterns", "def getF : Cpu → Flags\n  | s => s.flags", "getF s"), ("by patterns, the second thing", "def getF : Bool → Cpu → Flags\n  | _, s => s.flags", "getF true s"),
         ("the state under another name", "abbrev St := Cpu\n\ndef getF (s : St) : Flags := s.flags", "getF s"))],
+    # line 297: two that were red before D761 and read CLEAN behind it
+    *[(f"a function of the state that gives the flags, {how}", helped(d + "\n\ndef getF (s : Cpu) : Flags := { (default : Flags) with cf := " + cf + " }", IF % "(getF s).cf"), 2, {"getF gives Flags"}) for how, d, cf in (
+        ("through a record's field", "structure RBox where\n  read : Cpu → Bool\n\ndef readerBox : RBox := { read := fun s => s.flags.cf }", "readerBox.read s"),
+        ("through a list of readers", "def readersQ : List (Cpu → Bool) := [fun s => s.flags.cf]", "readersQ.any (fun p => p s)"),
+        ("through a pipe", "structure RBox where\n  read : Cpu → Bool\n\ndef readerBox : RBox := { read := fun s => s.flags.cf }", "(s |> readerBox.read)"))],
+    ("the same, the state under another name", helped("abbrev St := Cpu\n\nstructure RBox where\n  read : Cpu → Bool\n\ndef readerBox : RBox := { read := fun s => s.flags.cf }\n\n"
+     "def getF (s : St) : Flags := { (default : Flags) with cf := readerBox.read s }", IF % "(getF s).cf"), 2, {"getF gives Flags"}),
+    ("the same, by patterns", helped("structure RBox where\n  read : Cpu → Bool\n\ndef readerBox : RBox := { read := fun s => s.flags.cf }\n\n"
+     "def getF : Cpu → Flags\n  | s => { (default : Flags) with cf := readerBox.read s }", IF % "(getF s).cf"), 2, {"getF gives Flags"}),
+    *[(f"a reader's name bound again, its namespace opened {how}", helped(HIDDEN + how_open, "          let g := fun (peekQ : Nat) => peekQ + 1\n" + IF % "peekQ s"), 2, {"a local name that is a function which reads a flag too"})
+      for how, how_open in (("in the first column", "open Hidden"), ("behind a space", "  open Hidden"), ("in a section", "section\n  open Hidden\n\nend"), ("in the line of a section", "section open Hidden\n\nend"), ("behind another `open`", "open Nat; open Hidden"),
+                            ("for one definition", "open Hidden in\ndef oneQ : Nat := 1"))],
     ("a function by patterns that keeps", helped("def keepP : Flags → Flags\n  | f => { f with af := false }", NEG + SET % "(Flags.neg sz a s.flags)"), 0, set()),
     *[(f"no rule: {what}", neg(new), 2, {f"X86.step has {what}"}) for what, new in (
         ("`in`", "          let res := let c := s.flags.cf in if c then a else 0\n"), ("`rec`", "          let rec go (f : Flags) : Bool := f.cf\n" + IF % "go s.flags"),
