@@ -132,8 +132,8 @@ def read_ms(body, tmpdir, tag):
 def run(repeats, out):
     load = os.getloadavg()
     print(f"CONDITIONS load1 {load[0]:.2f} load5 {load[1]:.2f} repeats {repeats}")
-    lean = subprocess.run(["lean", "--version"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    lean = subprocess.run(["lean", "--version"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain", "--", "scripts/ku_kind_plants.py"],
                            cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     origin = {"lean": lean, "repo_head": head, "tool_uncommitted": bool(dirty),

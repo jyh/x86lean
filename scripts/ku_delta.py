@@ -1351,7 +1351,7 @@ def selftest():
                 rc = check_registry()
         finally:
             globals()["read_registry"], kd.read_ceilings = real
-        said = said.getvalue().splitlines()
+        said = portable.printed(said.getvalue())
         check("D782: a red registry says first which file and which unit, and its table stands below",
               rc == 1 and said[0].startswith(f"FAIL {os.path.relpath(BUDGET_FILE, ROOT)}: M.a on box: ") and len(said) == 5 and said[1].startswith("A′ registry"))
 

@@ -160,7 +160,7 @@ def main():
     if dirty:
         raise SystemExit(f"⛔ .lean changes in the tree; refusing:\n{dirty}")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
-                          text=True).stdout.strip()
+                          text=True, check=True).stdout.strip()
     res = {"head": head, "origin": dc.machine_id(), "load_start": os.getloadavg(),
            "band": BAND, "modules": {}}
     print(f"HEAD {head[:9]}  load1 {res['load_start'][0]:.2f}  band {BAND[0]}-{BAND[1]} ms/1k ku (D228)")

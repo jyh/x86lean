@@ -1878,7 +1878,7 @@ def selftest():
     b2 = os.path.join(tmp, "b2.s")
     open(b2, "w", encoding="utf-8").write(src)
     r = run(b2, l)
-    arms.append(("a vector whose text and bytes disagree", red_saying("resolve to rows that are NOT"), r))
+    arms.append(("a vector whose text and bytes disagree", red_saying("resolve to NO roster row: mov_d (89c8, "), r))
 
     # ARM 3 -- make a claim rest on the ABSTRACTION instead of on evidence.
     # `0x90` is both `nop` and `xchg eax,eax`; the roster carries both rows and

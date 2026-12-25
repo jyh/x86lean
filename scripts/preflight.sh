@@ -514,7 +514,8 @@ for g in check_verification_claims check_prose_lean; do
   else printf "  ⛔ FAIL %s --verbose\n" "$g"; rc=1; fi
 done
 # D794 (row 536): four more of scrub.yml's, a few seconds together. The forge requires the first two. Left to it: `check_infra_names.py --history`
-#   (over a minute, and a push's own range is asked by the hook) and `check_pr_descriptions.py --open`, which reads the forge.
+#   (over a minute); `check_pr_descriptions.py --open`, which reads the forge; its self-tests and provers; and what is asked of one push alone, its
+#   range and the name of its branch (`--range`, `--ref`, `gate_scan.py push`), which `.githooks/pre-push` asks where it is armed (D804).
 for c in "check_commit_trailers.py --range HEAD" "check_pr_descriptions.py --history" "check_infra_names.py --tree" "check_infra_names.py --range HEAD"; do
   if python3 scripts/$c >/dev/null 2>&1; then printf "  ok   %s\n" "$c"
   else printf "  ⛔ FAIL %s\n" "$c"; rc=1; fi

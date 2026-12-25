@@ -294,6 +294,11 @@ def first_line(where, cause, step, others=0):
     FIRST_LINE.append((where, f"{cause}{more}. {step}."))
 
 
+def printed(text):
+    """The lines that a check printed, for an arm that counts them: without the `::error` line that `finding_first` adds on GitHub alone (D804)."""
+    return [ln for ln in text.splitlines() if not ln.startswith("::error ")]
+
+
 def finding_first(fn):
     """For the function of a check that prints and returns the exit code: a red run says first what is wrong (D782).
 

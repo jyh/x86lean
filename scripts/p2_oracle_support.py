@@ -147,6 +147,9 @@ def _arg_list(body):
 
 def entries():
     """(name, bucket, implemented) for every INST entry the listing declares."""
+    if not os.path.exists(LISTING):
+        print(f"⛔ no {os.path.relpath(LISTING, ROOT)}: scripts/setup_oracle.sh brings x86isa's tree in", file=sys.stderr)
+        sys.exit(2)
     txt = open(LISTING, encoding="utf-8").read()
     out = []
     for part in re.split(r'\n\s*\(INST\s+"', txt)[1:]:

@@ -1,6 +1,6 @@
 """hwprobe/rows_on_x86isa.py — hwprobe's rows on ACL2 x86isa, the column the referee is compared with (D266).
 
-From the repository root, after `scripts/setup_oracle.sh` and `lake build x86lean-diff`
+From the repository root, after `scripts/setup_oracle.sh` and `python3 scripts/lean_route.py build x86lean-diff`
 (the template case is streamed from `x86lean-diff emit-acl2 /dev/stdout` via `oracle_availability.pre_states()`):
     python3 hwprobe/rows_on_x86isa.py gen          # run/hwprobe_cases.lsp and run/hwprobe_drive.lsp
     vendor/acl2/saved_acl2 < run/hwprobe_drive.lsp > run/hwprobe_acl2.out

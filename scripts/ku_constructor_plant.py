@@ -72,7 +72,7 @@ def main():
     repeats = int(arg("--repeats", "5"))
     out = arg("--out", None)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
-                          text=True).stdout.strip()
+                          text=True, check=True).stdout.strip()
     res = {"head": head, "origin": dc.machine_id(),
            "load_start": os.getloadavg(), "repeats": repeats, "rows": []}
     print(f"HEAD {head[:9]}  load1 {res['load_start'][0]:.2f}  repeats {repeats}")

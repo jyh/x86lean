@@ -318,10 +318,10 @@ class Pool:
     def state(self, cwd):
         """What a copy holds: its commit, the files changed or new, the text of every change, each new file's size and time, and its folders. Empty where there is no git to ask.
         `git diff` writes the index it refreshes: the copy's own (`own_git`)."""
-        ask = lambda *a: subprocess.run(["git", *a], cwd=cwd, capture_output=True, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0")).stdout
-        names = ask("status", "--porcelain", "-z", "--untracked-files=all")
-        if not ask("rev-parse", "--git-dir"):
+        ask = lambda *a, must=True: subprocess.run(["git", *a], cwd=cwd, capture_output=True, check=must, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0")).stdout
+        if not ask("rev-parse", "--git-dir", must=False):
             return None
+        names = ask("status", "--porcelain", "-z", "--untracked-files=all")     # a git that fails before and after would read "nothing changed" (D804)
         new = [os.path.join(os.fsencode(cwd), x[3:]) for x in names.split(b"\0") if x.startswith(b"?? ")]
         folders = sorted(d for top in os.listdir(cwd) if top not in (".git", ".lake", "run", "vendor") for d, _s, _f in os.walk(os.path.join(cwd, top)) if "__pycache__" not in d)
         return (ask("rev-parse", "HEAD"), names, hashlib.sha256(ask("diff", "HEAD", "--binary")).digest(),
@@ -807,7 +807,8 @@ def selftest():
     for c, why in (("python3 scripts/check_evex_elem.py", "a Lean gate read from ci.yml"), ("./scripts/segment_redprobe.sh", "a shell probe"),
                    ("python3 scripts/primitive_census.py --silicon-join", "a command preflight_flags.py plans"),
                    ("bash scripts/kernel_drift_selftest_gate.sh", "a `bash` call"), ("python3 scripts/check_infra_names.py --tree", "a gate of scrub.yml with its flag (D794)"),
-                   ("python3 scripts/check_commit_trailers.py --range HEAD", "another, which the forge requires")):
+                   ("python3 scripts/check_commit_trailers.py --range HEAD", "another, which the forge requires"),
+                   ("python3 scripts/check_pr_descriptions.py --history", "a third"), ("python3 scripts/check_infra_names.py --range HEAD", "and the fourth")):
         arm(f"the list holds {why}: {c}", c in cmds)
     loop = re.search(r"for g in (check_claims[^;]*); do", sh)
     names = re.findall(r"check_\w+", loop.group(1)) if loop else []

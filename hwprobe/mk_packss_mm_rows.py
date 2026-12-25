@@ -24,6 +24,9 @@ CTRL = ("packuswb", "mmx_packuswb_rr")
 def load(path, want):
     """{case id: {"PRE": {...}, "POST": {...}}} for the case ids whose vector is in `want`."""
     out, cur = {}, None
+    if not os.path.exists(path):
+        print(f"REFUSED: no {os.path.normpath(path)}: a differential run writes it (scripts/run_differential.sh)", file=sys.stderr)
+        sys.exit(2)
     with open(path, encoding="utf-8", errors="replace") as f:
         for ln in f:
             if ln.startswith("CASE "):

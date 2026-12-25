@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """⭐⭐ THE RED PROBE FOR `check_driver_cr4.py`'s PARSER ARMS (QUEUE 0b(6)).
 
-`check_driver_cr4.py --selftest` prints seven green parser arms.  THIS FILE IS
-WHAT MAKES THAT SENTENCE MEAN SOMETHING: it plants nine defects, one at a time,
+`check_driver_cr4.py --selftest` prints eight green parser arms.  THIS FILE IS
+WHAT MAKES THAT SENTENCE MEAN SOMETHING: it plants its PLANTS, one at a time,
 into an IN-MEMORY copy of the shipped module and requires each to fire EXACTLY
 the arms it should — no more and no fewer.  The tree is never edited.
 
@@ -20,7 +20,7 @@ the thing under test ([[feedback-a-gate-is-not-exempt-from-its-own-defect]]).
   * All EIGHT arms — the two positive controls included, via P-I — are fired by
     at least one plant.  An arm no plant can fire is a green light wired to
     nothing ([[feedback-a-claim-the-vectors-cannot-distinguish]]).
-  * Three of the author's nine expectations were WRONG and the arms were right
+  * Three of the author's first nine expectations were WRONG and the arms were right
     each time: expectations were written from each plant's INTENT rather than
     from its reachable CONSEQUENCES.  They are corrected in place, with the
     reason, rather than quietly widened.
@@ -63,7 +63,7 @@ STALL = "            elif int(rip.group(1), 16) == cur_rip:"
 PLANTS = [
  ("P-A  residual restored: unparsed counted as `executes` (THE SHIPPED DEFECT)",
   [("c = c._replace(unparsed=c.unparsed + 1)", "c = c._replace(executes=c.executes + 1)")],
-  {3, 4, 6, 7}),
+  {3, 4, 6, 7, 8}),   # 8: a case without a state is unparsed too (D804)
  ("P-B  stall branch deleted: rip==cur_rip counted as `executes`",
   [("c = c._replace(stalls=c.stalls + 1)", "c = c._replace(executes=c.executes + 1)")],
   {2, 8}),
@@ -100,6 +100,12 @@ PLANTS = [
  ("P-J  per-case `:rip` reverted to `OA.ENTRY_RIP` (D793)",
   [("            elif int(rip.group(1), 16) == cur_rip:",
     "            elif int(rip.group(1), 16) == OA.ENTRY_RIP:")],
+  {8}),
+ ("P-K  the first state's `:rip` for every case (D804)",
+  [("cur_rip = case_rips[int(parts[1])]", "cur_rip = case_rips[0]")],
+  {8}),
+ ("P-L  a case without a state is read at the usual rip (D804)",
+  [("                cur_rip = None\n", "                cur_rip = OA.ENTRY_RIP\n")],
   {8}),
  # ⚠️ THE TWO HALF-PLANTS BELOW CRASH RATHER THAN MISREPORT.  That is a real red
  #   — a traceback is strictly louder than a wrong number — but it is NOT an arm

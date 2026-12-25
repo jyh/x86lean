@@ -401,15 +401,19 @@ def parser_arms():
         fails.append(("verdict() must report an all-unparsed arm for EVERY form",
                       repr({k: v[k][0] for k in v})))
 
-    # ARM 9 (D793; D653 added the state): per-case entry RIP (e.g. 0x00007fff12345678). Comparing
-    #   against OA.ENTRY_RIP alone silently scores a high-RIP stall as `executes`.
+    # ARM 9, the eighth (there is no ARM 5) (D793; D653 added the state): per-case entry RIP (e.g. 0x00007fff12345678).
+    #   Comparing against OA.ENTRY_RIP alone silently scores a high-RIP stall as `executes`. The states MUST DIFFER and one
+    #   case must have none (D804): over three equal ones the first state's rip for all, and the usual rip for a case
+    #   without a state, both passed.
     hi_rip = 0x00007FFF12345678
-    c_st = parse(transcript(GOOD % hi_rip), case_rips=[hi_rip] * 3).get("probe", ZERO)
-    c_ex = parse(transcript(GOOD % (hi_rip + 3)), case_rips=[hi_rip] * 3).get("probe", ZERO)
+    rips = [OA.ENTRY_RIP, hi_rip, OA.ENTRY_RIP]
+    at = lambda off: "".join("CASE id=probe/%d len=3\n%s\n" % (i, GOOD % (r + off)) for i, r in enumerate(rips))
+    c_st, c_ex = (parse(at(off), case_rips=rips).get("probe", ZERO) for off in (0, 3))
+    c_no = parse(at(0), case_rips=rips[:2]).get("probe", ZERO)
     arms += 1
-    if c_st != Counts(executes=0, refuses=0, stalls=3, unparsed=0) or c_ex != Counts(executes=3, refuses=0, stalls=0, unparsed=0):
+    if (c_st, c_ex, c_no) != (Counts(0, 0, 3, 0), Counts(3, 0, 0, 0), Counts(0, 0, 2, 1)):
         fails.append(("per-case :rip stall check at 0x%016x must score stall/executes" % hi_rip,
-                      f"stall={c_st!r}, adv={c_ex!r}"))
+                      f"stall={c_st!r}, adv={c_ex!r}, a case without a state={c_no!r}"))
     return (not fails), arms, fails
 
 

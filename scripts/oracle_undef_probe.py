@@ -37,7 +37,9 @@ appends three forms to whatever it is asked to probe:
   CTRLSTALL `movmskps %xmm1, %eax` — x86isa leaves RIP where it was and does not
                                  refuse (D170).  It MUST come back as stalled in
                                  every case, and the other two in none: until D793
-                                 a stall was printed as an execution.
+                                 a stall was printed as an execution.  (It is not
+                                 untouched there: the mask goes into the register
+                                 that the SOURCE's number names, RCX here, D804.)
 
 If a control fails the script exits 2 and reports NOTHING ELSE, because a
 probe that cannot see its own control has not measured the subject — it has
@@ -182,14 +184,46 @@ def oracle_run(cases_path, driver, out_path):
         if m:
             cur = m.group(1)
             continue
-        if line.startswith("POST") and cur:
+        if line.startswith("POST ") and cur:
             recs[cur] = line.rstrip()
             cur = None
     return recs
 
 
-def fields(post):
-    return dict(t.split("=", 1) for t in post.split()[1:] if "=" in t)
+def fields(cid, run_name, post):
+    f = dict(t.split("=", 1) for t in post.split()[1:] if "=" in t)
+    if f.get("refused") not in ("0", "1") or not re.fullmatch("[0-9a-f]{16}", f.get("rip", "")):
+        die(f"case {cid}, run {run_name}: the oracle's line has no `refused=` and `rip=` that can be read, "
+            f"so it is no execution: {post[:80]!r}")
+    return f
+
+
+def is_rep_string(hexbytes):
+    """F2 or F3 before MOVS, CMPS, STOS, LODS, SCAS, INS or OUTS: x86isa runs one round and leaves RIP while rounds are left (D46)."""
+    b = bytes.fromhex(hexbytes)
+    k = next((i for i, x in enumerate(b) if x not in (0x66, 0x67, 0xF2, 0xF3) and x >> 4 != 4), len(b))
+    return any(x in (0xF2, 0xF3) for x in b[:k]) and b[k:k + 1] != b"" and b[k] in (*range(0x6C, 0x70), *range(0xA4, 0xA8), *range(0xAA, 0xB0))
+
+
+def tally(A, B, entry_rips, reps):
+    """{form: counts} over the two runs' records, one state a case; `entry_rips` the states' own `:rip`, `reps` the `rep` string forms.
+    CTRLNEG writes no RCX, so its record holds the RCX of the state: a `rep` form that leaves RIP and takes one off RCX has run a round (D804)."""
+    A, B = ({cid: fields(cid, name, line) for cid, line in R.items()} for name, R in (("A", A), ("B", B)))
+    agg = collections.OrderedDict()
+    for cid, fa in A.items():
+        form, idx = cid.rsplit("/", 1)
+        d = agg.setdefault(form, {"n": 0, "ref": 0, "stall": 0, "undef": collections.Counter(), "cases_undef": 0})
+        d["n"] += 1
+        if fa["refused"] == "1":
+            d["ref"] += 1
+        elif int(fa["rip"], 16) == entry_rips[int(idx)]:
+            d["stall"] += not (form in reps and int(fa["rcx"], 16) == int(A[f"{CONTROLS[1][0]}/{idx}"]["rcx"], 16) - 1)
+        moved = sorted(k for k in fa if fa[k] != B[cid].get(k))
+        if moved:
+            d["cases_undef"] += 1
+            for k in moved:
+                d["undef"][k] += 1
+    return agg
 
 
 def main():
@@ -199,6 +233,8 @@ def main():
     subject_ids = [i for i, _ in forms]
     forms = forms + [(i, a) for i, a, _ in CONTROLS]
 
+    if "--keep" in sys.argv:
+        scratch.KEEP = True      # and scratch.py says the folder at exit, after a refusal too
     tmp = scratch.mkdtemp(prefix="x86lean-probe-")
     bytes_by_id = assemble(forms, tmp)
     pres = load_pre_states()
@@ -225,25 +261,7 @@ def main():
         die(f"the oracle produced {len(A)}/{len(B)} records for {n} cases. "
             "That is a harness failure, not agreement.")
 
-    agg = collections.OrderedDict()
-    for cid in A:
-        form, idx = cid.rsplit("/", 1)
-        fa, fb = fields(A[cid]), fields(B[cid])
-        if fa.get("refused") not in ("0", "1") or not re.fullmatch("[0-9a-f]{16}", fa.get("rip", "")):
-            die(f"case {cid}: the oracle's line has no `refused=` and `rip=` that can be read, "
-                f"so it is no execution: {A[cid][:80]!r}")
-        d = agg.setdefault(form, {"n": 0, "ref": 0, "stall": 0, "undef": collections.Counter(),
-                                  "cases_undef": 0})
-        d["n"] += 1
-        if fa["refused"] == "1":
-            d["ref"] += 1
-        elif int(fa["rip"], 16) == OA._case_rip(pres[int(idx)]):
-            d["stall"] += 1
-        moved = sorted(k for k in fa if fa[k] != fb.get(k))
-        if moved:
-            d["cases_undef"] += 1
-            for k in moved:
-                d["undef"][k] += 1
+    agg = tally(A, B, [OA._case_rip(p) for p in pres], {f for f, h in bytes_by_id.items() if is_rep_string(h)})
 
     # ⛔ THE CONTROLS, BEFORE ANYTHING ELSE IS BELIEVED.
     pos, neg = agg.get("CTRLPOS_and_q", {}), agg.get("CTRLNEG_mov_q", {})
@@ -279,12 +297,10 @@ def main():
     print()
     print("A form with `refused` equal to its case count is NOT SUPPORTED by this oracle at "
           "these pre-states. `stalled` counts the cases that end where they began with no "
-          "refusal: x86isa does not run such a form either, unless it jumps to itself. A form "
-          "with 0 in both is executed in all of them. An `undefined fields` "
+          "refusal: x86isa does not run such a form either, unless it jumps to itself; a `rep` string form that "
+          "has run one round is not counted. A form with 0 in both is executed in all of them. An `undefined fields` "
           "entry names a field x86isa fills from its undefined generator, with the "
           "number of pre-states in which it does.")
-    if "--keep" in sys.argv:
-        print(f"\nartefacts kept in {tmp}")
 
 
 if __name__ == "__main__":

@@ -2703,7 +2703,7 @@ def selftest():
             finally:
                 globals()["gap"], globals()["split_at_cut"], globals()["_changed_paths"] = real_
                 sys.argv = argv_
-            said = out.getvalue().splitlines()
+            said = portable.printed(out.getvalue())
             return rc, said[0].replace(os.path.relpath(rp, ROOT), "RATCHET"), len(said)
         ok(first_of(None)[:2] == (2, "FAIL RATCHET: not here. Write it with --gap --write-ratchet, in the commit that earns the number."),
            "`--gap` without its ratchet file says so first", plant="gap first: no ratchet")

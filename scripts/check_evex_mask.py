@@ -353,9 +353,9 @@ def selftest():
         ("`{z}` on a store no longer halts", ee, se.replace(
             'if z then\n                s.halt (.illegalOperands', 'if z then\n                s.halt (.unimplemented', 1), "D4 store"),
         ("a second form joins the memory branch unread", ee, se.replace(
-            "          | _ =>\n              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form with no vector",
+            "          | _ =>\n              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form without a vector",
             "          | .ext32x4m _ ea src _ => s.writeEvex .l128 (ea.addr s nr) (s.getZmm src)\n          | _ =>\n"
-            "              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form with no vector", 1), "D4 store"),
+            "              s.halt (.unimplemented s!\"{e.mnemonic}: an opmask on a form without a vector", 1), "D4 store"),
         # Z2-7 (D581), D5: each clause against the edit it exists for.
         ("an unmasked gather no longer halts #UD", ee, se.replace(
             '      s.halt (.illegalOperands "an EVEX gather or scatter with no opmask',
@@ -415,7 +415,7 @@ def selftest():
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         rc = verdict(["D1 movg: x", "D4 y"], ["a note"])
-    said = out.getvalue().splitlines()
+    said = portable.printed(out.getvalue())
     if rc != 1 or not said[0].startswith("FAIL X86/EvexElem.lean: D1 movg: x (and 1 more). ") or said[1:4] != ["a note", "RED D1 movg: x", "RED D4 y"]:
         fails.append(f"a red run must begin with its first finding, got {said[:4]}")
     for f in fails:

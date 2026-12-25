@@ -402,7 +402,7 @@ def selftest():
             fh.write("good\t1\t7bb57ee\techo 1\tREADME.md\nwrong\t2\t7bb57ee\techo 1\tREADME.md\n")
         with contextlib.redirect_stdout(said):
             rc = verdict(tsv)
-    said = said.getvalue().splitlines()
+    said = portable.printed(said.getvalue())
     arm("PLANT: the first line of a red run names the file, the cause and the next step, and no line is lost",
         rc == 1 and said[0].startswith(f"FAIL {os.path.relpath(tsv, ROOT)}: wrong: publ")
         and said[0].endswith(". Correct the row, and each sentence that quotes it.") and said[1].startswith("  ok  good") and len(said) == 4, str(said)[:300])

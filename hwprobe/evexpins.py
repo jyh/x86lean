@@ -9,11 +9,13 @@ before and unchanged after. `--check` is TRANSPORT: it shows the Lean is this ge
 makes the MODEL right is the kernel."""
 import os
 import re
-
-import portable as P
-import mk_evexmov_anchors as AA  # set AT's writer helpers
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import portable as P  # noqa: E402
+import mk_evexmov_anchors as AA  # noqa: E402  set AT's writer helpers
+
 TY = " × ".join(["BitVec 512"] * 6 + ["BitVec 64", "BitVec 32", "Nat"] + ["BitVec 64"] * 8 + ["BitVec 512", "BitVec 512", "BitVec 32"])
 
 

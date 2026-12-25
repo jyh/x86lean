@@ -248,7 +248,7 @@ def selftest() -> int:
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed):
             rc = verdict(files, [("scripts/ok.py", 1, "EXEMPT version probe", "lake env lean --version"), *rows])
-        said = printed.getvalue().splitlines()
+        said = portable.printed(printed.getvalue())
         arm("e2e: a red run says first the file, the line and what to do, and the exempt calls stand below (D782)",
             rc == 1 and said[0].startswith("FAIL scripts/bad.py:2: a bare call of Lean, ") and said[0].endswith(". Send it through scripts/lean_route.py.")
             and "EXEMPT" in said[1] and len(said) == 5)

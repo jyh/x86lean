@@ -52370,7 +52370,7 @@ No workflow has one of these shapes: the pool reads the same 142 and 3 gates fro
 
 **What it is about.** paris-gemini listed the checks that only the forge runs (item 86). `scripts/preflight.sh` asks four of them now, about six seconds together: `check_commit_trailers.py --range HEAD` and `check_pr_descriptions.py --history`, which a merge requires, and `check_infra_names.py --tree` and `--range HEAD`.
 
-**Left to the forge,** and named by `preflight_pool.py --checks` as before: `check_infra_names.py --history`, over a minute, where the hook asks the range of each push; and `check_pr_descriptions.py --open`, which reads the open pull requests.
+**Left to the forge,** and named by `preflight_pool.py --checks` as before: `check_infra_names.py --history`, over a minute; `check_pr_descriptions.py --open`, which reads the open pull requests; the self-tests and provers of `scrub.yml`; and what it asks of one push alone, its range and the name of its branch, which the hook `pre-push` asks too where it is armed. (This sentence named the first two alone until D804. `check_pr_descriptions.py --history` reads the subjects of commits, not the texts of pull requests, as the message of this commit has it.)
 
 **A refusal that D790 lost.** `rewrite()` in `scripts/oracle_availability.py` puts a new instruction where the old one stood. D790 asked that each new byte stands once, which is true of no bytes at all, so an empty instruction was taken without a word where it had been refused. gemini found it. It is refused again, with an arm that is red on D790's rule. No form of the tables is empty, so no answer was wrong by it.
 
@@ -52490,3 +52490,29 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 **Not taken from the draft:** its sentence in TRUSTBASE.md that no `Op` spells EVEX.b beside an opmask, which `Op.evexkm` (D589) does: it halts on set CC's 16 such forms. Its wording "a memory, narrowing, or gather/scatter form", since a form that READS memory is not refused there.
 
 **Left out:** the seventh stop reason, MOVBE's ("requires exactly one memory operand", and an immediate beside one is refused too): it stands inside `step`, and a new hash of `step` voids three reads by non-authors for one word; it goes with the next change of `step`. Row 495 (a state with IE alone unmasked and a quiet NaN), since 24 more cases want a record of their own; row 523 (two more pairs of sources for arm A11), which needs no build of the tree.
+
+## D804 — Rows 584, 585, 586 (O114): what a second reader found in D793 and D794, and what the first whole run of CI on this branch found (12-25, paris)
+
+**What it is about.** reader-gemini read D793 and D794 (its line 336) and found four faults that matter. Each was seen here before it was cured.
+
+| file | what was wrong | now |
+|---|---|---|
+| `scripts/oracle_undef_probe.py` | a `rep` string form that had run a round was counted as a stall, for it leaves RIP too (D46): `rep movsq` in 85 of 93 states, asked of x86isa | such a form that takes one off RCX has run. The same records give 0 of 93; with RCX put back in one of them, 1 |
+| the same | only the first of its two runs was asked for `refused=` and `rip=`. A line of the second without them made every field of the first undefined | both are asked, and either ends the run |
+| the same | `--keep` said where the files were kept, and they were gone (since `scratch.py`) | they are kept, after a refusal too |
+| `scripts/check_driver_cr4.py` | the arm for each state's own address gave three equal addresses, so a parser that takes the first one for all passed, and so did one that takes the usual one for a case without a state | the addresses differ, and one case has no state. Both parsers are plants of `cr4_parse_redprobe.py` |
+| `scripts/preflight.sh`, D794 | the sentence on what is left to the forge named two things of six | it names them |
+| `scripts/oracle_availability.py` | `rewrite()` wrote half a byte, or `zz`, into a case | refused, with two arms that are red on D794's rule |
+
+**The first cure of the `rep` form was wrong, and x86isa said so.** It took the records of the stall control, `movmskps %xmm1, %eax`, for the untouched states. They are not: x86isa leaves RIP and writes the mask into RCX, the register that the number of the SOURCE names. `jmp .` beside it, which changes nothing, differed from it in 89 of 93 states. No page of ours said that the stall was untouched.
+
+**CI ran whole on a commit over the stack for the first time.** It was red in the self-test of `ku_delta.py`. Every self-test that CI names was then run here with GitHub's setting, but those that ask Lean or take minutes, and more were red:
+- `ku_delta.py`, `check_lean_route.py`, `check_evex_mask.py`, `check_claims.py` and `kernel_drift.py`: an arm of D782 counts the lines of a red run, and on GitHub there is one more, the `::error` line. The five ask `portable.printed` for the lines now.
+- `check_evex_mask.py` again: a plant looks for a stop reason that D803 had reworded.
+- `claimed_forms.py`: D786 gave an arm the words of another refusal and said that its self-test was not run. The plant is refused, by "resolve to NO roster row".
+
+**Twelve calls of git that did not ask for the exit code** (D802). Cured where an empty answer passed for a good one: `preflight_pool.py`, whose question "did this command change the copy?" was no when git failed twice, and the commit that three tools write into a record of a measurement (`ku_constructor_plant.py`, `ku_kind_plants.py`, `ku_module_census.py`). Left, because an empty answer is red already: `claims_drift.py` (two, in its self-test), `portable.py`, `push_range_test.py`, `user_cost_budget.py`; `preflight_pool.py`'s question on the kind of refs comes behind one that asks; and two in `check_infra_names.py` stand in the text of a refusal.
+
+**Four scripts that nothing starts** (paris-gemini's item 157). `hwprobe/evexpins.py` could not be started: it imports from `scripts/` without its path. `mk_packss_mm_rows.py`, `p2_oracle_support.py` and `resolve_names.py` ended in a traceback where a file is absent; they say which one and what brings it, exit 2.
+
+**Not covered.** No arm asks for the probe's scoring: it wants x86isa, and it was driven by hand over the kept records. No plant reaches `claimed_forms.py`'s refusal "resolve to rows that are NOT the same machine form".
