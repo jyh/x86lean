@@ -52673,3 +52673,15 @@ A list without the broadcast compares was refused before that.
 **Arms.** Six subjects more that must have no number. With D812's rule five of them have one; the sixth, two brackets of which the colon follows the second, holds a wider rule that the reader planted and that no arm refused.
 
 **What it does not say.** A new form of subject for a commit that changes a `.lean` file wants a line here, or its decision as the first word. That is the easier way.
+
+## D815 — Row 595 (O114): 37 lines of EVIDENCE.tsv counted the bytes of a function as one of its rows (12-25, paris)
+
+**The finding** (paris-gemini, an audit of 40 lines of EVIDENCE.tsv against their sources; 39 agreed). For `subps x,x` the table said 14 rows, and `hwprobe/mk_rows.py` writes 13. The fourteenth was the line that says which bytes the function is: `{"p_subps", p_subps, 3, {0x0f, 0x5c, 0xc1}},`. `evidence_table.py` knows such a line by the label `<name>_at` in it, and the oldest generator writes none. So each of the 37 functions of set `probe` had one row too many, 1,010 for 973.
+
+**What was done.** A line without that label is a function's own bytes too, if it is the name, the same name again, a number, and as many bytes as the number says. Nothing else is taken: rows of sets BW, BX and BY begin with one name twice as well, and they are rows.
+
+**What it changes.** 37 lines of EVIDENCE.tsv, each by one, all of set `probe`. No other line moves, and EVIDENCE.md is the same to the letter: none of the 37 forms has one or two rows, and the page counts the forms with few. Asked over the output of all 115 generators of the workflow, the new form takes these 37 lines and no other, and no line is lost that the old form took.
+
+**Arms.** Two: rows and bytes of the oldest generator's form together, and five lines that must stay rows (another number, another name, no number, a value for a byte, one more list). Six wrong versions of the rule were run against the self-test, and each is red: the rule as it was, any second name, the number not compared, the function's name not taken from the line, the number left out, and a value read as a byte.
+
+**What it does not say.** That a generator to come writes its bytes in one of the two forms. One that has a third form would be counted wrong again, in the same quiet way; the audit that found this one compared the table with the generators' own lists, and no gate does that. No run of the whole CI has read this commit: it changes text and one script, so the local gates and Scrub judge it, and the run of its parent stands for the Lean tree. The number before this one is the seal of set CX, which stands on a branch of its own until the probe has read it.

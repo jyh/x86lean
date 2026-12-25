@@ -164,12 +164,18 @@ def tier_of(tab, mn, evex, shape="", stops=False):
     return ""
 
 
-_OP = re.compile(r'\s*\{"(\w+)", (?:(\w+), )?(\w+)_at, (?:\d+, ){1,2}\{(?:0x[0-9a-f]{2}(?:, )?)+\}\},?')        # it ends in its bytes; a row that names the label does not
+_OP = re.compile(r'\s*\{"(\w+)", (?:(?:(\w+), )?(\w+)_at, (?:\d+, )?|\1, )(\d+), \{((?:0x[0-9a-f]{2}(?:, )?)+)\}\},?')        # it ends in its bytes; a row that names the label does not
+
+
+def operation(ln):
+    """The match of a line that is a function's own bytes, or None. mk_rows.py's have no `_at`: there the line is its label, the same name again and the count of the bytes behind it, and with another count it is a row (D815)."""
+    m = _OP.fullmatch(ln)
+    return m if m and (m[3] or int(m[4]) == m[5].count("0x")) else None
 
 
 def rows_in(out):
     """The lines of a generator's output that are rows, and not operations."""
-    return [ln for ln in out.split("\n") if re.match(r'\s*\{"', ln) and not _OP.fullmatch(ln)]
+    return [ln for ln in out.split("\n") if re.match(r'\s*\{"', ln) and not operation(ln)]
 
 
 def said_of(text, heads, counts):
@@ -238,8 +244,8 @@ def behind(said, counts):
 def asked(gen, out, more=()):
     """({function: rows}, rows of no function) of what a generator prints. A row names its function after its own name, or two of them, or its operation by index
     (mk_tiny_rows.py); an MMX set's names its operation in its label; where no row names one, each function runs them all (bound_probe.c's loop). `more` is the functions of the set's `.S` file."""
-    ops = [m for m in map(_OP.fullmatch, out.split("\n")) if m]
-    fns = [m.group(2) or m.group(3) for m in ops] + re.findall(r"extern const unsigned char (\w+)_at\[\]", out) + re.findall(r"(?m)^\s*(?:extern )?void (\w+)\(", out)
+    ops = [m for m in map(operation, out.split("\n")) if m]
+    fns = [m[2] or m[3] or m[1] for m in ops] + re.findall(r"extern const unsigned char (\w+)_at\[\]", out) + re.findall(r"(?m)^\s*(?:extern )?void (\w+)\(", out)
     known, n, left = set(fns) | set(more), collections.Counter(), 0
     rows = rows_in(out)
     for ln in rows:
@@ -714,6 +720,10 @@ def selftest():
         "a number less than READ's is red, and a page that gives none")
     say([b.split(". ")[0] for b in behind({"p": (23, [])}, {"p": 22})] == ["p: 23 numbers of rows are read, and READ says 22"] and behind({"p": (22, [])}, {"p": 22}) == [], "and so is one more, for it would hide one that went")
     say(rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "an operation is no row")
+    P = '  {"p", p, 2, {0xc5, 0xf1}},'
+    say(asked("mk_rows.py", '  {"r1", p, 0x1f80, 0x1ULL},\n  {"r2", p, 0x1f80, 0x1ULL},\n%s\n' % P) == ({"p": 2}, 0), "and one whose bytes stand without a label `_at` is none either (D815)")
+    say([len(rows_in(x)) for x in (P, P.replace(" 2,", " 3,"), P.replace(" p,", " q,"), P.replace(" 2,", ""), P.replace("0xf1", "0xf1ULL"), P.replace("{0xc5", "{0x1ULL}, {0xc5"))] == [0, 1, 1, 1, 1, 1],
+        "but a row is one still: with a number that is not the count of its bytes, with a label that is not its function's, with no number, with a value or with one more list")
     three = {"a_probe": {"gen": "mk_a_rows.py"}, "b_probe": {"gen": "mk_a_rows.py --set-b"}, "b_probe_c": {"gen": "mk_b_rows.py --set-c"}, "d_probe": {"gen": None}}
     led = whence(three, {"d_probe": ("d_probe.c", "d_regs.h")})
     say("so for 1 of the 4 sets of `hwprobe.yml`. By another file: `b` (`mk_a_rows.py --set-b`), `b_probe_c` (`mk_b_rows.py --set-c`). By hand in C, in `hwprobe/x_probe.c`: `d`." in led and led in page(ls, 2, 2, 0, led),
