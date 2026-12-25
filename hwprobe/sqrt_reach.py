@@ -86,6 +86,8 @@ def table(states, vecs, diffs):
 
 
 def load():
+    P.need_input(ROOT, "run/prestates.json", "run/hwprobe_score3.txt",
+                 made_by="The 88 pre-states are read out of run/cases.lsp, which scripts/run_differential.sh writes (docs/DECISIONS.md D283, section 1); the score is what hwprobe/rows_on_x86isa.py prints.")
     diffs = {m.group(1) for m in re.finditer(r"^DIFF (\S+)", open(X86ISA, encoding="utf-8").read(), re.M)}
     return json.load(open(PRESTATES, encoding="utf-8")), vectors(open(VECTORS, encoding="utf-8").read()), diffs
 
@@ -95,7 +97,7 @@ def selftest():
     t = {n: (c, w) for n, c, w in table(states, vecs, diffs)}
     arms = [
         ("6 vectors read from the constructors", len(vecs) == 6),
-        ("90 rows classed", len(t) == 90),
+        ("91 rows classed (90 of D287, and sqrtsd_pending003f of D735)", len(t) == 91),
         ("the 6 negative-source rows are x86isa's, and only they",
          {n for n, (c, w) in t.items() if w == "x86isa differs"} ==
          {"sqrt%s_%s" % (f, k) for f in ("sd", "ss") for k in ("neginf", "negone", "negden")}),

@@ -223,6 +223,10 @@ def strict_flags(source_file, argv=None):
     cause is refusing a call that works. Erring permissive costs a missed typo;
     erring strict breaks production. It catches the case that actually happens — a
     flag that appears NOWHERE in the file — which is every instance measured today.
+    ⭐ D760: A FLAG WITHOUT ITS DASHES IS NOT A WORD. `check_encoding.py selftest` and `-selftest` ran the gate, and its
+    green line reads as the self-test's. So a word that is one of this script's own flags but for its dashes is refused,
+    and so is an unknown word behind one dash. Accepted: a word that the source quotes as it stands (a subcommand, `-n`,
+    also as `-n5`), and the word behind a `--flag`, which may be that flag's value.
     ⚠️ It is therefore NOT a substitute for a real parser. A script that wants exact
     flags should use `argparse` with `parse_args()`, which refuses by construction.
     """
@@ -234,8 +238,15 @@ def strict_flags(source_file, argv=None):
         return                      # cannot read our own source: refuse nothing
     known = set(_re.findall(r'"(--[A-Za-z][A-Za-z0-9-]*)"', text))
     known |= set(_re.findall(r"'(--[A-Za-z][A-Za-z0-9-]*)'", text))
-    unknown = [a for a in argv
-               if a.startswith("--") and a.split("=", 1)[0] not in known]
+    quoted = {w for q in ('"', "'") for w in _re.findall(q + r"(-?[A-Za-z][\w-]*)" + q, text)}
+    names = {k.replace("-", "") for k in known}
+
+    def slip(before, a):
+        if a.startswith("--") or a in quoted or (before.startswith("--") and "=" not in before):
+            return False
+        return a.replace("-", "") in names or bool(_re.match(r"-[A-Za-z]", a) and a[:2] not in quoted)
+    unknown = [a for before, a in zip([""] + argv, argv)
+               if (a.startswith("--") and a.split("=", 1)[0] not in known) or slip(before, a)]
     if unknown:
         name = os.path.basename(source_file)
         raise SystemExit(
@@ -244,6 +255,15 @@ def strict_flags(source_file, argv=None):
             f"which for a gate prints a green about the wrong subject, and for a "
             f"profiler starts minutes of work nobody asked for.\n"
             f"   Flags this script mentions: {' '.join(sorted(known)) or '(none)'}")
+
+
+def need_input(root, *paths, made_by):
+    """End with rc 2 and one sentence when a file that git does not hold is not here (D760): a traceback named the file and
+    not how to get it, and `rc 1` read like an arm that failed."""
+    gone = [p for p in paths if not os.path.exists(os.path.join(root, p))]
+    if gone:
+        print(f"⛔ REFUSED: {' and '.join(gone)}: not here, and not in git. {made_by}", file=sys.stderr)
+        sys.exit(2)
 
 
 def selftest() -> int:
@@ -361,6 +381,15 @@ def selftest() -> int:
     ok(all(mid.get(k) for k in ("node", "machine", "platform")),
        "machine_id names node, machine and platform, none of them blank")
 
+    def ends(*paths):
+        try:
+            need_input(os.path.dirname(os.path.abspath(__file__)), *paths, made_by="By nobody.")
+            return None
+        except SystemExit as e:
+            return e.code
+    ok(ends("portable.py") is None, "CONTROL - need_input lets a file that is here pass")
+    ok(ends("portable.py", "no-such-file") == 2, "need_input ends with rc 2, and not 1, when one of its files is not here")
+
     # ⛔ strict_flags, driven on a REAL temp file so the source-derived known set is
     #    exercised the way production uses it, not from a string fixture.
     import tempfile
@@ -368,6 +397,7 @@ def selftest() -> int:
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write('if "--selftest" in sys.argv: pass\n'
                  'ap.add_argument("--readings")\n'
+                 'ap.add_argument("-n")\nif argv[0] == "plants": pass\nap.add_argument("--plants")\n'
                  "ap.add_argument('--single-quoted')\n")
     try:
         def refuses(argv):
@@ -388,6 +418,14 @@ def selftest() -> int:
            "one unknown flag among known ones still refuses")
         ok(not refuses([]), "no flags at all is not a refusal")
         ok(not refuses(["positional", "args"]), "positional arguments are not flags")
+        for w in ("selftest", "-selftest", "self-test", "-self-test"):
+            ok(refuses([w]), f"D760: `{w}`, a flag of the script but for its dashes, is REFUSED: it ran the main path")
+        ok(refuses(["x", "readings"]), "D760: so is any other flag's name, wherever it stands")
+        ok(refuses(["-bogus"]), "D760: an unknown word behind ONE dash is REFUSED")
+        ok(not refuses(["plants"]), "a subcommand that the source quotes is accepted, though a flag has its name")
+        ok(not refuses(["-n", "5"]) and not refuses(["-n5"]), "a short flag that the source quotes is accepted, with its value in either form")
+        ok(not refuses(["--readings", "selftest"]), "the word behind a flag may be its value")
+        ok(not refuses(["-1", "-"]), "a negative number and a lone dash are not flags")
         # ⛔ CONTROL: an unreadable source must refuse NOTHING rather than refuse
         #    everything — a guard that cannot read itself must not become a wall.
         ok(not refuses.__call__(["--anything"]) if False else

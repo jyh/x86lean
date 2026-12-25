@@ -51764,3 +51764,22 @@ The page's one shape for the script, `m,r — no alignment rule, not modelled`, 
 **Not cured, and it can not be here:** VPALIGNR lists `x,x,m,i` and names VEX.256 for its register form alone, so the YMM form from memory has a tier that it should not have. SHLD, SHRD and BSWAP are of the kind too. They go with D753's eight rows: their text is in Coverage.lean and needs a build.
 
 **What it does not say.** A row that lists a form and denies it in plain words elsewhere ("the memory form is not modelled") is still not seen.
+
+## D760 — Row 528 and line 291 (O114): self-tests that nothing ran, and gates that say OK over nothing (12-24, paris z169)
+
+**What it is about.** paris-gemini drove every `check_*.py` over an empty input (item 72) and looked for self-tests that no workflow runs (item 73); gemini scored D755 (line 291). Each finding was read at its source and driven before it was cured.
+- **Seven arms counted nothing (line 291).** D755 put a second loop between the last line of the first and the `if` that counts a red arm. So D618's seven arms on `accounting()` printed ⛔ and the self-test said PASS. Both loops count now. Of six faults planted in memory, the old self-test passes five; now each is red.
+- **A flag without its dashes ran the gate.** `check_encoding.py selftest` printed the gate's own green line, which reads as the self-test's. `strict_flags` refuses such a word now, and an unknown word behind one dash. Of the 1,203 places in this repository where a script's name stands with words behind it, it refuses 105, each looked at: usage prose, patterns and fixtures, and one call that `lean_route.py` takes before the guard.
+- **An empty draft was "clean".** `check_pr_descriptions.py --body-file` and `--msg-file` refuse a file without text, and their OK says how many lines were read.
+- **The gate of the native tier saw one form of import.** Two imports on one line, the name on the next line, `public import`, `import all`, and a way through a third file all read CLEAN; so did a tree without `X86/`. It reads the import header now and follows it (`scripts/tier_isolation.py`, 18 arms). The tree is clean under it: 62 imports in 27 files. The axiom gate stood behind it the whole time.
+- **Self-tests that nothing ran.** Ten more run in CI now, in seconds, and one is new for the band's constant and one for the K fetch. `check_selftests_run.py` holds the class: 267 of 342 scripts have a self-test, 258 are run, and nine are excused by name with a reason. It found four that the reading had not.
+- **Two of the unrun ones had been red.** `packed_reach.py` and `sqrt_reach.py` counted vectors and rows, and D600 and D735 had added some. With their input here both are mended. **No pin was missed:** the 197 rows that the three tools would pin today are all pinned. Without their input the three say so in one sentence and end with rc 2.
+
+**Held by** 18 changes to the new code, one at a time in a copy, each red, beside five green controls; and the six on `p2_roster.py`.
+
+**Refused, with the reason.**
+- `check_lean_route.py --version` runs the gate: the word stands in its fixtures, which is the guard's declared blind spot (b). What runs is the gate over the real tree, and it says so.
+- The seven gates that print a count of 0 and end with rc 0 say what they read. CI runs them over this tree, where the count is not 0.
+- `artifact/measure-diff.sh` has no red arm of its own: it times a run, and `artifact/check_expected.py` judges what it prints.
+
+**What it does not say.** `check_selftests_run.py` reads that a workflow names the self-test, not that its job runs, nor that the self-test is a good one. `check_pr_descriptions.py` is shared with other repositories; the change is here alone until bench takes it.

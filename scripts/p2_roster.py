@@ -1321,6 +1321,8 @@ def selftest():
         except SystemExit as x:
             got = None if "REFUSES" in str(x) else str(x)
         say(("  ✔ " if got == want else "  ⛔ ") + f"accounting: {what} ({got})" + ("" if got == want else f"   EXPECTED {want}"))
+        if got != want:
+            bad.append("accounting:" + what)
     # ⭐ D755: the table by bucket ends in the part that left the join, and refuses a gap that its rows do not reach
     _parts = [("joined", 5), ("demand without supply", 3), ("the additions", 7), ("outside the join", 2)]
     for what, by, gap, want in (("the last row is the additions' and the outside's", 8, 17, 9), ("a table one short of the gap REFUSES", 7, 17, None),
@@ -1331,7 +1333,7 @@ def selftest():
             got = None if "REFUSES" in str(x) else str(x)
         say(("  ✔ " if got == want else "  ⛔ ") + f"the table by bucket: {what} ({got})" + ("" if got == want else f"   EXPECTED {want}"))
         if got != want:
-            bad.append("accounting:" + what)
+            bad.append("the table by bucket:" + what)
     for name, key, _w in ADDITIONS:
         landed = addition_landed(key)
         ok = (key not in ext) if landed else (key in ext)

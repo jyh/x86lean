@@ -16,6 +16,22 @@
 # carries, never the tree (docs/ORACLE-SETUP.md makes the same choice for ACL2).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [ "${1:-}" = --selftest ]; then       # D760: the two promises below, broken in planted trees. No network: the clone itself is not driven.
+  t=$(mktemp -d); trap 'rm -rf "${t:?}"' EXIT; bad=0
+  arm() {   # what, the exit code it must have, a word of its answer; the tree is $t/k
+    git -C "$t/k" init -q; git -C "$t/k" add -A; git -C "$t/k" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m t
+    out=$(bash scripts/setup_k_roster.sh "$t/k" 2>&1) && got=0 || got=$?
+    if [ "$got" = "$2" ] && printf '%s' "$out" | grep -qF "$3"; then echo "  ✔ $1"; else echo "  ⛔ $1: rc $got: $out"; bad=1; fi
+    find "$t/k" -mindepth 1 -delete
+  }
+  whole() { mkdir -p "$t/k/semantics/registerInstructions"; echo x > "$t/k/semantics/registerInstructions/a.k"; echo NCSA > "$t/k/LICENSE.md"; }
+  whole; arm "control: a whole tree" 0 "K commit "
+  whole; find "$t/k/semantics" -delete; arm "no semantics/" 2 "semantics is missing"
+  whole; find "$t/k/LICENSE.md" -delete; arm "no licence" 2 "LICENSE.md is missing"
+  whole; : > "$t/k/LICENSE.md"; arm "an empty licence" 2 "LICENSE.md is missing"
+  [ "$bad" = 0 ] && echo "setup_k_roster selftest: PASS (4 arms)" || echo "setup_k_roster selftest: FAIL"
+  exit "$bad"
+fi
 DEST=${1:-vendor/k-x86-64}
 REPO=https://github.com/kframework/X86-64-semantics.git
 

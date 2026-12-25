@@ -224,6 +224,26 @@ jobs:
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/check_tier_isolation.sh
 
+      # D760 (item 73): these self-tests stood in the tree and no workflow ran them. Seconds, no Lean. The last two lines hold the
+      # class: a tracked script whose self-test nothing runs is red, unless check_selftests_run.py says by name why not.
+      - name: Self-tests that no other step runs, and the gate that finds the next one
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        shell: python3 scripts/every_command.py {0}
+        run: |
+          python3 scripts/ci_verdict_receipt.py --selftest
+          python3 scripts/claims_drift.py --selftest
+          python3 scripts/gate_calibration_strength.py --selftest
+          python3 scripts/infra_names.py --self-test
+          python3 scripts/ku_kind_plants.py --selftest
+          python3 scripts/ku_machine_independence.py --selftest
+          python3 scripts/portable.py --selftest
+          python3 scripts/ranking_stability.py --selftest
+          python3 scripts/scratch.py
+          python3 scripts/step_theorem_census.py --selftest
+          python3 scripts/tier_isolation.py --selftest
+          python3 scripts/check_selftests_run.py --selftest
+          python3 scripts/check_selftests_run.py
+
       # ── the model gates ──────────────────────────────────────────────────
       - name: Encoding cross-check (every `Instr.len` against a real assembler)
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
@@ -1297,6 +1317,10 @@ jobs:
       # PARSE — GitHub created ZERO jobs for it from `aa11e35` (09/02) to P2 vector
       # batch 1, forty-nine commits, and every run showed as an instant "failure"
       # that reads like a blip rather than an absence. See D88.
+      - name: The K fetch refuses a tree without its semantics or its licence (D760)
+        if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
+        run: ./scripts/setup_k_roster.sh --selftest
+
       - name: "Fetch the K semantics (sparse: `semantics/` only, 15 MB of 2.8 GB)"
         if: ${{ !cancelled() && steps.tree.outcome == 'success' }}
         run: ./scripts/setup_k_roster.sh
@@ -1774,7 +1798,10 @@ jobs:
       - name: The band's constant delivers the error rates its docstring claims
         if: ${{ !cancelled() }}
         timeout-minutes: 10
-        run: python3 scripts/delta_band_calibration.py --check
+        shell: python3 scripts/every_command.py {0}
+        run: |
+          python3 scripts/delta_band_calibration.py --selftest
+          python3 scripts/delta_band_calibration.py --check
 
       # ⭐ THE BUDGET FILE IS GENERATED, AND THIS IS WHAT SAYS SO. Same discipline
       # as the coverage table and the run-index certificate: re-derive it from the

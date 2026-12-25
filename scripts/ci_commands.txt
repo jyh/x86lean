@@ -5,6 +5,7 @@
 ./scripts/check_tier_isolation.sh
 ./scripts/segment_redprobe.sh
 ./scripts/setup_k_roster.sh
+./scripts/setup_k_roster.sh --selftest
 ./scripts/sharing_redprobe.sh
 ./scripts/shift_guard_redprobe.sh
 lake env .lake/build/bin/x86lean-diff compare-index-selftest
@@ -372,6 +373,8 @@ python3 scripts/check_readme_snapshot.py
 python3 scripts/check_readme_snapshot.py --selftest
 python3 scripts/check_record_revision.py
 python3 scripts/check_record_revision.py --selftest
+python3 scripts/check_selftests_run.py
+python3 scripts/check_selftests_run.py --selftest
 python3 scripts/check_source_roles.py
 python3 scripts/check_source_roles.py --selftest
 python3 scripts/check_sse_arith.py --selftest
@@ -381,13 +384,19 @@ python3 scripts/check_windows.py --selftest
 python3 scripts/check_xmm_format.py
 python3 scripts/check_xmm_format.py --selftest
 python3 scripts/ci_local.py --selftest
+python3 scripts/ci_verdict_receipt.py --selftest
 python3 scripts/claimed_forms.py --check
 python3 scripts/claimed_forms.py --selftest
+python3 scripts/claims_drift.py --selftest
 python3 scripts/deterministic_cost.py --selftest
 python3 scripts/encoding_sweep.py --selftest
 python3 scripts/every_command.py --selftest
+python3 scripts/gate_calibration_strength.py --selftest
+python3 scripts/infra_names.py --self-test
 python3 scripts/k_roster.py --check
 python3 scripts/k_roster.py --selftest
+python3 scripts/ku_kind_plants.py --selftest
+python3 scripts/ku_machine_independence.py --selftest
 python3 scripts/label_fit.py --selftest
 python3 scripts/lean_route.py --selftest
 python3 scripts/oracle_availability.py --check-encodings
@@ -396,8 +405,13 @@ python3 scripts/p2_residue.py --check
 python3 scripts/p2_residue.py --selftest
 python3 scripts/p2_roster.py --check
 python3 scripts/p2_roster.py --selftest
+python3 scripts/portable.py --selftest
 python3 scripts/preflight_flags.py --selftest
 python3 scripts/preflight_pool.py --selftest
+python3 scripts/ranking_stability.py --selftest
+python3 scripts/scratch.py
+python3 scripts/step_theorem_census.py --selftest
 python3 scripts/threads_ab.py --selftest
+python3 scripts/tier_isolation.py --selftest
 python3 scripts/unfolding_calibration.py --selftest
 python3 scripts/user_cost_budget.py --selftest

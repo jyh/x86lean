@@ -170,18 +170,28 @@ def show_part(p):
 
 
 def load():
+    P.need_input(ROOT, "run/prestates.json", "run/hwprobe_score4.txt",
+                 made_by="The 88 pre-states are read out of run/cases.lsp, which scripts/run_differential.sh writes (docs/DECISIONS.md D283, section 1); the score is what hwprobe/rows_on_x86isa.py prints.")
     return (json.load(open(PRESTATES, encoding="utf-8")), vectors(open(VECTORS, encoding="utf-8").read()),
             x86isa_diffs(X86ISA))
 
 
+# D600's four (2026-12-18), one for each operand shape that nothing had run. The known answers below are D283's, so they are asked over D283's vectors.
+# Until D760 they were asked over all of them, and nothing ran this self-test: three of its arms were red from that day on.
+D600 = [("add", M.F32, ("m", 8)), ("add", M.F64, ("m", 8)), ("div", M.F32, ("x", 1)), ("cvt", M.F64, ("m", 8))]
+
+
 def selftest():
-    states, vecs, diffs = load()
+    states, every, diffs = load()
+    vecs = [v for v in every if v not in D600]
     rows = {n: (w, m) for n, w, m in table(states, vecs, diffs)}
+    now = {n for n, w, _ in table(states, every, diffs) if w}
     divps = [v for v in vecs if mnemonic(v[0], v[1]) == "divps"]
     arms = [
         # KNOWN ANSWERS, from D283 §1's census, which this file did not produce: divps's only vector (m-16) reaches
         # no IE, so every loud@k row of divps is unreached; mulps's x7 reaches IE, so the mulps loud@k rows are not.
-        ("22 vectors read from the constructors (19 of B5, 3 of B7)", len(vecs) == 22),
+        ("26 vectors read from the constructors (19 of B5, 3 of B7, 4 of D600)", len(every) == 26 and len(vecs) == 22),
+        ("a vector more never pins a row more: the four of D600 take rows off the list and add none", now < {n for n, (w, _) in rows.items() if w}),
         ("divps has exactly one vector, m-16", divps == [("div", M.F32, ("m", -16))]),
         ("every divps loud@k is unreached", all(rows["divps_loud@%d" % k][1] for k in range(4))),
         ("every mulps loud@k is carried", all(not rows["mulps_loud@%d" % k][1] for k in range(4))),

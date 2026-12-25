@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""EVERY SELF-TEST THAT THIS REPOSITORY HOLDS IS RUN BY A WORKFLOW, or stands below with the reason why not (D760, item 73).
+
+WHY. On 2026-12-24 a reader found twelve self-tests that no workflow ran. Nine passed when they were run at last. Three open files that
+git does not hold, and with those files two of the three were RED, since nobody knew when: vectors had been added and the counts had not
+moved with them. A self-test that nothing runs says nothing, and reads like one that does.
+
+HAS A SELF-TEST: a tracked `.py` whose syntax tree has a function `selftest` or `self_test`, compares something with the word `--selftest` or
+`--self-test`, or gives it to `add_argument`; a tracked `.sh` that compares with it (`= --selftest`, or `--selftest)` in a `case`). A comment,
+a docstring, or a script that runs ANOTHER one's self-test is none.
+IS RUN: a line of a workflow, comments taken out, names the file and then, in the same command, the flag or the subcommand `selftest`; for a file of BARE, the
+file alone. What is NOT asked: whether the step's job runs (`if:`, a path filter), and whether the self-test is a good one.
+
+    check_selftests_run.py              rc 0 · rc 1 a self-test that nothing runs, or an entry below that has nothing to excuse
+    check_selftests_run.py --selftest
+"""
+import ast
+import os
+import re
+import subprocess
+import sys
+
+if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from portable import strict_flags, utf8_stdio
+    utf8_stdio()
+    strict_flags(__file__)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FLAG = re.compile(r"--self-?test\Z")
+BARE = ("scripts/scratch.py",)          # its main path IS its self-test, and it knows no flag
+RUN_INPUT = "it reads files of run/, which git does not hold (a run of the differential makes them); without them it says so and ends with rc 2"
+ORACLE = "it runs ACL2 x86isa, which no workflow builds (the head of ci.yml says so); its build-free arms run first, by hand"
+EXCUSED = {
+    "hwprobe/cvt2si_reach.py": RUN_INPUT,
+    "hwprobe/packed_reach.py": RUN_INPUT,
+    "hwprobe/sqrt_reach.py": RUN_INPUT,
+    "hwprobe/reach_table.py": "two of its three arms read run/reach_streams.out, not in git; CI runs the third, --selftest-static",
+    "hwprobe/evexpins.py": "a class and no script: its method runs as the --selftest of the generators that import it, and CI runs those",
+    "hwprobe/draw_env.sh": "it hands the flag on to the script that it wraps",
+    "scripts/oracle_availability.py": ORACLE,
+    "scripts/check_driver_cr4.py": ORACLE,
+    "scripts/p2_batch_size.py": "it times Lean, and its arms are about the clock of the box; CI runs --check, which reads its inputs",
+}
+
+
+def has_selftest(path, text):
+    if path.endswith(".sh"):
+        return any(re.search(r"=\s*[\"']?--self-?test(?![\w-])|^\s*([\w-]+\|)*[\"']?--self-?test[\"']?\)", ln) for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return True                     # it cannot be read, so it is asked for
+    flag = lambda n: isinstance(n, ast.Constant) and isinstance(n.value, str) and FLAG.match(n.value)
+    return any((isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name in ("selftest", "self_test"))
+               or (isinstance(n, ast.Compare) and any(map(flag, [n.left] + n.comparators)))
+               or (isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "add_argument" and any(map(flag, n.args))) for n in ast.walk(tree))
+
+
+def commands(workflows):
+    """The workflows' lines without comments, a line that goes on with a backslash made one, cut where a command ends."""
+    out = []
+    for text in workflows:
+        text = re.sub(r"(?m)(^|[ \t])#.*$", "", text)
+        for ln in re.sub(r"\\\n[ \t]*", " ", text).splitlines():
+            out += re.split(r"&&|\|\||[;|&]", ln)
+    return out
+
+
+def is_run(path, cmds, bare=False):
+    name = re.compile(r"(?<![\w./-])(?:\./)?" + re.escape(path) + r"(?![\w.-])(.*)")
+    for c in cmds:
+        m = name.search(c)
+        if m and (bare or re.search(r"(?<![\w-])(--self-?test|selftest)(?![\w-])", m[1])):
+            return True
+    return False
+
+
+def judge(files, workflows, bare, excused):
+    """(what is wrong, the files that have a self-test)"""
+    cmds, bad = commands(workflows), []
+    have = [p for p, t in sorted(files.items()) if has_selftest(p, t)]
+    for p in have:
+        run = is_run(p, cmds, p in bare)
+        if not run and p not in excused:
+            bad.append(f"{p}: its self-test is run by no workflow: name it in one, or say in EXCUSED why not")
+        if run and p in excused:
+            bad.append(f"{p}: a workflow runs its self-test, so its excuse has nothing to excuse: take it out")
+    bad += [f"{p}: excused here, and no tracked file of that name has a self-test: take it out" for p in excused if p not in have]
+    return bad, have
+
+
+def selftest():
+    py, flag = "def selftest():\n    return 0\n", 'import sys\nif "--selftest" in sys.argv:\n    pass\n'
+    wf = "      - run: |\n          python3 scripts/a.py --selftest\n"
+    arms = [  # what, files, workflow, bare, excused, how many are wrong
+        ("control: it is run", {"scripts/a.py": py}, wf, (), {}, 0),
+        ("no workflow names it", {"scripts/b.py": py}, wf, (), {}, 1),
+        ("a flag and no function of that name", {"scripts/b.py": flag}, wf, (), {}, 1),
+        ("the other spelling", {"scripts/b.py": flag.replace("selftest", "self-test")}, wf, (), {}, 1),
+        ("a method counts as a function", {"scripts/b.py": "class A:\n    def selftest(self): pass\n"}, wf, (), {}, 1),
+        ("argparse's flag", {"scripts/b.py": 'ap.add_argument("--self-test", action="store_true")\n'}, wf, (), {}, 1),
+        ("a script that runs another's", {"scripts/b.py": 'run(["python3", "scripts/a.py", "--selftest"])\n'}, wf, (), {}, 0),
+        ("a shell script that runs another's", {"scripts/b.sh": "python3 scripts/a.py --selftest\n"}, wf, (), {}, 0),
+        ("a comment that names the flag is no self-test", {"scripts/b.py": "# --selftest\nx = 1\n"}, wf, (), {}, 0),
+        ("a docstring that names it is none", {"scripts/b.py": '"""b.py --selftest runs it"""\n'}, wf, (), {}, 0),
+        ("a file that does not parse is asked for", {"scripts/b.py": "def (\n"}, wf, (), {}, 1),
+        ("the workflow names it without the flag", {"scripts/a.py": py}, "run: python3 scripts/a.py\n", (), {}, 1),
+        ("the flag belongs to the next command", {"scripts/a.py": py}, "run: python3 scripts/a.py && python3 scripts/c.py --selftest\n", (), {}, 1),
+        ("the line is a comment", {"scripts/a.py": py}, "# python3 scripts/a.py --selftest\n", (), {}, 1),
+        ("a comment behind the command", {"scripts/a.py": py}, "run: python3 scripts/a.py  # --selftest\n", (), {}, 1),
+        ("the line goes on", {"scripts/a.py": py}, "python3 scripts/a.py \\\n    --selftest\n", (), {}, 0),
+        ("a subcommand", {"scripts/a.py": py}, "run: python3 scripts/a.py selftest\n", (), {}, 0),
+        ("a longer name is another file", {"scripts/a.py": py}, "run: python3 scripts/a.py.bak --selftest\nrun: python3 x/scripts/a.py --selftest\n", (), {}, 1),
+        ("a shell script", {"scripts/a.sh": "if [ x = --selftest ]; then :; fi\n"}, wf, (), {}, 1),
+        ("a shell script with a case", {"scripts/a.sh": "case $1 in\n  -t|--selftest) t ;;\nesac\n"}, wf, (), {}, 1),
+        ("a pattern in a shell script is no case", {"scripts/a.sh": "m = re.match(r'(x --selftest)?')\n"}, wf, (), {}, 0),
+        ("a shell script, run", {"scripts/a.sh": "if [ x = --selftest ]; then :; fi\n"}, "run: ./scripts/a.sh --selftest\n", (), {}, 0),
+        ("a bare one, run", {"scripts/a.py": py}, "run: python3 scripts/a.py\n", ("scripts/a.py",), {}, 0),
+        ("an excuse", {"scripts/b.py": py}, wf, (), {"scripts/b.py": "why"}, 0),
+        ("an excuse for one that is run", {"scripts/a.py": py}, wf, (), {"scripts/a.py": "why"}, 1),
+        ("an excuse for a file that is gone", {"scripts/a.py": py}, wf, (), {"scripts/b.py": "why"}, 1),
+    ]
+    red = 0
+    for what, files, w, bare, excused, want in arms:
+        got = judge(files, [w], bare, excused)[0]
+        print(("  ✔ " if len(got) == want else "  ⛔ ") + what + ("" if len(got) == want else f"   GOT {got}"))
+        red += len(got) != want
+    print(f"check_selftests_run selftest: {'PASS' if not red else 'FAIL'} ({len(arms)} arms, {red} red)")
+    return 1 if red else 0
+
+
+def main():
+    if "--selftest" in sys.argv[1:]:
+        return selftest()
+    names = subprocess.run(["git", "ls-files", "-z", "*.py", "*.sh", ".github/workflows/*.yml"], cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+    text = {}
+    for p in filter(None, names):
+        with open(os.path.join(ROOT, p), encoding="utf-8") as fh:
+            text[p] = fh.read()
+    workflows = [t for p, t in text.items() if p.endswith(".yml")]
+    files = {p: t for p, t in text.items() if not p.endswith(".yml")}
+    bad, have = judge(files, workflows, BARE, EXCUSED)
+    if not have or not workflows:
+        print(f"⛔ check_selftests_run REFUSED: {len(have)} self-tests and {len(workflows)} workflows read: nothing was checked")
+        return 2
+    for b in bad:
+        print("⛔ " + b)
+    print(f"check_selftests_run: {'CLEAN' if not bad else 'FAIL'} — {len(have)} of {len(files)} tracked scripts have a self-test, "
+          f"{len(have) - len(EXCUSED)} asked for in {len(workflows)} workflows, {len(EXCUSED)} excused by name")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

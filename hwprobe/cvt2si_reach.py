@@ -117,6 +117,7 @@ def table(states, vecs):
 
 
 def load():
+    P.need_input(ROOT, "run/prestates.json", made_by="The 88 pre-states are read out of run/cases.lsp, which scripts/run_differential.sh writes (docs/DECISIONS.md D283, section 1).")
     return json.load(open(PRESTATES, encoding="utf-8")), vectors(open(VECTORS, encoding="utf-8").read())
 
 

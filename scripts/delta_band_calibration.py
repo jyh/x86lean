@@ -18,6 +18,7 @@ this one. The seed is fixed, so `--check` is deterministic.
 
 usage: delta_band_calibration.py --table    the full sweep, all three rules
        delta_band_calibration.py --check    assert the quoted bounds (CI)
+       delta_band_calibration.py --selftest each of the seven bounds on the shipped rule, broken in a planted table (D760)
 """
 import math, random, statistics, sys, os
 
@@ -205,7 +206,45 @@ def check(res):
     return 0
 
 
+def selftest():
+    """`check` over a planted table: green as it stands, and red by its own bound for each of eight cells made wrong. No sweep."""
+    import contextlib
+    import io
+    band, old = f"BAND K={K_SIGMA:g}", "OLD range"
+    is_ = lambda ok, fail: {"ok": ok, "FAIL": fail, "REFUSE": 1 - ok - fail}
+    good = {}
+    for s in SIGMAS:
+        for i, n in enumerate(NS):
+            for t, _m in TRUTHS:
+                good[(band, s, t, n)] = is_(1, 0) if t.startswith("0 ") else is_(0, 1) if t.startswith("2x") else is_(.05, .05)
+                good[(old, s, t, n)] = is_(1 - i / (len(NS) - 1), 0)
+    good[(old, 200.0, "1x (on the line)", 3)] = is_(.5, .5)
+    last, first, s = NS[-1], NS[0], SIGMAS[0]
+    arms = [("control: the planted table as it stands", {}, None),
+            ("a false pass at twice the budget", {(band, s, "2x budget", last): is_(.02, .98)}, "a FALSE PASS"),
+            ("a false red at zero", {(band, SIGMAS[-1], "0 (harmless)", first): is_(.98, .02)}, "a FALSE RED"),
+            ("a commit on the line is called", {(band, s, "1x (on the line)", first): is_(.1, .1)}, "exactly ON its budget REFUSES"),
+            ("a quiet box refuses a harmless commit", {(band, 200.0, "0 (harmless)", 3): is_(.9, 0)}, "on a QUIET box"),
+            ("more repeats buy no verdict", {(band, 1000.0, "0 (harmless)", last): is_(.9, 0)}, "BUYING REPEATS"),
+            ("the old rule ends below certainty", {(old, 1000.0, "0 (harmless)", last): is_(.05, 0)}, "the OLD range rule goes the other way"),
+            ("the old rule refused on a quiet box", {(old, 200.0, "1x (on the line)", 3): is_(.4, .4)}, "by coin flip"),
+            ("the old rule was no coin flip", {(old, 200.0, "1x (on the line)", 3): is_(.8, .2)}, "by coin flip")]
+    bad = 0
+    for what, change, want in arms:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = check({**good, **change})
+        red = [ln for ln in out.getvalue().splitlines() if ln.startswith("  ⛔ ")]
+        ok = rc == (want is not None) and (not red if want is None else len(red) == 1 and want in red[0])
+        print(("  ✔ " if ok else "  ⛔ ") + what + ("" if ok else f"   GOT rc {rc}, {red}"))
+        bad += not ok
+    print(f"delta_band_calibration selftest: {'PASS' if not bad else 'FAIL'} ({len(arms)} arms, {bad} red)")
+    return 1 if bad else 0
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
     res = sweep()
     if "--check" in sys.argv:
         sys.exit(check(res))
