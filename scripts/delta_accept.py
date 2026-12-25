@@ -26,7 +26,7 @@ WHAT A LINE DOES, AND EVERY WAY IT DOES NOTHING
     per-batch allowance in this run (the same scaling `kernel_drift.scale_budgets` uses). The cap
     is never a number in the file.
   - k is DERIVED exactly as the ledger derives it (`kernel_drift.window_batches`): the distinct
-    leading decision ids of the non-merge commits in base..head that change a `.lean` file.
+    decision ids (`kernel_drift.decision_of`) of the non-merge commits in base..head that change a `.lean` file.
     An unlabelled `.lean` commit, or k < 2, and no line applies.
   - Its decisions must all be in that window, and must include EVERY decision whose commits changed
     the unit's own source file (more may be named: a unit also pays for what it imports).
@@ -128,13 +128,13 @@ def unit_file(unit):
 
 
 def file_decisions(base, head, path, repo=ROOT):
-    """The leading decision ids of the non-merge commits in base..head that change `path`."""
+    """The decision ids of the non-merge commits in base..head that change `path`, as `window_batches` reads them."""
     out = kd.git("log", "--no-merges", "--format=%s", f"{base}..{head}", "--", path, cwd=repo)
     ids = set()
     for subj in out.splitlines():
-        m = kdr._DECISION_ID.match(subj)
-        if m:
-            ids.add(m.group(1))
+        d = kdr.decision_of(subj)
+        if d:
+            ids.add(d)
     return ids
 
 
@@ -143,7 +143,7 @@ def window(brev, hrev, lines, repo=ROOT):
     ids, n, unlabelled = kdr.window_batches(brev, hrev, repo=repo)
     probs = []
     if unlabelled:
-        probs.append(f"k is UNDERIVABLE: {len(unlabelled)} of {n} `.lean` commit(s) in base..head carry no leading "
+        probs.append(f"k is UNDERIVABLE: {len(unlabelled)} of {n} `.lean` commit(s) in base..head carry no "
                      f"decision id ({', '.join(s[:9] for s in unlabelled[:5])})")
     k = len(ids)
     if k < 2:
@@ -429,6 +429,10 @@ def selftest():
     rc, out = check_window(h3, h5, repo=tmp)
     ok(rc == 1 and sum("⛔" in s for s in out) == 2, "RED: two commits and no number at all; both are named",
        plant="two batches without a number pass as one")
+    # ── D812: a record's subject, `Record 9 (D9704): ...`, labels its commit here as in the ledger
+    h6 = commit("X86/A.lean", "def g := 6\n", "Record 9 (D9704): the numbers of the third")
+    ok(file_decisions(h5, h6, "X86/A.lean", repo=tmp) == {"D9704"} and check_window(h3, h6, repo=tmp)[1][0].count("1 decision(s), 2 commit(s)") == 1,
+       "a record's bracket is its commit's number, for the unit's own file and for the window", plant="the bracket read by the ledger alone")
     _, _, probs = window(b0, h3, parse(f"ms {b1} D9701 X86.A -- why"), repo=tmp)
     ok(any("omits D9703" in p for p in probs), "RED: a line that omits a decision which changed its unit's file",
        plant="own-file decision omitted")

@@ -49500,7 +49500,7 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 - D661 §7 found six commits without a decision number by luck, before a K of hours whose record they would have made impossible. `delta_accept.py --check-window` asks it in a second, by the ledger's own `window_batches`.
 - **Red** when an unnumbered `.lean` commit stands beside any other; it names each by sha and subject. One unnumbered commit alone is one batch, and is not asked.
 - **How often:** of the last 45 merges into master ten touch a `.lean` file, and five of the ten are mixed (#222, #238, #240, #273, #276).
-- **It runs in `preflight.sh` and not in CI.** The cure is to write the subjects again. Before a pull request that is free; afterwards it takes a reader's head away from under the read.
+- **It runs in `preflight.sh` and not in CI.** The cure is to write the subjects again. Before a pull request that is free; afterwards it takes a reader's head away from under the read. *(D812: a decision in the subject's first bracket, `Record 71 (D730): ...`, counts as well.)*
 - Red first: today's branch before the repair (six commits named) and after it (green). Five arms in the self-test, on its throwaway repository, and four mutants, each red at its arm: the rule dropped, the exemption dropped, the names dropped, the first form of the rule.
 - **A first reader found two faults in the first form** (reader-gemini at 0f69e9b2). Two commits without any number passed, although no line could apply to them. And the preflight's failure line held backticks in double quotes, so the shell ran `.lean` and the word was missing: only the green side of that line had been driven. Both sides are driven now.
 - Its base is the forge's master. `kernel_delta.resolve_base` prefers a local `master`, and a stale one puts landed commits into the window (it was two merges behind here).
@@ -52642,3 +52642,22 @@ A list without the broadcast compares was refused before that.
 **Why the first one moves.** D807 said that 2,440.0 ms was the one pass there was. It was not: the kernel-delta of the same run had read the module too, printed 3,505.0, and proposed 10,515 in its own text. The module is the same in all four readings, so a factor of 1.7 between the least and the largest is the machines and not the proof. No run has been over 7,320; the line is mended because its reason was false.
 
 **What it does not say.** A ceiling here catches a module that becomes about three times as dear, not one that becomes half as dear again. The count of unfoldings does that (`scripts/ku_delta_budget.txt`: 875,753 and 128,571), and no machine moves it.
+
+## D812 — Row 398 (O4, O114): a record's commit counts for the decision in its bracket (12-25, paris)
+
+**What stood in the way.** This branch brings 54 decisions to master at once, so ku-delta and kernel-delta, which allow a step one batch, are red on it. D632's way out is a line for each red module in `scripts/delta_accept.txt`, judged at the window of all the decisions. The window needs their number, and one commit that changes a `.lean` file and carries no number stops it. Four such commits stand here, and D662's `--check-window` has named them since they were made: 14e4f349, 7075bede, 80c5475b and b2490190. So no line could have been applied to this branch, whatever it said. D662's cure, to write the subjects again, is too late: other branches, readers' pages and decisions name commits that come after them.
+
+**What was done.** Each of the four says its decision, in a bracket and not as its first word: `Record 71 (D730): ...`, `Line 267 answered (D731 section 3): ...`. `kernel_drift.decision_of` reads that form too. The first word still comes first. The bracket counts only if it is the subject's first, begins with the number, and is followed by the colon at once; a quote before it stops the reading, so a `Revert "Record 71 (D730): ..."` has no number, as before. The ledger's `window_batches` and the acceptance's `file_decisions` ask this one function.
+
+**What it changes.** Of the 85 commits of this branch that touch a `.lean` file none is without a number now, and the count goes from 53 to 54: D731 alone is new, for the other three decisions had a commit of their own. In the whole history 162 of 498 such commits do not begin with a number, and 23 of them have this form. No row of the ledger moves: a row keeps the count that it was written with, and `--verify-ledger-all` is green.
+
+**The landing, rehearsed** on the shard files of two runs of CI, each against its own base 706bc227, with a line drafted for every module that is red or undecided:
+
+| job | the run | lines | with the rule as it was | with this one | the largest share of a window |
+|---|---|---:|---|---|---:|
+| ku-delta | 51816358837 at ccd4effd | 7 | red, the number underivable | green | 0.124, Tests.Nonvacuity |
+| kernel-delta | 51810282020 at af7141a6 | 12 | red, the number underivable | green | 0.058, Tests.Nonvacuity |
+
+**Arms.** Five subjects that have a number and six that must have none, a commit of the second form in each script's throwaway repository. Eight changed copies of the rule were run against the self-tests, and each is red at the arm that names its fault: the bracket not read; read before the first word; read behind a quote, without its colon, after the first colon, or as the second bracket; an id of two digits; and `delta_accept.py` left at the first word alone.
+
+**What it does not say.** The lines themselves are not written: they name the base of the landing, so they come with the pull request. A window of 54 decisions is wide, about 45 times what one batch may add, so a green there says little about any one module; what each one costs is in the decision that made it dearer. And a wrong number in a bracket is believed, as a wrong first word is.

@@ -1241,10 +1241,11 @@ def _a_prime_refusal(ms_data, ku, ku_rc):
 # 09-04 walk) is charged AGAINST the landing: it licenses at k / FLAT_BIAS, and
 # its row then records k x the allowance, the flat sum, so the windows that span
 # it are priced by the rule that let it land.
-# ⛔ k IS DERIVED, NEVER TYPED: the distinct leading decision ids of the
-# non-merge commits in base..head that change a `.lean` file. Commits are the
-# wrong unit (the d437 landing: 58 commits, 33 decisions); a `.lean` commit with
-# no leading id makes k underivable, and that REFUSES rather than guessing.
+# ⛔ k IS DERIVED, NEVER TYPED: the distinct decision ids that the subjects of the
+# non-merge commits in base..head carry (`decision_of`), of those that change a
+# `.lean` file. Commits are the wrong unit (the d437 landing: 58 commits, 33
+# decisions); a `.lean` commit whose subject carries no id makes k underivable,
+# and that REFUSES rather than guessing.
 # ⛔ It never inflates a step the per-batch gate passes: a CLEAN per-batch verdict
 # REFUSES here, so k allowances are claimed only by a step that needed them.
 # LIMITS, printed with the verdict: the flat spelling under-states the sum for
@@ -1254,6 +1255,18 @@ def _a_prime_refusal(ms_data, ku, ku_rc):
 FLAT_BIAS = 1.185
 LANDED_WINDOW = "window"
 _DECISION_ID = re.compile(r"^(D\d{3,})(?![0-9])")
+# D812: `Record 71 (D730): ...`. The first bracket, before the subject's first colon and
+# with no quote before it, so `Revert "Record 71 (D730): ..."` carries no id.
+_BRACKET_ID = re.compile(r"^[^:(\"]+ \((D\d{3,})(?![0-9])[^():]*\):")
+
+
+def decision_of(subject):
+    """The one decision id that a commit's subject carries, or None: its first word
+    (`D662 (row 398): ...`), else the head of its first bracket when the colon follows
+    that bracket at once (`Record 71 (D730): ...`, D812). An id anywhere else is a
+    mention, not a label."""
+    m = _DECISION_ID.match(subject) or _BRACKET_ID.match(subject)
+    return m.group(1) if m else None
 
 
 def scale_budgets(default_ms, budgets, floor, c):
@@ -1268,17 +1281,17 @@ def scale_budgets(default_ms, budgets, floor, c):
 
 def window_batches(base, head, repo=ROOT):
     """(ids, n_commits, unlabelled) over the non-merge `.lean` commits base..head:
-    the sorted distinct leading decision ids, how many commits were read, and the
-    shas whose subject carries no leading id."""
+    the sorted distinct decision ids (`decision_of`), how many commits were read, and
+    the shas whose subject carries none."""
     out = kd.git("log", "--no-merges", "--format=%H%x09%s", f"{base}..{head}",
                  "--", "*.lean", cwd=repo)
     ids, n, unlabelled = set(), 0, []
     for line in out.splitlines():
         sha, _, subj = line.partition("\t")
         n += 1
-        m = _DECISION_ID.match(subj)
-        if m:
-            ids.add(m.group(1))
+        d = decision_of(subj)
+        if d:
+            ids.add(d)
         else:
             unlabelled.append(sha)
     return sorted(ids), n, unlabelled
@@ -1299,7 +1312,7 @@ def window_landing_rule(ms_data, default_ms, budgets, floor, ceilings, batches):
     ids, n, unlabelled = batches
     if unlabelled:
         return None, (f"⛔ k is UNDERIVABLE: {len(unlabelled)} of {n} `.lean` commit(s) in "
-                      f"base..head carry no leading decision id, so the decisions this "
+                      f"base..head carry no decision id in their subject, so the decisions this "
                       f"landing carries cannot be counted:\n"
                       + "".join(f"   {s[:9]}\n" for s in unlabelled[:10]))
     k = len(ids)
@@ -2932,7 +2945,7 @@ def selftest():
        "k = 1 REFUSES and names the plain rule", plant="k = 1 window")
     on, why = wrule(w_over, (["D9001", "D9002", "D9003", "D9004", "D9005"], 7, ["a" * 40]))
     ok(on is None and "UNDERIVABLE" in (why or ""),
-       "a `.lean` commit with no leading decision id makes k UNDERIVABLE and REFUSES",
+       "a `.lean` commit with no decision id makes k UNDERIVABLE and REFUSES",
        plant="unlabelled commit ignored")
     on, why = wrule(w_clean, ids5)
     ok(on is None and "Record it plainly" in (why or ""),
@@ -2966,12 +2979,31 @@ def selftest():
     _wb1 = _commit("X86/B.lean", "def e := 4\n", "D96030: a longer id is its own decision")
     ids, n, unl = window_batches(_wb0, _wb1, repo=_dw)
     ok((ids, n, unl) == (["D9601", "D9603", "D96030"], 4, []),
-       f"k is DERIVED from git: distinct leading ids of the `.lean` commits ({ids}, from {n} "
+       f"k is DERIVED from git: distinct ids of the `.lean` commits ({ids}, from {n} "
        f"commits; the docs-only D9602 not counted)", plant="commits counted, not decisions")
     _wb2 = _commit("X86/A.lean", "def f := 5\n", "a fix with no decision id")
     ok(window_batches(_wb0, _wb2, repo=_dw)[2] == [_wb2],
-       "...and a `.lean` commit with no leading id is RETURNED as unlabelled, never dropped",
+       "...and a `.lean` commit with no id is RETURNED as unlabelled, never dropped",
        plant="unlabelled dropped")
+    # ⭐ D812: the second form, on the four subjects that made it needed and on what must stay without a number.
+    for subj, want in (("Record 71 (D730): the last numbers of the model", "D730"),
+                       ("Record 66 (D677, rows 427 and 429): 203,694 cases", "D677"),
+                       ("Line 267 answered (D731 section 3): three comments", "D731"),
+                       ("D810 (D557): the first word is the label", "D810"),
+                       ("D662 (row 398): a bracket with no id", "D662")):
+        ok(decision_of(subj) == want, f"the subject {subj[:34]!r} carries {want}",
+           plant="the bracket not read" if subj[0] != "D" else "the bracket read before the first word")
+    for subj, plant in (('Revert "Record 71 (D730): the last numbers"', "a revert counted as the decision it undoes"),
+                        ("a cure of what (D730) said: two words", "a mention before the colon taken for a label"),
+                        ("three comments: the bound (D730): again", "a bracket after the first colon taken for a label"),
+                        ("Record 71 (row 9) (D730): the second bracket", "a later bracket taken for the first"),
+                        ("Record 71 (D73): two digits", "an id of two digits"),
+                        ("Record 71 (see D730): a bracket that begins with a word", "an id inside the bracket")):
+        ok(decision_of(subj) is None, f"RED: the subject {subj[:44]!r} carries no id", plant=plant)
+    _wb3 = _commit("X86/A.lean", "def g := 6\n", "Record 9 (D9604): a record's commit")
+    ok(window_batches(_wb1, _wb3, repo=_dw) == (["D9604"], 2, [_wb2]),
+       "...and `window_batches` counts it: the bracket's id is in, the fix without one is still returned",
+       plant="window_batches reads the first word alone")
 
     # ── ROW 87: a renamed `.lean` must stay visible to `_changed_paths` (this arm cannot fail for `_touches`; paper, #213) ──
     import tempfile as _tf, shutil as _shu
