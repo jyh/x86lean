@@ -48958,7 +48958,7 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 - **P4.** The census, the forms page and the encodings do not move: no vector and no form is added.
 - **WRONG IF** x86isa disagrees with the model at one of the 32 points. Then the model, or x86isa, is wrong about a condition, and it is reported the same hour.
 
-**Owed before it lands.** The K, shared with T0's. The same question of every other form that reads a flag, and of every pair of state fields (paris-gemini's items 14 and 15): what they find goes into the same states, in this section.
+**Owed before it lands.** The K, shared with T0's. (Read 12-24: D661 §4.) The same question of every other form that reads a flag, and of every pair of state fields (paris-gemini's items 14 and 15): what they find goes into the same states, in this section.
 
 ### 2. Widened before any run: every form that reads a flag, not the conditions alone (12-22, paris z94; the build was still in the queue)
 - **The find** (paris-gemini's item 14, the same solver over every flag that `step` reads). ADOX adds OF, and an ADOX that adds SF passes all 91 states: no pin and no theorem at a memory operand says otherwise. A comment in `Tests/Vectors.lean` said that the states put CF and OF in all four combinations. CF = 0 with OF = 1 occurs in none of them.
@@ -49009,3 +49009,13 @@ A test module is MASK if it calls `kbAgreesK`, `kfAgrees` or `kcAgrees`; STORE i
 ### 3. Not covered
 - The other 150 modules were not read at T0's head. In the whole stack's run each is inside its allowance, so T0's part could be over only if a later batch took as much away.
 - The ms half is katmai's to read, with T0's K. An `ms` line is written from that reading if it asks for one.
+
+### 4. The K, KZ15, against its seal (12-24, paris z160)
+- **The run.** katmai, base 9ebcfb5c → head 9c6ac969, 4 repeats, 8 passes alternated, 4 h 51 min, `kernel_delta.py` exit 0. The head has every `.lean` change of T0; what came after it is prose and the ledger's row. The box ran macOS 27.3.1, and KZ14 had run on 27.2.
+- ⚠️ **The first pass of each side ran on a loud box:** loads of 17 and 30, 2,498 and 2,476 s, where the six others took 2,081 to 2,092. The launch was at 2.38. So the verdict was read twice, on the whole file and without those two passes: exit 0 both times.
+- **C HELD.** The base side's sum is 726 s (KZ14's head: 723), and 159 of 160 units are within 10 % of KZ14's. The new system did not move kernel times.
+- **P1 HELD.** No unit over, undecided or refused. No `ms` line is needed.
+- ⛔ **P2 MISSED on one row of eleven.** `X86.Theorems` was sealed at +30 to +300 ms and reads −10 (+20 without the first passes; the band is 69 and 64). I had priced two theorems by `simp [step, …]` from D628's two and the chain, which rose by 245 together; how much of that was D628's was never read. The other ten rows are inside, `Tests.Vectors` at +57 (sealed +25 to +90, allowed 149) among them.
+- **P3 HELD on the whole file:** of the 149 units outside the table one rises past its band, `Tests.AnchorsEvexGf`, +65 ms or 1.2 %. ⛔ **Without the first passes it is MISSED:** six rise, the most that was sealed, and three of them by more than 2 % of their base (`Tests.AnchorsMmxSil` +14 ms, `Tests.AnchorsShufM` +12, `X86.Program` +5). None uses more than 0.15 of its allowance.
+- **P4 HELD.** The ledger's row is written by `kernel_drift.py --record` on the ms verdict, with no window row.
+- **The whole tree:** 726.0 → 728.1 s.
