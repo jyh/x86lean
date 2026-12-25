@@ -136,7 +136,7 @@ jobs:
           fi
           if [ -n "$RANGE" ]; then
             echo "push delta: $RANGE"
-            python3 scripts/check_private_paths.py --range "$RANGE"
+            python3 scripts/check_private_paths.py --range "$RANGE" --default "$DEF"
             # A row of a list accepts a finding in a commit that the default branch has, never in one that this push brings.
             python3 scripts/check_pr_descriptions.py --range "$RANGE" --default "$DEF"
             # The same commits one at a time, read from git's objects, for all three gates: the scans above read one net diff, and a
