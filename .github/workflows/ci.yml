@@ -1221,6 +1221,11 @@ jobs:
           # D814 (set CX): sharper rows for EVEX forms of the model; each refuses a wrong rule that readers put to the earlier sets
           python3 hwprobe/mk_evexks_rows.py --selftest
           python3 hwprobe/mk_evexks_rows.py --check
+          # D816 (set CY): two more generators of that kind; the second gives set CC's gathers and scatters a base register far from the buffer
+          python3 hwprobe/mk_evexky_rows.py --selftest
+          python3 hwprobe/mk_evexky_rows.py --check
+          python3 hwprobe/mk_evexkz_rows.py --selftest
+          python3 hwprobe/mk_evexkz_rows.py --check
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check

@@ -52721,3 +52721,40 @@ A form can stand in more than one line. The numbers are counted from the generat
 **READ (12-25, run 51839531514, a throwaway branch with set CX alone on ten hosted machines): P1 HELD.** Nine machines have AVX-512, of three models and both vendors: AMD EPYC 9V45 (5) and 9V74 (1), Intel Xeon 6975P-C (3). Each read the 281 rows with 0 disagreements. On each the planted row was the one row that differed, and the planted instruction was refused. The tenth, an AMD EPYC 7763, has no AVX-512 and was not asked. **P2 HELD:** `evidence_table.py --write` moves no line of EVIDENCE.tsv. **P3 is open:** the page credits runs of the whole probe alone. The text above was sealed in fd9a64b9, the parent of the commit that the run built; it was moved over D815 since, and no letter of it changed.
 
 **The pins hold (12-25).** `Tests.AnchorsEvexKs` builds, no error, 13 seconds on this seat's machine: the model gives the wanted answer of all 281 rows. Beside it the same theorems were read with one wrong pin planted at the end. Lean gave one error, at that pin. The axioms of the theorem that the planted one was made from are `propext` and `Quot.sound`. The module has no ceiling yet: that comes from its first run in CI.
+
+## D816 — Rows 598 and 599 (O4): 81 rows more for EVEX forms that are in the model; NOT SEALED YET, it waits for its read (12-25, paris)
+
+**What it is about.** The same readers' question as in D814, put to sets AV, AW, AZ and CC: which wrong rule does every row of a form let through? No form is new here and no model file changes. Set CY has two halves, for they run in two frames.
+
+**The first half** (`hwprobe/mk_evexky_rows.py`): 45 functions, one row each, of 44 forms.
+
+| the instruction | functions | what the row holds | the wrong rule that the older rows let through |
+|---|---:|---|---|
+| vpmaddwd | 6 | all four words 8000H: the sum is 80000000H | a sum that saturates |
+| vpmulhrsw | 6 | 8000H by 8000H is 8000H | a product that saturates |
+| vpmaddubsw | 1 | one sum over the top and one under the bottom | a sum that wraps, or saturates at one end alone |
+| vpabsb, vpabsw, vpabsd | 16 | the most negative value, which stays as it is | a result that saturates |
+| vpalignr | 4, and 1 | a count of 21H gives zero; of 11H, the first source moved by a byte | a count modulo 32, or modulo 16; zero from 17 up |
+| vpsllvd, vpsrlvd, vpsravd | 3 | counts whose low bits are a count in range | a count read as 16, 24 or 31 bits |
+| vpmaxub, vpminub, vpminuw | 6 | equal high halves, the low halves in both orders | an order by the high half |
+| vpclmulqdq | 2 | an imm8 whose two selectors differ | the selectors exchanged |
+
+**The second half** (`hwprobe/mk_evexkz_rows.py`): 36 of set CC's own gathers and scatters, one row each.
+- **A 64-bit index counts with its high half (24 functions).** Set CC's rows let a model pass that reads the low 32 bits: its base register points into the buffer, so each index that hits is a small number. Here the base is moved down by K x scale and each index is K + i, so the address is the old one. K is 0 in its low half and mixed in its high half. An index read at any width from 32 bits up to the last bit that counts, with its sign or without, misses the buffer.
+- **An opmask without a period (12 functions, and the 24 too).** Every mask of set CC has period two, so bit j modulo 4 passed. The mask here is the low bits of 69CDH.
+
+**Held by** two derivations of each row, from the manual and by the older set's own textbook, which must agree. The first half's list of open forms is asked, not typed: the self-test puts each wrong rule to every row that sets AV, AW, AZ and CX have for these instructions, and what no row refuses (58 pairs of a form and a wrong rule, of 144) must be the list. Each new row refuses what it was added for: 58 pairs in the first half, 1,588 in the second.
+
+**The limits, moved by a step (D684's question).** 249 moves in the two rules, one at a time, over the 81 rows: 150 seen, 99 not. Those were read one by one. 69 stand in the branch of a planted fault, 26 say the same thing in another way, and 4 are the edge of the probe's own buffer, which D686 left aside. None is a gap.
+
+**The pins** are `Tests/AnchorsEvexKy.lean`, 81 theorems in two generated blocks. The module builds, no error. In a copy with three planted faults (a wrong bit, and the old base in a gather and in a scatter) Lean refused those three and no other.
+
+**A bit of CPUID that was nearly forgotten.** Two rows run VPCLMULQDQ, which has its own bit (07H.0:ECX[10]), and the frame of sets CJ and CX does not ask for it. On a processor with AVX-512 and without that bit the two would have faulted, and read as two disagreements. It was found while the workflow's step was written, before any run. The first half is now built with `-DKF_ECX7`, as set CH is: each row names the bits it needs, and a processor without them skips it and says so. The self-test holds the bit to the one that set AZ's guard asks for.
+
+**Predictions:**
+- **P1:** each processor with AVX-512 that the forge draws, of both vendors, reads the 81 rows as wanted. A processor without VPCLMULQDQ skips two rows, and then the page credits it with none of the first half. WRONG IF a row differs: then the rule is wrong on that form, or the row is.
+- **P2:** a base put back to its old value (`--plant-base`) makes that gather fault at its own instruction: the address is not canonical.
+- **P3:** no other set's rows move.
+- **P4:** when both vendors have read sets CX and CY in runs of the whole probe, the forms with one row go from 396 to 389, and those of them in the corpus from 109 to 103. 76 lines of EVIDENCE.tsv get 81 rows more, 45 and 36, and no other column of it changes but the sets.
+
+**What it does not say.** That these are the last wrong rules a row lets through. That AVX2's vgatherqpd is held: its two functions in set AL have the same gap in the high half, and that frame was not opened. And a green on hosted machines speaks of the models that were drawn.

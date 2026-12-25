@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """hwprobe/mk_evexky_rows.py — set CY, first half (row 598): sharper rows for EVEX forms that are in the model, in set CE's frame
-(`evexkf_probe.c` built with `-DKF_ZOUT`). No new form. Refereed by SILICON alone (x86isa refuses every EVEX encoding, D481 §1).
+(`evexkf_probe.c` built with `-DKF_ZOUT -DKF_ECX7`). No new form. Refereed by SILICON alone (x86isa refuses every EVEX encoding, D481 §1).
 The second half, the gathers and scatters, is mk_evexkz_rows.py.
 
 WHY. A reader put wrong rules to the rows of sets AV, AW and AZ, and set CX beside them. The forms in `GAPS` let one through: each
@@ -23,6 +23,9 @@ and 2C) over whole vectors, and by the older set's own textbook (`AV.step`, `AW.
 THE LIST IS ASKED, NOT TRUSTED: the selftest puts every wrong rule of `FAULTS` to every row that sets AV, AW, AZ and CX have for these
 instructions, and requires the pairs that no row refuses to be exactly `GAPS`. A form that was no gap, or one left out, reds it.
 
+TWO ROWS NEED ONE CPUID BIT MORE than the frame asks for: VPCLMULQDQ, 07H.0:ECX[10]. Each row names what it needs, and a processor without it
+SKIPS the row and counts it; without the switch the two would fault there and read as disagreements.
+
 THE NAME begins with `evexk`: `mk_evexkw_rows.py` (set BW-W) scans every other `*_ops.S` file here.
 
 Usage: mk_evexky_rows.py [--plant | --plant-op | --asm | --summary | --refuse-wrong | --anchors | --check | --selftest]"""
@@ -44,6 +47,7 @@ import mk_evexkb_rows as CJ  # noqa: E402  set CJ: the frame's assembly and head
 
 REGS, MID, M64 = CJ.REGS, CJ.MID, CJ.M64
 Op = namedtuple("Op", "fn src mn ln sh d a b imm asm old fam k")
+NEEDS = {"vpclmulqdq": 1 << 10}          # CPUID 07H.0:ECX bits beyond the frame's own guard (AVX512F, DQ, BW and VL)
 WIDTH = {"b": 8, "w": 16, "d": 32, "q": 64}
 SH = ("r", "m")
 
@@ -324,11 +328,26 @@ def refuse_wrong():
 
 
 def asm():
-    return CJ.asm_of("evexky", "set CY, first half: sharper rows for EVEX forms that are in the model", OPS, BYTES)
+    t = CJ.asm_of("evexky", "set CY, first half: sharper rows for EVEX forms that are in the model", OPS, BYTES)
+    if t.count("built with -DKF_ZOUT)") != 1:
+        raise SystemExit("⛔ mk_evexky_rows: set CJ's writer no longer names its switch once")
+    return t.replace("built with -DKF_ZOUT)", "built with -DKF_ZOUT -DKF_ECX7)")
 
 
 def header(plant=False, plant_op=False):
-    return CJ.header_of("evexky", "CY", OPS, BYTES, ROWS, PLANT_ROW, plant, plant_op)
+    """set CJ's header, with the bits that each row needs at its end (`rq` of the probe's row under -DKF_ECX7)."""
+    need = {r[0]: NEEDS.get(r[1].mn, 0) for r in ROWS}
+    lines, told = CJ.header_of("evexky", "CY", OPS, BYTES, ROWS, PLANT_ROW, plant, plant_op).split("\n"), []
+    if lines[1:4:2] != ["#if defined KF_ECX7 || !defined KF_ZOUT", "#endif"]:
+        raise SystemExit("⛔ mk_evexky_rows: set CJ's header does not begin with the guard that this one replaces")
+    lines[1:3] = ["#if !defined KF_ECX7 || !defined KF_ZOUT", '#error "set CY rows expect registers and name CPUID bits: -DKF_ZOUT -DKF_ECX7"']
+    for i in range(lines.index("static const struct kfrow KFROWS[] = {") + 1, lines.index("static const struct kzop KZOPS[] = {") - 1):
+        m = re.fullmatch(r'(  \{"(\w+)", .*), (-?\d+)\},', lines[i])
+        told.append(m.group(2))
+        lines[i] = "%s, %s, 0x%08xu}," % (m.group(1), m.group(3), need[m.group(2)])
+    if told != list(need):
+        raise SystemExit("⛔ mk_evexky_rows: the header's rows are not ROWS")
+    return "\n".join(lines)
 
 
 def encode_all():
@@ -422,6 +441,12 @@ def selftest():
         hp = header(**{kw: True}).split("\n")[1:]
         diff = [y for x, y in zip(h0, hp) if x != y]
         say(len(h0) == len(hp) and len(diff) == 1 and OPS[0].fn in diff[0], "--%s changes one line below the banner, %s's" % (kw.replace("_", "-"), OPS[0].fn))
+    bits = {m: int(b, 16) for m, b in ((x, (re.findall(r"#define ZREQ_ECX7 (0x[0-9a-f]+)u", old.header()) or ["0"])[0]) for x, old in (("AV", AV), ("AW", AW), ("AZ", AZ)))}
+    rq = {m.group(1): int(m.group(2), 16) for m in re.finditer(r'(?m)^  \{"(\w+)", .*, 0x([0-9a-f]{8})u\},$', "\n".join(h0))}
+    told = {r[1].mn for r in ROWS if rq[r[0]]}
+    say(len(rq) == len(ROWS) and told == {"vpclmulqdq"} and all(rq[r[0]] in (0, bits[r[1].src]) for r in ROWS) and bits["AV"] == bits["AW"] == 0,
+        "each row names the CPUID bits it needs: %d name one, all of vpclmulqdq, and it is the bit that set AZ's guard asks for (%#x)" % (
+            sum(map(bool, rq.values())), bits["AZ"]))
     sp = os.path.join(HERE, "evexky_ops.S")
     say(os.path.exists(sp) and open(sp, encoding="utf-8").read() == asm() + "\n", "the committed evexky_ops.S is `--asm`'s output")
     say(*anchors_check())

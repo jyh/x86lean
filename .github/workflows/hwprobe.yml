@@ -5826,6 +5826,124 @@ jobs:
             hwprobe/evexks.out
             hwprobe/evexks_plant*.out
 
+      # D816 (set CY, row 598): THE CASES THAT THE MANUAL NAMES AND NO ROW AT EVEX TOOK: words of 8000H, the most negative value, a byte shift past 32.
+      # Set CE's probe with -DKF_ZOUT and -DKF_ECX7: the two VPCLMULQDQ rows are SKIPPED and counted where CPUID lacks it; the plant is no such row.
+      - name: The cases no EVEX row took (set CY, first half); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexky_rows.py --selftest
+          python3 mk_evexky_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexky_rows.py ${v:+--$v} > evexky_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexky_rows${v:+_$v}.h\"/" evexkf_probe.c > evexky_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -DKF_ECX7 -o evexky_probe${v:+_$v} evexky_build${v:+_$v}.c evexky_ops.S
+          done
+
+      - name: The cases no EVEX row took, controls (set CY, first half; the plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexky_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          p=$(name plant); po=$(name plant-op)
+          test -n "$p"; test -n "$po"
+          set +e
+          ./evexky_probe_plant > evexky_plant.out; rc_plant=$?
+          ./evexky_probe_plant-op > evexky_plant-op.out; rc_op=$?
+          set -e
+          grep '^DIFF' evexky_plant.out || true
+          grep '^REFUSED' evexky_plant-op.out || true
+          echo "evexky plant ($p) rc=$rc_plant (want 1) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexky_plant.out)" = 1
+          grep -q "^DIFF $p .*ZMM REGISTERS DIFFER" evexky_plant.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" evexky_plant-op.out
+
+      - name: The cases no EVEX row took, referee (set CY, first half; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexky_probe > evexky.out; rc=$?
+          set -e
+          head -4 evexky.out
+          grep -E '^DIFF|^REFUSED|^SKIP' evexky.out || true
+          tail -1 evexky.out
+          n=$(python3 mk_evexky_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexky probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qE "^rows $n disagreements 0 skipped [0-9]+$" evexky.out
+
+      - name: The cases no EVEX row took (set CY, first half), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexky-${{ matrix.os }}
+          path: hwprobe/evexky*.out
+
+      # D816 (set CY, row 599): SET CC'S GATHERS AND SCATTERS WITH THE BASE REGISTER FAR FROM THE BUFFER, so that a 64-bit index counts with its high half,
+      # and under an opmask without a period. Set CC's functions and its probe, built with -DVS_BASE. The third plant puts one row's base back.
+      - name: Gathers and scatters from a far base (set CY, second half); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkz_rows.py --selftest
+          python3 mk_evexkz_rows.py --refuse-wrong
+          for v in "" plant plant-base plant-op; do
+            python3 mk_evexkz_rows.py ${v:+--$v} > evexkz_rows${v:+_$v}.h
+            sed "s/\"evexvs_rows.h\"/\"evexkz_rows${v:+_$v}.h\"/" evexvs_probe.c > evexkz_build${v:+_$v}.c
+            gcc -O1 -Wall -DVS_BASE -o evexkz_probe${v:+_$v} evexkz_build${v:+_$v}.c evexvs_ops.S
+          done
+
+      - name: Gathers and scatters from a far base, controls (set CY, second half; each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexkz_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          pd=$(name plant); pb=$(name plant-base); po=$(name plant-op)
+          test -n "$pd"; test -n "$pb"; test -n "$po"
+          set +e
+          ./evexkz_probe_plant > evexkz_plant.out; rc_plant=$?
+          ./evexkz_probe_plant-base > evexkz_plant-base.out; rc_pb=$?
+          ./evexkz_probe_plant-op > evexkz_plant-op.out; rc_op=$?
+          set -e
+          grep -E '^DIFF|^     ' evexkz_plant.out evexkz_plant-base.out || true
+          grep '^REFUSED' evexkz_plant-op.out || true
+          echo "evexkz plant ($pd) rc=$rc_plant · plant-base ($pb) rc=$rc_pb (want 1 each) · plant-op ($po) rc=$rc_op (want 2)"
+          test "$rc_plant" = 1
+          test "$(grep -c '^DIFF' evexkz_plant.out)" = 1
+          grep -q "^DIFF $pd .*MEMORY DIFFERS" evexkz_plant.out
+          test "$rc_pb" = 1
+          test "$(grep -c '^DIFF' evexkz_plant-base.out)" = 1
+          grep -qE "^DIFF $pb +RUN want: 1 fault\(s\), signal 11 .* at its instruction$" evexkz_plant-base.out
+          test "$rc_op" = 2
+          grep -q "^REFUSED $po:" evexkz_plant-op.out
+
+      - name: Gathers and scatters from a far base, referee (set CY, second half; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkz_probe > evexkz.out; rc=$?
+          set -e
+          head -2 evexkz.out
+          grep -E '^DIFF|^REFUSED|^     ' evexkz.out || true
+          tail -1 evexkz.out
+          n=$(python3 mk_evexkz_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexkz probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n (run $n, ud 0, pf 0, resumed 0) disagreements 0" evexkz.out
+
+      - name: Gathers and scatters from a far base (set CY, second half), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkz-${{ matrix.os }}
+          path: hwprobe/evexkz*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.

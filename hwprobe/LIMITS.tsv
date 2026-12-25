@@ -31,6 +31,8 @@ mk_evexks_rows.py	D814
 mk_evexkst_rows.py	D684 D686	
 mk_evexkv_rows.py	mask D686	its rows compare a masked run with the same run unmasked, so the merge was moved and no instruction's own rule
 mk_evexkw_rows.py	mask D686	its rows compare a masked run with the same run unmasked, so the merge was moved and no instruction's own rule
+mk_evexky_rows.py	D816	
+mk_evexkz_rows.py	D816	
 mk_evexlo_rows.py	none D686	it compares a function with its own renaming, and has no limit
 mk_evexmd_rows.py	D686	
 mk_evexmm_rows.py	D684 D686	
