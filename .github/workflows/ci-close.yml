@@ -28,6 +28,7 @@ concurrency:
 jobs:
   close:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # ⛔ NO " #" ON THIS LINE: YAML reads a space and a hash as a comment, so `echo "closed #${{ … }}` was cut to
       # `echo "closed` and bash failed on the open quote (the first drive's close run, 47143663928). check 10 holds

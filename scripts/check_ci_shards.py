@@ -277,10 +277,14 @@ CAPPED_JOBS = ("kernel-delta-shard", "kernel-delta", "kernel-delta-redfirst",
                "ku-delta-shard", "ku-delta", "ku-delta-redfirst", "kernel-cost-selftest", "cost-gate-selftests")
 
 
-def _yaml_jobs(text):
-    """The job names of a workflow, in file order (the CLEAN line declares the ones check 11 does not bound)."""
+def job_limits(text):
+    """What the CLEAN line says of the jobs that check 11 does not name: the limit on the job, or none (D787)."""
     import yaml
-    return list(((yaml.safe_load(text) or {}).get("jobs") or {}).keys())
+    rest = {j: b.get("timeout-minutes") for j, b in yaml.safe_load(text)["jobs"].items() if j not in CAPPED_JOBS}
+    say = lambda js: ", ".join(js) or "none"
+    return (f"A limit on the job alone, at which it ends CANCELLED and names no step: "
+            f"{say(f'{j} {m}' for j, m in rest.items() if m is not None)}; NOT BOUNDED, declared: "
+            f"{say(j for j, m in rest.items() if m is None)}")
 
 
 def check_step_timeouts(text):
@@ -387,6 +391,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     concurrency:
       group: ci-${{ github.workflow }}-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -1551,5 +1556,4 @@ print(f"CI shard gate: CLEAN — matrix.shard is 1..{n}, every `selftest-shard` 
       f"{len(GATES)} gate scripts is run by one of the {len(FLOWS)} workflows, but {len(RUN_ELSEWHERE)} that need the oracle (check 17; not read by it: with which "
       f"words, and whether a red reaches anything); and the {len(job_shas(FLOWS))} lines of scripts/ci_jobs.txt are the hashes of the jobs as they stand (check 18; "
       f"not read by it: what an edit does when its hash is written again); and a job that waits for a shard runs only what reads the shards, and ends red if `{SELFTESTS}` did (check 19). "
-      f"NOT BOUNDED, declared: "
-      f"{', '.join(j for j in (_yaml_jobs(text)) if j not in CAPPED_JOBS) or 'none'} (check 11 names its jobs)")
+      f"{job_limits(text)} (check 11 names its jobs)")

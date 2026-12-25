@@ -35,6 +35,7 @@ on:
 jobs:
   trailers:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,6 +75,7 @@ jobs:
   # than settled by the seat that found it.
   private-paths:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -170,6 +172,7 @@ jobs:
   pr-descriptions:
     name: no private-record path or session URL in PR titles/bodies (the forge-side prose)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -197,6 +200,7 @@ jobs:
   verification-claims:
     name: a public verification claim names its check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Council 2026-10-06 ruling 1 (desk AAN): recs 1 and 5 of the saltworks RISC-V post-mortem
     #   (jyh/saltworks docs/POSTMORTEM-riscv-core-2026-10.md §5), ported from saltworks.
     #   rec 1: every "verified" / "proved" / "machine-checked" in a README or paper abstract cites the theorem or
@@ -216,6 +220,7 @@ jobs:
   prose-lean:
     name: a prose claim about a Lean result names its statement and a non-author read
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Council 2026-10-20, ruling 1(b) (objective O88): no prose claim about a machine-checked result goes
     #   public unless it names the Lean statement it paraphrases and a non-author has read the sentence
     #   against that statement. Beside "a public verification claim names its check" (desk AAN), whose
@@ -250,6 +255,7 @@ jobs:
   infra-names:
     name: no refused infrastructure name (x86lean's list) in the tree, the history or a commit message
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:

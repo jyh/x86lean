@@ -5,14 +5,14 @@ artifact-image.yml (its text) 03fd0bc866245d53
 artifact-image.yml emulated 6d4ab4501c6337f8
 artifact-image.yml image 339083040041faa9
 ci-close.yml (beside the jobs) ec0208e19e23a87c
-ci-close.yml (its text) d9b9b545cb15f1df
-ci-close.yml close 259d933407f96bfb
+ci-close.yml (its text) 7bfbb9251d3f2cea
+ci-close.yml close 3a7500b97230c9c9
 ci.yml (beside the jobs) 4f4a2acce726df0c
-ci.yml (its text) de9ba6c417de34e6
-ci.yml build 634217fa8dcd8a84
-ci.yml build-diff 6908d836fd878a36
+ci.yml (its text) 9e34bee34e80ad35
+ci.yml build d5b4fa4856637acd
+ci.yml build-diff 996fb1cd346acd2f
 ci.yml cost-gate-selftests 19158699a470708a
-ci.yml harness-pin-v4270 dff215c8e43e4358
+ci.yml harness-pin-v4270 3b13039bf00d964c
 ci.yml kernel-cost-selftest 57a90147df277151
 ci.yml kernel-delta 1c51013eeb0f7db9
 ci.yml kernel-delta-redfirst 12a4908ce0cd0105
@@ -20,17 +20,17 @@ ci.yml kernel-delta-shard 337c9688104bbe50
 ci.yml ku-delta 7200d75c9a87fa97
 ci.yml ku-delta-redfirst faccbc4eb46b9497
 ci.yml ku-delta-shard 2a55769f0c080f97
-ci.yml selftest e88f35ae3a152db5
-ci.yml selftest-gate a28ed93bb2af998e
+ci.yml selftest 2bc34ff39fb3c3e0
+ci.yml selftest-gate 4ce93ac8c8e7acdc
 hwprobe.yml (beside the jobs) c82a1093efdbd967
-hwprobe.yml (its text) 541f6cc02b29a8b5
-hwprobe.yml legs-ran 3ee6d653aaa860f0
-hwprobe.yml referee 0c2cc90fc6d6814c
+hwprobe.yml (its text) 0cc6617c3df0ac1c
+hwprobe.yml legs-ran 1d3e44f202c86c8b
+hwprobe.yml referee 237047558af7f3c1
 scrub.yml (beside the jobs) 74a58a6f61072aff
-scrub.yml (its text) 3f1d69d648ca0131
-scrub.yml infra-names 7fd8317a7331761b
-scrub.yml pr-descriptions 4f6f88e67704fef9
-scrub.yml private-paths 20deed2e54782c49
-scrub.yml prose-lean 644d87fc2417b0c9
-scrub.yml trailers 7482de6e2140d5a8
-scrub.yml verification-claims b6ea2760334daac9
+scrub.yml (its text) 07f49d79e48ec0d6
+scrub.yml infra-names 81ad469a703c2f44
+scrub.yml pr-descriptions 8dc1be10eb26cb26
+scrub.yml private-paths 166410a49438a10f
+scrub.yml prose-lean 8984450c8fb4305b
+scrub.yml trailers 405c7da24c0628f9
+scrub.yml verification-claims 381772008bf80005

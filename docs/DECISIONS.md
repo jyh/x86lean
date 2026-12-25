@@ -52236,3 +52236,30 @@ The other six are `check_claims.py`, `check_evex_mask.py`, `check_corpus_claims.
 **Held by** 14 arms for the early stop, 17 for the workflows and the caller's git, four for drafts and messages, two for the flags and one for the table. 34 mutants were run: 33 are caught, and the last changes nothing (another condition refuses the same). The workflows run the same 273 self-tests as before, and the tree has the same 27 files that may make a repository, none refused.
 
 **Not run here:** the self-tests of `claimed_forms.py` and `preflight_pool.py` and the whole of `census_redprobe.py`. Each writes more than the 10 MB that the disk of this box allows. CI runs them at the next pull request.
+
+## D787 — Row 565 (O114): fourteen jobs had no time limit of their own (12-25, paris z185)
+
+**What it is about.** A job without `timeout-minutes` that hangs ends at GitHub's limit of 360 minutes. Of the 24 jobs in the five workflows, eight have a limit on each step (D477), two on the job, and 14 had none. paris-gemini counted them and wrote the cure (its item 137).
+
+**What stands now.** Each of the 14 has a limit on the job.
+
+**The limits as they came were not taken.** Two of them would have ended jobs that were good. They stood beside a "measured max" that came from a few runs. Asked of the last 200 completed runs of `ci.yml` and of `scrub.yml`, the last 300 of `hwprobe.yml` and 30 of `ci-close.yml`:
+
+| job | proposed | longest green run, in minutes | now |
+|---|---|---|---|
+| `build` | 180 | 180.7 (50661395115); `lean-action` built from nothing for 118 of them | 240 |
+| `selftest` | 120 | 168.7 (50981382497, ten shards on slow machines); 68.8 with twenty shards; 52.6 since D777, by paris-gemini's reading | 180 |
+| `referee` | 90 | 58.9 (51504237806, macOS) | 120 |
+| `private-paths` | 15 | 5.3 | 20 |
+| `build-diff` | 30 | 7.4, by paris-gemini's reading of its one run | 30 |
+| `harness-pin-v4270`, `infra-names` | 10 | 2.6 and 2.5 | 10 |
+| `prose-lean` | 5 | 3.4 (51769902334); its checkout alone took 189 seconds | 10 |
+| `selftest-gate`, `legs-ran`, `trailers`, `pr-descriptions`, `verification-claims`, `close` | 5 | 0.6 or less | 10 |
+
+None is under 10, for each of these jobs begins with a step that waits for the network, and most of `scrub.yml` is required.
+
+**Held by** check 18 of `check_ci_shards.py`: it was red on the 14 jobs and on the text of the four workflows until the list was written again. No command moved. The limit on `build` stands in check 16's copy of that job too.
+
+**The gate's green line** called five of these jobs "NOT BOUNDED". It says now which jobs have a limit on the job alone, with the minutes, and which have none, both read from `ci.yml`.
+
+**Limits.** At a limit on the job the job ends CANCELLED and names no step, as it did at 360 minutes; D477 has the other way, a limit on each step, for the jobs that come near it. No gate asks a new job for a limit; check 18 only makes its author read it.

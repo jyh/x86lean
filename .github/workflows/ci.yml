@@ -123,6 +123,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     concurrency:
       group: ci-${{ github.workflow }}-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -1471,6 +1472,7 @@ jobs:
   # does not have it (CI-1 is this repo's record of that exact trap).
   selftest-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     concurrency:
       group: ci-${{ github.workflow }}-selftest-gate-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -1506,6 +1508,7 @@ jobs:
     needs: selftest-gate
     if: needs.selftest-gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     concurrency:
       group: ci-${{ github.workflow }}-build-diff-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -1529,6 +1532,7 @@ jobs:
     needs: [selftest-gate, build-diff]
     if: needs.selftest-gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     concurrency:
       group: ci-${{ github.workflow }}-selftest-${{ matrix.shard }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -2356,6 +2360,7 @@ jobs:
       group: ci-${{ github.workflow }}-harness-pin-v4270-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       # ⛔ The override is written BEFORE lean-action runs, because lean-action reads
