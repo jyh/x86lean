@@ -1966,7 +1966,31 @@ def _self_test_inner() -> int:
                             "the ratchet, and without it the arm records but never gates")
         if reaccepted != 0:
             failures.append("history_mode must PASS again after the new debt is recorded")
-        hist_arms = 7
+
+        # --- ARM (h) A HISTORY OF WHICH NOTHING WAS READ IS NOT A CLEAN ONE (row 522, P3). With a reader that gave no line, the mode
+        #     printed OK and ended with 0. The control is a clean history: it has no finding either, and its lines were read.
+        os.makedirs(os.path.join(tmp2, "clean")); os.chdir(os.path.join(tmp2, "clean"))
+        subprocess.run(["git", "init", "-q"], check=True)
+        with open("c.md", "w", encoding="utf-8") as fh:
+            fh.write(CLEAN + "\n")
+        subprocess.run(["git", "add", "-A"], check=True)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "clean"], check=True)
+        nofile = os.path.join(tmp2, "no-such-baseline.tsv")
+        clean_rc, clean_said = drive(False, nofile)
+        real_reader = globals()["_stream_added"]
+        globals()["_stream_added"] = lambda argv: iter(())
+        try:
+            mute_rc, mute_said = drive(False, nofile)
+            mute_write, _ = drive(True, nofile)
+        finally:
+            globals()["_stream_added"] = real_reader
+        if clean_rc != 0 or "OK (1 added lines read; 0 accepted" not in clean_said:
+            failures.append("history_mode must PASS on a clean history whose lines were read")
+        if mute_rc != 1 or "ZERO added lines" not in mute_said:
+            failures.append("history_mode must FAIL, and say why, when not one added line of the history was read")
+        if mute_write != 1 or os.path.exists(nofile):
+            failures.append("--history --write-baseline must write nothing when not one added line was read")
+        hist_arms = 8
     finally:
         os.chdir(here2)
         shutil.rmtree(tmp2, ignore_errors=True)
@@ -2847,8 +2871,12 @@ def commit_introduced(sha: str, parents: list[str], empty: str, keep=None) -> li
     return sorted(cand)
 
 
-def history_findings() -> list[tuple[str, str, str, str]]:
-    """(sha, file, what, line) for every commit reachable from HEAD."""
+def history_findings(read=None) -> list[tuple[str, str, str, str]]:
+    """(sha, file, what, line) for every commit reachable from HEAD. `read[0]` grows by each added line that was asked, a finding or not."""
+    def keep(row):
+        if read is not None:
+            read[0] += 1
+        return _is_hit(row)
     empty = empty_tree_sha()
     out = subprocess.run(["git", "log", "--format=%H %P", "HEAD"],
                          capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -2859,7 +2887,7 @@ def history_findings() -> list[tuple[str, str, str, str]]:
         if not parts:
             continue
         sha, parents = parts[0], parts[1:]
-        for f, what, line in scan(commit_introduced(sha, parents, empty, _is_hit)):
+        for f, what, line in scan(commit_introduced(sha, parents, empty, keep)):
             found.append((sha, f, what, line))
     return found
 
@@ -2907,7 +2935,12 @@ def _history_lines(found) -> list[str]:
 
 def history_mode(write: bool, path: str | None = None) -> int:
     target = path or HISTORY_BASELINE
-    found = history_findings()
+    read = [0]
+    found = history_findings(read)
+    # The population is the lines READ and not the findings: a clean history has none of those (self-test arm (h)).
+    if _is_empty_scan_fatal(range(read[0])):
+        print("FAIL: read ZERO added lines in the history of HEAD. An empty scan is not a clean scan, so this gate does not report success on it.")
+        return 1
     keys = {history_key(sha, f, line) for sha, f, _, line in found}
     ncommits = len({sha for sha, _, _, _ in found})
     if write:
@@ -2946,7 +2979,7 @@ def history_mode(write: bool, path: str | None = None) -> int:
         print("amended, or the debt is accepted by a ruling and recorded here.\n")
         print("\n".join(_history_lines(new)))
         return 1
-    print(f"check_private_paths --history [gate {self_id()}]: OK ({len(found)} accepted "
+    print(f"check_private_paths --history [gate {self_id()}]: OK ({read[0]} added lines read; {len(found)} accepted "
           f"historical finding(s) across {ncommits} commit(s), all in the baseline; "
           f"{len(absent)} baseline entr{'y' if len(absent)==1 else 'ies'} not in this "
           f"history (a branch may predate them -- membership, never existence)). "

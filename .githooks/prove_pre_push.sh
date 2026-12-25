@@ -140,7 +140,7 @@ if [ "${1:-}" != --scanned ]; then
   #   believed only with the child's own last word and with an "ok" line for each check that stands at the left margin of this file, which
   #   is run once and under no condition. The number is counted here and never typed; the checks inside a loop or a function come on top.
   if [ "$crc" -eq 0 ]; then
-    least=$(grep -cE '^(run_push|gate_selftest_as) ' "$0"); oks=$(grep -c '^  ok   ' "$OWN/log")
+    least=$(grep -cE '^(run_push|run_hook|gate_selftest_as) ' "$0"); oks=$(grep -c '^  ok   ' "$OWN/log")
     if [ "$least" -lt 1 ] || [ "$oks" -lt "$least" ] || ! grep -q '^prove_pre_push: PASS ' "$OWN/log"; then
       note "FAIL own-output: exit 0 with $oks ok line(s), where this file has $least checks at its left margin, or without its PASS line"
       crc=1
@@ -1389,6 +1389,102 @@ two_refs red-28-last ok28 red28
 note "ARM 28c the clean one of the two alone (control)                 expect 0"
 run_push 0 green-28-alone origin ok28
 git -C "$W" checkout -q main
+
+# ── ARM 29 to 31 ── ONE GIT CALL OF THE HOOK FAILS, or says a thing that is true and not enough (gemini's reads of x86lean #293). A `git` in front of the
+#   real one answers 128 once and says nothing. `git push` puts git's own folder first in PATH, so for 29 and 30 the hook is run directly, as in ARM MIx.
+#   A fixture of its own: one clean commit on main, here and at origin.
+W="$SBX/w29"; REMOTE="$SBX/r29.git"; REALGIT=$(command -v git)
+mkdir -p "$SBX/shim29" "$W"; cp -R "$SBX/work/.githooks" "$SBX/work/scripts" "$W/"
+cat > "$SBX/shim29/git" <<'SHEOF'
+#!/bin/sh
+case "$*" in
+  *"$FAULT29"*)
+    echo x >> "$SEEN29"
+    if [ "$(grep -c x "$SEEN29")" -eq "$NTH29" ]; then echo "$*" > "$SEEN29.fired"; exit 128; fi ;;
+esac
+exec "$REALGIT" "$@"
+SHEOF
+chmod +x "$SBX/shim29/git"
+git init -q --bare "$REMOTE"; git init -q "$W"; git -C "$W" symbolic-ref HEAD refs/heads/main; git --git-dir="$REMOTE" symbolic-ref HEAD refs/heads/main
+git -C "$W" config user.email prover@example.invalid; git -C "$W" config user.name "pre-push prover"; git -C "$W" config commit.gpgsign false
+git -C "$W" config core.hooksPath .githooks; git -C "$W" remote add origin "$REMOTE"
+git -C "$W" config remote.origin.followRemoteHEAD never   # a fetch of git 2.48 or later writes origin/HEAD, which answers before the names are asked
+commit_file clean29.txt "nothing wrong with this line" "main: one clean commit"; H29=$(git -C "$W" rev-parse HEAD)
+git -C "$W" push -q --no-verify origin main 2>/dev/null && git -C "$W" fetch -q origin || bad "ARM 29 fixture: main did not reach the remote"
+Z29=0000000000000000000000000000000000000000
+run_hook() { # <expected exit> <label> <words of the call that fails, or -> <which one of them> <ref line>
+  want=$1; label=$2; SEEN29="$SBX/seen.$2"; : > "$SEEN29"
+  printf '%s\n' "$5" > "$SBX/ref-line.txt"
+  ( FAULT29=$3; NTH29=$4; [ "$3" = - ] && NTH29=0; PATH="$SBX/shim29:$PATH"; export FAULT29 NTH29 SEEN29 REALGIT PATH
+    cd "$W" && sh .githooks/pre-push origin "$REMOTE" < "$SBX/ref-line.txt" ) > "$OUT" 2>&1; rc=$?
+  if [ "$rc" -eq "$want" ]; then printf '  ok   %-22s exit=%s (expected %s)\n' "$label" "$rc" "$want"; return 0; fi
+  bad "$label: exit=$rc expected=$want"; sed 's/^/         | /' "$OUT"
+}
+fired() { # <label>: the call that was to fail was made, and failed
+  if [ -s "$SBX/seen.$1.fired" ]; then note "       +   $1: this call failed: git $(cut -c1-60 "$SBX/seen.$1.fired")"; else bad "$1: THE FAULT NEVER FIRED, so the arm proves nothing"; fi
+}
+git -C "$W" tag -a clean29 -m "a clean message"; git -C "$W" tag -a leak29 -m "the record is at $PRIVATE_PATH"
+C29=$(git -C "$W" rev-parse refs/tags/clean29); L29=$(git -C "$W" rev-parse refs/tags/leak29)
+note "ARM 29  a tag whose message leaks, and no call fails (control)   expect 1, and 0 for a clean one"
+run_hook 1 red-29-tag - 1 "refs/tags/leak29 $L29 refs/tags/leak29 $Z29"
+expect_out red-29-tag "carries a forbidden shape (named above)"
+run_hook 0 green-29-tag - 1 "refs/tags/clean29 $C29 refs/tags/clean29 $Z29"
+note "ARM 29b git can not say what the pushed object is                expect 1"
+run_hook 1 red-29b-first "cat-file -t $L29" 1 "refs/tags/leak29 $L29 refs/tags/leak29 $Z29"
+fired red-29b-first
+expect_out red-29b-first "carries a forbidden shape (named above)"
+note "ARM 29c nor at a second asking, the hook's or its scan's         expect 1"
+run_hook 1 red-29c-second "cat-file -t $L29" 2 "refs/tags/leak29 $L29 refs/tags/leak29 $Z29"
+fired red-29c-second
+expect_out red-29c-second "pre-push REFUSED: the tag"
+note "ARM 29d a lightweight tag that it can not read is no tag object  expect 1"
+run_hook 1 red-29d-light "cat-file -t $H29" 1 "refs/tags/light29 $H29 refs/tags/light29 $Z29"
+fired red-29d-light
+expect_out red-29d-light "could NOT RUN"
+
+# ARM 30 -- a purge took origin's main back one commit, this clone has not fetched, and git can not say which branch of origin it holds. The hook then
+#   had no default branch, so it never asked whether origin's still holds this clone's copy, and the purged commit (a clean one here) went out again.
+commit_file purged30.txt "nothing wrong with this line" "main: a commit that a purge takes back"; P30=$(git -C "$W" rev-parse HEAD)
+git -C "$W" push -q --no-verify origin main 2>/dev/null; git -C "$W" fetch -q origin; git --git-dir="$REMOTE" update-ref refs/heads/main "$H29"
+no_head() { if git -C "$W" symbolic-ref -q refs/remotes/origin/HEAD >/dev/null; then bad "$1 fixture: this clone has an origin/HEAD, so the two names are never asked"; fi; }
+no_head "ARM 30"
+note "ARM 30  the purged commit again, and no call fails (control)     expect 1"
+run_hook 1 red-30-purged - 1 "refs/heads/main $P30 refs/heads/main $H29"
+expect_out red-30-purged "is not what this clone last fetched"
+note "ARM 30b git can not list this clone's copies of main and master  expect 1"
+run_hook 1 red-30b-no-list "refs/remotes/origin/main" 1 "refs/heads/main $P30 refs/heads/main $H29"
+fired red-30b-no-list
+expect_out red-30b-no-list "could not say which branch of origin it holds"
+#   A clone that holds both: `main` is taken, one name and not two (`sh` is dash on the runner, and dash has no $'\n').
+git -C "$W" fetch -q --prune origin; git -C "$W" update-ref refs/remotes/origin/master "$H29"; git --git-dir="$REMOTE" update-ref refs/heads/master "$H29"
+git -C "$W" reset -q --hard "$H29"; commit_file both30.txt "nothing wrong with this line" "main: a clean commit"
+no_head "ARM 30c"
+note "ARM 30c a clone that holds a main and a master of origin         expect 0"
+run_hook 0 green-30c-both - 1 "refs/heads/both30 $(git -C "$W" rev-parse HEAD) refs/heads/both30 $Z29"
+expect_out green-30c-both "merge-base with refs/remotes/origin/main)"
+git -C "$W" update-ref -d refs/remotes/origin/master; git --git-dir="$REMOTE" update-ref -d refs/heads/master; git -C "$W" reset -q --hard "$H29"
+
+# ARM 31 -- THE OLDEST COMMIT IS NOT THE ONE WITH THE OLDEST DATE. An orphan branch: P has the leak, A and B stand on P, M joins them. A takes the leak out
+#   and is dated before P (a rebase or a wrong clock does that), so by date A was the last of the list, its parent P the base, and P was never read.
+dated() { ( GIT_AUTHOR_DATE="2026-12-24T$1:00 -0800"; GIT_COMMITTER_DATE=$GIT_AUTHOR_DATE; export GIT_AUTHOR_DATE GIT_COMMITTER_DATE; shift; "$@" ); }
+orphan31() { # <branch> <the hour of A>
+  git -C "$W" checkout -q --orphan "$1" && git -C "$W" rm -q -r --cached . >/dev/null
+  dated 12:00 commit_file "p-$1.txt" "the record is at $PRIVATE_PATH" "P: a clean message over a dirty line"; P31=$(git -C "$W" rev-parse HEAD)
+  git -C "$W" rm -q "p-$1.txt"; dated "$2" commit_file "a-$1.txt" "a clean line" "A: the line is gone"
+  git -C "$W" checkout -q --detach "$P31"; dated 13:00 commit_file "b-$1.txt" "a clean line" "B: the other side"; B31=$(git -C "$W" rev-parse HEAD)
+  git -C "$W" checkout -q "$1"; dated 14:00 git -C "$W" merge -q --no-ff -m "M: both sides" "$B31" >/dev/null 2>&1
+  [ "$(git -C "$W" rev-list --count "$1")" = 4 ] || bad "ARM 31 fixture: $1 has not its four commits"
+}
+note "ARM 31  an orphan branch, its dates in order (control)            expect 1"
+orphan31 order31 12:30
+run_push 1 red-31-in-order origin order31
+expect_out red-31-in-order "p-order31.txt"
+note "ARM 31b the same with a child that is dated before its parent     expect 1"
+orphan31 skew31 10:00
+run_push 1 red-31b-skewed origin skew31
+expect_out red-31b-skewed "p-skew31.txt"
+[ -z "$(remote_tip skew31)" ] && note "       +   red-31b-skewed: nothing arrived" || bad "red-31b-skewed: THE LEAK IS ON THE REMOTE"
+git -C "$W" checkout -q -f main
 
 # The victim planted beside the sandbox must be untouched (see "the prover's git environment").
 [ "$(victim_sum)" = "$VICTIM_BEFORE" ] \
