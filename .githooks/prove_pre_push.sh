@@ -1452,7 +1452,7 @@ note "ARM 30  the purged commit again, and no call fails (control)     expect 1"
 run_hook 1 red-30-purged - 1 "refs/heads/main $P30 refs/heads/main $H29"
 expect_out red-30-purged "is not what this clone last fetched"
 note "ARM 30b git can not list this clone's copies of main and master  expect 1"
-run_hook 1 red-30b-no-list "refs/remotes/origin/main" 1 "refs/heads/main $P30 refs/heads/main $H29"
+run_hook 1 red-30b-no-list "refs/remotes/origin/mai[n]" 1 "refs/heads/main $P30 refs/heads/main $H29"
 fired red-30b-no-list
 expect_out red-30b-no-list "could not say which branch of origin it holds"
 # The same commit again, sent to origin by its URL, and `ls-remote` fails (gemini's read of x86lean row 522, LOW 1). The hook took any name but `origin` for another
@@ -1530,6 +1530,47 @@ note "ARM 30n and git can not say whether it holds a copy              expect 1"
 run_hook 1 red-30n-no-say "for-each-ref --count=1 --format=%(refname) refs/remotes/origin/" 2 "refs/heads/up30 $H29 refs/heads/up30 $Z29"
 fired red-30n-no-say
 TO_NAME=; git -C "$W" remote rename up30 origin 2>/dev/null; git -C "$W" config remote.origin.followRemoteHEAD never
+
+# ARM 30o to 30t -- A REMOTE NAMED `origin/sub` KEEPS ITS BRANCHES BELOW refs/remotes/origin/ TOO (row 561, by paris-gemini). Taken for origin's, they let a
+#   leak that was fetched from it pass unread to a third remote (30o), also when that remote is gone and its refs are not (30t: git keeps them while
+#   origin's own refspec covers them); and a clone whose one remote is `origin/sub` was refused a clean push (30p).
+R30SUB="$SBX/r30sub.git"; git init -q --bare "$R30SUB"
+K30O=$(git -C "$W" commit-tree -m "the record is at $PRIVATE_PATH" "$H29^{tree}")
+git -C "$W" remote add origin/sub "$R30SUB"
+git -C "$W" push -q --no-verify origin/sub "$K30O:refs/heads/leak" 2>/dev/null && git -C "$W" fetch -q origin/sub || bad "ARM 30o fixture: origin/sub fetch failed"
+TO_NAME=other30; TO_URL=https://forge.invalid/o/other30
+note "ARM 30o origin can not be asked, a leak from origin/sub to a third  expect 1"
+run_hook 1 red-30o-origin-sub "ls-remote --heads origin" 1 "refs/heads/leak $K30O refs/heads/leak $Z29"
+fired red-30o-origin-sub
+expect_out red-30o-origin-sub "carries a forbidden shape"
+note "ARM 30p no origin, the one remote is origin/sub: clean, then a leak expect 0, 1"
+git -C "$W" remote rename origin tmp30 2>/dev/null || bad "ARM 30p fixture: rename failed"
+git -C "$W" fetch -q origin/sub || bad "ARM 30p fixture: fetch of origin/sub failed"
+TO_NAME=origin/sub; TO_URL="$R30SUB"
+run_hook 0 green-30p-sole-sub - 1 "refs/heads/clean $H29 refs/heads/clean $Z29"
+expect_out green-30p-sole-sub "this clone's copy of its refs was believed"
+run_hook 1 red-30q-sole-sub-leak - 1 "refs/heads/leak $K30O refs/heads/leak $Z29"
+expect_out red-30q-sole-sub-leak "carries a forbidden shape"
+git -C "$W" remote rename tmp30 origin 2>/dev/null || bad "ARM 30q fixture: rename back failed"
+git -C "$W" config remote.origin.followRemoteHEAD never
+note "ARM 30t the same leak when origin/sub is removed, its refs are not  expect 1"
+git -C "$W" fetch -q origin/sub && git -C "$W" remote remove origin/sub 2>/dev/null
+[ -z "$(git -C "$W" remote | grep sub)" ] && git -C "$W" rev-parse --verify --quiet refs/remotes/origin/sub/leak >/dev/null || bad "ARM 30t fixture: a remote that is gone, with its refs, was wanted"
+TO_NAME=other30; TO_URL=https://forge.invalid/o/other30
+run_hook 1 red-30t-removed-sub "ls-remote --heads origin" 1 "refs/heads/leak $K30O refs/heads/leak $Z29"
+fired red-30t-removed-sub
+expect_out red-30t-removed-sub "carries a forbidden shape"
+git -C "$W" update-ref -d refs/remotes/origin/sub/leak
+note "ARM 30s a remote named origin/main is not origin's default branch   expect 0"
+M30=$(git -C "$W" rev-parse --verify --quiet refs/remotes/origin/main) || bad "ARM 30s fixture: this clone has no copy of origin's main"
+R30MAIN="$SBX/r30main.git"; git init -q --bare "$R30MAIN"
+git -C "$W" update-ref -d refs/remotes/origin/main
+git -C "$W" remote add origin/main "$R30MAIN"
+git -C "$W" push -q --no-verify origin/main "$H29:refs/heads/topic" 2>/dev/null && git -C "$W" fetch -q origin/main || bad "ARM 30s fixture: origin/main fetch failed"
+TO_NAME=; TO_URL=
+run_hook 0 green-30s-origin-main - 1 "refs/heads/main $H29 refs/heads/main $H29"
+git -C "$W" remote remove origin/main 2>/dev/null
+git -C "$W" update-ref -d refs/remotes/origin/main/topic && git -C "$W" update-ref refs/remotes/origin/main "$M30" || bad "ARM 30s: the clone's copy of origin's main was not put back"
 
 # ARM 31 -- THE OLDEST COMMIT IS NOT THE ONE WITH THE OLDEST DATE. An orphan branch: P has the leak, A and B stand on P, M joins them. A takes the leak out
 #   and is dated before P (a rebase or a wrong clock does that), so by date A was the last of the list, its parent P the base, and P was never read.
