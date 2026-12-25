@@ -83,6 +83,12 @@ def range_scanners():
     return can, sorted(set(re.findall(r"^\s+run: python3 scripts/(check_\w+\.py) --range HEAD$", wf, re.M)))
 
 
+def default_takers():
+    """The gates that ask what the default branch has, and can be told its name: read from their own text, as range_scanners() is (saltbench's row 454)."""
+    d = os.path.dirname(os.path.abspath(__file__)); hooks = os.path.join(os.path.dirname(d), ".githooks", GATE_SCAN)
+    return sorted(os.path.basename(f) for f in [os.path.join(d, f) for f in range_scanners()[0]] + [hooks] if '"--default"' in open(f, encoding="utf-8").read())
+
+
 def scenario(D):
     """Every case below, with the default branch named D (row 300: kent's MED on row 295 and his LOW on #534, no case drove master)."""
     bs = blocks(WF, D=D)
@@ -160,12 +166,12 @@ def scenario(D):
             ("⭐ F2 a root commit with no common history (the fail-closed arm)", R0, Z, "-", None),
         ]
         fails = 0
-        can, whole = range_scanners(); scanners = sorted([f for f in can if f not in whole] + [GATE_SCAN])
+        can, whole = range_scanners(); scanners = sorted([f for f in can if f not in whole] + [GATE_SCAN]); takers = default_takers()
 
         def run(label, head, before, want, decoy, ref="refs/heads/feat"):
             git(w, "checkout", "-q", "--detach", head)
             if decoy: git(w, decoy[0], f"origin/{D}", decoy[1])
-            got, names, called = [], [], []
+            got, names, called, told = [], [], [], []
             short = (ref or "refs/heads/feat")[len("refs/heads/"):]
             for n, b in enumerate(bs):
                 log = os.path.join(td, f"py-{n}.log")
@@ -178,17 +184,21 @@ def scenario(D):
                 e.pop("BASH_ENV", None); e.pop("ENV", None)
                 r = subprocess.run(["bash", "-e", "-c", b], cwd=w, env=e, capture_output=True, text=True)
                 calls = open(log, encoding="utf-8").read() if os.path.exists(log) else ""
-                scan = re.findall(r"^\.githooks/gate_scan\.py push (?:--\w+-gate scripts/check_\w+\.py ){3}(\S+)$", calls, re.M)
+                scan = re.findall(r"^\.githooks/gate_scan\.py push (?:--\w+-gate scripts/check_\w+\.py ){3}(?:--default \S+ )?(\S+)$", calls, re.M)
                 rs = sorted(set(re.findall(r"--range (\S+)", calls) + scan)); names += re.findall(r"--ref (\S+)", calls)
                 called += re.findall(r"scripts/(\S+) --range ", calls) + [GATE_SCAN] * len(scan)
+                told += [f"{os.path.basename(c.split()[0])} {' '.join(re.findall(r'--default (.*?)(?: |$)', c)) or '-'}" for c in calls.splitlines()
+                         if c.strip() and os.path.basename(c.split()[0]) in takers and (" --range " in c or " push " in c)]
                 got.append(f"rc{r.returncode}:{','.join(rs) or '-'}")
             if decoy: git(w, decoy[0], "-d" if decoy[0] == T else "-D", f"origin/{D}")
             want_s = {"-": "rc1:-", "none": "rc0:-"}.get(want, f"rc0:{want}")
             want_n = [] if want == "-" else [short]   # row 329: the branch's name is asked whatever the range is; one step asks it
             want_c = [] if want in ("-", "none") else scanners   # row 346: each scanner once
-            ok = all(g == want_s for g in got) and names == want_n and sorted(called) == want_c
+            want_t = [] if want in ("-", "none") else [f"{f} {D}" for f in takers]   # with no word, a branch under the other usual name counts too
+            ok = all(g == want_s for g in got) and names == want_n and sorted(called) == want_c and sorted(told) == want_t
             print(f"  {'PASS' if ok else 'FAIL'} [{D}] {label}: want [{want_s}] got {got}" + ("" if names == want_n else f"; the name asked: {names}, want {want_n}")
-                  + ("" if sorted(called) == want_c else f"; the scanners given a range: {sorted(called)}, want {want_c}"))
+                  + ("" if sorted(called) == want_c else f"; the scanners given a range: {sorted(called)}, want {want_c}")
+                  + ("" if sorted(told) == want_t else f"; told the default branch: {sorted(told)}, want {want_t}"))
             return not ok
 
         def fixture(tip, phase):

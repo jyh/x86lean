@@ -132,12 +132,12 @@ jobs:
           if [ -n "$RANGE" ]; then
             echo "push delta: $RANGE"
             python3 scripts/check_private_paths.py --range "$RANGE"
-            # A row of the list accepts a subject in a commit that the default branch has, never in one that this push brings.
+            # A row of a list accepts a finding in a commit that the default branch has, never in one that this push brings.
             python3 scripts/check_pr_descriptions.py --range "$RANGE" --default "$DEF"
             # The same commits one at a time, read from git's objects, for all three gates: the scans above read one net diff, and a
             # clone without the hook, or a push with --no-verify, brings here what a diff does not show (row 407; saltbench #584).
             python3 .githooks/gate_scan.py push --trailers-gate scripts/check_commit_trailers.py \
-              --paths-gate scripts/check_private_paths.py --infra-gate scripts/check_infra_names.py "$RANGE"
+              --paths-gate scripts/check_private_paths.py --infra-gate scripts/check_infra_names.py --default "$DEF" "$RANGE"
           fi
           # The branch name: a merge subject will quote it, and the forge
           # writes that subject where no hook runs.
