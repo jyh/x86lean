@@ -52,7 +52,7 @@ EXCUSED = {
     "hwprobe/reach_table.py": "two of its three arms read run/reach_streams.out, not in git; CI runs the third, --selftest-static",
     "hwprobe/evexpins.py": "a class and no script: its method runs as the --selftest of the generators that import it, and CI runs those",
     "hwprobe/draw_env.sh": "it hands the flag on to the script that it wraps",
-    "scripts/oracle_availability.py": ORACLE + "its arms on the parser and on the cases run first, and CI plants faults in them: oa_parse_redprobe.py. Whole, it writes a driver of 1.6 GB (D784)",
+    "scripts/oracle_availability.py": ORACLE + "its arms on the parser and on the cases run first, and CI plants faults in them: oa_parse_redprobe.py. Whole, by hand, it is three minutes and 10.3 GB, green on 2026-12-25 (D810)",
     "scripts/check_driver_cr4.py": ORACLE + "its arms on the parser stand behind that run, and CI drives them without it: cr4_parse_redprobe.py",
     "scripts/p2_batch_size.py": "it times Lean, and its arms are about the clock of the box; CI runs --check, which reads its inputs",
 }

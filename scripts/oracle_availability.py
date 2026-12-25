@@ -39,7 +39,8 @@ LANE.  Personal lane; ACL2 x86isa is BSD-3 and is CONSULTED BY EXECUTION.
 
 Usage:  oracle_availability.py [--check] [--selftest]
 """
-import collections, contextlib, io, os, re, subprocess, sys, tempfile
+import collections, contextlib, io, os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 import scratch  # scratch dirs that get removed (591 MB leak, 2026-09-09)
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS. This script dispatched on
@@ -3071,33 +3072,63 @@ def _classify_post(lines, case_rips=None):
     return res
 
 
-def measure(forms):
-    """{mnemonic: (executed, refused)} — by EXECUTING, never by reading a catalogue."""
-    sel = pre_states()
-    case_rips = [_case_rip(c) for c in sel]
-    body = []
-    for mn, _asm, hexbytes, _exp in forms:
-        tag = tag_of(mn)
-        for i, c in enumerate(sel):
-            body.append(rewrite(c, i, tag, hexbytes))
+# Row 557 (2026-12-25): one ACL2 that holds every case is over 4 GB. A slice of 100 forms at 93 pre-states has its peak at 3.6 GB, so three at a time are 11 GB.
+SLICE, JOBS = 100, 3
+
+
+def in_slices(forms, run):
+    """The readings that `run` gives for each slice of `forms`, ADDED UP by tag. Two forms under one tag then have too many records, and report()
+    refuses them; if a later slice took an earlier one's place they would read as one good form."""
+    res = {}
+    with ThreadPoolExecutor(JOBS) as pool:
+        for part in pool.map(run, [forms[k:k + SLICE] for k in range(0, len(forms), SLICE)]):
+            for tag, seen in part.items():
+                res[tag] = tuple(map(sum, zip(res.get(tag, (0, 0, 0, 0)), seen)))
+    return res
+
+
+def run_slice(forms, sel, case_rips):
+    """{tag: (executed, refused, stalled, unparseable)} of one ACL2 run: every one of `forms` at every pre-state of `sel`."""
     tmp = scratch.mkdtemp(prefix="x86lean-avail-")
     cases = os.path.join(tmp, "cases.lsp")
-    open(cases, "w", encoding="utf-8").write('(in-package "X86ISA")\n(defconst *x86lean-cases*\n \'(\n'
-                           + "".join(body) + "))\n")
+    with open(cases, "w", encoding="utf-8") as fh:
+        fh.write('(in-package "X86ISA")\n(defconst *x86lean-cases*\n \'(\n')
+        for mn, _asm, hexbytes, _exp in forms:
+            for i, c in enumerate(sel):
+                fh.write(rewrite(c, i, tag_of(mn), hexbytes))
+        fh.write("))\n")
     drive = os.path.join(tmp, "drive.lsp")
-    open(drive, "w", encoding="utf-8").write(
-        '(include-book "projects/x86isa/tools/execution/init-state" :dir :system :ttags :all)\n'
-        '(include-book "projects/x86isa/machine/x86" :dir :system :ttags :all)\n'
-        "(set-fmt-hard-right-margin 100000 state)\n(set-fmt-soft-right-margin 99000 state)\n"
-        '(ld "scripts/x86isa_driver.lisp")\n(ld "%s")\n(in-package "X86ISA")\n'
-        "(x86l-run-all *x86lean-cases* x86 state)\n" % cases)
+    with open(drive, "w", encoding="utf-8") as fh:
+        fh.write(
+            '(include-book "projects/x86isa/tools/execution/init-state" :dir :system :ttags :all)\n'
+            '(include-book "projects/x86isa/machine/x86" :dir :system :ttags :all)\n'
+            "(set-fmt-hard-right-margin 100000 state)\n(set-fmt-soft-right-margin 99000 state)\n"
+            '(ld "scripts/x86isa_driver.lisp")\n(ld "%s")\n(in-package "X86ISA")\n'
+            "(x86l-run-all *x86lean-cases* x86 state)\n" % cases)
     out = os.path.join(tmp, "out.txt")
-    with open(out, "w", encoding="utf-8") as fh:
-        subprocess.run([ACL2], stdin=open(drive, encoding="utf-8"), stdout=fh, stderr=subprocess.STDOUT)
+    with open(out, "w", encoding="utf-8") as fh, open(drive, encoding="utf-8") as src:
+        rc = subprocess.run([ACL2], stdin=src, stdout=fh, stderr=subprocess.STDOUT).returncode
     # See D170 (three-valued classifier: refused, stalled where rip == case's entry RIP, executed),
     # 2026-09-09 sibling sweep (unparseable POST / init-error counted in `un`, never residual `executes`),
     # and D177 (RE_RIP pinned to 16 lowercase hex digits); row 557 compares against each case's own `:rip`.
-    return _classify_post(open(out, encoding="utf-8"), case_rips), len(sel)
+    with open(out, encoding="utf-8") as fh:
+        lines = fh.readlines()
+    res = _classify_post(lines, case_rips)
+    got, want = sum(map(sum, res.values())), len(forms) * len(sel)
+    if got != want:      # report() refuses the forms; this says what the run itself said
+        print(f"⛔ the slice from {forms[0][0]} to {forms[-1][0]}: {got} of {want} records, ACL2's rc {rc}; its last lines:\n{''.join(lines[-8:])[-800:]}", file=sys.stderr)
+    if not scratch.KEEP:
+        shutil.rmtree(tmp, ignore_errors=True)      # some 60 MB a slice: they do not wait for the end of the process
+    return res
+
+
+def measure(forms):
+    """({tag: (executed, refused, stalled, unparseable)}, the number of pre-states) — by EXECUTING, never by reading a catalogue."""
+    if not shutil.which(ACL2):      # asked first: the pre-states take a minute
+        raise SystemExit(f"⛔ no ACL2 at {ACL2}. A worktree has none of its own: name one with ACL2=")
+    sel = pre_states()
+    case_rips = [_case_rip(c) for c in sel]
+    return in_slices(forms, lambda part: run_slice(part, sel, case_rips)), len(sel)
 
 def report(forms, res, n, quiet=False):
     bad = []
@@ -4772,6 +4803,30 @@ def parse_arms():
             got = ex.code
         if got != (0 if what == "CONTROL" else 2):
             fails.append(("rewrite(): " + what, f"got {got!r}"))
+    # row 557: the slices ask every form once; one that brings nothing, or two forms under one tag, is refused by report(); a refusal inside one ends the run
+    arms += 1
+    fs, asked = [("f%d" % k, "", "90", "executes") for k in range(2 * SLICE + 1)], []
+
+    def two_records(part):
+        asked.append(part)
+        return {tag_of(f[0]): (2, 0, 0, 0) for f in part}
+
+    def refused(forms, run):
+        return [mn for mn, _why in report(forms, in_slices(forms, run), 2, quiet=True)]
+
+    for what, got, want in (("CONTROL: nothing is refused", refused(fs, two_records), []),
+                            ("each form once, no slice over its size", (sorted(f[0] for p in asked for f in p), max(map(len, asked))), (sorted(f[0] for f in fs), SLICE)),
+                            ("a slice that brings nothing", refused(fs, lambda p: {} if fs[-1] in p else two_records(p)), [fs[-1][0]]),
+                            ("one tag in the first slice and the last", refused(fs[:-1] + fs[:1], two_records), [fs[0][0]] * 2)):
+        if got != want:
+            fails.append(("the slices: " + what, f"got {str(got)[:90]}"))
+    try:
+        in_slices(fs, lambda p: sys.exit(2))
+        got = 0
+    except SystemExit as ex:
+        got = ex.code
+    if got != 2:
+        fails.append(("the slices: a refusal inside one ends the run", f"got {got!r}"))
     # and a record without its RIP is refused, not read at the usual one
     try:
         with contextlib.redirect_stdout(io.StringIO()):

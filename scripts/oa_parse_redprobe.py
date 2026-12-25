@@ -2,7 +2,7 @@
 """⭐⭐ THE RED PROBE FOR `oracle_availability.py`'s PARSE ARMS AND ITS ROTATION
 COVERAGE (QUEUE 0b(6), the sibling sweep).
 
-Same method as `scripts/cr4_parse_redprobe.py`: four defects planted one at a
+Same method as `scripts/cr4_parse_redprobe.py`: six defects planted one at a
 time into an IN-MEMORY copy of the shipped module, each required to fire.  The
 tree is never edited.  Build-free, no oracle, ~0.1 s.
 
@@ -58,6 +58,12 @@ PLANTS = [
   "arms 1,2 (both positive controls)"),
  ("Q-D  report() stops refusing on unparsed records",
   [("        if un:", "        if False:")], "arm 7 (report's refusal)"),
+ ("Q-E  a slice's reading takes the place of an earlier one's (row 557)",
+  [("                res[tag] = tuple(map(sum, zip(res.get(tag, (0, 0, 0, 0)), seen)))\n", "                res[tag] = seen\n")],
+  "the slices: one tag in the first slice and the last"),
+ ("Q-F  the forms behind the last whole slice are not asked (row 557)",
+  [("for k in range(0, len(forms), SLICE)]", "for k in range(0, len(forms) - SLICE + 1, SLICE)]")],
+  "the slices: the control, and each form once"),
 ]
 
 def run_with(src, fn):
