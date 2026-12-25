@@ -75,9 +75,8 @@ A row asks one state. A form with few rows shares its rule with others in most c
 - `ud1l` `m,r32`, VEX or legacy, 0 in user space
 - `ud1l` `r32,r32`, VEX or legacy, 0 in user space
 
-29 forms more have vectors of which some cases were computed a third time and some were not:
+17 forms more have vectors of which some cases were computed a third time and some were not:
 
-- `addq` `r64,m`, VEX or legacy, 93 cases computed, 1,914 in user space
 - `btcl` `r32,m`, VEX or legacy, 196 cases computed, 0 in user space
 - `btcq` `r64,m`, VEX or legacy, 138 cases computed, 0 in user space
 - `btcw` `r16,m`, VEX or legacy, 121 cases computed, 0 in user space
@@ -93,19 +92,8 @@ A row asks one state. A form with few rows shares its rule with others in most c
 - `lock btsq` `r64,m`, VEX or legacy, 71 cases computed, 0 in user space
 - `btsw` `r16,m`, VEX or legacy, 214 cases computed, 0 in user space
 - `btw` `r16,m`, VEX or legacy, 121 cases computed, 0 in user space
-- `cmovneq` `m,r64`, VEX or legacy, 125 cases computed, 345 in user space
-- `cmpb` `i,m`, VEX or legacy, 93 cases computed, 67,271 in user space
-- `cmpl` `i,m`, VEX or legacy, 93 cases computed, 83,201 in user space
-- `cmpl` `m,r32`, VEX or legacy, 93 cases computed, 9,073 in user space
-- `leaq` `m,r64`, VEX or legacy, 1,395 cases computed, 338,490 in user space
 - `leave` (no operand), VEX or legacy, 5 cases computed, 97 in user space
-- `movb` `r8,m`, VEX or legacy, 93 cases computed, 67,753 in user space
-- `movl` `m,r32`, VEX or legacy, 93 cases computed, 324,640 in user space
 - `movq` `m,mm`, VEX or legacy, 93 cases computed, 4,945 in user space
-- `movq` `m,r64`, VEX or legacy, 465 cases computed, 897,019 in user space
-- `movq` `r64,m`, VEX or legacy, 279 cases computed, 419,637 in user space
-- `subq` `m,r64`, VEX or legacy, 279 cases computed, 22,561 in user space
-- `xchgl` `r32,m`, VEX or legacy, 186 cases computed, 578 in user space
 
 ## Forms whose every case stops
 

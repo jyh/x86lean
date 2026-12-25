@@ -1,4 +1,4 @@
-# record 71, 205972 cases, run 51563977670 at bd0e3cca3e9a
+# record 71, 205972 cases, run 51787236669 at 5de01b112337
 vector	computed by	cases	stops	not computed
 adc_acc_b	check_int_cases.py	126	0	0
 adc_acc_l	check_int_cases.py	126	0	0
@@ -38,7 +38,7 @@ add_acc_q	check_int_cases.py	93	0	0
 add_acc_w	check_int_cases.py	93	0	0
 add_b	check_int_cases.py	93	0	0
 add_d	check_int_cases.py	93	0	0
-add_fs_rmw_q	check_int_cases.py	0	0	93
+add_fs_rmw_q	check_int_cases.py	93	0	0
 add_mi_b	check_int_cases.py	93	0	0
 add_mi_l	check_int_cases.py	93	0	0
 add_mi_q	check_int_cases.py	93	0	0
@@ -250,9 +250,9 @@ cmp_acc_b	check_int_cases.py	93	0	0
 cmp_acc_l	check_int_cases.py	93	0	0
 cmp_acc_q	check_int_cases.py	93	0	0
 cmp_acc_w	check_int_cases.py	93	0	0
-cmp_fs_errno_d	check_int_cases.py	0	0	93
-cmp_fs_mi_b	check_int_cases.py	0	0	93
-cmp_fs_rm_d	check_int_cases.py	0	0	93
+cmp_fs_errno_d	check_int_cases.py	93	0	0
+cmp_fs_mi_b	check_int_cases.py	93	0	0
+cmp_fs_rm_d	check_int_cases.py	93	0	0
 cmp_h8d	check_int_cases.py	93	0	0
 cmp_h8s	check_int_cases.py	93	0	0
 cmp_mi_b	check_int_cases.py	93	0	0
@@ -543,7 +543,7 @@ fm_cmovge_rr_q	check_int_cases.py	125	0	0
 fm_cmovl_rm_q	check_int_cases.py	125	0	0
 fm_cmovl_rr_q	check_int_cases.py	125	0	0
 fm_cmovle_rr_q	check_int_cases.py	125	0	0
-fm_cmovne_rm_q	check_int_cases.py	0	0	125
+fm_cmovne_rm_q	check_int_cases.py	125	0	0
 fm_cmovne_rm_w	check_int_cases.py	125	0	0
 fm_cmovns_rm_q	check_int_cases.py	125	0	0
 fm_cmovns_rm_w	check_int_cases.py	125	0	0
@@ -573,8 +573,8 @@ fm_lea_bi8d	check_int_cases.py	93	0	0
 fm_lea_i4	check_int_cases.py	93	0	0
 fm_lea_i8	check_int_cases.py	93	0	0
 fm_lea_i8d	check_int_cases.py	93	0	0
-fm_mov_fs_0	check_int_cases.py	0	0	93
-fm_mov_fs_b	check_int_cases.py	0	0	93
+fm_mov_fs_0	check_int_cases.py	93	0	0
+fm_mov_fs_b	check_int_cases.py	93	0	0
 fm_mov_hh_b	check_int_cases.py	93	0	0
 fm_mov_hi_b	check_int_cases.py	93	0	0
 fm_mov_hm_b	check_int_cases.py	93	0	0
@@ -702,7 +702,7 @@ ldmxcsr_m	-	0	0	0
 ldmxcsr_m4	-	0	0	0
 lea	check_int_cases.py	93	0	0
 lea_d	check_int_cases.py	93	0	0
-lea_fs_abs_q	check_int_cases.py	0	0	93
+lea_fs_abs_q	check_int_cases.py	93	0	0
 lea_rip_q	check_int_cases.py	93	0	0
 lea_same_q	check_int_cases.py	93	0	0
 leaveq	check_int_cases.py	5	0	88
@@ -908,11 +908,11 @@ mmx_pxor_rm	check_int_cases.py	93	0	0
 mmx_pxor_rr	check_int_cases.py	93	0	0
 mov_b	check_int_cases.py	93	0	0
 mov_d	check_int_cases.py	93	0	0
-mov_fs_abs_d	check_int_cases.py	0	0	93
-mov_fs_abs_q	check_int_cases.py	0	0	93
-mov_fs_base_q	check_int_cases.py	0	0	93
-mov_fs_store_b	check_int_cases.py	0	0	93
-mov_fs_store_q	check_int_cases.py	0	0	93
+mov_fs_abs_d	check_int_cases.py	93	0	0
+mov_fs_abs_q	check_int_cases.py	93	0	0
+mov_fs_base_q	check_int_cases.py	93	0	0
+mov_fs_store_b	check_int_cases.py	93	0	0
+mov_fs_store_q	check_int_cases.py	93	0	0
 mov_gs_abs_q	check_int_cases.py	93	0	0
 mov_ld_l	check_int_cases.py	93	0	0
 mov_mi_b	check_int_cases.py	93	0	0
@@ -1568,8 +1568,8 @@ sub_acc_q	check_int_cases.py	93	0	0
 sub_acc_w	check_int_cases.py	93	0	0
 sub_b	check_int_cases.py	93	0	0
 sub_d	check_int_cases.py	93	0	0
-sub_fs_canary_rax	check_int_cases.py	0	0	93
-sub_fs_canary_rdx	check_int_cases.py	0	0	93
+sub_fs_canary_rax	check_int_cases.py	93	0	0
+sub_fs_canary_rdx	check_int_cases.py	93	0	0
 sub_gs_canary_rax	check_int_cases.py	93	0	0
 sub_gs_canary_rdx	check_int_cases.py	93	0	0
 sub_mi_b	check_int_cases.py	93	0	0
@@ -1937,7 +1937,7 @@ xadd_same_l	check_int_cases.py	93	0	0
 xadd_same_q	check_int_cases.py	93	0	0
 xchg_al_ah	check_int_cases.py	93	0	0
 xchg_ar_w	check_int_cases.py	93	0	0
-xchg_fs_d	check_int_cases.py	0	0	93
+xchg_fs_d	check_int_cases.py	93	0	0
 xchg_m_b	check_int_cases.py	93	0	0
 xchg_m_d	check_int_cases.py	93	0	0
 xchg_m_q	check_int_cases.py	93	0	0

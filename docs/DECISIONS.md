@@ -52373,8 +52373,8 @@ No workflow has one of these shapes: the pool reads the same 142 and 3 gates fro
 **The third computation left out every operand behind `%fs:`** (16 vectors, 1,520 cases; paris-gemini's item 81), and said that FS's base is not in the records. The harness sets it, as it sets GS's. `scripts/check_int_cases.py` has both now, and the other base that `fsBareBase` gives a load with no displacement and no index.
 
 - **LEA was wrong beside it, and no vector showed it:** its rule added GS's base to what LEA writes. The manual's effective address has no base in it. No vector is an LEA behind `%gs:`; the one behind `%fs:` was not computed.
-- **Asked here of the real emitter and of x86isa:** 1,520 of 1,520 cases computed, 128,064 fields and more, no finding. With LEA's old rule 93 findings, with the two bases exchanged 1,704; without the bare base 186 cases are not computed, and two arms of the self-test stop.
-- `docs/THIRD.tsv` still says that these 16 are not computed. A whole differential writes it, and the hosted run of this change is under way.
+- **Asked here of the real emitter and of x86isa:** 1,520 of 1,520 cases computed, 145,920 fields, no finding. With LEA's old rule 93 findings, with the two bases exchanged 1,704; without the bare base 186 cases are not computed, and the self-test stops.
+- **The whole differential on a hosted machine, run 51787236669:** 205,972 cases, none unexplained, no finding of the third computation. `docs/THIRD.tsv` moved in the 16 vectors and in the line that names its run. Twelve forms of `docs/EVIDENCE.tsv`, `movq` and `leaq` from memory among them, had some cases computed a third time and some not; each has all of them now. 17 such forms are left.
 
 **`hwprobe/LIMITS.tsv` gave four files a reason that was not so:** "no function builds its rows". D686 had asked for a function named `build`. `mk_mmxsil_rows.py`, `mk_kmask_rows.py` and `mk_klogic_rows.py` have a rule. Each number of it, one up and one down, and each `<` for `<=`, over their own rows:
 
