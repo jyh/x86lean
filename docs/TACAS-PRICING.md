@@ -354,9 +354,9 @@ reaches for first.** So the judgment is re-taken rather than left standing on a 
                                        for an UNBOUNDED loop; a 24,707-line proof library
                                        K: functional post-conditions over loops, 10 programs
                                                          ⇒ WEAKER THAN x86isa AND K  [read "THIRD OF THREE" until 09-12: Sail has NO theorems — G1 §1d]
-  decode                bytes, via XED, trust NAMED in TRUSTBASE.md
+  decode                no decoder: AST by hand, clang's bytes, trust NAMED in TRUSTBASE.md  [read "bytes, via XED" until 12-21: no output of XED was ever used]
                                        x86isa: bytes, SDM transcription + 5.8% XED
-                                       K: DOES NOT DECODE BYTES AT ALL   ⇒ we are second of three
+                                       K: DOES NOT DECODE BYTES AT ALL   ⇒ OF THE THREE, ONLY x86isa DECODES  [read "we are second of three" until 12-22: that counted a decoder x86lean does not have]
   claim gating          every coverage number derived from TWO independent sources, CI failing
                         if the prose disagrees; the undefined SET derived not declared; a
                         REFUSAL stated as a theorem       ⇒ NOTHING ELSE IN THE TABLE DOES THIS

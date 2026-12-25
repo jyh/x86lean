@@ -2413,6 +2413,37 @@ jobs:
           echo "align probe rc=$rc (want 0)"
           test "$rc" = 0
 
+      # ⭐ D635, T0 of system mode: INT3 is a TRAP (SIGTRAP, RIP past it) and UD1 a FAULT (SIGILL, RIP at it), and UD1's memory
+      # operand is never read (an address in page 0 still gives SIGILL). x86isa refuses both and `bothRefused` compares nothing
+      # after a refusal, so this is the only referee of the kind and the RIP. ⚠️ An emulator is not a referee (D457); under
+      # Rosetta this probe hung in the kernel on the dev box (D635 §2).
+      - name: T0 trap and fault (D635); build the probe
+        working-directory: hwprobe
+        run: gcc -O1 -Wall -o t0_probe t0_probe.c
+
+      - name: T0 control (a NOP in each row's place reds all four rows)
+        working-directory: hwprobe
+        run: |
+          ./t0_probe --cpuid
+          set +e
+          ./t0_probe --plant > t0_plant.out; prc=$?
+          set -e
+          cat t0_plant.out
+          echo "t0 plant rc=$prc (want 1) · DIFF $(grep -c '^DIFF' t0_plant.out) (want 4)"
+          test "$prc" = 1
+          test "$(grep -c '^DIFF' t0_plant.out)" = 4
+
+      - name: T0 referee (D635 P2)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./t0_probe > t0.out; rc=$?
+          set -e
+          cat t0.out
+          echo "t0 probe rc=$rc (want 0) · OK $(grep -c '^OK' t0.out) (want 4)"
+          test "$rc" = 0
+          test "$(grep -c '^OK' t0.out)" = 4
+
       # ⭐ D448 step (c), SET AQ: RDSSPQ and INCSSPQ at CPL 3 with shadow stacks as the OS leaves them, a MEASUREMENT: each row
       # prints NO FAULT and RAX after, or the signal and whether it arrived at the instruction's own address, beside the
       # processor's brand and CPUID CET_SS. rc 0 means every row was read; no expectation is compared yet.

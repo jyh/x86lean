@@ -414,6 +414,12 @@ acc,imm · rh"
   -- is why the refusal carries `MsErr.byDesign` rather than `.unimplemented`.
   , { mnemonic := "ud2", shapes := "no operands", note := "#UD by definition",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A UD2" }
+  -- T0 of system mode (D635): `T-exact` for `ud2`'s reason. INT3's meaning is #BP, a trap (RIP past it); UD1's is #UD, a
+  -- fault (RIP at it). The differential sees only that each stops; the RIP is silicon's to referee (D635 P2).
+  , { mnemonic := "int3", shapes := "no operands (CC)", note := "#BP, a trap: RIP past it",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A INT n/INTO/INT3/INT1" }
+  , { mnemonic := "ud1", shapes := "r, m (0F B9 /r; the operand is never read)", note := "#UD by definition",
+      tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UD" }
   , { mnemonic := "retq", shapes := "no operands", note := "near return, pops rip",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A RET" }
   , { mnemonic := "leaveq", shapes := "no operands", note := "rsp := rbp; pop rbp",

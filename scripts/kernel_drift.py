@@ -557,10 +557,10 @@ def _touches(base, head, paths, repo=ROOT):
 #   (3) no tracked `.lean` file in that revision imports its module.
 # Any condition unreadable (no lakefile, no tomllib, a parse error) ⇒ None ⇒ the
 # `.lean` bucket, the conservative direction. [[feedback-widening-a-gate-needs-a-second-source]]
-# ⚠️ SCOPE: this reaches `gap()` only, the ledger's missing-row count. It does NOT change
-# `kernel_delta.null_pair_reason` (a PROFILER_PATH, so editing it would itself cost a row),
-# so the kernel-delta job still MEASURES such a pair. That reading is a free null-model
-# control: every profiled input is identical on both sides.
+# SCOPE: `gap()`, the ledger's missing-row count, and since row 390 (D650 §2) the two delta
+# jobs too: `kernel_delta.null_pair_reason` asks this predicate, so such a pair is not measured.
+# (Until then the job measured it as "a free null-model control". On #292 that cost 13
+# runner-hours and a red on noise.)
 def _tree_paths(rev, repo=ROOT):
     return [p for p in kd.git("ls-tree", "-r", "--name-only", "--full-tree", rev,
                               cwd=repo).split("\n") if p.strip()]

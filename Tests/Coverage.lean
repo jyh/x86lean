@@ -802,7 +802,8 @@ register file, so a row for it would claim a form the model cannot execute. -/
 -- ⭐ D437 part A adds 7: `minpd`, `maxpd` (`.vbin`/`.vbinm`), `prefetcht1`, `prefetcht2` (`.prefetch`), `sfence`,
 --   `lfence`, `pause` (`.hintop`). `mfence` is `siliconTable`'s row (x86isa refuses it).
 -- ⭐ D441 §13 adds 2: `sqrtps` (`.vsqrtps`, since D295) and `sqrtpd` (`.vsqrtpd`), register forms.
-theorem roster_size_is_244 : rosterSize = 244 := by decide
+-- ⭐ D635 (T0 of system mode) adds 2: `int3` (a trap) and `ud1` (a fault), `ud2`'s class.
+theorem roster_size_is_246 : rosterSize = 246 := by decide
 
 /-- ⭐⭐ P1 BATCH 20 — THE VECTOR COUNT, PINNED IN THE KERNEL, so that
 `scripts/kernel_cost.py` can divide by it.
@@ -886,7 +887,9 @@ def vectorCount : Nat := vectors.length
 -- both sides and priced by a plant. Runs, no new coverage ROW.
 -- ⭐ D600 adds 100: one for each operand shape docs/FORM-COVERAGE.md counted with no vector (86), twelve LEAs for the address kinds, and two loads through FS with no displacement. Runs, no new coverage ROW.
 -- ⭐ D619 adds 31: the locked forms of the corpus that only an unlocked vector had, 15 of user space and 16 of the kernel. Runs, no new coverage ROW.
-theorem vector_count_is_1676 : vectorCount = 1676 := by decide
+-- ⭐ D635 adds 3: `int3` and `ud1` at a register and a memory form. Both models refuse each, so they say "it stops";
+--   the kind and the RIP are silicon's (`hwprobe/t0_probe.c`).
+theorem vector_count_is_1679 : vectorCount = 1679 := by decide
 
 /-- ⭐⭐ THE CLAIM THAT `movdqa` AND `movdqu` ARE ONE OPERATION BETWEEN REGISTERS,
 AS A THEOREM RATHER THAN THE COMMENT THAT FIRST STATED IT.
@@ -2137,6 +2140,9 @@ def isMemDestVector (v : Vec) : Bool :=
     | .nop _ => false
     | .endbr64 => false
     | .ud2 => false
+    -- T0 (D635): both stop before writing anything; `ud1`'s operand is never read, let alone written.
+    | .int3 => false
+    | .ud1 _ => false
     | .ret => false
     | .leave => false
     -- ⭐ P1 BATCH 13.  `.movbe` IS THE FIRST NEW MEMORY-DESTINATION FORM SINCE
