@@ -20,12 +20,21 @@
   `scripts/axiom_gate_selftest.sh` is the standing evidence that the allowlist fires.
 
 ## Decode trust
-The model's AST is produced by Intel XED (Apache-2.0) in phase 1; a Lean decoder for the covered
-subset is a later phase. Until then, "this instruction's bytes mean this AST node" is TRUSTED, not
-proven, and the coverage table carries a decode-trust column saying so per form.
+No decoder is part of this repository. The AST beside each differential vector is WRITTEN BY HAND, and its bytes and length
+are clang's, assembled from the vector's own text and assembled again in CI (`scripts/check_encodings.py`). So "this
+instruction's bytes mean this AST node" is TRUSTED, not proven, in two steps: that clang's bytes are the instruction the text
+names, and that the AST is that instruction.
 
-The asm front end (`scripts/asm_front.py`, D297) sits on the same trust line with a different
-decoder: it maps the AT&T text an `objdump` prints (LLVM or GNU binutils) onto the AST, and takes
+The second step is TESTED wherever a referee runs. x86isa decodes the bytes with a decoder of its own, and a processor
+decodes them on silicon, so an AST for another instruction shows as a disagreement in every case where the two leave
+different states, an undefined flag apart. A form that neither has run rests on the hand alone.
+
+⛔ Until 2026-12-21 this section said that Intel XED produces the AST. No output of XED was ever used. The coverage
+table's decode-trust column still prints the label `XED (trusted)`, the decoder that the first plan named; the label is
+kept, and the docstring of `DecodeTrust` in `X86/Coverage.lean` says what it means. A Lean decoder for the covered subset is a later phase.
+
+The asm front end (`scripts/asm_front.py`, D297) sits on the same trust line, and there a
+decoder does run, `objdump`'s: the front end maps the AT&T text an `objdump` prints (LLVM or GNU binutils) onto the AST, and takes
 each instruction's length from the byte count the disassembler printed. So for a translated program,
 "these bytes mean this text" is the disassembler's claim, TRUSTED. "This text means this AST node"
 is the front end's claim, TESTED rather than proven: its selftest translates every differential
@@ -92,7 +101,7 @@ exception flags they raise into it (`Cpu.withSimd`), and the differential compar
   answer for a machine where they are clear.
 
 **RC is READ, since sub-group B1 (D268):** `mulss`/`mulsd`, and since B2 (D271) `addss`/`addsd`/`subss`/`subsd`/
-`divss`/`divsd`, round under MXCSR bits 13–14, and every
+`divss`/`divsd`, round under MXCSR bits 13–14, as do the later forms that round (conversions, square roots, packed arithmetic), and every
 pre-state index meets all four modes. Tininess is detected AFTER rounding, the rule x86isa and both
 processors below follow.
 
@@ -118,12 +127,14 @@ another, so the processor belongs to a RUN, not to the runner label. B4's 127 in
 byte-identical outputs on the EPYC and the i7-8700B (D274). The 155 rows the differential cannot carry are kernel
 pins in `Tests/Anchors.lean` (D267 §2, D268, D271, D273), so for those rows the model is checked against rules
 processors confirmed (two for B0–B2's rows, three for B3's). That is still not a co-simulation of `step`.
+These counts are as of B4. The later sets are in `hwprobe/README.md`, and their pins in the `Tests/Anchors*.lean` files, except the bit-string rows, which have none.
 
 ## Kernel cost
-Kernel time is measured in CI and gated at a registered ceiling; a blowup on a composite is a stop
-condition, posted, never worked around by defeq.
+Kernel time is measured, and CI gates the change that a commit makes to it (`scripts/kernel_delta.py`). A blowup on a composite is
+a stop condition, posted, never worked around by defeq. The absolute ceilings of `scripts/kernel_ceilings.txt` were a gate until
+2026-09-04. `scripts/kernel_cost.py` still prints them, and its line `kernel-cost gate FAILED` is a reading, not a verdict.
 
 P0 MEASUREMENT (`scripts/kernel_cost.py`, the §3.3 measurement): **606 ms of kernel (type-checking)
 time across the whole development**, 18 modules, on the three-axiom route. The measurement is
-reported, not obeyed — the axiom base was fixed by ruling, not by this number. Ceilings are
+reported, not obeyed — the axiom base was fixed by ruling, not by this number. The ceilings were
 registered per module at 3x baseline with a 50 ms floor (docs/DECISIONS.md D8).

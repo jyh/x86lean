@@ -32,7 +32,7 @@ derived from the table. *Prose does not refuse; §2 records what it cost to lear
 | **axiom base of theorems** | exactly `[propext, Classical.choice, Quot.sound]`, CI-gated over the library — **MEASURED** | **zero** `defaxiom`, **zero** `skip-proofs` in 190 `.lisp` files; 6 `defttag` in 5 files, all in execution/instrumentation/syscall/virtualization layers — **MEASURED AT THE SOURCE** (§1c.1) | **not well-posed** — K is a rewriting logic, not a proof assistant with an axiom list; its prover is `kprove` + Z3, so the trust base is K + the SMT solver — **RECORDED** (§1c.4) | **not applicable — the translator ignores `defthm` wholesale**, so the Sail model carries no theorems to have an axiom base — **MEASURED AT THE SOURCE** (§1c.5) |
 | **proof support demonstrated** | ⛔ *read "7 machine-checked memory-safety theorems over 4 routines" until 2026-09-13 — no stated rule reproduces it (D232)*: a safety theorem for each of **6** routines, `CLAIMS.tsv[proof_sample_routines]`; cost model `19 + ~7.7/label` measured at 2–7 labels — **MEASURED** | 8 verified program families (**559** theorem forms) over a separate 24,707-line / 603-form proof-utility library; `copyData-is-correct` is **full functional correctness + fault-freedom for a loop of any length below 2^14** (its preconditions carry `(unsigned-byte-p 14 n)`; *read "unbounded" until 2026-10-14*) — **MEASURED AT THE SOURCE** (§1c.2) | 10 `kprove` reachability specs over 13 claim rules, with functional post-conditions and loop invariants, plus an 846-line / 201-rule verification-lemma library. Its README calls these *"few applications of our formal semantics"* — **MEASURED AT THE SOURCE** (§1c.4) | **NONE, BY CONSTRUCTION** — `tr_ignore`: *"forms we can ignore wholesale. E.g. `defthm`"* — **MEASURED AT THE SOURCE** (§1c.5) |
 | **undefined-bit treatment** | explicit oracle in the state; `UNDEF`-seeding precedent taken from x86isa — RECORDED | an `undef` **seed counter** feeding `create-undef`, an **`encapsulate`d CONSTRAINED function** — so *nothing* about equality is provable. Its own docs: *"an undefined value is different from another undefined value, and also all the known values"* — **MEASURED AT THE SOURCE** (§1c.10) | a single distinguished **constant** `undefMInt` (and `undefBool`) written straight into the flag, in 491 of 3,064 per-instruction files (497 counted the string `undef`, see §1c.6) — **MEASURED AT THE SOURCE** (§1c.6) | **REPLACED, NOT DROPPED** — `prelude.sail`: *"In the ACL2 model, undefined values for things like flags just return zero. Here we use Sail's builtin `undefined`"*, via `undef_read_logic()`; an `undefined_flags` **mask** is threaded through `write_user_rflags` (144 hits in `shifts_spec.sail` alone) — **MEASURED AT THE SOURCE** (§1c.10) |
-| **decode** | Intel XED consumed as the AST; decode trust named in `TRUSTBASE.md` — MEASURED | a **22,042-line in-tree ACL2 transcription of SDM Vol. 2 Appendix A**, from which the dispatch functions are *generated* in ACL2 — ⚠️ **but NOT purely SDM: 138 of its 3,192 entries (4.3%, the x87 escape block) were machine-generated from XED data files by `xedscan.py`, 9 of them commented out as UNDOCUMENTED encodings from `xed-isa.txt`, so 129 live (§1c.9, corrected 2026-10-14 from 186)** — **MEASURED AT THE SOURCE** (§1c.3, §1c.9) | ⛔ **IT DOES NOT DECODE MACHINE BYTES AT ALL.** `x86-loader.k` parses GNU **assembler source** (`.text`, `.data`, `.globl`, `.comm`); `syntax Opcode ::= "adcb"` is a MNEMONIC, not a byte. **Zero** files mention `modrm`, `ModRM` or `REX` — **MEASURED AT THE SOURCE** (§1c.8) | inherited from x86isa's maps via the translator; `decoding_and_spec_utils.sail` + the generated `*_opcodes_dispatch.sail` — **MEASURED AT THE SOURCE** (§1c.5) |
+| **decode** | **no decoder**: the AST beside each vector is written by hand, its bytes are clang's; decode trust named in `TRUSTBASE.md` (until 2026-12-21 this said Intel XED; no output of it was ever used) — **MEASURED** (`scripts/check_source_roles.py`: no script runs XED, and CI runs clang) | a **22,042-line in-tree ACL2 transcription of SDM Vol. 2 Appendix A**, from which the dispatch functions are *generated* in ACL2 — ⚠️ **but NOT purely SDM: 138 of its 3,192 entries (4.3%, the x87 escape block) were machine-generated from XED data files by `xedscan.py`, 9 of them commented out as UNDOCUMENTED encodings from `xed-isa.txt`, so 129 live (§1c.9, corrected 2026-10-14 from 186)** — **MEASURED AT THE SOURCE** (§1c.3, §1c.9) | ⛔ **IT DOES NOT DECODE MACHINE BYTES AT ALL.** `x86-loader.k` parses GNU **assembler source** (`.text`, `.data`, `.globl`, `.comm`); `syntax Opcode ::= "adcb"` is a MNEMONIC, not a byte. **Zero** files mention `modrm`, `ModRM` or `REX` — **MEASURED AT THE SOURCE** (§1c.8) | inherited from x86isa's maps via the translator; `decoding_and_spec_utils.sail` + the generated `*_opcodes_dispatch.sail` — **MEASURED AT THE SOURCE** (§1c.5) |
 
 ---
 
@@ -231,8 +231,8 @@ what has semantics (`inst->fn` non-nil). Goel's paper says **400+ opcodes** for 
 CORROBORATION.*** Putting 3,192 beside 3,155 in a positioning table would be the single most
 misleading thing this file could do, and it would look like diligence.
 ⇒ **THE CONTRAST THAT IS REAL:** their decode trust base is the **fidelity of a 22,042-line hand
-transcription of SDM Appendix A**, checkable by reading; ours is **Intel XED**, an external library we
-do not verify, named as such in `TRUSTBASE.md`. Neither is uniformly better and the paper should say
+transcription of SDM Appendix A**, checkable by reading; ours is **an AST written by hand beside clang's bytes**,
+not proved, named as such in `TRUSTBASE.md` (until 2026-12-21 this said Intel XED; no output of it was ever used). Neither is uniformly better and the paper should say
 which risk it took and why.
 ⭐ **AND ONE THING TO STEAL:** x86isa publishes DECODED-vs-IMPLEMENTED as a first-class distinction,
 catalogued by SDM section. `docs/COVERAGE.md`'s 500/525 is the same idea; their presentation is better.
@@ -358,8 +358,8 @@ than asserted.
         iloc ( mi(64,0)) |-> storedInstr ( movl %edi , -20 ( %rbp ) , .Operands )
 ```
 ⇒ **K's semantics is defined over PARSED ASSEMBLY. The decoding is done outside K, by the toolchain,
-before the model sees anything.** x86isa decodes bytes from its own SDM transcription; we decode bytes
-via XED; **K decodes nothing.**
+before the model sees anything.** x86isa decodes bytes from its own SDM transcription; we decode
+nothing: the AST is written by hand beside clang's bytes (until 2026-12-21 this said Intel XED; no output of it was ever used); **K decodes nothing** either.
 ⛔ **THIS CELL FIRST READ** *"decode is part of the K definition itself (`x86-fetch-execute.k`,
 `x86-syntax.k`); no external decoder — RECORDED (its README's directory guide)"*. **That is wrong in
 its subject and it was wrong in the flattering direction for K** — I inferred "K defines its own
@@ -398,9 +398,9 @@ claim only — says *"x86isa itself uses XED's tables via `xedscan.py`"*. §1c.3
 hand transcription of the SDM; ours is XED"*. **Both models reach for XED, and x86isa reaches for it
 exactly where the SDM is weakest** — the x87 escape encodings the manual tables separately, and
 instructions the manual does not document at all. That is a better sentence for the paper than the
-clean one, and it is the one that is true.
-📌 **What remains genuinely different is the SHARE and the DECLARATION**, not the presence: XED is our
-decode path for everything and is named as a trust component in `TRUSTBASE.md`; for x86isa it is 4.3%
+clean one, and it is the one that is true. ⛔ **IT WAS NOT: corrected 2026-12-21. x86lean never used any output of XED; only x86isa does.**
+📌 **What remains genuinely different is the SHARE and the DECLARATION**, not the presence: the hand-written AST is our
+trust component for every vector, named in `TRUSTBASE.md` (until 2026-12-21 this said Intel XED; no output of it was ever used); for x86isa XED is 4.3%
 of the maps, nine of whose entries are commented-out undocumented encodings. ⚠️ **I have NOT checked whether x86isa states a trust position on
 XED anywhere, and I am not claiming it does not.**
 ⇒ ⛔ **THIS IS THE SECOND DECODE CLAIM I HAVE HAD TO CORRECT TODAY** (§1c.8 was the first, about K).

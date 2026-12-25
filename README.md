@@ -36,7 +36,7 @@ unchanged, not assumed.
 It is built from public sources only: the Intel SDM for the intent, ACL2 x86isa
 as the executable oracle every differential run is checked against, the K
 semantics of x86-64 read mechanically as a coverage source, Sail as a planned
-third reference, and Intel XED for decoding.
+third reference, and clang for the bytes of every differential vector.
 
 Where the SDM leaves a bit undefined the model does not pick a value: it draws
 one from an oracle carried in the state, so no theorem can depend on it.
@@ -48,16 +48,15 @@ co-simulates it against K's test suite — so agreement with it would test the
 translator, not a second semantics. K has never been executed here. **One
 executable oracle has actually been run, and this paragraph used to call it
 three.** The whole main tier
-depends on exactly the three standard Lean axioms and nothing else, gated per
+depends on nothing beyond the three standard Lean axioms, gated per
 declaration in CI.
 
 ### What it covers
 
 - **Scope.** The integer instruction set of 64-bit mode as a user program sees
-  it, and the SSE/SSE2 forms listed below (with SSE3's `movddup`, the one form
-  from a later extension) in their legacy (non-VEX) encoding:
-  registers, flags, RIP, RSP, the XMM registers and MXCSR, a byte-addressed
-  memory, and the undefined-bit oracle. Single-threaded, one instruction at a
+  it, and the MMX, SSE and VEX forms that [`docs/COVERAGE.md`](docs/COVERAGE.md)
+  lists: registers, flags, RIP, RSP, the MMX, XMM and YMM registers and MXCSR, a
+  byte-addressed memory, and the undefined-bit oracle. Single-threaded, one instruction at a
   time.
 - **Instructions.** 200 mnemonics in 1298 differentially tested forms, covering
   504 of the 525 rows of the P1 roster — the rows are K's grammar of encodable
@@ -90,57 +89,46 @@ declaration in CI.
   with zero unexplained disagreements; disagreements inside SDM-undefined
   regions are recorded as such per form. Agreement is evidence gathered by
   execution, never a theorem about the other model.
-- **Refereed by a processor, not differentially (D330, D334, D335, D336, D338).**
-  30 more mnemonics are implemented that ACL2 x86isa refuses to execute, so no
-  differential vector can exist for them: `mulx`, the BMI group and `movnti`;
-  six SSSE3/SSE4.1 legacy-SSE shuffle, align, insert and extract mnemonics —
-  `pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`; eleven SSE-legacy
-  packed-integer arithmetic mnemonics at both xmm shapes —
-  `pmaddwd` `pmaddubsw` `pmullw` `pmulhrsw` `pmuludq` `paddsw` `psubusw`
-  `psubusb` `pmaxsw` `psadbw` `packssdw` (two of them SSSE3); and the three
-  SHA-NI SHA-256 mnemonics at both xmm shapes — `sha256msg1` `sha256msg2`
-  `sha256rnds2` (its implicit `%xmm0` included), whose rows also carry FIPS
-  180-4's "abc" block computed by a textbook SHA-256. Each is checked by
-  `hwprobe/` — rows derived from the SDM's rules, run on hosted x86-64 runners'
-  processors — and the model is pinned to the same rows by `decide`. The rows
-  are chosen, not swept over the pre-states, and none is counted in the 199
-  above; `docs/COVERAGE.md` lists them in their own table.
+- **Refereed by a processor, not differentially.** 110 more mnemonics are
+  implemented that ACL2 x86isa refuses to execute at these shapes, so the
+  differential carries no vector for them. 66 are VEX vector instructions, and 44
+  are general-purpose and legacy SSE ones (nine of these are BMI instructions,
+  which are VEX-encoded too). They have their own table in
+  [`docs/COVERAGE.md`](docs/COVERAGE.md): `mulx` and the BMI group, `movnti`,
+  SSSE3 and SSE4.1 shuffles, inserts and extracts, packed integer arithmetic from
+  SSE2 to SSE4.1, `movntdqa`, the AES-NI round instructions, the three SHA-NI SHA-256
+  instructions, whose rows also carry FIPS 180-4's "abc" block computed by a
+  textbook SHA-256, and VEX forms of integer and floating-point instructions.
+  Each is checked by `hwprobe/` — rows derived from the SDM's rules, run on
+  hosted x86-64 runners' processors — and the model is pinned to the same rows by
+  `decide`. The rows are chosen, not swept over the pre-states, and none is
+  counted in the 200 above. The MMX forms of seven of them are in the
+  differential, in a table of their own.
+  *(Until 2026-12-21 this item counted 30 mnemonics.)*
 
 ### What it does not cover — yet
 
-- **Not in scope.** Everything EVEX-encoded (AVX-512: no ZMM or mask
-  register), and VEX beyond the 56 mnemonics `docs/COVERAGE.md` lists: 33
-  VEX.128 and VEX.256 register twins of main-table rows in the differential
-  (V3, V6), with the memory forms of 26 packed binary kinds (V9a) and of the
-  six packed moves, loads and stores (V9b) and `vmovddup`'s memory source (D359)
-  at both lengths; the moves' aligned
-  kinds' #GP (16 bytes at VEX.128, 32 at VEX.256) is refereed by a processor,
-  since x86isa executes those forms. And 23 VEX forms refereed
-  by a processor (V4 at VEX.128; V7, V8b and V8c at both lengths; V8c adds
-  `vpbroadcastd` and the memory forms of `vpmaddwd`, `vpmulhrsw`, `vpmaddubsw`
-  and `vpackssdw`). So YMM appears only as those forms' operands; there is no
-  other AVX/AVX2 instruction (no FMA, no gather, no cross-lane permute), and no
-  other VEX memory form. SSSE3 and SSE4 beyond the eight mnemonics refereed by a processor
-  above (`pshufb` `palignr` `pinsrd` `pinsrq` `pextrd` `pextrq`, and the SSSE3
-  `pmaddubsw` `pmulhrsw`), the SHA extensions beyond the three SHA-256
-  mnemonics above (no `sha1*`), x87, MMX beyond
-  `movd`/`movq` and twenty-three packed operations (D402, D404), the rest of SSE3, the SSE/SSE2 forms not listed above, segmentation and paging, privileged
-  and system instructions, interrupts and exceptions beyond the faults named
-  below, memory ordering and multi-threading, 32-bit and 16-bit modes. The
+- **Not in scope: an instruction form that [`docs/COVERAGE.md`](docs/COVERAGE.md)
+  does not list.** That file is generated from the model's own tables, and names
+  each mnemonic, its operand shapes and its referee. It lists 100 VEX vector
+  mnemonics (33 twins of main-table rows and `vzeroupper` in the differential,
+  and 66 refereed by a processor) and 13 VEX-encoded BMI ones. So YMM appears
+  only as those forms' operands.
+- **Whole classes that are out:** everything EVEX-encoded (AVX-512: no ZMM or
+  mask register); FMA, gathers and the cross-lane permutes; x87; the SHA-1
+  instructions; segmentation beyond the FS and GS bases, and paging; privileged
+  and system instructions; interrupts and exceptions beyond the faults named
+  below; memory ordering and multi-threading; 32-bit and 16-bit modes. The
   vectors' SIMD content by class is derived, not written here:
   [`docs/PRIMITIVE-CENSUS.md`](docs/PRIMITIVE-CENSUS.md).
-  *(Until 2026-10-20 the first clause read "AVX and everything VEX- or
-  EVEX-encoded (so no YMM or ZMM register)". It was false from V3 (D341) on,
-  in the under-claiming direction, and no gate reads a scope sentence.)*
-  *(Until 2026-10-23 the twins' clause read "`vpxor` also in its VEX.128
-  memory form", false from V9a (D353) on, the same under-claiming direction.)*
-  *(Until 2026-09-30 these two bullets said the scope was the integer
-  instruction set and that SSE was out of scope. Both were written on 09-03,
-  and the first vector semantics landed on 09-04; the list below them was the
-  current one.)*
-- **No decoder yet.** "These bytes mean this instruction" is trusted to Intel
-  XED and recorded as trusted in the coverage table. A Lean decoder for the
-  covered subset is a later phase.
+  *(Until 2026-12-21 a list written by hand stood here. It counted 56 VEX
+  mnemonics, and left out instructions that were modelled.)*
+- **No decoder.** The syntax tree beside each differential vector is written by
+  hand and its bytes come from clang, so "these bytes mean this instruction" is trusted, not
+  proved. It is tested wherever a referee runs, because x86isa and a processor
+  each decode the bytes themselves. A Lean decoder for the covered subset is a
+  later phase. *(Until 2026-12-21 this file said that Intel XED decodes. No
+  output of XED was ever used.)*
 - **Rows of the roster not modelled, with the reason** — 21 of 525, and
   **nothing on that list is merely undone**:
   - 19 rows the oracle does not implement (the BMI group and `movnti`), so no
@@ -170,9 +158,12 @@ declaration in CI.
   - 0 rows of available work. This is what the number means: the residue is
     fully accounted for, and the partition is checked rather than asserted.
 - **Faults** are modelled as refusals of `step`, not as exception delivery:
-  division by zero and quotient overflow, `ud2`, non-canonical addresses.
+  division by zero and quotient overflow, `ud2`, a misaligned operand where the
+  instruction requires alignment, a branch or return to a non-canonical address,
+  and a non-canonical address for the byte that a bit-string instruction touches.
 - **Hardware co-simulation** against a real x86-64 processor is planned and not
-  yet run. ACL2 x86isa is the only oracle so far.
+  yet run. ACL2 x86isa is the only oracle the differential runs; the rows it
+  cannot carry are refereed against processors instead (`hwprobe/`).
 
 ### How to use it
 
@@ -277,7 +268,7 @@ toolchain is pinned in `lean-toolchain`.
 
 | gate | what it asserts |
 |---|---|
-| `scripts/axiom_gate.sh` | every declaration in `X86` depends on exactly `propext`, `Classical.choice`, `Quot.sound` |
+| `scripts/axiom_gate.sh` | every declaration in `X86` depends on nothing beyond `propext`, `Classical.choice`, `Quot.sound` |
 | `scripts/axiom_gate_selftest.sh` | the gate FIRES on a real `native_decide` — red-first, not a fixture |
 | `scripts/check_tier_isolation.sh` | no module under `X86/` imports the native tier |
 | `scripts/check_encodings.py` | every `Instr.len` and byte string agrees with a real assembler |
@@ -358,8 +349,8 @@ rotates · the bit-test group · the width-changing and two-destination moves ·
 the loop group and the flag-control singles · NOP/UD2/RETQ/LEAVEQ, including the
 first form whose whole meaning is a FAULT.
 
-**Refused rather than approximated**, each with its reason recorded: `xchg` at
-memory (implicit LOCK, an atomicity claim a single-threaded model cannot make),
-`bswap` at 16 bits (the SDM leaves the whole result undefined, so the
-undefined-BIT oracle is the wrong instrument), and the bit-string `m,r` shape of
-BT/BTS/BTR/BTC (modelled since D331).
+**Refused rather than approximated**, with its reason recorded: `bswap` at 16
+bits (the SDM leaves the whole result undefined, so the undefined-BIT oracle is
+the wrong instrument). Two forms that stood here are modelled now: `xchg` at
+memory (its implicit LOCK is recorded, not verified) and the bit-string `m,r`
+shape of BT/BTS/BTR/BTC (D331).
