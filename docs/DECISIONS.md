@@ -52647,9 +52647,9 @@ A list without the broadcast compares was refused before that.
 
 **What stood in the way.** This branch brings 54 decisions to master at once, so ku-delta and kernel-delta, which allow a step one batch, are red on it. D632's way out is a line for each red module in `scripts/delta_accept.txt`, judged at the window of all the decisions. The window needs their number, and one commit that changes a `.lean` file and carries no number stops it. Four such commits stand here, and D662's `--check-window` has named them since they were made: 14e4f349, 7075bede, 80c5475b and b2490190. So no line could have been applied to this branch, whatever it said. D662's cure, to write the subjects again, is too late: other branches, readers' pages and decisions name commits that come after them.
 
-**What was done.** Each of the four says its decision, in a bracket and not as its first word: `Record 71 (D730): ...`, `Line 267 answered (D731 section 3): ...`. `kernel_drift.decision_of` reads that form too. The first word still comes first. The bracket counts only if it is the subject's first, begins with the number, and is followed by the colon at once; a quote before it stops the reading, so a `Revert "Record 71 (D730): ..."` has no number, as before. The ledger's `window_batches` and the acceptance's `file_decisions` ask this one function.
+**What was done.** Each of the four says its decision, in a bracket and not as its first word: `Record 71 (D730): ...`, `Line 267 answered (D731 section 3): ...`. `kernel_drift.decision_of` reads that form too. The first word still comes first. The bracket counts only if it is the subject's first, begins with the number, and is followed by the colon at once; a quote before it stops the reading (*D813: a single quote did not; the two forms are named whole now*), so a `Revert "Record 71 (D730): ..."` has no number, as before. The ledger's `window_batches` and the acceptance's `file_decisions` ask this one function.
 
-**What it changes.** Of the 85 commits of this branch that touch a `.lean` file none is without a number now, and the count goes from 53 to 54: D731 alone is new, for the other three decisions had a commit of their own. In the whole history 162 of 498 such commits do not begin with a number, and 23 of them have this form. No row of the ledger moves: a row keeps the count that it was written with, and `--verify-ledger-all` is green.
+**What it changes.** Of the 85 commits of this branch that touch a `.lean` file none is without a number now, and the count goes from 53 to 54: D731 alone is new, for the other three decisions had a commit of their own. In the whole history 162 of 498 such commits do not begin with a number, and 23 of them have this form (*D813: 4 since the rule names the two forms; the other 19 lie before this branch*). No row of the ledger moves: a row keeps the count that it was written with, and `--verify-ledger-all` is green.
 
 **The landing, rehearsed** on the shard files of two runs of CI, each against its own base 706bc227, with a line drafted for every module that is red or undecided:
 
@@ -52661,3 +52661,15 @@ A list without the broadcast compares was refused before that.
 **Arms.** Five subjects that have a number and six that must have none, a commit of the second form in each script's throwaway repository. Eight changed copies of the rule were run against the self-tests, and each is red at the arm that names its fault: the bracket not read; read before the first word; read behind a quote, without its colon, after the first colon, or as the second bracket; an id of two digits; and `delta_accept.py` left at the first word alone.
 
 **What it does not say.** The lines themselves are not written: they name the base of the landing, so they come with the pull request. A window of 54 decisions is wide, about 45 times what one batch may add, so a green there says little about any one module; what each one costs is in the decision that made it dearer. And a wrong number in a bracket is believed, as a wrong first word is.
+
+## D813 — Row 398 (O4, O114): the bracket is read in two named forms alone (12-25, paris)
+
+**The finding** (reader-gemini on D812, one MEDIUM): D812 took any words before the bracket. So `fixup! Record 71 (D730): ...`, `squash! Record 71 (D730): ...` and a revert in single quotes or in none were counted as D730, while `fixup! D730: ...` is counted as nothing. And D812 said that a quote stops the reading, which was true of the double quote alone.
+
+**What was done.** The rule names its two forms from the first letter: `Record N (Dnnn...):` and `Line N answered (Dnnn...):`. Anything else has no number and stops the count, as before D812. The digits must end at a comma, a blank or the bracket, so `(D730a)` is no number either.
+
+**What it changes.** Nothing on this branch: the four commits of D812 are read as they were, 54 decisions, none without a number. In the whole history 19 commits that D812 could read are without a number again. They are all older than this branch, no window of a landing to come reaches them, and `--verify-ledger-all` is green.
+
+**Arms.** Six subjects more that must have no number. With D812's rule five of them have one; the sixth, two brackets of which the colon follows the second, holds a wider rule that the reader planted and that no arm refused.
+
+**What it does not say.** A new form of subject for a commit that changes a `.lean` file wants a line here, or its decision as the first word. That is the easier way.

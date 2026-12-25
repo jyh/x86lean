@@ -1255,16 +1255,17 @@ def _a_prime_refusal(ms_data, ku, ku_rc):
 FLAT_BIAS = 1.185
 LANDED_WINDOW = "window"
 _DECISION_ID = re.compile(r"^(D\d{3,})(?![0-9])")
-# D812: `Record 71 (D730): ...`. The first bracket, before the subject's first colon and
-# with no quote before it, so `Revert "Record 71 (D730): ..."` carries no id.
-_BRACKET_ID = re.compile(r"^[^:(\"]+ \((D\d{3,})(?![0-9])[^():]*\):")
+# D812, D813: the two subjects that carry their id in a bracket, named whole from the first
+# letter: `Record 71 (D730): ...` and `Line 267 answered (D731 section 3): ...`. So `fixup! Record
+# 71 (D730): ...` and a revert of it, however it is quoted, carry no id, as `fixup! D730: ...` carries none.
+_BRACKET_ID = re.compile(r"^(?:Record \d+|Line \d+ answered) \((D\d{3,})(?=[,) ])[^():]*\):")
 
 
 def decision_of(subject):
     """The one decision id that a commit's subject carries, or None: its first word
-    (`D662 (row 398): ...`), else the head of its first bracket when the colon follows
-    that bracket at once (`Record 71 (D730): ...`, D812). An id anywhere else is a
-    mention, not a label."""
+    (`D662 (row 398): ...`), else the head of the bracket of a record or of an answered
+    line (`Record 71 (D730): ...`, D812, D813). An id anywhere else is a mention, not a
+    label."""
     m = _DECISION_ID.match(subject) or _BRACKET_ID.match(subject)
     return m.group(1) if m else None
 
@@ -2998,7 +2999,13 @@ def selftest():
                         ("three comments: the bound (D730): again", "a bracket after the first colon taken for a label"),
                         ("Record 71 (row 9) (D730): the second bracket", "a later bracket taken for the first"),
                         ("Record 71 (D73): two digits", "an id of two digits"),
-                        ("Record 71 (see D730): a bracket that begins with a word", "an id inside the bracket")):
+                        ("Record 71 (see D730): a bracket that begins with a word", "an id inside the bracket"),
+                        ("fixup! Record 71 (D730): the last numbers", "a fixup counted as its decision"),
+                        ("squash! Record 71 (D730): the last numbers", "a squash counted as its decision"),
+                        ("Revert 'Record 71 (D730): the last numbers'", "a revert in single quotes counted"),
+                        ("Revert Record 71 (D730): the last numbers", "a revert without quotes counted"),
+                        ("Record 71 (D730) of (row 1): two brackets", "a bracket that the colon does not follow"),
+                        ("Record 71 (D730a): a letter after the digits", "an id cut out of a longer word")):
         ok(decision_of(subj) is None, f"RED: the subject {subj[:44]!r} carries no id", plant=plant)
     _wb3 = _commit("X86/A.lean", "def g := 6\n", "Record 9 (D9604): a record's commit")
     ok(window_batches(_wb1, _wb3, repo=_dw) == (["D9604"], 2, [_wb2]),
