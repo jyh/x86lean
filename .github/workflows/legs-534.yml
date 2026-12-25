@@ -1,0 +1,68 @@
+# A laboratory run on a throwaway branch, no gate of any other branch: the paper's commit with the mend of XADD and XCHG (D676).
+#   mended    the whole Lean tree builds, and the axiom gate says how many declarations it read (the artifact's README gives that figure)
+#   without   the same tree with the model as the paper has it: the two new tests must fail to elaborate, and nothing else
+name: legs-534
+on:
+  push:
+    branches: [paris/legs-534]
+permissions:
+  contents: read
+jobs:
+  leg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [mended, without]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The Lean toolchain that the repository names
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The model as the paper has it
+        if: matrix.model == 'without'
+        run: |
+          git checkout 6a126793d95fdba54de88bb39ede0894d9030345 -- X86/Semantics.lean
+          git diff --cached --stat
+          test "$(git diff --cached --name-only)" = X86/Semantics.lean
+      - name: Build
+        run: |
+          start=$(date +%s)
+          r=0; lake build X86 X86Native Tests x86lean-diff x86lean-axioms > /tmp/build.log 2>&1 || r=$?
+          echo "MEASURE ${{ matrix.model }} build rc=$r secs=$(( $(date +%s) - start ))"
+          tail -3 /tmp/build.log
+          grep -E '^error: .*:[0-9]+:[0-9]+:|:[0-9]+:[0-9]+: error' /tmp/build.log | cut -c1-200 > /tmp/errors.txt || true
+          cat /tmp/errors.txt
+          echo "MEASURE ${{ matrix.model }} errors=$(wc -l < /tmp/errors.txt)"
+          echo "$r" > /tmp/rc
+        shell: bash
+      - name: Mended, it builds, and the gate counts
+        if: matrix.model == 'mended'
+        run: |
+          test "$(cat /tmp/rc)" = 0
+          ./scripts/axiom_gate.sh > /tmp/ax.log
+          cut -c1-120 /tmp/ax.log
+      - name: Without the mend, the two new tests fail and no other line does
+        if: matrix.model == 'without'
+        run: |
+          test "$(cat /tmp/rc)" != 0
+          python3 - <<'PY'
+          import re
+          src = open("Tests/Anchors.lean", encoding="utf-8").read().split("\n")
+          want = {"xchg_with_its_own_base", "xadd_with_its_own_address"}
+          hit = set()
+          for line in open("/tmp/errors.txt", encoding="utf-8"):
+              m = re.search(r"Tests/Anchors\.lean:(\d+):\d+", line)
+              assert m, "an error outside Tests/Anchors.lean: " + line[:160]
+              n = int(m[1])
+              while not re.match(r"(theorem|example|def)\b", src[n - 1]):
+                  n -= 1
+              hit.add(src[n - 1].split()[1])
+          print("MEASURE without failed:", sorted(hit))
+          assert hit == want, (hit, want)
+          PY
