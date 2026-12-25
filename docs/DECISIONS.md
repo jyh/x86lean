@@ -47797,6 +47797,7 @@ register occurs in 3 vectors of 1,835, each time at scale 4.
   `neg`, `not`, `dec` and `movsx` state the widths and the high bytes the vectors show; `add r,r` had said `b/q` beside a vector at `l`.
 - **P3 HELD.** The census regenerated from the corpus: its JSON is byte-equal, and the document moves by its forms stamp alone (1,835 to 1,933 vectors).
 - **Owed:** P5's K, which waits for #279 and row 293. *(Until §4 this line also owed the differential record and its line in the coverage narrative.)*
+- **P5 NOT READABLE (12-24, D754).** KZ13 and the ku reading beside it (CI 50611343954) hold twenty decisions, D571 to D612, and sixteen commits of them change `Tests/Coverage.lean`. The module rose by 1,450,648 unfoldings, 5.15 %, over all twenty; this one's part is in no run.
 
 ### 4. Record 59, and the wrong addresses as selftest arms (row 312, 12-18 PST)
 - **`docs/DIFFERENTIAL-P2-BATCH59.md`.** The main table read 1,643 vectors, 152,727 cases, 0 unexplained *(1,645 and 152,909 since §6)*; README's snapshot and the coverage narrative move with it, and `check_readme_snapshot.py` is green again.
@@ -48096,6 +48097,7 @@ take each element's select from the top bit of the mask register's element.
 - **P4 HELD, by identity:** the built driver's cases and its answers, 179,299 of each, are record 59's byte for byte, so its verdict is that record's.
 - ⛔ **P5 MISSED, in the cheap direction:** the arms are in `stepVex`, which `step` calls, so `step`'s body is unmoved and no sentence owes a re-read. The seal had read where the register arms' sentences are cited and not where their arms are.
 - **P6** waits for the K this stack owes: one NEW unit, Tests.AnchorsVexSilBM, to register on every surface before it.
+- **P6 NOT READABLE (12-24, D754).** Over the twenty decisions of KZ13 `X86.Syntax` rose by 330 ms, under one batch's budget, and `X86.Semantics` by 85.5 against 27.4 (D613 §3). No run has this one alone.
 
 ## D610 — Row 328 (O4): kent's LOWs on #279: four checks that were green with a rule removed, each with an arm that was red first, and a fifth that the stack had already closed
 
@@ -48459,6 +48461,7 @@ The kernel's binaries hold 9,023 covered locked instances in 36 forms. With the 
 - ⛔ **A gate was narrower than the machine.** `check_encodings.py` asks three sources whether a vector is locked, and took the assembler's answer from the FIRST byte. clang writes `lock cmpxchgw` as `66 f0 0f b1 13`, the first locked vector here with another prefix before it, and the gate refused it. The order of legacy prefixes is free, so it reads the whole run of them now, with an arm for a lock behind `66` and for an `f0` inside an immediate. GNU's objdump and LLVM's both read 45 locked forms.
 - The whole tree builds, 193 jobs, 0 errors. `docs/DIFFERENTIAL-P2-BATCH60.md` is the record. `docs/COVERAGE.md`'s entry 59, which said that no shape was left, is corrected, and entry 60 stands beside it.
 - **Owed:** P5's K, which is the one `paris/r337-bitstr-pins` owes.
+- **P5 NOT READABLE (12-24, D754).** KZ14 holds eight decisions, and one of them, D626, wrote `Tests/Coverage.lean` again and took 15,326,218 of its 29,609,558 unfoldings away (CI 50612709748). What D619 added is under that.
 
 ## D622 — Row 335 (O4): the ceiling gate reads a gated module once
 
@@ -48511,6 +48514,7 @@ A pre-state whose 64 bytes are one direct list was tried beside it and saves not
 - ⛔ **P3's reason is wrong.** It says that 44 of the 45 theorems of `Tests.AnchorsKstore` store. Some of them are the aligned loads. The sealed range is judged by the K as it stands.
 - P2 to P6 wait for the K, which D624 will share: its figures are read against both notes' ranges, and neither can be separated from the other by it. D623's own ku above is what separates them.
 - **The K, KZ14 (D631 §4), with D624, D626 and D629 in its head too.** P2 held for the 30 modules (287 s) and missed low for the five (56 s, 130 sealed as the least). P3 missed low (115 s, 280 sealed as the least), and `Tests.AnchorsKstore`, sealed inside ±10 %, reads 0.26. P4 missed low (723 s). P5: no module of the frame rises. P6 waits for a K whose two sides both have this change; a head pass took 0.41 of a base pass.
+- **P6 HELD (12-24, D754), by KZ15,** the K of pull request #294: 4 h 51 min, 0.48 of KZ13's 10 h 10 min, each with 4 repeats and 8 passes. Both sides of KZ15 have D624, D626 and D629 too, so the fall is that of the four together.
 
 ## D624 — Row 348 (O4), PREDICTIONS SEALED before the model is changed: a memory read compares addresses as numbers
 
@@ -48607,6 +48611,7 @@ Four items from the non-author read of #285, and one found beside them. None cha
 ### RUN on the development box (12-19 04:2x PST)
 - **The whole tree builds, 0 errors,** so every pin answers as it did. **P1 HELD:** no statement moved and no proof was written again.
 - **P2 HELD where it was read.** In ku, `Tests.AnchorsKcmp` +0.13 % and `Tests.AnchorsEvexKd` +0.03 %. No other module was read for it; the K reads them all.
+- **P2 for the other modules: NOT READABLE (12-24, D754).** The reading of every module (CI 50612709748) is of KZ14's eight decisions together. `X86.Theorems` rose by 75,388 there, 14.9 %. D628 and D629 both add theorems to it, and what each cost was not read.
 - The differential has no vector on either changed arm, EVEX or a compare into a mask, because x86isa decodes none. So its records stand, for this decision and for D629.
 - **P3 HELD.** With the refusal limited to one length, both new theorems fail (two type errors); with one form's name taken out of `keptOld`, the library stops at `Missing cases`. The restored text builds.
 - Two theorems are new, `Z29.pcmp_gt_unsigned_halts` and its memory twin, for every mask, width, length and state, each with a witness; and one pin, `d628_exact_tiny_unmasked_computes`, of three steps: the exact tiny product computes with the mask clear, the inexact one refuses, and the same operands compute with the mask set.
@@ -49223,6 +49228,8 @@ x86isa was asked with thirteen hand-made cases, every register the forms name lo
 - **P2, the Intel half: HELD for five of the six forms** (run 51105542564, an Intel Core i7-8700B under macOS): 11 of 11 rows, a NOP in each one's place red on 11 of 11; an AMD EPYC 9V74 repeats 12 of 12 there. CF = 0 was not seen in 200,006 draws (200,003 of `rdseed`, 3 of `rdrand`) on it either, so no processor has shown that half of the rule. **`rdtscp` on Intel is OWED:** that runner's processor reports no RDTSCP (CPUID 80000001H EDX bit 27 is 0), and it needs an Intel part under Linux.
   - The first run's Intel leg (51101578836) had read nothing: its control step wanted twelve rows and stopped the leg before the probe. The two steps now allow that one absence by name, on macOS alone, and red on any other; eleven arms with a stand-in for the probe, among them an absence on Linux, a second absence and a survivor of the NOP.
 - **P5 OWED:** the K, with T1's. (In ku it HELD: D661 §5.)
+- **P2, `rdtscp` on Intel: HELD, and P2 with it (12-24, D754).** Four Xeons under Linux, an 8370C (run 51446322389), a 6973P-C (51523126878), an 8573C (51655336465) and a 6975P-C (51655336685): 12 of 12 rows, and a NOP in each one's place red on 12 of 12.
+- **CF = 0 has been seen since, on both vendors.** Of 200,006 draws it came 128,921 to 144,585 times on each of those four, and 191,433 times on an AMD EPYC 9V45 (run 51560555482), each time with a destination of 0. All but six of the draws are `rdseed`'s, and the count does not say whether one of `rdrand`'s three was among them. An EPYC 7763 and a 9V74 still show none.
 
 ## D653 — Rows 383 and 387 (O4): the inputs that move together, and the edges that no state reaches; SEALED before any code (12-22, paris z97)
 The audit of what the tests do not see (paris-gemini, 12-22) found two kinds of blind spot that new states close. The designs are its own (briefs of 12-22, items 20, 23 to 26); where the states are placed is changed here, in §2.
@@ -49274,6 +49281,7 @@ x86isa answered 260 hand-made cases (13 vectors on the 20 multiply and divide st
 - **P4 HELD:** no row of the roster is newly claimed, and the coverage page's vector count is all of D653 that it shows.
 - **P5 HELD for three arms, and the fourth was the wrong arm** (§7). Each of the four is caught in the field it names: 12, 2, 4 and the RIP arm's count in record 65 §4. On the old cases, counted from the records: 0, 0, 0; and RIP is 0x400000 before every old step.
 - The whole tree builds with 0 errors; the axiom gate is CLEAN over 14,764 and 10,718 declarations. **P6 OWED:** the K, with T1's and T2's. (In ku it did NOT hold for `Tests.Vectors`: D661 §5.)
+- **P6, the half on `Tests.Coverage`: NOT READABLE (12-24, D754).** The one run that read the module (CI 51154662979, +449,499 unfoldings, 3.15 %) holds the changes of D635, D636, D637, D638 and D653 to it.
 
 ## D654 — Rows 377, 386, 388, 389 and 391 (O4): what a stop says, when a flag is undefined, the edition behind the manual's numbers, and comments that a later batch overtook (12-22, paris z97)
 All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 34, 35, 37, 38 and 40). They touch `step` or a comment in a `.lean` file, so they ride T1 and T2's measurement and share math's one read of the four sentences that rest on `step`.
@@ -49299,6 +49307,11 @@ All four come from paris-gemini's audit of 12-22 (its items 6, 27, 29, 30, 32, 3
 6. **The volume of the manual (found while reading row 386's diff).** 103 of the table's sources named the wrong volume: Vol. 2A holds A to L, 2B M to U, 2C V, 2D W to Z. The letter was checked against the page footers of 325462-093US for 470 of the 489 instruction names, 0 against the rule; the other 19 have no heading of their own (`Jcc`, `CMOVcc`, one member of a pair) and follow the letter.
 
 **Predictions, before any build:** no covered figure, no census figure and no case of the differential moves; `docs/COVERAGE.md` changes in its label column, the numbers, the volume letters, nine conditions and a few notes, and in nothing else; the kernel's cost of `X86.Coverage` moves by less than 0.3 % in ku, because the 128 changed numbers have the length of the old ones.
+
+**READ (12-24, D754): HELD, each part.**
+- **The figures and the cases.** From 8e2b1247 to 4b8978de the census document differs in the line of its stamp alone. The tree of record 65 has D654, and the 192,364 older cases are the same bytes there (D653 §8).
+- **The page.** 035b92db changes 982 of its lines: the label in 979, a volume's letter in 97, the nine conditions, and numbers. Words change in six: a note on what D23 declined, one on a section of Volume 3A, the note on 16-byte alignment in three rows, and the paragraph on decode trust.
+- **The cost.** `X86.Coverage` reads 1,173 unfoldings before it and after it (runs 51177581450 and 51154662979).
 
 ## D655 — Rows 395 and 396 (O4): a theorem for each stop of `step` that had none, and the two stops that nothing reaches (12-22, paris z98)
 **What was open.** The differential's records say that a step stopped and never why. paris-gemini's census of master counted 110 reasons at 169 places, and 59 of the reasons stood in no test, neither as a stop nor with their reason. A change that turned one into a step would have passed every gate.
@@ -49691,6 +49704,7 @@ x86isa answered the 50 texts (XCHG's two orders are one text) at 93 states of re
 - **P4 HELD:** the three arms are caught 81 times in RAX, and 289 and 267 times in the window. No vector of record 65 has a shape on which one of them differs from `step`.
 - **P5 HELD:** the page and the run list that the binary writes are the committed ones.
 - **P6 OWED:** the K, with that of the branch below it.
+- ⛔ **P6 MISSED, low (12-24, D754).** `Tests.Coverage` rose by 57,767 unfoldings, 0.39 %, where 2 to 4 % was sealed (CI 51154662979 at 4b8978de, CI 51325246757 at 14e4f349). The seal took the share of the rows, 51 in 1,698, for the share of the cost, and D653's had done the same. `Tests.Vectors` moved by 4 of 20,065, no more than modules that D677 does not touch moved under D663, which lies between the two runs as well. Of the model's files its own commit changes `X86/Coverage.lean` alone, the page's count.
 - **One vector says less than it seems to:** `callq *(%rsp)` stops in 91 of its 93 cases, because the shared states hold no canonical address on the stack. The two uncoupled states run it. `call_m`, whose target is the swept quadword, runs in 61 of its 93.
 - **One text was dropped before the seal and one fault was mine:** the first arm that I wrote for `check_int_cases.py`'s CMPXCHG passed with the old order put back, because the wrong store fell outside the window. Its value now points inside (the reader named the same trap on its own).
 
@@ -49739,6 +49753,7 @@ Hosted run 51330469649 (the differential, the wrong models, the tree) and 513334
 - **P3 HELD:** 0 unexplained, 3,291 declared differences as before, 20 new cases that stop.
 - **P4 HELD:** the first wrong model is caught in 14 cases and the second in 2.
 - **P5 HELD:** the page and the run list that the binary writes are the committed ones. **P6 OWED:** the K, with that of the branches below it.
+- **P6: no file of the model changed; the figure is NOT READABLE (12-24, D754).** `Tests.Vectors` rose by 4,538 unfoldings, 22.6 %, from CI 51325246757 to CI 51463212449, and D678, D681, D683 and D687 each change it between the two.
 
 ## D679 — The read of D673 to D675 (O4): a destination that is undefined in its low 16 bits was excused whole; SEALED before any code (12-23, paris z110)
 reader-gemini read `bb9dbfde..6d6aed40` (2 HIGH, 2 MEDIUM, 2 LOW). Its second HIGH, the order of XADD, XCHG and CMPXCHG in `check_int_cases.py`, is D676's defect in the checker, and D676 cured it above the commit that was read. The first is older than that branch, and it is right.
@@ -49763,6 +49778,7 @@ reader-gemini read `bb9dbfde..6d6aed40` (2 HIGH, 2 MEDIUM, 2 LOW). Its second HI
 
 ### 4. BUILT AND RUN (record 67): what the predictions read (12-23, paris z111)
 - **P1 HELD:** 171 lines, 39, 39 and 93 of the three vectors, and with those undone record 66's bytes. **P2 HELD:** 0 unexplained. **P4 HELD:** the comparator counts a state listed twice as dead and refuses it (planted in a `#guard`), and it ends with rc 0 on the whole run. **P5 OWED:** the K.
+- ⛔ **P5 MISSED for `X86.Serialize`, HELD for the rest (12-24, D754).** From CI 51325246757 to CI 51463212449 the module fell from 1,826 unfoldings to 960, and that is not "a little". D637 had added 869 with a second function for the parts of a register; D679 made the two functions one. `Tests.Nonvacuity` rose by 695, 0.39 %, and `X86.Semantics`, which has `step`, by 0. "A little" was no number, so the seal left the verdict to its reader.
 - **P3 MISSED in its number:** the wrong model is caught in `rax` in 82 cases, and 94 were sealed. 94 is the count over the differential's states, read again on record 65 (20, 20 and 54); the self-test runs four random states where the differential runs eight. Before the cure it was caught in none.
 
 ## D680 — D9's named gap (O4): the address of the next instruction stays unchecked, and x86isa is the stricter one (12-23, paris z110)
@@ -50378,7 +50394,7 @@ The model is right at both. The drives of D683, D684 and D704 could not see them
 - **P3:** with either limit moved IN THE MODEL (value and flags), the module of today is refused at the pins of the two functions and at no other, and with the pins of yesterday the model and every test module are built. WRONG IF one of yesterday's is refused: then there was no gap, or a smaller one.
 - **P4, the K:** `Tests.AnchorsCvt` in ku by 0.5 to 2 %. A register row of a scalar form, not the module's mean row: D693 took the price of another kind of row, and missed.
 
-**READ so far (12-23).** **P2 HELD** (run 51483773402, `as-is`): the module builds by `decide`, and no file of the model changed. **P3 HELD** (the same run): with `w ≤ k` one step in, and with `f.mw ≤ k` one step out, the module of today is refused at d436_vcvttsd2si_w1_pins and d436_vcvttss2si_w1_pins and nowhere else; with the pins of yesterday the model and every test module are built, 162 jobs and no error, both times. So the gap was as large as said. **P1 HELD** (run 51483721249): an AMD EPYC 7763 and an Intel i7-8700B read the 522 rows as wanted; every set of hwprobe is read by both vendors as its rows stand. P4 waits for the stack's K.
+**READ so far (12-23).** **P2 HELD** (run 51483773402, `as-is`): the module builds by `decide`, and no file of the model changed. **P3 HELD** (the same run): with `w ≤ k` one step in, and with `f.mw ≤ k` one step out, the module of today is refused at d436_vcvttsd2si_w1_pins and d436_vcvttss2si_w1_pins and nowhere else; with the pins of yesterday the model and every test module are built, 162 jobs and no error, both times. So the gap was as large as said. **P1 HELD** (run 51483721249): an AMD EPYC 7763 and an Intel i7-8700B read the 522 rows as wanted; every set of hwprobe is read by both vendors as its rows stand. **P4 HELD (12-24, D754):** 2,012,736 unfoldings to 2,026,929, 0.71 % (CI 51463212449 at e7aff0a7, CI 51516485538 at 9059ce8f). In between D708 changes a line of the module's text, and D714 adds theorems to a module that it imports.
 
 ## D708 — Row 453 (O4): every comparison of the model, moved one step IN THE MODEL; the count and the predictions, SEALED before anything is built or run (12-23, paris z119)
 **The question.** D707 found two limits of the model that no row, no theorem and no case asked. Every drive before it moved the rule that makes the rows. How many more are there?
@@ -50492,6 +50508,8 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 
 **P1 HELD (12-23).** Set by set, every row as wanted on an AMD EPYC 9V45 (run 51503558223), an Intel Xeon 8573C (51504237806, its Linux leg) and an Intel Xeon 6975P-C (51504248488); an AMD EPYC 9V74 read them the hour before. hwprobe/READINGS.tsv has the runs that have ended whole.
 
+**P4 HELD (12-24, D754;** the same two runs as D707's). `Tests.AnchorsKcmp` rose by 47,423 unfoldings, 2.50 %, the most of the ten in number and in proportion. Next are `Tests.AnchorsEvexRs` in number (26,455) and `Tests.AnchorsMmxSilD` in proportion (2.37 %); `Tests.AnchorsBound` fell by 44. `Tests.Anchors` has D710's rows in it and `Tests.AnchorsEvexSd` D717's.
+
 ## D710 — Row 455 (O4): five small cures from the read of D707, and the six measured rows that a class of the reach tool had hidden (12-23, paris z120)
 1. **`cvt2si_reach.py` has a class for a source that is out of range by less than two.** Until today such a source and one far out of range were one class, so a row at the limit was called carried by a vector that says nothing of the limit. The read named one row, `cvtsd2si_bottom/down`; the class lists **six**: cvtsd2si_top/nearest, _top/up, _bottom/down and _two31, cvtsd2siq_two63, cvtss2si_two31. Each was measured from the start and pinned by nothing. They stand in `d710_cvt2si_edge_pins`, a theorem of their own (D709's reason). D708 had this limit under "seen by a case alone" (site 411): two designed states of the differential hold it.
 2. **`moved_truncation`** (the self-test of D707) asks the size of what is left when the top bit is lost, as the model does, and it moves CVTTPS2DQ and CVTTPD2DQ too. Both wrong rules are refused by the same two rows as before: no packed row has a fraction of one bit. The model has one function for all of them, so its limit is asked.
@@ -50501,6 +50519,8 @@ Each limit, one step off, is a wrong rule of its set's self-test where the set h
 **Sealed:** `d710_cvt2si_edge_pins` elaborates by `decide`; the drive sees site 411 out by it and by no other pin; the axiom gate is CLEAN over both populations, and the seven new theorems (six of D709, one here) are among what it read.
 
 **READ (12-23):** the theorem elaborates; the drive sees 411 out by `d710_cvt2si_edge_pins` alone, and 407 in by D709's theorem alone.
+
+**The last clause HELD (12-24, D754).** CI 51516485538, the job `build` at 9059ce8f: CLEAN over 14,788 declarations of the model and 11,052 of the tests. The gate prints its modules and a count and no theorem's name; the three modules in which the seven stand are in its list. That job ended red at a later step, the coverage numbers.
 
 ## D711 — Row 449 (O4): six vectors for forms whose one vector could not ask what the form does, the 18th gap of D708 among them; SEALED before the build and the run (12-23, paris z120)
 **The gaps.** Found by D695 (evidence, form by form), by a non-author read (line 222) and by D708:
@@ -50748,6 +50768,8 @@ So a count of 1, where OF is defined, is covered too: the bit is spent there as 
 - the declaration of XGETBV at ECX = 0x80000000: it would name two registers where the step stops.
 
 **Set C, the sweep:** 2 of the 1,239 are ever read in it, and it fails for neither. **The cases: P4 MISSED, low.** Of the 1,239, **none** changes the drawn set of flags or registers at any of the 205,769 cases, and none leaks. 1,105 of them are never read there with another answer; the other 134 were asked at 209,003 cases. The control: the same drive over 147 moved models that a pin or a case does see, on a tenth of the cases, shows 8 that change the drawn set (RCL's, ROL's, SHLD's and SHRD's counts). It showed no leak, so the leak arm of this drive has no red control of its own; row 469 gives the check one for each part. Set B is not read yet.
+
+**P5 HELD (12-24, D754).** Each pin, case and gate that sees a moved model is green with the column of today: for set A by P1, for set B by D723. No case sees a model of set C. What the sweep found is three places where nothing asked, and no wrong entry of the column.
 
 **Found beside the seal, by reading:** the state has three fields that the leak check does not compare at all: the opmask registers (`kmask`) and the two segment bases. An oracle bit that reached one of them would say nothing. No form is known to do it. Row 469 closes it, with a plant for each part.
 
@@ -51618,13 +51640,40 @@ So the rows held the first four all along, and nothing held the last.
 **D749 said that the page points to TRUSTBASE.md, and it did not.** The page has the line now: a processor's answer says that the rows are right, and not that the model gives them. An arm asks for the line and for the file behind it.
 
 **A row that denies a form gave it the tier.** The tier comes from three places in a row's text: a piece that begins with operands, the word for a modifier, and "VEX.256". Each was found by its name, whatever stood around it. So "m,r is not modelled", "unmasked (no {k1})" and "not VEX.256" would each have given the tier that they withhold. No row says one today. Now such a row is refused by name.
-- The proposal, to refuse each row that says " not " or " no {", would refuse 99 of the 978 rows with a tier, and all 99 are true. In the three places alone 66 rows have a word that denies. They deny something else: an alignment check, a flag, a lane rule.
-- Those are 17 phrases, written out in `_ELSE`. Any other denial beside a form is refused. A phrase that the page has no longer is refused too, for it would excuse the next one.
+- The proposal, to refuse each row that says " not " or " no {", would refuse 99 of the 978 rows with a tier, and all 99 are true. In those places alone 69 rows have a word that denies. They deny something else: an alignment check, a flag, a lane rule.
+- Those are 18 phrases, written out in `_ELSE`. Any other denial beside a form is refused. A phrase that the page has no longer is refused too, for it would excuse the next one.
 
-**Seven changes to the rule moved real lines and no arm** (4, 308, 24, 2, 4, 6 and 42 of them, by gemini's drive at fa73dae8). Six arms ask for what those seven and an eighth would lose: the star of an indirect call and `rel`, each width of a register, the first operand of a three-operand conversion, both letters that objdump adds, each of the four roundings, and VEX.256 in an EVEX row.
+**Seven changes to the rule moved real lines and no arm** (4, 308, 24, 2, 4, 6 and 42 of them, by gemini's drive at fa73dae8). Seven arms ask for what those seven and an eighth would lose: the star of an indirect call and `rel`, each width of a register, the first operand of a three-operand conversion, both letters that objdump adds, each of the four roundings, and VEX.256 in an EVEX row.
 
 **One column counted lines and said "in the corpus",** which is a number of instances everywhere else on the page. Its head says "lines in the corpus".
 
-**OWED: the new arms have not been driven red.** A run of changed scripts is held while the disk is short, and the word for this one is asked. Until then the arms are green on the right code, and that is all that is known of them.
+**Driven red (12-24, after 9a66808a), and four things of the first version were wrong.** 40 changes to the script, one at a time and in memory, each against its own self-test: all red now, and the control green. Of the fifteen that were owed one was green, and more were among the changes added to them:
+- **A displacement read as a register** passed. The arm's row lists both, so either reading finds one. A row with a displacement alone asks it now.
+- **Five of the eleven words that deny** were in no arm, and neither were capital letters nor the two cuts that keep a denial from a form that it does not belong to.
+- **"m,r — not modelled" gave the tier.** The rule cut the text at the dash and never looked behind it, and that is the plainest way to deny a form. A denial that opens the piece right behind a form, a modifier or VEX.256 is of that form now. One true row reads so, MOVDQU's "no alignment requirement", and it is the eighteenth phrase.
+- **That a phrase which excuses nothing is refused** had an arm for the function and none for its call. The tiers and those phrases come from one function now.
 
 **What it does not say.** That a row is right about a form that it names without denying it: the eight rows that list a shape with memory and say "register forms only" pass, and MOV's row is narrower than the model at seven lines. Both change with X86/Coverage.lean (row 519). A denial is one of eleven words (`_NO`), and "is EVEX-only" has none of them.
+
+## D754 — Row 520 (O4, O114): fifteen predictions whose runs had ended and that nobody had read (12-24, paris z166)
+
+**Why.** A sealed prediction that is never read is worth no more than none, and its section goes on saying "owed". paris-gemini went through the sealed predictions of this file against the runs that have ended and found fifteen: four that no line mentioned and eleven marked as owed. Its second page names a run and a figure for each. I read each at its run; every line of a log that the page quotes is there.
+
+**The readings,** each in its own section:
+
+| | |
+|---|---|
+| HELD | D623 P6 · D637 P2 · D654 · D707 P4 · D709 P4 · D710's last clause · D720 P5 |
+| MISSED | D677 P6 (`Tests.Coverage`, 0.39 % for 2 to 4) · D679 P5 (`X86.Serialize` fell by nearly half for "a little") |
+| NOT READABLE | D600 P5 · D609 P6 · D619 P5 · D628 P2 for the modules beside its two · D653 P6 for `Tests.Coverage` · D678 P6 |
+
+**Where I read otherwise than the page.**
+- It called D707 the only change in its module or in what that imports. D714 adds theorems to an imported module in between; the reading stands, and the sentence does not.
+- It left the first part of D654 open, for D654 was built with D653. The census document answers it: only its stamp moves.
+- It has CF = 0 on Intel alone. An AMD part shows it too.
+- It says that four decisions of KZ14 changed `X86/Theorems.lean`. Two did, D628 and D629.
+- The job that D710's clause cites ended red, at a later step.
+
+**Six can not be read, and all for one reason.** Each is about the cost of one decision, and it waited for a K that many decisions share. A K says what the sum costs. A reading in unfoldings at the decision's own two commits would say what the one costs: it is exact and any hosted machine gives it (D661 §1). None is planned for the six, for nothing rests on them. **From here on a prediction about the cost of one decision is sealed in unfoldings, with the two commits at which it will be read, or it is not made.**
+
+**What it does not say.** That these fifteen were the last. The census was of this file as it stood at 9464f606, and a prediction that says neither its run nor that it is owed can escape it. D653's and D637's lines "OWED: the K" on P6 and P5 stand for the time in ms, which T0's K reads for the sum and for none of them alone.

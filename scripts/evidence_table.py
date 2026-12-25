@@ -87,21 +87,30 @@ def forms_of(text):
 # A word that denies, and the phrases of today's rows that have one beside a form and deny something else: a check, a flag, a lane rule, a reading. A phrase that no row has any more is refused (`derive`).
 _NO = re.compile(r"\b(?:not|no|never|nor|neither|none|without|except|refuse[sd]?|absent|cannot)\b", re.I)
 _ELSE = ("when not dst", "when no operand is a NaN", "(no rel32 encoding exists)", "is never read", "proved, not vectored", "no alignment rule", "no alignment check", "x86isa does not check it", "NOT per lane", "never a 256-bit pack",
-         "not read on silicon", "no DE,", "no flag written", "no register written", "SRC AND NOT DEST", "no arithmetic", "other imm8 refused")
+         "not read on silicon", "no DE,", "no flag written", "no register written", "SRC AND NOT DEST", "no arithmetic", "other imm8 refused", "no alignment requirement")
+
+_OPENS = re.compile(r"\s*(?:(?:it )?(?:is|are) )?" + _NO.pattern, re.I)          # a denial that opens a piece
+_NAMED = re.compile(r"(?:VEX\.256|\{(?:k|1to|er|sae)[^ }]*\})\s*$")             # a piece that ends in VEX.256 or a modifier
 
 
 def denied(text):
     """The places of a row where a form, a modifier or VEX.256 is named and denied: `m,r is not modelled`, `unmasked (no {k1})`, `not VEX.256`. The readers here know the name and not the denial, so such a row would GIVE the
-    tier that it withholds (row 524). A piece that begins with operands is asked whole, and a clause that has a modifier or VEX.256 in it."""
+    tier that it withholds (row 524). A piece that begins with operands is asked whole, and a clause that has a modifier or VEX.256 in it. A denial that opens the piece behind a dash is of the form that stands right before it: `m,r — not modelled`."""
     for x in _ELSE:
         text = text.replace(x, "")
     at = [p for p in re.split(r" · | — |·", text) if forms_of(p) - {""}] + [c for c in re.split(r"; | · | — |·", text) if "VEX.256" in c or any(w in c for _m, w in _MODS)]
+    at += ["%s — %s" % (a, b) for p in re.split(r"; | · |·", text) for q in [p.split(" — ")] for a, b in zip(q, q[1:]) if _OPENS.match(b) and (forms_of(a) - {""} or _NAMED.search(a))]
     return [p.strip() for p in dict.fromkeys(at) if _NO.search(p)]
 
 
 def idle(text):
     """The phrases of _ELSE that no row has: one that excuses nothing today would hide a denial tomorrow."""
     return ["no row of COVERAGE.md says %r any more: take it out of _ELSE" % x for x in _ELSE if x not in text]
+
+
+def table(text):
+    """What `derive` takes from COVERAGE.md: the tiers, and the phrases of _ELSE that excuse nothing. One function, so that neither can be asked without the other."""
+    return tiers(text), idle(text)
 
 
 def tiers(text):
@@ -449,8 +458,8 @@ def derive(said=None):
         raise SystemExit("⛔ evidence_table REFUSES: no set of hwprobe.yml has the rows of %s" % ", ".join(lost))
     st = H.standing(H.load(), rows)
     cov = open(os.path.join(ROOT, "docs", "COVERAGE.md"), encoding="utf-8").read()
-    tab = tiers(cov)
-    per, odd = {}, idle(cov)
+    tab, odd = table(cov)
+    per = {}
     for g, rc, out in texts:
         b = next((b for b, d in sets.items() if d["gen"] == g), None)
         if b and rc == 0:
@@ -543,6 +552,7 @@ def selftest():
     # Row 524: seven changes to `names_form` and `tier_of` moved real lines and no arm (gemini and its reader, line 285), and an eighth would move a line that a row may bring.
     t5 = tiers(row("call", "rel32 · r/m64") + row("vcvtsi2ssl", "x,x,r") + row("vcvtsi2ssq", "x,x,r", "T-frame") + row("vcvtpd2ps", "x,x · x,m — VEX.128 and VEX.256") + row("vwide", "x,x — EVEX.128, the function of VEX.256"))
     say([tier_of(t5, "callq", False, s) for s in ("*r64", "*m", "rel", "i")] == ["T-exact"] * 3 + [""], "the star of an indirect call is no part of its operand, and a displacement is `rel` and no register")
+    say([tier_of(tiers(row("jz", "rel8 · rel32") + row("mulq", "r/m64")), m, False, "rel") for m in ("jz", "mulq")] == ["T-exact", ""], "a displacement is no register where the row has the one and not the other")
     say([tier_of(tab, m, False, s) for m, s in (("addb", "r8,r8"), ("addb", "h8,r8"), ("addw", "r16,r16"), ("addl", "r32,r32"), ("addb", "r8,m"))] == ["T-exact"] * 5, "a register of each width is a register, the high bytes too")
     say([tier_of(t5, "vcvtsi2ss", False, s) for s in ("r32,x,x", "r64,x,x")] == ["T-exact", "T-frame"], "the size of a conversion with three operands is that of the first, which is the register")
     say([tier_of(t5, m, False, "m,x") for m in ("vcvtpd2psx", "vcvtpd2psy", "vcvtpd2psz")] == ["T-exact", "T-exact", ""], "each of the two letters that objdump adds is taken off, and no other")
@@ -550,10 +560,14 @@ def selftest():
     say([tier_of(t5, "vwide", True, s) for s in ("x,x", "y,y")] == ["T-exact", ""], "plant: VEX.256 in an EVEX row does not bring the YMM forms")
     bad = {"m,r is not modelled": "r,r — l/q · m,r is not modelled", "m,r (not modelled)": "r,r · m,r (not modelled) — l/q", "m,r refused at b": "r,r · m,r refused at b", "unmasked (no {k1})": "z,z,z — EVEX.512, unmasked (no {k1})",
            "at no {1to16}": "z,z,z — EVEX.512; at no {1to16}", "{er} is absent": "z,z,z — EVEX.512; {er} is absent", "without {sae}": "z,z,z — EVEX.512, without {sae}", "not VEX.256": "x,x — VEX.128 · not VEX.256",
-           "VEX.256 (not modelled)": "x,x — VEX.128 and VEX.256 (not modelled)", "NOT DEST; m,r never": "r,r — SRC AND NOT DEST · m,r never"}
+           "VEX.256 (not modelled)": "x,x — VEX.128 and VEX.256 (not modelled)", "NOT DEST; m,r never": "r,r — SRC AND NOT DEST · m,r never",
+           "m,r cannot": "r,r · m,r cannot be locked", "m,r in none": "r,r · m,r in none of the sizes", "m,r in neither": "r,r · m,r in neither size", "m,r except": "r,r · m,r except at b", "nor {sae}": "z,z,z — EVEX.512; {er} nor {sae}",
+           "m,r NOT": "r,r · m,r NOT modelled", "m,r — not": "r,r · m,r — not modelled", "m,r — is refused": "r,r · m,r — is refused at b", "VEX.256 — not": "x,x — VEX.128 and VEX.256 — not modelled", "{sae} — it is": "z,z,z — EVEX.512, {er} and {sae} — it is refused"}
     say([k for k, x in bad.items() if not refuses(lambda: tiers(row("vbad", x)), "the row of `vbad` in COVERAGE.md has a tier and denies a form")] == [], "plant: a row that names a form, a modifier or VEX.256 to deny it is refused by name (%d sentences)" % len(bad))
     say([x for x in _ELSE if denied("r,r %s · VEX.256 %s" % (x, x))] == [] and denied("r,r — l/q · the GPR source is not modelled; not the legacy one") == [], "each phrase that denies something else is let through, and so is a denial in a piece that names none of the three")
+    say([x for x in ("x,x — VEX.128 and VEX.256; XMM0 is not read", "r,r — the high half is not read", "r,r — l/q, and the GPR source is not read", "x,x — VEX.128 and VEX.256 (the same function per lane): four words — no saturation") if denied(x)] == [], "a denial behind a `;`, or later in the piece behind a dash, is not of the form")
     say(idle(" ".join(_ELSE)) == [] and idle(" ".join(_ELSE[1:])) == ["no row of COVERAGE.md says 'when not dst' any more: take it out of _ELSE"], "a phrase that excuses nothing is named")
+    say(table(row("vone", "x,x") + " ".join(_ELSE[1:])) == (tiers(row("vone", "x,x")), idle(" ".join(_ELSE[1:]))) and len(table("")[1]) == len(_ELSE), "the tiers and the idle phrases come together")
     data = {"rows": [["addq", "r64,r64", "-", {"a": 3, "b": 1}], ["addq", "r64,r64", "m", {"a": 2}]], "referees": [["silicon-vex", "vpaddd", "m,x,x", {"a": 5}], ["silicon-evex", "vpaddd", "m,x,x", {"a": 7}],
                                                                                                                 ["silicon-evex", "kmovw", "r32,k", {"a": 1}], ["bound", "vrcp14pd", "z,z", {"a": 2}]]}
     c = corpus_forms(data, tab)

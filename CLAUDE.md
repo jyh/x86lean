@@ -137,6 +137,8 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
 - ✅ **Before a push, `python3 scripts/preflight_pool.py --checks`** (D751): every `… --check` and every bare `check_*.py` that ci.yml or
   scrub.yml names, side by side, about a minute. The list is read from the workflows and never typed; a gate that it would miss is refused
   by name. It is NOT the whole preflight: no self-test, no `--tree` or `--history`. Before a pull request, run it without `--checks`.
+- ✅ **A prediction about the kernel's cost of ONE decision is sealed in `ku`, with the two commits at which it will be read** (D754).
+  A K is shared by many decisions: six of fifteen such predictions could not be read when their K had ended.
 
 ## Axiom receipts — the gate enumerates; a scratch `#print axioms` does not (homed 2026-09-17, helm's routing of salt #152)
 - `scripts/axiom_gate.sh` builds before it scans and ENUMERATES the declarations, and since 2026-09-17 its CLEAN line
