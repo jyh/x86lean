@@ -51899,3 +51899,20 @@ paris-gemini read the page sentence by sentence (item 82), and I read both at th
 **Held by** 17 new arms in the first gate with 18 changes to its code, each red; 7 new arms in the second with 6 changes, each red (one arm did not reach its rule at first); and 3 and 2 new arms in the others.
 
 **Not cured, and declared above:** a tuple that runs another script and a docstring that is the flag alone still count as self-tests. Both err to the red side.
+
+## D770 — Rows 546 and 547 (O4, O112): where a set's rows are written, and numbers that no gate read (12-24, paris z174)
+
+**What it is about.** A second reader listed the numbers of README.md, TRUSTBASE.md and EVIDENCE.md that no gate reads, the places that name an older edition of the manual, and asked what a "set" is. Each was looked up at its place.
+- **EVIDENCE.md leads from a set's name to its rows now.** The table says `evexa` or `t1` and never said where that is. The rule holds for 100 of the 124 sets (`hwprobe/mk_x_rows.py`); the 14 that share a file with another set and the 10 that are written in C are named. `evidence_table.py` writes the paragraph from the workflow, and refuses a set for whose rows it knows no file. A list of all 124 with a line on each was drafted; it is not taken, for it would be one more page to keep.
+- **TRUSTBASE.md gave the number of declared differences as of batch 60** (2,173 fields). README.md has today's, which a gate holds to the newest record, so TRUSTBASE.md sends the reader there. It also named the library `X86Native` as `X86.Native` in its first rule.
+- **PROVENANCE.md** cites Vol. 3A §3.4.4 for a reading of 2026-09-03. The section is §3.2.4 in 325462-093US (D654); both numbers stand there now.
+
+**TRUSTBASE.md's list of rows that no kernel pin holds is complete.** It names four sets that have none (BW-W, CP, CS, CB) and five that have a part (CA, CC, BR, BS, BQ). For each of the 114 files that write rows, the rows of each function were counted against the pins that name that function. 86 have a pin for each row. In 15 more the names or the layout differ, and the pins were counted by module: they are all there, but for the controls of the MMX sets, an instruction that x86isa runs. Three more leave out rows of instructions that x86isa runs too (ADCX and ADOX, LDMXCSR and STMXCSR, BT and its kin on memory), and the sentence speaks of those that it refuses. The other ten are the nine sets of the list, whose numbers are right (48 of CA, 48 of CC, 200 of 400, 240 of 480, 69 of BQ), and `mk_rows.py`, which is older than the sentence's "from D330 on".
+
+**Not taken, with the reason:**
+- The README's 21 rows without differential evidence do have a gate, `claimed_forms.py`. Its 120 forms of SETcc and CMOVcc are 60 and 60 in the roster.
+- The rows of CLAIMS.tsv for older pages stay. Two of the three places that were said to be named by nothing are named (TACAS-G3-TIMING-CLAIMS.md, `label_fit.py`), and a row that can still be run again costs nothing.
+- No gate for the partial counts of TRUSTBASE.md. The pins are held byte for byte by the files that write them, and the totals by `evidence_table.py`; the difference moves only where one of these is changed on purpose.
+- Three excuses that a push can carry with it (an exempted file, a waiver in a comment, a read record) stay as they are. Each is a line of the diff that another person reads before a merge. The fourth, a new row of `subject_debt_baseline.tsv`, passes only on a push straight to `master`, and the branch takes none whose required checks are not green.
+
+**Held by** two new arms of `evidence_table.py`; four changes to the new code, each red in them.

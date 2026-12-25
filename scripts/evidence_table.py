@@ -354,7 +354,6 @@ def lines(corpus, vecs, probes, standing, tab, rows=None, cases=None, limits=Non
         held = [b for b, ps in read.items() if ps and b not in some]
         nrows = "%d%s" % (sum(rows[b].get(fn, 0) for b in held if b in rows for fn in probes[f][b]), "+" if any(b not in rows for b in held) else "") if held else "0"
         who = sorted({H.vendor(p) for b in held for p in read[b]})
-        short = lambda b: b[:-6] if b.endswith("_probe") else b
         did, was = [cases.get(v, (0, False, False)) for v in vecs.get(f, ())], {limits.get(b, "") for b in held}
         word = ([("cases" if any(r for _n, _w, r in did) else "stops") + "*" * (not all(w for _n, w, _r in did))] if any(n for n, _w, _r in did) else []) + (["rows" + "*" * ("" in was)] if "rows" in was else []) + ["mask" + "*" * ("" in was and "rows" not in was)] * ("mask" in was)
         out.append((f[0], f[1], EVEX if f[2] else OTHER, corpus.get(f, 0), tier_of(tab, f[0], f[2], f[1], "stops" in word), len(vecs.get(f, ())),
@@ -375,7 +374,25 @@ def name(ln):
     return "`%s`%s" % (ln[0], " `%s`" % ln[1] if ln[1] else " (no operand)")
 
 
-def page(ls, nsets, nproc, refused=0):
+def short(b):
+    """A set's name as the table has it."""
+    return b[:-6] if b.endswith("_probe") else b
+
+
+def whence(sets, by_hand):
+    """The paragraph that leads from a set's name in the table to its rows (row 547): the rule that most file names follow, and each set that does not."""
+    own = [b for b, d in sets.items() if d["gen"] == "mk_%s_rows.py" % short(b)]
+    odd = {b: d["gen"] for b, d in sets.items() if d["gen"] and b not in own}
+    c = [b for b, d in sets.items() if not d["gen"]]
+    lost = [b for b in c if short(b) + "_probe.c" not in by_hand.get(b, ())]
+    if lost:
+        raise SystemExit("⛔ evidence_table REFUSES: no file is known for the rows of %s" % ", ".join(sorted(lost)))
+    return ("The rows of a set `x` are written by `hwprobe/mk_x_rows.py`, whose first lines say what they ask: so for %d of the %d sets." % (len(own), len(sets))
+            + (" By another file: %s." % ", ".join("`%s` (`%s`)" % (short(b), g) for b, g in sorted(odd.items())) if odd else "")
+            + (" By hand in C, in `hwprobe/x_probe.c`: %s." % ", ".join("`%s`" % short(b) for b in sorted(c)) if c else ""))
+
+
+def page(ls, nsets, nproc, refused=0, where=""):
     """docs/EVIDENCE.md. Every number is counted here from the lines."""
     kinds = ["both", "x86isa alone", "processors alone", "nothing"]
     n = collections.Counter((kind(x), x[2]) for x in ls)
@@ -415,6 +432,7 @@ def page(ls, nsets, nproc, refused=0):
          "| | a word with a `*` is so of some and not of each: a case of the form's vectors has no third result, or a set beside was not asked | which: THIRD.tsv and LIMITS.tsv say it |", "",
          "A set is said for a form if one of its rows runs it, on a processor that read every row of the set."
          + (" %d functions more hold bytes that are no instruction, which each processor refused; they are no form and have no line." % refused if refused else ""),
+         *([where] if where else []),
          "A processor's answer says that the rows are right, and not that the model gives them. What holds the model to the rows is in [TRUSTBASE.md](../TRUSTBASE.md), with the sets that stand there as not pinned.",
          "**Not in this table yet:** a comparison with a second model of the instruction set (D692).", "",
          "## The counts", "", "%s lines, %s of them forms that the corpus holds. %d sets, read by %d different processors." % (f"{len(ls):,}", f"{len(seen):,}", nsets, nproc), "",
@@ -485,7 +503,7 @@ def derive(said=None):
     ls = lines(corpus_forms(data, tab), vs, at, st, tab, per, done, {b: notes[d["gen"].split()[0]] for b, d in sets.items() if d["gen"]})
     if len(ls) < 1000 or sum(x[5] for x in ls) != len(vecs):
         raise SystemExit("⛔ evidence_table REFUSES: %d lines, %d of %d vectors placed" % (len(ls), sum(x[5] for x in ls), len(vecs)))
-    return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}), sum((b, fn) in none - have for b, d in per.items() for fn, n in d.items() if n))
+    return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}), sum((b, fn) in none - have for b, d in per.items() for fn, n in d.items() if n), whence(sets, H.BY_HAND))
 
 
 def main(argv):
@@ -695,6 +713,11 @@ def selftest():
         "a number less than READ's is red, and a page that gives none")
     say([b.split(". ")[0] for b in behind({"p": (23, [])}, {"p": 22})] == ["p: 23 numbers of rows are read, and READ says 22"] and behind({"p": (22, [])}, {"p": 22}) == [], "and so is one more, for it would hide one that went")
     say(rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "an operation is no row")
+    three = {"a_probe": {"gen": "mk_a_rows.py"}, "b_probe": {"gen": "mk_a_rows.py --set-b"}, "b_probe_c": {"gen": "mk_b_rows.py --set-c"}, "d_probe": {"gen": None}}
+    led = whence(three, {"d_probe": ("d_probe.c", "d_rows.h")})
+    say("so for 1 of the 4 sets. By another file: `b` (`mk_a_rows.py --set-b`), `b_probe_c` (`mk_b_rows.py --set-c`). By hand in C, in `hwprobe/x_probe.c`: `d`." in led and led in page(ls, 2, 2, 0, led),
+        "the page leads from a set's name to the file of its rows, and names each set that the rule does not hold for (%s)" % led)
+    say(refuses(lambda: whence(three, {}), "rows of d_probe") and refuses(lambda: whence(three, {"d_probe": ("e_probe.c",)}), "rows of d_probe"), "a set with no file for its rows is refused, and one whose file has another name")
     say("8 functions more hold bytes that are no instruction" in page(ls, 2, 2, 8) and "no instruction" not in m, "the page says how many functions are no form, where there are any")
     say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")
     cells = [int(x.replace(",", "")) for ln in m.split("\n") if re.match(r"\| (x86isa|processors|\*\*nothing)", ln) for x in ln.split("|")[2:3]]

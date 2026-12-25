@@ -1,7 +1,7 @@
 # TRUSTBASE — what a theorem in x86lean depends on
 
 ## Axiom policy (the ruling of record, 2026-09-02)
-- Every theorem in the main tier (everything outside `X86.Native` and the test tree) depends on at
+- Every theorem in the main tier (everything outside the library `X86Native` and the test tree) depends on at
   most the three standard axioms: `propext`, `Classical.choice`, `Quot.sound`.
 - `bv_decide`, `native_decide`, and anything that introduces `Lean.ofReduceBool` or a per-computation
   native axiom are CONFINED to (a) test executables and (b) the separately labelled library `X86Native`,
@@ -278,8 +278,8 @@ steps some of these under a write mask too.
 Agreement with ACL2 x86isa is EVIDENCE gathered by execution (the differential runs recorded in
 `docs/DIFFERENTIAL-*.md`), never a theorem about that system.
 Where the two differ on a DEFINED value, the difference is declared in `knownDivergences` (`Main.lean`), by vector, field and pre-state,
-and both values are computed a second time from the pre-state (`scripts/check_declared_values.py`, D673), with the independent source that agrees with this model: 2,173 differing fields over the main table's 155,730 cases at P2 batch 60
-(a case can differ in several). A declared entry that stops diverging fails the run, as an undeclared difference does.
+and both values are computed a second time from the pre-state (`scripts/check_declared_values.py`, D673), with the independent source that agrees with this model. README's status block has the number of these differing fields over the main table's cases
+(a case can differ in several), and `scripts/check_readme_snapshot.py` holds it to the newest record. A declared entry that stops diverging fails the run, as an undeclared difference does.
 ⛔ *This paragraph read "Agreement with ACL2 x86isa, with K, and with real hardware is EVIDENCE
 gathered by execution (differential and co-simulation runs recorded per form)" until 2026-09-12.*
 **Two of its three sources have never been run:** K is READ — for coverage, and to arbitrate a
