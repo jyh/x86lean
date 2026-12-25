@@ -6,7 +6,7 @@ arms D542 adds: `prndscale` and `prndscalem`.
 THE FRAME is set BC's (`evexfp_probe.c`, its rows header renamed; the renamed copy is `evexrnd_probe*.c`): set AT's
 probe (ZMM1-3 and ZMM17-19 seeded with 512 random bits and read back whole, RBX into a 4096-byte buffer, set AW's SEED for
 a memory operand) with MXCSR in and MXCSR expected (D494). VRNDSCALEPD needs AVX512F (and VL below 512), inside set AT's
-four EBX features, so the rows header defines no CPUID guard of its own and `evexmov-ran` covers the set.
+four EBX features, so the rows header defines no CPUID guard of its own and set AT's line in `legs-ran` covers the set.
 
 EVERY ROW IS DERIVED TWICE, and `build` refuses a row the two derivations disagree on:
   THE TEXTBOOK  `step` below: each 64-bit element by `mk_tail_rows.round_lane` (D441's ROUND* textbook over EXACT

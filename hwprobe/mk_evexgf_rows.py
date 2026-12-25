@@ -40,6 +40,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, HERE)
 import portable as P  # noqa: E402
+from legs_ran import SETS  # noqa: E402  the sets that a leg may refuse (D775)
 import mk_evexmov_rows as A  # noqa: E402  set AT: the frame, the buffer, the asm macros
 
 MID, REGS, REF = A.MID, A.REGS, A.REF
@@ -420,7 +421,7 @@ def selftest():
     say(r_ == [OPS[0][0]], "hwprobe.yml's plant-op step names the first function %s (it names %s)" % (OPS[0][0], r_))
     n_ = re.findall(r"mk_evexgf_rows\.py --summary", wf)
     say(len(n_) == 1, "hwprobe.yml's referee derives its row count from the generator (%d reading)" % len(n_))
-    say("evexgf-ran:" in wf, "hwprobe.yml carries the `evexgf-ran` job (a run where every leg refused fails)")
+    say("legs-ran:" in wf and "evexgf" in SETS, "hwprobe.yml carries the `legs-ran` job, and it asks this set (a run where every leg refused gives a notice)")
     try:
         committed = open(os.path.join(HERE, "evexgf_ops.S"), encoding="utf-8").read()
     except OSError:

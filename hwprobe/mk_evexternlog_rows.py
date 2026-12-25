@@ -5,7 +5,7 @@ EVEX encoding, D481 §1). The two `EvexOp` arms D529 §4 adds: `ternlog` and `te
 THE FRAME is set AT's (`evexmov_probe.c`, its rows header renamed; the renamed copy is `evexternlog_probe*.c`): ZMM1-3 and
 ZMM17-19 seeded with 512 random bits and read back whole, the six flags, RBX into a 4096-byte buffer of set AL's byte
 function, the whole buffer compared. No arm here reads or writes a general register. No CPUID bit beyond set AT's four
-(AVX512F, DQ, BW, VL) is needed, so the rows header requires none and `evexmov-ran` covers the set.
+(AVX512F, DQ, BW, VL) is needed, so the rows header requires none and set AT's line in `legs-ran` covers the set.
 
 EVERY ROW IS DERIVED TWICE, and `build` refuses a row the two derivations disagree on:
   THE TEXTBOOK  `step` below, byte arrays, BIT BY BIT: for each bit i, index := (DEST[i] << 2) + (SRC1[i] << 1) + SRC2[i],

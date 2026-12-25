@@ -14,8 +14,9 @@ WHAT A SET IS, from hwprobe.yml's own text and no list: a line `python3 mk_X_row
 turned into `probe`, and the `gcc` line that makes the probe names its `.S` file. A set whose rows are written by hand in C is in BY_HAND.
 A SET WAS READ on a leg if at least one step runs its probe bare (no word after it), every such step SUCCEEDED, and the run is taken. A leg without
 AVX-512 skips the step, so it has not read the set. The processor is the one that the job's log prints, never the runner's label.
-A RUN IS TAKEN if every leg ended green and nothing else is red but the `-ran` jobs (D700): those ask whether SOME leg had the extension, so they are
-red by the draw, and say nothing of what a leg read. ⛔ A RED LEG is where a processor may have disagreed: its run is not taken, and the leg and its step
+A RUN IS TAKEN if every leg ended green and nothing else is red but the `<set>-ran` jobs that a run before D775 has (D700): those ask whether SOME leg had
+the extension, so they are red by the draw, and say nothing of what a leg read. The one job after them, `legs-ran`, is red where a leg did not say what it
+did, so a run in which it failed is not taken. ⛔ A RED LEG is where a processor may have disagreed: its run is not taken, and the leg and its step
 are printed, never passed over.
 ⛔ A GREEN STEP CAN PASS OVER ROWS (D699): a probe prints `SKIP` or `UNREAD` for an instruction that the processor does not have, and ends well. A set with one
 such line on a leg was not read there, for a reading says every row.
@@ -236,8 +237,8 @@ def not_taken(jobs):
     red = ["%s, %s%s" % (j["name"], j["conclusion"], "".join(" at `%s`" % s["name"] for s in j["steps"] if s["conclusion"] not in ("success", "skipped"))) for j in legs if j["conclusion"] != "success"]
     if red:
         return "A LEG IS NOT GREEN: " + "; ".join(red)
-    other = ["%s, %s" % (j["name"], j["conclusion"]) for j in jobs if j not in legs and j["conclusion"] != "success" and not j["name"].endswith("-ran")]
-    return "a job that is no leg and no `-ran` job is not green: " + "; ".join(other) if other else None
+    other = ["%s, %s" % (j["name"], j["conclusion"]) for j in jobs if j not in legs and j["conclusion"] != "success" and (not j["name"].endswith("-ran") or (j["name"], j["conclusion"]) == ("legs-ran", "failure"))]
+    return "a job beside the legs is not green: " + "; ".join(other) if other else None
 
 
 def jobs_of(run):
@@ -391,6 +392,7 @@ def selftest():
     job = lambda name, c, *steps: {"name": name, "conclusion": c, "steps": [{"name": n, "conclusion": k} for n, k in steps]}
     legs2 = [job("referee (a)", "success", ("x", "success")), job("referee (b)", "success", ("x", "skipped"))]
     say(not_taken(legs2) is None and not_taken(legs2 + [job("evexmov-ran", "failure", ("At least one leg", "failure")), job("evexcd-ran", "cancelled")]) is None, "a run whose legs are green is taken, whatever its `-ran` jobs say of the draw")
+    say(not_taken(legs2 + [job("legs-ran", "success")]) is None and not_taken(legs2 + [job("legs-ran", "cancelled")]) is None and "legs-ran, failure" in not_taken(legs2 + [job("legs-ran", "failure", ("Each leg", "failure"))]), "the one job after them, `legs-ran`: a run in which it failed is not taken (D775)")
     red = not_taken(legs2[:1] + [job("referee (b)", "failure", ("w", "success"), ("the rows", "failure"))])
     say(red == "A LEG IS NOT GREEN: referee (b), failure at `the rows`" and "cancelled" in not_taken(legs2[:1] + [job("referee (b)", "cancelled", ("long", "timed_out"))]) and "at `long`" in not_taken([job("referee (b)", "cancelled", ("long", "timed_out"))]), "a red leg beside a green one: the run is not taken, and the leg and its step are named; a cancelled leg too")
     say("lint, failure" in not_taken(legs2 + [job("lint", "failure")]) and "no leg" in not_taken([job("evexmov-ran", "success")]) and "no leg" in not_taken([]), "another red job, and a run with no leg, are not taken")

@@ -6,7 +6,7 @@ THE FRAME is set AT's (`evexmov_probe.c`, its rows header renamed; the renamed c
 ZMM17-19 seeded with 512 random bits and read back whole, the six flags, RBX into a 4096-byte buffer of set AL's byte
 function, the whole buffer compared, so a store's bytes AND the bytes beyond it are read. No arm here reads or writes a
 general register. No CPUID bit beyond set AT's four (AVX512F, DQ, BW, VL) is needed (BW covers the word-to-byte three), so
-the rows header requires none and `evexmov-ran` covers the set.
+the rows header requires none and set AT's line in `legs-ran` covers the set.
 
 EVERY ROW IS DERIVED TWICE, and `build` refuses a row the two derivations disagree on:
   THE TEXTBOOK  `step` below, byte arrays, ELEMENT BY ELEMENT, the SDM's three conversions (SDM Vol. 2C VPMOVWB/VPMOVSWB/

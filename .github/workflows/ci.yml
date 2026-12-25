@@ -1204,6 +1204,8 @@ jobs:
           # D611 and D616: a sealed set at another draw of its random values, and three sets at other designed values
           python3 hwprobe/redraw.py --selftest
           python3 hwprobe/redesign.py --selftest
+          # D775: what each machine of a run did with the ten sets that a processor may refuse; the lists of hwprobe.yml, and a leg that said nothing
+          python3 hwprobe/legs_ran.py --selftest
           # D608 §6 (set CS): the seven rows of sets BX and BY whose write mask selected every element
           python3 hwprobe/mk_evexkr_rows.py --selftest
           # D771 (set CW): the EVEX forms that had one row, where that row could not tell a wrong rule from the right one

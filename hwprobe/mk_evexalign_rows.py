@@ -5,7 +5,7 @@ D481 §1). The two `EvexOp` arms D540 adds: `palignq` and `palignqm`.
 THE FRAME is set AT's (`evexmov_probe.c`, its rows header renamed; the renamed copy is `evexalign_probe*.c`): ZMM1-3 and
 ZMM17-19 seeded with 512 random bits and read back whole, the six flags, RBX into a 4096-byte buffer of set AL's byte
 function, the whole buffer compared. No arm here reads or writes a general register. VALIGNQ needs AVX512F (and VL below
-512), inside set AT's four EBX features, so the rows header defines neither ZREQ_ECX7 nor ZREQ_EBX7 and `evexmov-ran`
+512), inside set AT's four EBX features, so the rows header defines neither ZREQ_ECX7 nor ZREQ_EBX7 and set AT's line in `legs-ran`
 covers the set (set BK's shape, D534).
 
 EVERY ROW IS DERIVED TWICE, and `build` refuses a row the two derivations disagree on:

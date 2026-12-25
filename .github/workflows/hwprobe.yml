@@ -1061,7 +1061,7 @@ jobs:
       # The probe decides by its OWN CPUID read, so its refusal is checked against a SECOND mechanism, the OS's report
       # (/proc/cpuinfo's `vpclmulqdq`, macOS's leaf7_features): rc 0 is required where the OS reports the feature, rc 3 is
       # accepted only where it does not AND the probe's control bit (AVX2, the same CPUID call) reads 1, and anything else
-      # fails. A refusal on EVERY leg is not green either: the `clmul256-ran` job below fails a run in which no leg read
+      # fails. A refusal on EVERY leg is no reading either: the `legs-ran` job below (D775) gives a notice of a run in which no leg read
       # the rows (a set that refused everywhere is unarmed). Each leg names its processor in `aesy_leg.out`.
       - name: VPCLMULQDQ ymm guard (CPUID beside the OS's report; rc 3 accepted only where both say absent)
         working-directory: hwprobe
@@ -3169,8 +3169,8 @@ jobs:
       # probe (`evexmov_probe.c`). ⚠️ ITS FEATURE IS NOT ON EVERY LEG: AVX512F reads 0 on the i7-8700B and on a Zen 3 draw
       # (D450 section 7). D446's guard: the probe decides by its OWN CPUID and XCR0 read, checked against a SECOND mechanism,
       # the OS's report (/proc/cpuinfo's `avx512f`, macOS's leaf7_features): rc 0 is required where the OS reports it, rc 3 is
-      # accepted only where it does not AND the probe's control bit (AVX2, the same CPUID call) reads 1. The `evexmov-ran`
-      # job below fails a run in which no leg read the rows.
+      # accepted only where it does not AND the probe's control bit (AVX2, the same CPUID call) reads 1. The `legs-ran`
+      # job below gives a notice of a run in which no leg read the rows.
       - name: EVEX moves rows (set AT), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3253,7 +3253,7 @@ jobs:
       # D484 (set AU): the rest of class B (the EVEX logic ops, VINSERTI32X4, VEXTRACTI32X4, VBROADCASTI32X4), x86isa
       # REFUSES all of them (D484 P1). Set AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy is
       # `evexb_probe*.c`, never the template's own name) in set AT's frame; it runs where set AT's guard read the
-      # feature present, so set AT's `evexmov-ran` job is this set's too.
+      # feature present, so set AT's line in the job `legs-ran` is this set's too.
       - name: EVEX class-B rows (set AU), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3305,7 +3305,7 @@ jobs:
       # D485 (set AV): class A's family A1, the 56 lane-wise binary kinds (`vbinApply` per 128-bit lane) at EVEX.128/256/512
       # and registers 0-31; x86isa REFUSES all of them (D485 P1). Set AT's probe (its rows header renamed; the renamed copy
       # is `evexa_probe*.c`), whose guard now needs AVX512F, DQ, BW and VL; it runs where set AT's guard read them present,
-      # so set AT's `evexmov-ran` job is this set's too.
+      # so set AT's line in the job `legs-ran` is this set's too.
       - name: EVEX class-A family A1 rows (set AV), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3357,7 +3357,7 @@ jobs:
       # D487 (set AW): class A's family A2, the shifts (imm, count from xmm/m128, per element, and the per-lane byte shifts)
       # at EVEX.128/256/512 and registers 0-31; x86isa REFUSES all of them (D487 P1). Set AT's probe (its rows header
       # renamed; the copy is `evexs_probe*.c`), whose rows may now SEED the buffer (the count-from-memory rows choose their
-      # count that way). It runs where set AT's guard read AVX512F, DQ, BW and VL present, so `evexmov-ran` covers it.
+      # count that way). It runs where set AT's guard read AVX512F, DQ, BW and VL present, so set AT's line in `legs-ran` covers it.
       - name: EVEX class-A family A2 rows (set AW), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3410,7 +3410,7 @@ jobs:
       # registers 0-31; x86isa REFUSES all of them (D488 P1). Its generator IMPORTS set AT's textbook (`mk_evexmov_rows.py`),
       # and its rows run in set AT's probe and frame (the copy is `evexmova_probe*.c`). Aligned kinds FAULT at the
       # misaligned address, so it has set AT's three plants. It runs where set AT's guard read AVX512F, DQ, BW and VL
-      # present, so `evexmov-ran` covers it.
+      # present, so set AT's line in `legs-ran` covers it.
       - name: EVEX class-A family A3 rows (set AX), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3467,7 +3467,7 @@ jobs:
       # D489 (set AY): class A's family A4, the broadcasts (from an xmm register, from memory, and EVEX-only from a GPR,
       # which each GPR function loads with `movq (%rbx), %rcx` before its `_at` label) at EVEX.128/256/512 and registers
       # 0-31; x86isa REFUSES all of them (D489 P1). Set AT's probe and frame (the copy is `evexbc_probe*.c`). It runs where
-      # set AT's guard read AVX512F, DQ, BW and VL present, so `evexmov-ran` covers it.
+      # set AT's guard read AVX512F, DQ, BW and VL present, so set AT's line in `legs-ran` covers it.
       - name: EVEX class-A family A4 rows (set AY), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3520,7 +3520,7 @@ jobs:
       # 0-31, a register or a memory source; x86isa REFUSES all of them (D490 P1). Set AT's probe and frame (the copy is
       # `evexsh_probe*.c`); its rows header defines ZREQ_ECX7, so this set alone also needs VPCLMULQDQ (07H.0:ECX[10]). A
       # part with set AT's four features and no VPCLMULQDQ (Skylake-SP, Cascade Lake) refuses it honestly: the guard below
-      # accepts rc 3 only where the OS agrees and the probe printed VPCLMULQDQ=0, and the `evexsh-ran` job fails a run in
+      # accepts rc 3 only where the OS agrees and the probe printed VPCLMULQDQ=0, and the `legs-ran` job gives a notice of a run in
       # which no leg read the rows. Each leg names its processor in `evexsh_leg.out`.
       - name: EVEX class-A family A5 rows (set AZ), the rule; build the probe and its plants
         working-directory: hwprobe
@@ -3561,7 +3561,7 @@ jobs:
           fi
 
       # D521: the guard above runs only where set AT's guard read AVX-512 present. On a leg where it read ABSENT, the
-      # guard was skipped, so no `evexsh_leg.out` was written, the upload below found no file, and `evexsh-ran` read no
+      # guard was skipped, so no `evexsh_leg.out` was written, the upload below found no file, and `evexsh-ran` (a job until D775) read no
       # `legs` directory at all (#254's runs 48256242386, both attempts): a red that names no processor, and one that
       # looks the same as a leg that died before writing. This step makes the leg name its processor, as set AT's does.
       - name: EVEX class-A family A5 on a leg where set AT refused (the leg names its processor and why)
@@ -3614,7 +3614,7 @@ jobs:
       # VPERMD, VPERMPS) at EVEX.256/512, registers 0-31, a register or a memory source; x86isa REFUSES all of them (D492
       # P1). Set AT's probe and frame (the copy is `evexperm_probe*.c`). No A6 form needs a CPUID bit beyond set AT's four,
       # so its rows header defines no ZREQ_ECX7 and it runs where set AT's guard read AVX512F, DQ, BW and VL present:
-      # `evexmov-ran` covers it.
+      # set AT's line in `legs-ran` covers it.
       - name: EVEX class-A family A6 rows (set BA), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3666,7 +3666,7 @@ jobs:
       # D493 (set BB): class A's family A7, the widening moves (all 12 VPMOVSX/VPMOVZX kinds) at EVEX.128/256/512,
       # registers 0-31, a register or a memory source; x86isa REFUSES all of them (D493 P1). Set AT's probe and frame (the
       # copy is `evexpmovx_probe*.c`). No A7 form needs a CPUID bit beyond set AT's four (BW, for the byte-to-word kinds, is
-      # among them), so its rows header defines no ZREQ_ECX7 and `evexmov-ran` covers it.
+      # among them), so its rows header defines no ZREQ_ECX7 and set AT's line in `legs-ran` covers it.
       - name: EVEX class-A family A7 rows (set BB), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3719,7 +3719,7 @@ jobs:
       # EVEX.128/256/512, registers 0-31, a register or a memory source, MXCSR read (RC) and written (the sticky flags);
       # x86isa REFUSES all of them (D494 P1). Its own probe, `evexfp_probe.c`: set AT's probe and frame with MXCSR in and
       # MXCSR expected added (the plant copies are `evexfp_probe_*.c`). No A8 form needs a CPUID bit beyond set AT's four,
-      # so its rows header defines no ZREQ_ECX7 and `evexmov-ran` covers it.
+      # so its rows header defines no ZREQ_ECX7 and set AT's line in `legs-ran` covers it.
       - name: EVEX class-A family A8 rows (set BC), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3772,7 +3772,7 @@ jobs:
       # vpextr{b,w,d,q}, vextractps, vpinsr{b,w,d,q}) at registers 0-31; x86isa REFUSES all of them (D522 P1). Its own
       # probe, `evexc4_probe.c`: set AT's probe and frame with RAX and R9 in and out added (the plant copies are
       # `evexc4_probe_*.c`). No C4 form needs a CPUID bit beyond set AT's four, so its rows header defines no ZREQ_ECX7
-      # and `evexmov-ran` covers it.
+      # and set AT's line in `legs-ran` covers it.
       - name: EVEX.128 C4 moves rows (set BD), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3836,7 +3836,7 @@ jobs:
       # {f32x4, i64x2, f64x2} and {i32x8, f32x8, i64x4, f64x4}, vshuf{i32x4, f32x4, i64x2, f64x2}) at registers 0-31;
       # x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy
       # is `evexblk_probe*.c`, never the template's own name) in set AT's frame. No C3 form needs a CPUID bit beyond set
-      # AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      # AT's four (AVX512F, DQ, BW, VL), so set AT's line in `legs-ran` covers it.
       - name: EVEX C3 block moves and shuffles rows (set BE), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3898,8 +3898,8 @@ jobs:
       # register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
       # renamed; the renamed copy is `evexvnni_probe*.c`, never the template's own name) in set AT's frame. Its rows header
       # defines ZREQ_ECX7 = AVX512_VNNI (CPUID 07H.0:ECX[11]), so a part without it refuses by CPUID (rc 3; D446's arm): the
-      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VNNI=0, and the `evexvnni-ran` job
-      # fails a run in which no leg read the rows. Each leg names its processor in `evexvnni_leg.out`.
+      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VNNI=0, and the `legs-ran` job
+      # gives a notice of a run in which no leg read the rows. Each leg names its processor in `evexvnni_leg.out`.
       - name: EVEX C1 VNNI rows (set BF), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -3939,7 +3939,7 @@ jobs:
           fi
 
       # D521's step for set AZ, here for set BF (D526 §11): on a leg where set AT's guard read AVX-512 ABSENT the guard above
-      # is skipped, so no `evexvnni_leg.out` was written and `evexvnni-ran` read no `legs` directory at all (run 48440791944:
+      # is skipped, so no `evexvnni_leg.out` was written and `evexvnni-ran` (a job until D775) read no `legs` directory at all (run 48440791944:
       # `find: 'legs': No such file or directory`, an EPYC 7763 draw). The leg names its processor and why instead.
       - name: EVEX C1 VNNI on a leg where set AT refused (the leg names its processor and why)
         if: env.EVEXMOV != 'present'
@@ -3998,8 +3998,8 @@ jobs:
       # and .512, registers 0-31, register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
       # renamed; the renamed copy is `evexperm2_probe*.c`, never the template's own name) in set AT's frame. Its rows header
       # defines ZREQ_ECX7 = AVX512_VBMI (CPUID 07H.0:ECX[1]), so a part without it refuses by CPUID (rc 3; D446's arm): the
-      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI=0, and the `evexperm2-ran` job
-      # fails a run in which no leg read the rows. Each leg names its processor in `evexperm2_leg.out`.
+      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI=0, and the `legs-ran` job
+      # gives a notice of a run in which no leg read the rows. Each leg names its processor in `evexperm2_leg.out`.
       - name: EVEX C2 permutes rows (set BG), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4097,7 +4097,7 @@ jobs:
       # 0-31, register and memory sources, 27 named truth tables and random ones; x86isa implements no EVEX encoding. Set
       # AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy is `evexternlog_probe*.c`, never the
       # template's own name) in set AT's frame. No C5 form needs a CPUID bit beyond set AT's four (AVX512F, DQ, BW, VL), so
-      # `evexmov-ran` covers it.
+      # set AT's line in `legs-ran` covers it.
       - name: EVEX C5 ternary logic rows (set BH), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4158,7 +4158,7 @@ jobs:
       # its rows header renamed; the renamed copy is `evexvbmi2_probe*.c`, never the template's own name) in set AT's frame.
       # Its rows header defines ZREQ_ECX7 = AVX512_VBMI2 (CPUID 07H.0:ECX[6]), so a part without it refuses by CPUID (rc 3;
       # D446's arm): the guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI2=0, and the
-      # `evexvbmi2-ran` job fails a run in which no leg read the rows. Each leg names its processor in `evexvbmi2_leg.out`.
+      # `legs-ran` job gives a notice of a run in which no leg read the rows. Each leg names its processor in `evexvbmi2_leg.out`.
       - name: EVEX C6 concatenating shifts rows (set BI), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4256,7 +4256,7 @@ jobs:
       # source's length), registers 0-31, to a register and as a STORE; x86isa implements no EVEX encoding. Set AT's probe
       # (`evexmov_probe.c`, its rows header renamed; the renamed copy is `evexdown_probe*.c`, never the template's own name)
       # in set AT's frame, which compares the whole buffer, so a store's bytes and the bytes beyond it are both read. No C7
-      # form needs a CPUID bit beyond set AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      # form needs a CPUID bit beyond set AT's four (AVX512F, DQ, BW, VL), so set AT's line in `legs-ran` covers it.
       - name: EVEX C7 down-converts rows (set BJ), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4316,7 +4316,7 @@ jobs:
       # VPROLQ/VPRORQ at EVEX.128, .256 and .512, registers 0-31, the rotates from a register and from memory; x86isa
       # implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the renamed copy is
       # `evexshrot_probe*.c`, never the template's own name) in set AT's frame. No C8 form needs a CPUID bit beyond set
-      # AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it.
+      # AT's four (AVX512F, DQ, BW, VL), so set AT's line in `legs-ran` covers it.
       - name: EVEX C8 word shifts and rotates rows (set BK), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4376,8 +4376,8 @@ jobs:
       # .512, registers 0-31, register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
       # renamed; the renamed copy is `evexqmul_probe*.c`, never the template's own name) in set AT's frame. Its rows header
       # defines ZREQ_ECX7 = AVX512_VBMI (CPUID 07H.0:ECX[1]), so a part without it refuses by CPUID (rc 3; D446's arm): the
-      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI=0, and the `evexqmul-ran` job
-      # fails a run in which no leg read the rows. Each leg names its processor in `evexqmul_leg.out`.
+      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512_VBMI=0, and the `legs-ran` job
+      # gives a notice of a run in which no leg read the rows. Each leg names its processor in `evexqmul_leg.out`.
       - name: EVEX C11a quadword multiplies rows (set BL), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4475,8 +4475,8 @@ jobs:
       # register and memory sources (`{evex}` where an assembler would pick VEX); x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
       # renamed; the renamed copy is `evexgf_probe*.c`, never the template's own name) in set AT's frame. Its rows header
       # defines ZREQ_ECX7 = GFNI (CPUID 07H.0:ECX[8]), so a part without it refuses by CPUID (rc 3; D446's arm): the
-      # guard step accepts rc 3 only where the OS agrees and the probe printed GFNI=0, and the `evexgf-ran` job
-      # fails a run in which no leg read the rows. Each leg names its processor in `evexgf_leg.out`.
+      # guard step accepts rc 3 only where the OS agrees and the probe printed GFNI=0, and the `legs-ran` job
+      # gives a notice of a run in which no leg read the rows. Each leg names its processor in `evexgf_leg.out`.
       - name: EVEX C11b GF(2) affine rows (set BM), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4574,8 +4574,8 @@ jobs:
       # .512, registers 0-31, register and memory sources; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header
       # renamed; the renamed copy is `evexcd_probe*.c`, never the template's own name) in set AT's frame. Its rows header
       # defines ZREQ_EBX7 = AVX512CD (CPUID 07H.0:EBX[28], D538's frame change), so a part without it refuses by CPUID (rc 3; D446's arm): the
-      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512CD=0, and the `evexcd-ran` job
-      # fails a run in which no leg read the rows. Each leg names its processor in `evexcd_leg.out`.
+      # guard step accepts rc 3 only where the OS agrees and the probe printed AVX512CD=0, and the `legs-ran` job
+      # gives a notice of a run in which no leg read the rows. Each leg names its processor in `evexcd_leg.out`.
       - name: EVEX C11c conflict and count rows (set BN), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4672,7 +4672,7 @@ jobs:
       # D540 (set BO, Z3-C9): the quadword alignment VALIGNQ at EVEX.128, .256 and .512, registers 0-31, from a register and
       # from memory; x86isa implements no EVEX encoding. Set AT's probe (`evexmov_probe.c`, its rows header renamed; the
       # renamed copy is `evexalign_probe*.c`, never the template's own name) in set AT's frame. VALIGNQ needs no CPUID bit
-      # beyond set AT's four (AVX512F, DQ, BW, VL), so `evexmov-ran` covers it (set BK's shape, D534).
+      # beyond set AT's four (AVX512F, DQ, BW, VL), so set AT's line in `legs-ran` covers it (set BK's shape, D534).
       - name: EVEX C9 quadword alignment rows (set BO), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4732,7 +4732,7 @@ jobs:
       # a register and from memory, MXCSR read (RC under imm8[2]) and written (IE, PE unless imm8[3]); x86isa implements no
       # EVEX encoding. Set BC's probe (`evexfp_probe.c`, its rows header renamed; the renamed copy is `evexrnd_probe*.c`,
       # never the template's own name) in set BC's frame. VRNDSCALEPD needs no CPUID bit beyond set AT's four (AVX512F,
-      # DQ, BW, VL), so `evexmov-ran` covers it (set BK's shape, D534).
+      # DQ, BW, VL), so set AT's line in `legs-ran` covers it (set BK's shape, D534).
       - name: EVEX C10a round-to-scale rows (set BP), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4796,7 +4796,7 @@ jobs:
       # result independent of MXCSR.RC. Three arms beside the check: --exact compares each claimed lane with the model's
       # CANONICAL value and must red (a vendor is not the canonical function, D543 §3 P3); --plant moves one claimed lane
       # out of its bound and must red exactly that lane; plant-op must refuse. VRCP14/VRSQRT14 need no CPUID bit beyond
-      # set AT's four, so `evexmov-ran` covers the set.
+      # set AT's four, so set AT's line in `legs-ran` covers the set.
       - name: EVEX C10b approximations (set BQ), the referee's selftest and wrong rules; build the probe and its plant
         working-directory: hwprobe
         run: |
@@ -4845,7 +4845,7 @@ jobs:
       # the renamed copy is `evexbcst_probe*.c`, never the template's own name) in set AT's frame. Its rows header defines
       # ZREQ_ECX7 = AVX512_VNNI | GFNI (CPUID 07H.0:ECX[11] and [8]), so a part without both refuses by CPUID (rc 3; D446's
       # arm): the guard step accepts rc 3 only where the OS agrees and the probe printed one of them 0, and the
-      # `evexbcst-ran` job fails a run in which no leg read the rows. Each leg names its processor in `evexbcst_leg.out`.
+      # `legs-ran` job gives a notice of a run in which no leg read the rows. Each leg names its processor in `evexbcst_leg.out`.
       - name: EVEX Z4-B broadcast rows (set BR), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -4945,7 +4945,7 @@ jobs:
       # BC's EVEX.512 register function with `{rX-sae}` inserted. x86isa implements no EVEX encoding. Set BC's probe
       # (`evexfp_probe.c`, MXCSR in and expected), its rows header renamed AND SIGFPE added to its fault handler (the copy is
       # `evexer_probe*.c`, never the template's own name): x rows run with every exception UNMASKED, so an #XM there is a
-      # FAULT row, never a dead run. No CPUID bit beyond set AT's four, so `evexmov-ran` covers it, as it covers set BC.
+      # FAULT row, never a dead run. No CPUID bit beyond set AT's four, so set AT's line in `legs-ran` covers it, as it covers set BC.
       - name: EVEX Z4-R embedded-rounding rows (set BS), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -5004,7 +5004,7 @@ jobs:
       # D584 (set CD, row 294): VGETEXPPS/PD at every EVEX length, and `{sae}` ALONE on register forms at EVEX.512 (the two
       # VGETEXP, VCVTPS2PD, VCVTTPS2DQ, VCVTTPD2DQ). x86isa implements no EVEX encoding. Set BC's probe with set BS's two
       # edits (its rows header renamed, SIGFPE in its fault handler; the copy is `evexsae_probe*.c`): {sae} x rows run with
-      # every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four, so `evexmov-ran` covers it.
+      # every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four, so set AT's line in `legs-ran` covers it.
       - name: EVEX VGETEXP and {sae} rows (set CD), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -5067,7 +5067,7 @@ jobs:
       # D585 (set CE, row 287): VCMPPS/PD INTO A MASK at EVEX, every predicate, plain and with `{sae}`. x86isa implements no EVEX
       # encoding. A probe of its own (`evexkf_probe.c`: set BX's with MXCSR in and out, a seeded memory operand and a handler for
       # SIGFPE): {sae} a rows run with every exception UNMASKED, so an #XM there is a FAULTED row. No CPUID bit beyond set AT's
-      # four, so `evexmov-ran` covers it.
+      # four, so set AT's line in `legs-ran` covers it.
       - name: EVEX FP compares into a mask (set CE), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -5835,7 +5835,7 @@ jobs:
       # every (form, width), k0 and k7 as source and destination. x86isa implements none of its K entries (D566 section 2),
       # so this job is their only referee. A NEW probe (`kmask_probe.c`, k0-k7 seeded and read back). Its CPUID guard
       # (AVX512F, DQ, BW and XCR0's AVX-512 state) is a subset of set AT's, so it runs where EVEXMOV is present and
-      # `evexmov-ran` covers it.
+      # set AT's line in `legs-ran` covers it.
       - name: Opmask moves rows (set BU), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -5892,7 +5892,7 @@ jobs:
       # kortest and ktest, every width the SDM defines (47 mnemonics), in set BU's frame: `kmask_probe.c`, built here with
       # set BV's rows header, which defines KROW_WF (the flags each row expects out). x86isa implements none of its K
       # entries (D566 section 2), so this job is their only referee. Its CPUID guard is set BU's (AVX512F, DQ, BW and
-      # XCR0's AVX-512 state), so it runs where EVEXMOV is present and `evexmov-ran` covers it.
+      # XCR0's AVX-512 state), so it runs where EVEXMOV is present and set AT's line in `legs-ran` covers it.
       - name: Opmask logic rows (set BV), derived twice; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -5958,7 +5958,7 @@ jobs:
       # .256 and .128, merge and zero, under two masks, k1-k7 rotating, in set AT's frame with k0-k7 seeded and read back:
       # `evexk_probe.c`, a NEW probe (no earlier frame seeds both ZMM and k). x86isa refuses every EVEX encoding (D481
       # section 1), so this job is the layer's only referee. Its CPUID guard (AVX512F, BW, VL and XCR0's AVX-512 state) is
-      # a subset of set AT's, so it runs where EVEXMOV is present and `evexmov-ran` covers it.
+      # a subset of set AT's, so it runs where EVEXMOV is present and set AT's line in `legs-ran` covers it.
       - name: Masking layer rows (set BW); build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -6250,7 +6250,7 @@ jobs:
       # D578 (set BZ, Z2-5b): THE BYTE AND WORD MOVES (`vmovdqu8`, `vmovdqu16`), unmasked, register, load and store, at
       # EVEX.128/256/512 and registers 0-31; x86isa REFUSES the encodings D578 P2 read. Set BZ imports set AT's textbook
       # and runs in set AT's probe and frame (the copy is `evexmovb_probe*.c`), and runs where set AT's guard read AVX512F,
-      # DQ, BW and VL present, so `evexmov-ran` covers it. No kind is aligned, so the misaligned rows RUN and the fault
+      # DQ, BW and VL present, so set AT's line in `legs-ran` covers it. No kind is aligned, so the misaligned rows RUN and the fault
       # plant declares one of them FAULT. The names and the row count come from `--summary`, never typed here.
       - name: Byte and word moves (set BZ), the rule; build the probe and its plants
         working-directory: hwprobe
@@ -6319,7 +6319,7 @@ jobs:
       # nothing, the last element or several (D579 §7's rule); and masked stores and loads across the start of a page with no
       # access, which ask whether the fault of a masked-off element is suppressed. x86isa REFUSES the encodings D579 P2 read. Set BW's frame in a probe of
       # its own (`evexkst_probe.c`: a fault handler and a guard page); it needs AVX512F, BW and VL, a subset of set AT's
-      # guard, so `evexmov-ran` covers it. The names and the counts come from `--summary`, never typed here.
+      # guard, so set AT's line in `legs-ran` covers it. The names and the counts come from `--summary`, never typed here.
       - name: Masked stores (set CA), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -6386,7 +6386,7 @@ jobs:
       # EVEX.128/256/512: which elements move, what an opmask that selects nothing still clears, the order of overlapping
       # writes, the register-clash and encoding #UDs, which element's page fault is delivered, and whether an instruction
       # restarted after its fault ends as one uninterrupted step. A probe of its own (`evexvs_probe.c`) on set BW's frame; it
-      # needs AVX512F, BW and VL, a subset of set AT's guard, so `evexmov-ran` covers it. Names and counts come from `--summary`.
+      # needs AVX512F, BW and VL, a subset of set AT's guard, so set AT's line in `legs-ran` covers it. Names and counts come from `--summary`.
       - name: Gathers and scatters (set CC), the rule; build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -6453,7 +6453,7 @@ jobs:
       # D580 (set CB): THE EVEX FORMS AT REGISTERS 0-15, as renamings. For each mnemonic no other committed function runs there,
       # a form at registers 17-19 that its own set referees, then the same text at 1-3 on the same seeds with the halves
       # swapped: the two results must be each other's, halves swapped back. x86isa refuses every EVEX encoding (D481 §1). Set
-      # BW's frame and guard (a subset of set AT's, so `evexmov-ran` covers it); a row needing a further extension is SKIPPED
+      # BW's frame and guard (a subset of set AT's, so set AT's line in `legs-ran` covers it); a row needing a further extension is SKIPPED
       # and counted, as in BW-W. The names and the row count come from `--summary`, never typed here.
       - name: Low-register renamings (set CB); build the probe and its plants
         working-directory: hwprobe
@@ -6511,184 +6511,18 @@ jobs:
           name: evexlo-${{ matrix.os }}
           path: hwprobe/evexlo*.out
 
-  # ⭐ D483 (set AT): its rows run only where AVX512F is set and XCR0 enables the AVX-512 state, so a leg may refuse them
-  # honestly (the i7-8700B always does). A run in which EVERY leg refused read nothing; this job fails it.
-  evexmov-ran:
+  # ⭐ D775 (row 541): ten sets need a feature that a hosted machine may not have, so a leg may refuse them honestly, and each leg writes what it did into
+  # `<name>_leg.out`. A leg that wrote nothing is a fault here. A set that EVERY leg refused is a `::notice` with its name: the draw gave no processor for it.
+  # Until D775 ten jobs asked this, and each was red at such a draw. No reading is credited there: harvest_readings.py takes none from a leg that refused.
+  # The job is skipped where a leg is red: that red is the finding.
+  legs-ran:
     needs: referee
-    if: always()
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: evexmov-*
+          pattern: '{aes,evexmov,evexsh,evexvnni,evexperm2,evexvbmi2,evexqmul,evexgf,evexcd,evexbcst}-*'
           path: legs
-      - name: At least one leg read set AT (the EVEX moves)
-        run: |
-          find legs -name evexmov_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexmov_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set AT: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D446 (set AR): its rows run only where CPUID.(07H,0):ECX[10] is set, so a leg may refuse them honestly. A RUN in
-  # which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green. This job reads each
-  # leg's `aesy_leg.out` (inside the `aes-<os>` artifacts above) and fails unless at least one leg says RAN.
-  clmul256-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: aes-*
-          path: legs
-      - name: At least one leg read set AR (VPCLMULQDQ at VEX.256)
-        run: |
-          find legs -name aesy_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/aesy_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set AR: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D490 (set AZ): its rows run only where set AT's four features AND VPCLMULQDQ are set, so a leg may refuse them
-  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
-  evexsh-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexsh-*
-          path: legs
-      - name: At least one leg read set AZ (class A's family A5)
-        run: |
-          find legs -name evexsh_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexsh_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set AZ: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D526 (set BF): its rows run only where set AT's four features AND AVX512_VNNI are set, so a leg may refuse them
-  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
-  evexvnni-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexvnni-*
-          path: legs
-      - name: At least one leg read set BF (class C's family C1, the VNNI dot products)
-        run: |
-          find legs -name evexvnni_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexvnni_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set BF: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D527 (set BG): its rows run only where set AT's four features AND AVX512_VBMI are set, so a leg may refuse them
-  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
-  evexperm2-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexperm2-*
-          path: legs
-      - name: At least one leg read set BG (class C's family C2, the variable permutes)
-        run: |
-          find legs -name evexperm2_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexperm2_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set BG: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D531 (set BI): its rows run only where set AT's four features AND AVX512_VBMI2 are set, so a leg may refuse them
-  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
-  evexvbmi2-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexvbmi2-*
-          path: legs
-      - name: At least one leg read set BI (class C's family C6, the concatenating shifts)
-        run: |
-          find legs -name evexvbmi2_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexvbmi2_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set BI: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D536 (set BL): its rows run only where set AT's four features AND AVX512_VBMI are set, so a leg may refuse them
-  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
-  evexqmul-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexqmul-*
-          path: legs
-      - name: At least one leg read set BL (class C's family C11a, the quadword multiply and the multishift)
-        run: |
-          find legs -name evexqmul_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexqmul_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set BL: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D537 (set BM): its rows run only where set AT's four features AND GFNI are set, so a leg may refuse them
-  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
-  evexgf-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexgf-*
-          path: legs
-      - name: At least one leg read set BM (class C's family C11b, the GF(2) affine transform)
-        run: |
-          find legs -name evexgf_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexgf_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set BM: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-  # ⭐ D538 (set BN): its rows run only where set AT's four features AND AVX512CD are set, so a leg may refuse them
-  # honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED, not green.
-  evexcd-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexcd-*
-          path: legs
-      - name: At least one leg read set BN (class C's family C11c, the conflict detection and the leading-zero count)
-        run: |
-          find legs -name evexcd_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexcd_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set BN: ${n:-0}"
-          test "${n:-0}" -ge 1
-
-
-  # ⭐ D556 (set BR): its rows run only where set AT's four features AND AVX512_VNNI AND GFNI are set, so a leg may
-  # refuse them honestly. A run in which EVERY leg refused read nothing, and a set that refused everywhere is UNARMED.
-  evexbcst-ran:
-    needs: referee
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: evexbcst-*
-          path: legs
-      - name: At least one leg read set BR (Z4-B, embedded broadcast)
-        run: |
-          find legs -name evexbcst_leg.out | sort | while read -r f; do echo "$f: $(cat "$f")"; done
-          n=$(cat legs/*/evexbcst_leg.out 2>/dev/null | grep -c '^RAN ' || true)
-          echo "legs that read set BR: ${n:-0}"
-          test "${n:-0}" -ge 1
+      - name: Each leg says what it did with the ten sets that a processor may refuse
+        run: python3 hwprobe/legs_ran.py legs

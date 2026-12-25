@@ -11,6 +11,7 @@
 lake env .lake/build/bin/x86lean-diff compare-index-selftest
 lake env .lake/build/bin/x86lean-diff selftest-shards 20
 lake env .lake/build/bin/x86lean-diff undefined-column
+python3 hwprobe/legs_ran.py --selftest
 python3 hwprobe/mk_aes_anchors.py --check
 python3 hwprobe/mk_aes_anchors.py --selftest
 python3 hwprobe/mk_aes_anchors.py --set-y --check

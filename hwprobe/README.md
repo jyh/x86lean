@@ -298,3 +298,6 @@ corroboration and never the referee's verdict. Rosetta hides AVX and AVX2 from C
 | `redraw.py` | one generator at another draw of its random values; draw 0 is the shipped header byte for byte |
 | `draw_env.sh` | the whole workflow at a draw: `gh workflow run hwprobe.yml --ref <branch> -f draw=7`; read through `BASH_ENV`, and only then |
 | `redesign.py` | sets AF, AG and BW-L at designed values their own rows do not hold; its step runs on every leg |
+
+**A set that a processor may refuse (D775).** Ten sets need a feature that a hosted machine may not have. There the leg writes `REFUSED` and its processor into `<name>_leg.out`, and `RAN` where it has the
+feature. `legs_ran.py` reads those files after each run, in the job `legs-ran`: a leg that said nothing is a fault, and a set that every leg refused is a notice and no fault. An eleventh such set needs a line in its table.

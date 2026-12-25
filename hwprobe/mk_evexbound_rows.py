@@ -21,7 +21,7 @@ bits, MXCSR, the flags, whether the buffer is unchanged) and judges nothing. `--
 above and the destination's bits 511:len zero; the other five registers equal to their seeds; MXCSR equal to its input (no
 flag moves, §1); the six arithmetic flags unchanged; the buffer unchanged; and each source's destination identical at
 MXCSR.RC 00, 01 and 11. VRCP14/VRSQRT14 need AVX512F (and VL below 512), inside set AT's four EBX features: no CPUID guard
-of its own, so `evexmov-ran` covers the set.
+of its own, so set AT's line in `legs-ran` covers the set.
 
 EVERY LANE'S REGION AND EXACT VALUE ARE DERIVED TWICE, and `build` refuses a lane the two disagree on:
   THE TABLE      `lane`: over the bit fields, as `X86.Bound14.lane14` defines it.

@@ -51982,3 +51982,21 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 **Not taken:** an `open` in a closed section still counts for the whole file. That refuses more, never less, and the header says so.
 
 **README.md** said that four EVEX sets have no pin. With set CW (D771) there are five, as TRUSTBASE.md says. No gate reads that count.
+
+## D775 — Row 541 (O114): a draw with no AVX-512 is a notice, and no red run (12-25, paris z178)
+
+**What it is about.** Ten sets of the probe need a feature that a hosted machine may not have. There the leg refuses the set, and says so in a file, `<name>_leg.out`. Ten jobs of `hwprobe.yml` read those files, one job for each set, and each was red where no leg had read its set. On 12-24 three runs were red by the draw alone. Each paged the helm, and nothing was wrong.
+
+**What stands now.** One job, `legs-ran`, and one script with a self-test, `hwprobe/legs_ran.py`, in place of the ten.
+- **A leg that said nothing is a fault**, and the job is red: no file, an empty one, two lines, another word, or no processor named. The old jobs did not see that, as long as the other leg had read the set.
+- **A set that every leg refused is a `::notice`** with the set's name, and the job is green. Nothing is lost by it: `harvest_readings.py` takes no reading from a leg that refused, and a set whose rows of today no processor has read stands without a vendor in EVIDENCE.md.
+- The script reads the systems, the leg files, their sets and their artifacts from `hwprobe.yml`, and holds them against its own table and against the pattern of the download, at each run and in the self-test. An eleventh set that is not in the table is a fault.
+- **`harvest_readings.py` does not take a run in which `legs-ran` failed.** It passes over each red job whose name ends in `-ran`, because those were red by the draw. This one is not.
+
+**Found on the way.** Four generators (sets BL, BM, BN and BR) asked in their own self-test that a job of their own stands in the workflow. They ask the table now. The other six never asked. Some forty comments spoke of the ten jobs; each says what is true now, and the two that tell what an old job did say that it is gone.
+
+**Held by** 25 planted changes, each red, and by the leg files of two real runs of 12-25: 51747146549, where no machine had AVX-512 (nine sets in one notice, and set AR read), and 51747146557, where a Xeon Platinum 8573C read all ten (no notice). No set's rows moved: 125 sets, each read by both vendors, as before.
+
+**Prediction, sealed:** in the run that this push starts, `legs-ran` is green with 20 lines read and 0 faults, whatever processor the forge draws. WRONG IF it is red while both legs are green.
+
+**Not read here:** one arm of set BR's self-test asks Lean for the widths of the model, and the disk of this box holds every Lean build. CI runs it at the next pull request.
