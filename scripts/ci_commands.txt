@@ -388,6 +388,7 @@ python3 scripts/ci_verdict_receipt.py --selftest
 python3 scripts/claimed_forms.py --check
 python3 scripts/claimed_forms.py --selftest
 python3 scripts/claims_drift.py --selftest
+python3 scripts/cr4_parse_redprobe.py
 python3 scripts/deterministic_cost.py --selftest
 python3 scripts/encoding_sweep.py --selftest
 python3 scripts/every_command.py --selftest
@@ -399,6 +400,7 @@ python3 scripts/ku_kind_plants.py --selftest
 python3 scripts/ku_machine_independence.py --selftest
 python3 scripts/label_fit.py --selftest
 python3 scripts/lean_route.py --selftest
+python3 scripts/oa_parse_redprobe.py
 python3 scripts/oracle_availability.py --check-encodings
 python3 scripts/p2_batch_size.py --check
 python3 scripts/p2_residue.py --check

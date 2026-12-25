@@ -39,7 +39,8 @@ def without_comments(text):
     while i < len(text):
         two = text[i:i + 2]
         if two == "/-":
-            depth, i = depth + 1, i + 2
+            # Lean's `whitespace` steps over the character behind the first `/-`, so `/-/-` opens ONE comment (`/--` and `/-!` are words of their own)
+            depth, i = depth + 1, i + (2 if depth or text[i + 2:i + 3] in ("-", "!") else 3)
         elif two == "-/" and depth:
             depth, i = depth - 1, i + 2
             out.append(" ")
@@ -56,7 +57,7 @@ def without_comments(text):
 
 def imports(text):
     """The modules that a Lean file's header imports. The header ends at the first word that is not a part of it."""
-    words, got, i = without_comments(text).split(), [], 0
+    words, got, i = re.findall(r"(?:«[^»]*»|\S)+", without_comments(text)), [], 0      # a name in «» may hold a space
     while i < len(words) and words[i] in ("module", "prelude"):
         i += 1
     while i < len(words):
@@ -119,7 +120,7 @@ def old_gate(root):
 
 
 def selftest():
-    good = {"X86.lean": "import X86.Basic\nimport X86.Syntax\n", "X86/Basic.lean": "/-! prose: import X86Native -/\nimport Init\n",
+    good = {"X86.lean": "import X86.Basic\nimport X86.Syntax\n", "X86/Basic.lean": "/- prose: import X86Native -/\nimport Init\n",
             "X86/Syntax.lean": "import X86.Basic\n\n/-- the tier says\nimport X86Native\nto a reader -/\ndef a := 1\n", "X86Native.lean": "/- a /- nested -/ note -/\nimport X86\n",
             "Lab.lean": "import X86.Basic\n"}
     syn = "X86/Syntax.lean"
@@ -132,6 +133,9 @@ def selftest():
         ("a public import", {syn: "module\npublic import X86Native\n"}, 1, "X86/Syntax.lean → X86Native", False),
         ("import all, and public meta", {syn: "module\npublic meta import X86.Basic\nimport all X86Native\n"}, 1, "X86/Syntax.lean → X86Native", False),
         ("a name in guillemets", {syn: "import «X86Native»\n"}, 1, "X86/Syntax.lean → X86Native", False),
+        ("a comment that begins with a slash", {syn: "/-/-x-/\nimport X86Native\n"}, 1, "X86/Syntax.lean → X86Native", True),
+        ("inside a comment `/-/-` opens two", {syn: "/- /-/- a -/ -/ import X86Native -/\nimport X86.Basic\n"}, 0, "CLEAN", None),
+        ("behind a name with a space", {syn: "import «Foo Bar»\nimport X86Native\n"}, 1, "X86/Syntax.lean → X86Native", True),
         ("a module of the tier's own folder", {syn: "import X86Native.More\n"}, 1, "X86/Syntax.lean → X86Native.More", True),
         ("the root file itself", {"X86.lean": "import X86.Basic\nimport X86Native\n"}, 1, "X86.lean → X86Native", True),
         ("by way of a third file", {syn: "import Lab\n", "Lab.lean": "import X86.Basic\nimport X86Native\n"}, 1, "X86/Syntax.lean → Lab.lean → X86Native", False),

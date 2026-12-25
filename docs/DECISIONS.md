@@ -51772,7 +51772,7 @@ The page's one shape for the script, `m,r — no alignment rule, not modelled`, 
 - **A flag without its dashes ran the gate.** `check_encoding.py selftest` printed the gate's own green line, which reads as the self-test's. `strict_flags` refuses such a word now, and an unknown word behind one dash. Of the 1,203 places in this repository where a script's name stands with words behind it, it refuses 105, each looked at: usage prose, patterns and fixtures, and one call that `lean_route.py` takes before the guard.
 - **An empty draft was "clean".** `check_pr_descriptions.py --body-file` and `--msg-file` refuse a file without text, and their OK says how many lines were read.
 - **The gate of the native tier saw one form of import.** Two imports on one line, the name on the next line, `public import`, `import all`, and a way through a third file all read CLEAN; so did a tree without `X86/`. It reads the import header now and follows it (`scripts/tier_isolation.py`, 18 arms). The tree is clean under it: 62 imports in 27 files. The axiom gate stood behind it the whole time.
-- **Self-tests that nothing ran.** Ten more run in CI now, in seconds, and one is new for the band's constant and one for the K fetch. `check_selftests_run.py` holds the class: 267 of 342 scripts have a self-test, 258 are run, and nine are excused by name with a reason. It found four that the reading had not.
+- **Self-tests that nothing ran.** Ten more run in CI now, in seconds, and one is new for the band's constant and one for the K fetch. `check_selftests_run.py` holds the class: 272 of 342 scripts have a self-test, 263 are run, and nine are excused by name with a reason (this line said 267 and 258 until D763: the gate did not see five of them). It found four that the reading had not.
 - **Two of the unrun ones had been red.** `packed_reach.py` and `sqrt_reach.py` counted vectors and rows, and D600 and D735 had added some. With their input here both are mended. **No pin was missed:** the 197 rows that the three tools would pin today are all pinned. Without their input the three say so in one sentence and end with rc 2.
 
 **Held by** 18 changes to the new code, one at a time in a copy, each red, beside five green controls; and the six on `p2_roster.py`.
@@ -51806,3 +51806,23 @@ paris-gemini read the page sentence by sentence (item 82), and I read both at th
 - **The `EVEX lane:` line names 163 mnemonics, not 156.** The 156 of D494 are all in it and seven came later. The page gives no number there now, because no gate reads it.
 
 **What it does not say.** The page leaves out a good part of what the claims rest on: the axiom gate's own file and what it does not scan, the generators of the processor rows, the harvest of the readings, the tables that are kept by hand. That list is item 82's second part, and row 536 holds it.
+
+## D763 — Row 539 and line 294 (O114): what D760's own gates did not see (12-24, paris z171)
+
+**What it is about.** reader-gemini and gemini read D760. No self-test was lost by any of it: each one named here ran in CI, or was green when it was run at last. Each finding was read at its source and driven before it was cured.
+- **The gate on self-tests did not see seven.** It looked for a function named `selftest` or a comparison with the flag. `asm_front.py` compares the whole argument list, `vacuity_census.py` calls its function `cmd_selftest`, and three generators under `hwprobe/` hand the flag to another module; all five ran, and their lines in CI could have gone without a red. `cr4_parse_redprobe.py` and `oa_parse_redprobe.py` are self-tests as a whole and know no flag, and nothing ran them. The gate counts the flag wherever it stands as a word of its own now, but for a list that runs another script; and a file named `*_redprobe` or `*_selftest` is one. By that rule 279 of 342 scripts have a self-test, 270 are run and nine are excused. The two probes are in CI and take less than a second.
+- **A step's name passed for a run**, and so did an `echo`. No script stood on either. Both are taken out before the gate looks. Its count of what is run is counted now; it was a subtraction, and a red run printed the number of a green one. A word that it does not know ends it with rc 2.
+- **The gate of the native tier had lost two forms that the old `grep` saw.** Lean steps over the character behind the first `/-`, so `/-/-x-/` is a whole comment and the import behind it counts; and a name in «» may hold a space. Both are read as Lean's own source reads them (`Lean/Parser/Basic.lean`, v4.32.0-rc1). The cure is gemini's, who drove it over 249,272 random headers.
+- **`preflight_pool.py -h` was refused.** A script that builds an argparse parser has its help again. It is the only one of the scripts with this guard that builds one.
+- **A byte-order mark passed for a text** in `check_pr_descriptions.py`, in both modes, and so did a draft that holds an HTML comment and nothing else.
+- **One reason for an excuse was not so.** The build-free arms of `check_driver_cr4.py` stand behind its run of the oracle, not before it. The reason names the probe that drives them now.
+
+**Held by** 17 new arms, one old arm with a second case, and 21 changes to the new code, one at a time in a copy, each red. One was green at first: the arm on a comment inside a comment could not tell the two readings apart, and it does now.
+
+**Refused, with the reason.**
+- A step with a `working-directory:` names its script by another path, and the gate does not count it. That is a red too many and never one too few; the head of the script says so.
+- `import all` with `import` behind it: Lean takes `all` for the modifier and finds no name, so such a file does not compile.
+- Tabs, a doc comment before an import, `public import` without `module`: Lean refuses these headers and the gate reads on. It errs to the red side.
+- An empty draft with a `--title` is refused. That is meant: the mode is asked about a draft, and there is none.
+
+**What it does not say.** Lean itself was not run on the two forms: its source was read. `check_pr_descriptions.py` is still changed here alone.

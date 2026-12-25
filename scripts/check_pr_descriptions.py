@@ -469,7 +469,7 @@ def msg_file_mode(path: str) -> int:
     """One commit-message file, as the commit-msg hook hands it over."""
     tag = f"[pr-gate {self_id()}]"
     try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
+        with open(path, encoding="utf-8-sig", errors="replace") as fh:   # a byte-order mark is no text (x86lean D763)
             text = fh.read()
     except OSError as e:
         print(f"REFUSED {tag}: cannot read the message file: {e}")
@@ -513,13 +513,13 @@ def body_file_mode(path: str, title: str = "") -> int:
     passed #923's first body, which named a rootless private-record path."""
     tag = f"[pr-gate {self_id()}]"
     try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
+        with open(path, encoding="utf-8-sig", errors="replace") as fh:
             text = fh.read()
     except OSError as e:
         print(f"REFUSED {tag}: cannot read the draft: {e}")
         return 1
-    if not text.strip():
-        # x86lean D760: as in msg_file_mode; a PR without a body needs no check of a draft.
+    if not re.sub(r"<!--.*?-->", "", text, flags=re.S).strip():
+        # x86lean D760: as in msg_file_mode; a PR without a body needs no check of a draft. A comment alone shows nothing.
         print(f"REFUSED {tag}: the draft is empty ({len(text)} character(s) read): nothing was checked")
         return 1
     pr = {"number": "draft", "title": title, "body": text, "head": {"ref": ""}}
@@ -965,6 +965,8 @@ def _subject_arms() -> list[str]:
         m_void = bl("msg-void.txt", "")
         m_notes = bl("msg-notes.txt", "\n# Please enter the commit message\n#\n")
         d_void = bl("body-void.md", " \n\n")
+        m_bom = bl("msg-bom.txt", chr(0xFEFF) + "# a comment behind a byte-order mark\n")
+        d_bom = bl("body-bom.md", chr(0xFEFF) + "\n<!-- say what changed\nand why -->\n")
         # ASSEMBLED from the sibling gate's host pattern, never spelled out: this
         # file is itself scanned, and a literal fixture is caught by its own gate.
         m_sess = bl("msg-sess.txt", "clean subject\n\nhttps://"
@@ -1016,6 +1018,8 @@ def _subject_arms() -> list[str]:
             ("body-file, unreadable", body_file_mode, (b_none,), 1),
             ("body-file, an EMPTY draft (x86lean D760)", body_file_mode, (m_void,), 1),
             ("body-file, a draft of blank lines", body_file_mode, (d_void,), 1),
+            ("msg-file, a byte-order mark and git's comments (x86lean D763)", msg_file_mode, (m_bom,), 1),
+            ("body-file, a byte-order mark and a comment that nobody sees", body_file_mode, (d_bom,), 1),
             ("body-file, a seat word and a rootless private dir (the desk AHA plant)", body_file_mode, (d_aha,), 1),
             ("ref, a lane word joined into a branch name", ref_mode, (ref,), 1),
             ("ref, a family word", ref_mode, ("refs/heads/tidy-" + k0,), 1),

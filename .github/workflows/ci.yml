@@ -232,10 +232,12 @@ jobs:
         run: |
           python3 scripts/ci_verdict_receipt.py --selftest
           python3 scripts/claims_drift.py --selftest
+          python3 scripts/cr4_parse_redprobe.py
           python3 scripts/gate_calibration_strength.py --selftest
           python3 scripts/infra_names.py --self-test
           python3 scripts/ku_kind_plants.py --selftest
           python3 scripts/ku_machine_independence.py --selftest
+          python3 scripts/oa_parse_redprobe.py
           python3 scripts/portable.py --selftest
           python3 scripts/ranking_stability.py --selftest
           python3 scripts/scratch.py

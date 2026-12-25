@@ -226,7 +226,8 @@ def strict_flags(source_file, argv=None):
     ⭐ D760: A FLAG WITHOUT ITS DASHES IS NOT A WORD. `check_encoding.py selftest` and `-selftest` ran the gate, and its
     green line reads as the self-test's. So a word that is one of this script's own flags but for its dashes is refused,
     and so is an unknown word behind one dash. Accepted: a word that the source quotes as it stands (a subcommand, `-n`,
-    also as `-n5`), and the word behind a `--flag`, which may be that flag's value.
+    also as `-n5`), and the word behind a `--flag`, which may be that flag's value. A script that builds an argparse parser
+    has `-h` and `--help` too, which its source does not quote.
     ⚠️ It is therefore NOT a substitute for a real parser. A script that wants exact
     flags should use `argparse` with `parse_args()`, which refuses by construction.
     """
@@ -240,6 +241,8 @@ def strict_flags(source_file, argv=None):
     known |= set(_re.findall(r"'(--[A-Za-z][A-Za-z0-9-]*)'", text))
     quoted = {w for q in ('"', "'") for w in _re.findall(q + r"(-?[A-Za-z][\w-]*)" + q, text)}
     names = {k.replace("-", "") for k in known}
+    if _re.search(r"\bArgumentParser\(", text):
+        known, quoted = known | {"--help"}, quoted | {"-h"}
 
     def slip(before, a):
         if a.startswith("--") or a in quoted or (before.startswith("--") and "=" not in before):
@@ -422,6 +425,11 @@ def selftest() -> int:
             ok(refuses([w]), f"D760: `{w}`, a flag of the script but for its dashes, is REFUSED: it ran the main path")
         ok(refuses(["x", "readings"]), "D760: so is any other flag's name, wherever it stands")
         ok(refuses(["-bogus"]), "D760: an unknown word behind ONE dash is REFUSED")
+        ok(refuses(["-h"]) and refuses(["--help"]), "CONTROL - `-h` is refused by a script without a parser: it would run the main path")
+        with open(fx, "a", encoding="utf-8") as fh:
+            fh.write("ap = argparse.Argument" + "Parser()\n")
+        ok(not refuses(["-h"]) and not refuses(["--help"]), "D763: a script with an argparse parser gives its help")
+        ok(refuses(["-bogus"]), "and still refuses an unknown word behind one dash")
         ok(not refuses(["plants"]), "a subcommand that the source quotes is accepted, though a flag has its name")
         ok(not refuses(["-n", "5"]) and not refuses(["-n5"]), "a short flag that the source quotes is accepted, with its value in either form")
         ok(not refuses(["--readings", "selftest"]), "the word behind a flag may be its value")
