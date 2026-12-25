@@ -52178,3 +52178,18 @@ The other six are `check_claims.py`, `check_evex_mask.py`, `check_corpus_claims.
 **Held by** new arms, each red on the old code. Both budget files, all 116 claims, the 145 gates that the two workflows name and the 203 other commands read the same before and after.
 
 **Not run here:** `kernel_cost.py --selftest` and `preflight_pool.py --selftest` whole, for the disk of this box holds what writes more than 10 MB. The changed arms of both ran in memory. CI runs both at the next pull request.
+
+## D784 — Row 557 (O114): the availability gate's self-test could not start since D653 (12-25, paris z183)
+
+**What it is about.** `oracle_availability.py --selftest` puts the bytes of each form into the emitted pre-states and asks x86isa whether it runs them. D653 added a state whose RIP is `0x00007fff12345678`. The gate looked for the bytes at `0x400000` only, so it ended with rc 2 on its first form, `andn`. The self-test needs ACL2, so CI does not run it, and nobody saw it. paris-gemini found the cause and wrote the cure.
+
+**What stands now.**
+- The bytes go to the case's own RIP. A record without one is refused.
+- **A second fault stood behind the first.** A form stalls when its RIP does not move, and the gate compared with `0x400000`. In the new state a stall would have read as `executes`.
+- The cases are read from a pipe, which is closed behind the first vector's. The file `run/cases.lsp` held every case of every vector, 1.36 GB, and 0.6 MB of it was used.
+
+**Held by** two new arms of `parse_arms()`, which needs no ACL2; the first takes the RIPs from `Tests/Vectors.lean`. The four plants of `oa_parse_redprobe.py` still fire.
+
+**Asked of x86isa** in all 93 states: `andn` and `pclmulqdq` refused in 93, `movmskps` stalled in 93, and as the control `adcx`, `adox` and `vpaddd` executed in 93.
+
+**Not run:** the self-test whole. Its 2,678 forms times 93 states make a driver of about 1.6 GB, and the disk of this box holds that. Since D653 no reading of this gate has been made, so a form whose answer changed since then is not known.

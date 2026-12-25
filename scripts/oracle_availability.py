@@ -39,7 +39,7 @@ LANE.  Personal lane; ACL2 x86isa is BSD-3 and is CONSULTED BY EXECUTION.
 
 Usage:  oracle_availability.py [--check] [--selftest]
 """
-import collections, os, re, subprocess, sys, tempfile
+import collections, contextlib, io, os, re, subprocess, sys, tempfile
 import scratch  # scratch dirs that get removed (591 MB leak, 2026-09-09)
 
 # ⛔ REFUSE AN UNKNOWN FLAG BEFORE ANY WORK HAPPENS. This script dispatched on
@@ -2945,7 +2945,24 @@ FORMS = [
     ("CLAIMED:xchg m,r",  "xchgl %ecx,(%rbx)", "870b",            "executes"),
 ]
 
-CASES = "run/cases.lsp"
+
+def first_cases(lines):
+    """(the case records of the first vector, whether another vector's came behind them). Nothing is read past that one's first line, so where the second
+    is False the emitter was at its end, or died."""
+    sel, first = [], None
+    for l in lines:
+        m = re.match(r'\s*\(:id "([^/"]+)/\d+"', l)
+        if m and first is not None and m[1] != first:
+            return sel, True
+        if m:
+            first = m[1]
+            sel.append([l])
+        elif sel:
+            sel[-1].append(l)
+    if sel:
+        sel[-1][-1] = sel[-1][-1].rstrip()[:-1] + "\n"     # drop the defconst's close
+    return sel, False
+
 
 def pre_states():
     """The real pre-states, taken from the emitted differential cases.  ⚠️ NOT a
@@ -2956,46 +2973,51 @@ def pre_states():
     # artifact of a PREVIOUS run, in a possibly older record format, describing
     # pre-states the current model does not emit.  A gate that reuses a stale
     # input reports about a subject nobody chose, and says nothing about which.
-    # Re-emitting costs a couple of seconds against a six-second gate.
-    # ⛔ ROW 237 (D535): the emitter writes INTO `run/` and never makes it, so a fresh worktree (no `run/`) exited 1 here
-    # with the refusal below, which blames an unbuilt binary (Z3-C6 P1, Z3-C7). Made first, idempotently.
-    os.makedirs(os.path.dirname(CASES), exist_ok=True)
-    r = subprocess.run(["lake", "env", ".lake/build/bin/x86lean-diff",
-                        "emit-acl2", CASES], capture_output=True, text=True)
-    if r.returncode != 0:
-        # ⛔ SAY WHAT IT SAW (G5, 2026-09-13): `check=True` with the output captured raised a bare
-        # CalledProcessError, and the caller's message then blamed a stale residue — on a fresh
-        # clone whose only defect was that the binary had not been built yet.
-        raise SystemExit(f"⛔ could not emit the differential cases (rc {r.returncode}) — is "
-                         f"`lake build x86lean-diff` done?\n{r.stdout[-800:]}{r.stderr[-800:]}")
-    lines = open(CASES, encoding="utf-8").read().splitlines(True)
-    cases, cur = [], None
-    for l in lines:
-        if l.lstrip().startswith("(:id "):
-            if cur: cases.append(cur)
-            cur = [l]
-        elif cur is not None:
-            cur.append(l)
-    if cur: cases.append(cur)
-    cases[-1][-1] = cases[-1][-1].rstrip()[:-1] + "\n"     # drop the defconst's close
-    first = re.search(r'\(:id "([^/]+)/', cases[0][0]).group(1)
-    sel = [c for c in cases if re.match(r'\(:id "%s/\d+"' % re.escape(first), c[0].lstrip())]
+    # Re-emitting costs a minute (72 s on 2026-12-25): the emitter builds every case before it writes the first.
+    # D784 (row 557): a file held every case of every vector, 1.36 GB, and the first vector's were used. They are read from a pipe, which is closed behind them.
+    with tempfile.TemporaryFile("w+", prefix="x86lean-oa-", encoding="utf-8") as err:
+        p = subprocess.Popen(["lake", "env", ".lake/build/bin/x86lean-diff", "emit-acl2", "/dev/stdout"], stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8")
+        sel, more = first_cases(p.stdout)
+        p.stdout.close()
+        if more:
+            p.terminate()           # it writes on for a pipe that nobody reads
+        rc = p.wait()
+        if rc != 0 and not more:
+            # ⛔ SAY WHAT IT SAW (G5, 2026-09-13): `check=True` with the output captured raised a bare
+            # CalledProcessError, and the caller's message then blamed a stale residue — on a fresh
+            # clone whose only defect was that the binary had not been built yet.
+            err.seek(0)
+            raise SystemExit(f"⛔ could not emit the differential cases (rc {rc}) — is "
+                             f"`lake build x86lean-diff` done?\n{err.read()[-800:]}")
     if not sel:
-        print("⛔ no pre-states recovered from %s. A probe with no subject is not "
-              "a measurement." % CASES)
+        print("⛔ no pre-states recovered from `x86lean-diff emit-acl2`. A probe with no subject is not "
+              "a measurement.")
         sys.exit(2)
     return sel
+
+def _case_rip(case):
+    """Per-case initial RIP from `acl2Case`'s `:rip #x...` header (D653 added 0x00007fff12345678)."""
+    m = re.search(r":rip #x([0-9a-f]{16})\b", case[0])
+    if m is None:
+        print("⛔ no `:rip` in the case record %r" % case[0][:60])
+        sys.exit(2)
+    return int(m.group(1), 16)
+
 
 def rewrite(case, i, tag, hexbytes):
     b = [f"#x{hexbytes[k:k+2]}" for k in range(0, len(hexbytes), 2)]
     c = list(case)
+    case_rip = _case_rip(c)
+    m_len = re.search(r":len (\d+)\b", c[0])
+    if m_len is None:
+        print("⛔ no `:len` in the case record for %s" % tag)
+        sys.exit(2)
+    orig_len = int(m_len.group(1))
     c[0] = re.sub(r'\(:id "[^"]*"', '(:id "%s/%d"' % (tag, i), c[0], count=1)
     c[0] = re.sub(r':len \d+', ':len %d' % len(b), c[0], count=1)
     c[1] = ":bytes (%s)\n" % " ".join(b)
-    # the instruction bytes live at RIP in the :mem alist; replace exactly the
-    # ones this case had and append the rest.
-    def repl(m):
-        return " ".join("(#x%016x . %s)" % (ENTRY_RIP + k, b[k]) for k in range(len(b)))
+    # the instruction bytes live at the case's own :rip in the :mem alist; replace
+    # exactly the orig_len bytes placed there (handles D653's 0x00007fff12345678 too).
     # ⛔⛔ P2 ITEM 2: THE `:mem` LINE IS FOUND BY CONTENT, NOT BY INDEX.  This
     # said `c[4]`, and `c[4]` was the `:mem` line until P2 batch 1 inserted a
     # `:fsbase`/`:gsbase` line into the record — after which `c[4]` is `:rflags`
@@ -3009,9 +3031,10 @@ def rewrite(case, i, tag, hexbytes):
         print("⛔ no `:mem` line in the case record for %s — the emitted format "
               "changed and this rewrite cannot find its subject." % tag)
         sys.exit(2)
-    c[mem_i] = re.sub(r'\(#x0000000000400000 \. #x[0-9a-f]{2}\)(?: \(#x00000000004000[0-9a-f]{2} \. #x[0-9a-f]{2}\))*',
-                      repl, c[mem_i], count=1)
-    if "#x%016x" % (ENTRY_RIP + len(b) - 1) not in c[mem_i]:
+    pat = " ".join(r"\(#x%016x \. #x[0-9a-f]{2}\)" % (case_rip + k) for k in range(orig_len))
+    rep = " ".join("(#x%016x . %s)" % (case_rip + k, b[k]) for k in range(len(b)))
+    c[mem_i], nsub = re.subn(pat, rep, c[mem_i], count=1)
+    if nsub != 1 or "#x%016x" % (case_rip + len(b) - 1) not in c[mem_i]:
         print("⛔ could not place %d instruction bytes at RIP for %s" % (len(b), tag))
         sys.exit(2)
     return "".join(c)
@@ -3025,9 +3048,30 @@ def tag_of(mn):
     reason that branch says "a missing reading is not a refusal"."""
     return re.sub(r"[^A-Za-z0-9]", "_", mn)
 
+def _classify_post(lines, case_rips=None):
+    """Score CASE/POST lines into {tag: (executed, refused, stalled, unparseable)} using each case's own entry RIP."""
+    res, cur, cur_rip = {}, None, ENTRY_RIP
+    for l in lines:
+        if l.startswith("CASE "):
+            tag, idx = re.search(r"id=(\S+)", l).group(1).rsplit("/", 1)
+            cur = tag
+            cur_rip = case_rips[int(idx)] if case_rips is not None else ENTRY_RIP
+        elif l.startswith("POST ") and cur:
+            e, r, st, un = res.get(cur, (0, 0, 0, 0))
+            ref, rip = RE_REFUSED.search(l), RE_RIP.search(l)
+            if ref is None or rip is None: un += 1
+            elif ref.group(1) == "1": r += 1
+            elif int(rip.group(1), 16) == cur_rip: st += 1
+            else: e += 1
+            res[cur] = (e, r, st, un)
+            cur = None
+    return res
+
+
 def measure(forms):
     """{mnemonic: (executed, refused)} — by EXECUTING, never by reading a catalogue."""
     sel = pre_states()
+    case_rips = [_case_rip(c) for c in sel]
     body = []
     for mn, _asm, hexbytes, _exp in forms:
         tag = tag_of(mn)
@@ -3047,55 +3091,10 @@ def measure(forms):
     out = os.path.join(tmp, "out.txt")
     with open(out, "w", encoding="utf-8") as fh:
         subprocess.run([ACL2], stdin=open(drive, encoding="utf-8"), stdout=fh, stderr=subprocess.STDOUT)
-    res, cur = {}, None
-    for l in open(out, encoding="utf-8"):
-        if l.startswith("CASE "):
-            cur = re.search(r"id=(\S+)", l).group(1).rsplit("/", 1)[0]
-        elif l.startswith("POST ") and cur:
-            e, r, st, un = res.get(cur, (0, 0, 0, 0))
-            # ⛔⛔ P2 BATCH 37 (D170) — THREE-VALUED, AND IT USED TO BE TWO.
-            # This read `if refused=1 then refused else EXECUTED`, so `executed`
-            # was a RESIDUAL and not a measurement: a case that neither refused
-            # nor ran was scored as available.  `movmskps` is the first form to
-            # occupy that third state — x86isa leaves RIP unadvanced with the
-            # refusal flag CLEAR — and this gate reported it `executes 88/88`
-            # while the differential produced 464 field mismatches for it.
-            # ⇒ 🔑 A TWO-VALUED CLASSIFIER OVER A THREE-VALUED WORLD SCORES THE
-            # UNSEEN STATE AS WHICHEVER VALUE IS THE RESIDUAL, and here the
-            # residual was SUCCESS — in the one gate whose stated purpose is to
-            # stop unavailable work from being invented.
-            # ⚠️ A STALL IS `rip UNCHANGED`, not `rip != entry + len`: a form
-            # whose meaning is to move RIP elsewhere (a jump, a taken branch, or
-            # a `rep` signalling another iteration by NOT advancing — D46) would
-            # be misread by the stricter test.  No such form is in `FORMS` today;
-            # one added later must be read against this comment.
-            # ⛔⛔ 2026-09-09 (QUEUE 0b(6) sibling sweep) — D170 MADE THIS
-            # THREE-VALUED AND LEFT THE RESIDUAL IN PLACE.  `executes` is still
-            # what a record falls to when nothing else matches, so a POST line
-            # the parser cannot read is still scored as a successful execution.
-            # MEASURED with a plant on 2026-09-09, before this repair: the
-            # driver's own `POST init-error` — emitted when `init-x86-state-64`
-            # FAILS, so the machine was never even built — read `executes` 6 of
-            # 6 here and 6 of 6 in `check_driver_cr4.py`, with a live control in
-            # the same run proving both loops were discriminating.
-            # ⇒ 🔑 MAKING A CLASSIFIER THREE-VALUED MOVED THE RESIDUAL WITHOUT
-            # REMOVING IT.  The strongest possible NON-reading was the strongest
-            # possible positive reading, one branch further down
-            # ([[feedback-a-classifiers-value-set-is-a-claim]]).
-            # ⚠️ AND `rip` IS PINNED TO SIXTEEN LOWERCASE HEX DIGITS.  The driver
-            # prints it through `x86l-hex(...,16)`, but D177's sibling parser had
-            # a producer at print-base 10, where `int("4194304",16)` misses
-            # ENTRY_RIP and scores a stall as an execution.  A base-10 rip does
-            # not match this pattern, so the gate refuses instead of agreeing
-            # ([[feedback-a-parser-is-correct-only-where-its-producer-is]]).
-            ref, rip = RE_REFUSED.search(l), RE_RIP.search(l)
-            if ref is None or rip is None: un += 1
-            elif ref.group(1) == "1": r += 1
-            elif int(rip.group(1), 16) == ENTRY_RIP: st += 1
-            else: e += 1
-            res[cur] = (e, r, st, un)
-            cur = None
-    return res, len(sel)
+    # See D170 (three-valued classifier: refused, stalled where rip == case's entry RIP, executed),
+    # 2026-09-09 sibling sweep (unparseable POST / init-error counted in `un`, never residual `executes`),
+    # and D177 (RE_RIP pinned to 16 lowercase hex digits); row 557 compares against each case's own `:rip`.
+    return _classify_post(open(out, encoding="utf-8"), case_rips), len(sel)
 
 def report(forms, res, n, quiet=False):
     bad = []
@@ -4717,6 +4716,55 @@ def parse_arms():
                       "reported, but %d of %d messages do not say what was seen: %r"
                       % (sum(1 for _m, w in v if "no parseable" not in w), len(v),
                          v[0][1][:90])))
+    # Row 557 (D653): rewrite() and per-case stall check must follow every RIP emitted by Tests/Vectors.lean (no ACL2).
+    arms += 1
+    m_dec = re.search(r"def decoupleStates\b.*?\.zipIdx", open("Tests/Vectors.lean", encoding="utf-8").read(), re.S)
+    d653_rips = [int(h, 16) for h in re.findall(r"0x([0-9A-Fa-f]+)\s*(?:\n\s*,|\])", m_dec.group(0))] if m_dec else []
+    if ENTRY_RIP not in d653_rips or not any(r != ENTRY_RIP for r in d653_rips):
+        fails.append(("derive decoupleStates RIPs from Tests/Vectors.lean", f"got {[hex(r) for r in d653_rips]}"))
+    else:
+        for r_i, rip_v in enumerate(d653_rips):
+            syn = [
+                f'  (:id "add_rr/{r_i}" :rip #x{rip_v:016x} :len 3\n',
+                "   :bytes (#x48 #x01 #xc8)\n",
+                "   :mem ((#x%016x . #x48) (#x%016x . #x01) (#x%016x . #xc8) (#x0000000000002000 . #x00)))\n"
+                % (rip_v, rip_v + 1, rip_v + 2),
+            ]
+            try:
+                rw = rewrite(syn, r_i, "andn", "c4e268f2c1")
+            except SystemExit as ex:
+                fails.append((f"rewrite() must place 5-byte andn at :rip 0x{rip_v:016x}", f"exited {ex.code}"))
+            else:
+                want_bytes = " ".join("(#x%016x . #x%s)" % (rip_v + k, "c4e268f2c1"[2*k:2*k+2]) for k in range(5))
+                if want_bytes not in rw:
+                    fails.append((f"rewrite() must write all 5 bytes at 0x{rip_v:016x}", f"missing {want_bytes}"))
+        hi_i = next(i for i, r in enumerate(d653_rips) if r != ENTRY_RIP)
+        hi_rip = d653_rips[hi_i]
+        st_lines = [
+            f"CASE id=movmskps/{hi_i} len=3\n",
+            f"POST rax=0000000000000000 rip={hi_rip:016x} cf=0 refused=0\n",
+            f"CASE id=adv/{hi_i} len=3\n",
+            f"POST rax=0000000000000000 rip={hi_rip + 3:016x} cf=0 refused=0\n",
+        ]
+        got_st = _classify_post(st_lines, d653_rips)
+        if got_st.get("movmskps") != (0, 0, 1, 0) or got_st.get("adv") != (1, 0, 0, 0):
+            fails.append((f"per-case :rip stall check at 0x{hi_rip:016x}", f"got {got_st!r}"))
+    # D784: the first vector's records alone, and nothing read behind the first line of the next one
+    arms += 1
+    text = ["(defconst *c*\n", " '(\n", '  (:id "a_rr/0" :len 1\n', "   :mem (1))\n", '  (:id "a_rr/1" :len 1\n', "   :mem (2))\n", '  (:id "a_rr2/0" :len 1\n', "   :mem (3))\n", "  ))\n"]
+    it = iter(text)
+    for what, got, want in (("two of three", first_cases(it), ([text[2:4], text[4:6]], True)), ("what is left unread", list(it), text[7:]),
+                            ("one vector, to its end", first_cases(text[:6] + text[8:]), ([text[2:4], text[4:6] + ["  )\n"]], False)), ("none", first_cases(text[:2]), ([], False))):
+        if got != want:
+            fails.append(("the cases of the first vector: " + what, f"got {got!r}"))
+    # and a record without its RIP is refused, not read at the usual one
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = _case_rip(['  (:id "a/0" :len 1\n'])
+    except SystemExit as ex:
+        got = ex.code
+    if got != 2:
+        fails.append(("a record without `:rip` must be refused", f"got {got!r}"))
     return (not fails), arms, fails
 
 
