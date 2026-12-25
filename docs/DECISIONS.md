@@ -52722,7 +52722,7 @@ A form can stand in more than one line. The numbers are counted from the generat
 
 **The pins hold (12-25).** `Tests.AnchorsEvexKs` builds, no error, 13 seconds on this seat's machine: the model gives the wanted answer of all 281 rows. Beside it the same theorems were read with one wrong pin planted at the end. Lean gave one error, at that pin. The axioms of the theorem that the planted one was made from are `propext` and `Quot.sound`. The module has no ceiling yet: that comes from its first run in CI.
 
-## D816 — Rows 598 and 599 (O4): 81 rows more for EVEX forms that are in the model; NOT SEALED YET, it waits for its read (12-25, paris)
+## D816 — Rows 598 and 599 (O4): 81 rows more for EVEX forms that are in the model; SEALED before the probe (12-25, paris)
 
 **What it is about.** The same readers' question as in D814, put to sets AV, AW, AZ and CC: which wrong rule does every row of a form let through? No form is new here and no model file changes. Set CY has two halves, for they run in two frames.
 
@@ -52759,7 +52759,7 @@ A form can stand in more than one line. The numbers are counted from the generat
 
 **What it does not say.** That these are the last wrong rules a row lets through. That AVX2's vgatherqpd is held by these 81 rows: its two functions in set AL have the same gap in the high half, and D817 is about them. And a green on hosted machines speaks of the models that were drawn.
 
-## D817 — Row 599 (O4): two rows more for AVX2's VGATHERQPD, whose index counts with its high half; NOT SEALED YET, it goes with set CY (12-25, paris)
+## D817 — Row 599 (O4): two rows more for AVX2's VGATHERQPD, whose index counts with its high half; SEALED before the probe, with set CY (12-25, paris)
 
 **What it is about.** Set AL (D438) has 36 rows for the two VGATHERQPD functions of the model, and a rule that reads only the low 32 bits of each 64-bit index, with their sign, gives what all 36 want. The reason is that of D816's second half: the base register points into the buffer, so every index that hits it is a small number. The model reads all 64 bits. No form is new here and no model file changes.
 
@@ -52778,4 +52778,4 @@ A form can stand in more than one line. The numbers are counted from the generat
 - **P2:** with the old base put back (`--plant-base`) the probe ends by a signal, for the address is not canonical.
 - **P3:** no other set's rows move, and EVIDENCE.tsv gets two rows more in the line of VGATHERQPD and nowhere else.
 
-**What it does not say.** That a gather's 32-bit index is asked anything new: set AL's other eight functions were not opened. That the 36 rows let no other wrong rule through.
+**What it does not say.** That a gather's 32-bit index is asked anything new: set AL's other eight functions were not opened. That the 36 rows let no other wrong rule through. The two pins start with bits 511:256 of ZMM0 to ZMM2 at zero, so they do not tell "zeroed" from "left alone". And three wrong rules pass both rows, found by their reader: a displacement that is scaled with the index (one row has none, the other has scale 1), a one-byte displacement read without its sign (the one here is positive), and an address formed for the element that the mask leaves out (that index points into the buffer).
