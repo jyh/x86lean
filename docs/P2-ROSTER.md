@@ -211,12 +211,13 @@ question the differential actually depends on is whether the demand has a verdic
 | the oracle STALLS | 3 | 241 | 0.1% |
 | **probed so far** | 158 | **226,989** | **74.0%** |
 | not asked at its own bucket | | 79,326 | 25.9% |
+| no mnemonic's: an addition's, or outside the join | | 321 | 0.1% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
 50,438 instructions, 16.4% of the gap** — that is
 exactly the demand attributed on a reading taken somewhere else. Every
-instruction is attributed once in the second table, and the generator refuses if
-the three rows do not sum to the vector demand.
+instruction of the gap is in one row of the second table, and the generator refuses if
+its rows do not sum to the gap.
 
 So of the demand probed, **22% has an oracle** by mnemonic and
 **23%** by bucket — after a one-line change to the

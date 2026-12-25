@@ -503,6 +503,12 @@ for a in --tree --history --messages; do
   if python3 scripts/check_private_paths.py $a >/dev/null 2>&1; then printf "  ok   private-paths %s\n" "$a"
   else printf "  ⛔ FAIL private-paths %s\n" "$a"; rc=1; fi
 done
+# D756 (line 287): the two gates of scrub.yml that the forge requires and no local list held. They read files alone. scrub.yml gives the
+#   second one `--base` on a pull request, which asks one thing more: that a claim the request adds has its read.
+for g in check_verification_claims check_prose_lean; do
+  if python3 scripts/$g.py --verbose >/dev/null 2>&1; then printf "  ok   %s --verbose\n" "$g"
+  else printf "  ⛔ FAIL %s --verbose\n" "$g"; rc=1; fi
+done
 # ⛔ ADDED 2026-09-13 (D240) FOR THE REASON THE COMMENT ABOVE THIS LOOP RECORDS: ARM A′'s
 #   two static arms are in CI's `selftest-gate`, they take ~2 s together, and the failure
 #   they catch is the one this loop exists for — a registry edit that reds CI after the

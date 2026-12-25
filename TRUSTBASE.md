@@ -287,7 +287,9 @@ disagreement, as each `knownDivergences` entry's source field shows — and has 
 this project; no hardware co-simulation of `step`, one instruction at a time, has been run (`docs/COSIM-DESIGN.md` is a design; whole
 routines have been compared with a processor, in SaltBench, and README says what that run was). A policy
 sentence that names evidence categories reads as a statement that the evidence exists.
-⚠️ *Since 2026-09-17 processors HAVE been read, and for rules rather than for this model:*
+⚠️ *Since 2026-09-17 processors HAVE been read, and for rules rather than for this model:* (A processor, or a number
+of models, named on this page is what the decision beside it read, with the rows as they were then. Which processor has
+read which set, by the rows as they stand, is in `hwprobe/READINGS.tsv`.)
 `hwprobe/` ran 174 SDM-derived rows on an AMD EPYC 7763 (D266 §5) and on an Intel Core i7-8700B
 (D267 §10), and both agreed with all of them; with B2's 110 add, sub and divide rows added, both read
 all 284, their outputs byte-identical (D269). B3's 77 `cvtsd2ss` rows make 361, read with byte-identical outputs on

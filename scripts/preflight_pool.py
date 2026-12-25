@@ -33,7 +33,8 @@ leaves a file changed or a new one behind is named, and the next command gets a 
 
 `--checks` (D751, row 505) is a part of that list and no second one. Because it is what a head runs before a push, it asks a second reader first: `named`
 reads ci.yml and scrub.yml by their text alone, every job, and a gate that one of them names and the list does not hold is a refusal, rc 2, by name.
-So is a line that names one in a shape `named` can not read (a variable, a quoted word). It leaves out every self-test, and says how many commands.
+So is a line that names one in a shape `named` can not read (a variable, a quoted word). A `check_*.py --verbose` is a bare one (D756): the word
+changes what is printed. What the short list leaves out is counted when it starts, and printed by name when it ends, but for the self-tests.
 
 The check `preflight.sh` makes in its own shell (an uncommitted `.lean` file) it makes while the list is written: its FAIL line is printed and
 counts as RED. The delta budget's two lines there, a derivation and a diff, are one command here.
@@ -53,6 +54,7 @@ import hashlib
 import os
 import queue
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -162,25 +164,41 @@ gh() {{ return 1; }}
 
 
 def is_check(cmd):
-    """Is it a gate of the short list: `--check` as a word of its own, or a check_*.py with no argument? `--check-window` and `--tree` are neither."""
-    return "--check" in cmd.split() or re.search(r"/check_\w+\.py$", cmd) is not None
+    """Is it a gate of the short list: `--check` as a word of its own, or a check_*.py with no argument but `--verbose`? `--check-window` and `--tree` are neither."""
+    return "--check" in cmd.split() or re.search(r"/check_\w+\.py( --verbose)?$", cmd) is not None
+
+
+def is_selftest(cmd):
+    return re.search(r"(?<!\S)(--)?self-?test(-[\w-]+)?(?!\S)|selftest_gate\.sh", cmd) is not None
+
+
+# D756: a script's name, or a mode, that a matrix fills in or that goes on in the next line: which gate it is, is not in the text.
+_LOST = re.compile(r"python3\s+\S*(?:\$\{\{|\\ )|python3\s.*\s--\$\{\{")
 
 
 def named(texts):
     """(the gates of the short list that these workflow texts name, the lines that name one in a shape not read here). It reads text and no YAML: a
-    line that goes on with `\\` is one line, a comment line is none, and a step's name is not a command."""
+    line that goes on with `\\` is one line, a comment line is none and takes no line with it, and a step's name or its `if:` is not a command.
+    `$BASE` behind a gate is scrub.yml's word for `--base`, which only a pull request has: the gate is read without it."""
     cmds, unread = [], []
     for text in texts:
-        for ln in re.sub(r"\\\n\s*", " ", text).splitlines():
-            if re.match(r"\s*(#|(-\s+)?name:)", ln):
+        text = re.sub(r"(?m)^[ \t]*#.*$", "", text)
+        for ln in re.sub(r"\\\n\s*", " ", re.sub(r"(?<=\S)\\\n\s*", "\\\\ ", text)).splitlines():
+            if re.match(r"\s*(-\s+)?(name|if):", ln):
+                continue
+            ln = re.sub(r"(/check_\w+\.py --verbose) \$BASE(?=\s*$)", r"\1", ln)
+            if _LOST.search(ln):
+                unread.append(ln.strip())
                 continue
             rest = ln
             for m in re.finditer(r"python3\s+(?:scripts|hwprobe)/[\w./-]+\.py(?:[ \t]+[\w./=,:-]+(?=[\s;&|)]|$))*", ln):
                 after = ln[m.end():].lstrip(" \t")
+                if re.search(r"(?<!\S)[A-Za-z_]\w*=\S*\s+$", ln[:m.start()]):         # `FOO=1 python3 …`: the word is a part of the command
+                    continue
                 if is_check(" ".join(m[0].split())) and (not after or after[0] in "#;&|)>" or re.match(r"\d>", after)):
                     cmds.append(" ".join(m[0].split()))
                     rest = rest.replace(m[0], " ", 1)
-            if re.search(r"(?<!\S)--check(?![\w-])|/check_\w+\.py(?=\s*($|[;&|>)$\"'`]))", rest):
+            if re.search(r"(?<!\S)--check(?![\w-])|(?<![\w.-])check_\w+\.py( --verbose)?(?=\s*($|[;&|>)$\"'`]))", rest):
                 unread.append(ln.strip())
     return list(dict.fromkeys(cmds)), unread
 
@@ -196,6 +214,19 @@ def short(cmds, tree):
     if not want:
         why.append("the two workflows name no gate at all: nothing was read")
     return [c for c in cmds if is_check(c)], why
+
+
+def left_out(cmds, part, tree):
+    """(how many self-tests, the names of the rest) of what `--checks` does not run: the preflight's other commands, and scrub.yml's that no local list has.
+    A name is the script and its flags; a word that the runner fills in stands as it is written."""
+    with open(os.path.join(tree, ".github", "workflows", "scrub.yml"), encoding="utf-8") as fh:
+        ln = re.sub(r"(?m)(^|[ \t])#.*$", "", fh.read())
+    forge = [re.sub(r" \$BASE$", "", " ".join(m[0].split())) for m in re.finditer(r"python3 scripts/[\w-]+\.py[^\n;&|>)]*", ln)]
+    rest = [c for c in cmds if c not in part]
+    tests = [c for c in rest if is_selftest(c)]
+    other = [c for c in rest if c not in tests] + [c for c in dict.fromkeys(forge) if c not in cmds and not is_selftest(c)]
+    name = lambda c: re.sub(r"^(python3|bash) |^\./", "", re.sub(r"^t=\$\(mktemp.*?(python3 \S+ --register-budget).*$", r"\1", c)).replace("scripts/", "")
+    return len(tests), list(dict.fromkeys(name(c) for c in other))
 
 
 class Copy:
@@ -333,7 +364,7 @@ def found(base, kept, say, most=40, wide=300):
         say("       | " + ln[:wide] + (f" ... ({len(ln) - wide} more characters)" if len(ln) > wide else ""))
 
 
-def verdict(cmds, results, accepted, own=(), dead=(), logs=None, say=print, kept=False):
+def verdict(cmds, results, accepted, own=(), dead=(), logs=None, say=print, kept=False, same=""):
     """Print what was not read and what is red, by name; return the exit code. `cmds` is the LIST: one with no result has NO READING."""
     by = {}
     for c in cmds:
@@ -355,7 +386,7 @@ def verdict(cmds, results, accepted, own=(), dead=(), logs=None, say=print, kept
             if c in (logs or {}):
                 found(logs[c], kept, say)
     if left:
-        say("     read them: python3 scripts/preflight_pool.py --read-lean   (or each command above, alone)")
+        say(f"     read them: python3 scripts/preflight_pool.py{same} --read-lean   (or each command above, alone)")
     for c in by.get("RED", []):
         say(f"  ⛔ RED: {c}")
         if c in (logs or {}):
@@ -455,6 +486,18 @@ def cli(tmp, arm):
                 fh.write(f"      - run: |\n          {body}\n")
         rc, out = run(["ok3"], "--checks", shell=check + "\n" + red_check + "\n")
         arm(f"CLI: --checks: {ask}", rc == want and said in out and g % "ok3" not in out, (rc, out[-300:]))
+        if want == 1:
+            arm("CLI: --checks: it says of how many commands, how many self-tests it leaves out, and names the rest", "2 commands of preflight.sh's 3 (--checks)" in out
+                and "NOT ASKED by --checks: 0 self-tests, and by name: g_ok3.py\n" in out, (rc, out[-600:]))
+    with open(os.path.join(flows, "scrub.yml"), "w", encoding="utf-8") as fh:
+        fh.write("      - run: python3 scripts/g_forge.py --tree  # python3 scripts/g_no.py\n      - run: python3 scripts/g_forge.py --self-test\n")
+    with open(os.path.join(flows, "ci.yml"), "w", encoding="utf-8") as fh:
+        fh.write(f"      - run: {g % 'lean'} --check\n")
+    rc, out = run(["ok3"], "--checks", "--only", "g_", shell=g % "lean" + " --check\n" + g % "ok" + " --selftest\n")
+    arm("CLI: --checks: a self-test is counted, and a gate of scrub.yml alone is named", "1 self-tests, and by name: g_ok3.py · g_forge.py --tree\n" in out, (rc, out[-600:]))
+    arm("CLI: --checks: the line that says how to read an UNREAD gate asks for the same list", rc == 3 and "preflight_pool.py --checks --only g_ --read-lean " in out, (rc, out[-600:]))
+    rc, out = run(["lean"])
+    arm("CLI: and for the whole list where that was asked, of which nothing is left out", rc == 3 and "preflight_pool.py --read-lean " in out and "NOT ASKED" not in out and "1 commands of preflight.sh's 1," in out, (rc, out[-600:]))
     shutil.rmtree(os.path.join(repo, ".github"))
     rc, out = run(["ok", "ok2"], cut=True)
     arm("CLI: a preflight.sh that dies while its list is written is refused", rc not in (0, 3) and "cut short" in out, (rc, out[-300:]))
@@ -661,9 +704,22 @@ def selftest():
     arm("named: no self-test, no other flag, no comment, no step's name",
         named([step(["python3 scripts/a.py --selftest", "python3 scripts/check_b.py --tree", "python3 scripts/c.py --check-window", "# python3 scripts/d.py --check"])]) == ([], []))
     for bad_line in ('python3 scripts/a.py --check --base "$BASE"', "python3 scripts/a.py --only 'x y' --check", 'python3 scripts/check_b.py "$ARG"', "python3 scripts/check_b.py $ARG",
-                     "python3 -B scripts/a.py --check", "./scripts/check_b.py", "python3 tools/a.py --check", 'python3 scripts/a.py --check="$X"'):
+                     "python3 -B scripts/a.py --check", "./scripts/check_b.py", "python3 tools/a.py --check", 'python3 scripts/a.py --check="$X"',
+                     "FOO=1 python3 scripts/a.py --check", "FOO=1 python3 scripts/check_b.py", "cd scripts && python3 check_b.py", "cd scripts && python3 a.py --check",
+                     "python3 scripts/check_${{ matrix.name }}.py", "python3 ${{ matrix.script }} --all", "python3 scripts/a.py --${{ matrix.mode }}",
+                     "python3 scripts/check_b.py --verbose $OTHER", "python3 scripts/a.py --verbose $BASE --check"):
         got = named([step([bad_line, "python3 scripts/ok.py --check"])])
         arm(f"named: a shape not read is said, and never run cut short: {bad_line}", got == (["python3 scripts/ok.py --check"], [bad_line]), got)
+    arm("named: a word that goes on in the next line is not cut, in a flag or in the script's name",
+        named([step(["python3 scripts/a.py --check --flag=foo\\", "bar", "python3 scripts/check_\\", "b.py"])]) == ([], ["python3 scripts/a.py --check --flag=foo\\ bar", "python3 scripts/check_\\ b.py"]))
+    arm("named: `--verbose` changes what is printed, so the gate is a bare one, and scrub.yml's $BASE behind it is a pull request's",
+        named([step(["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose $BASE"])]) == (["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose"], []))
+    arm("named: a comment that ends in a backslash takes no command with it, and an `if:` that names a gate's file is no command",
+        named([step(["# a note \\", "python3 scripts/a.py --check"]) + "      - if: contains(github.event.head_commit.message, 'scripts/check_b.py')\n        run: python3 scripts/check_c.py\n"
+               + "        if: hashFiles('scripts/check_d.py')\n"]) == (["python3 scripts/a.py --check", "python3 scripts/check_c.py"], []))
+    for c, want in (("python3 scripts/a.py --selftest", True), ("python3 scripts/a.py --self-test", True), ("python3 scripts/a.py selftest", True), ("python3 hwprobe/a.py --selftest-static", True),
+                    ("bash scripts/kernel_drift_selftest_gate.sh", True), ("python3 scripts/selftest_skip.py --decide", False), ("python3 scripts/check_b.py --tree", False)):
+        arm(f"a self-test is told from a gate: {c}", is_selftest(c) == want)
     # The list is the real preflight's.
     ltmp = scratch.mkdtemp("x86lean-ppool-list-")
     cmds, _own = derive(ROOT, ltmp)
@@ -673,6 +729,11 @@ def selftest():
     arm(f"the short list holds every gate that ci.yml and scrub.yml name ({len(part)} commands)", len(part) > 100 and not why, (len(part), why[:3]))
     lost = [c for c in part if short([x for x in cmds if x != c], ROOT)[1] == []]
     arm("and a list that lost any one of them is refused", not lost, lost[:3])
+    tests, others = left_out(cmds, part, ROOT)
+    arm("each command is asked, counted as a self-test or named", len(part) + tests + sum(any(o in c.replace("scripts/", "") for o in others) for c in cmds if c not in part and not is_selftest(c)) == len(cmds),
+        (len(cmds), len(part), tests, len(others)))
+    arm("and scrub.yml's gates that no local list has are named, each with its flag, and not the two that are asked",
+        {"check_infra_names.py --tree", "check_infra_names.py --history", "check_commit_trailers.py --range HEAD"} <= set(others) and not [o for o in others if "--verbose" in o or "self" in o], others)
     for c, why in (("python3 scripts/check_evex_elem.py", "a Lean gate read from ci.yml"), ("./scripts/segment_redprobe.sh", "a shell probe"),
                    ("python3 scripts/primitive_census.py --silicon-join", "a command preflight_flags.py plans"),
                    ("bash scripts/kernel_drift_selftest_gate.sh", "a `bash` call")):
@@ -714,8 +775,11 @@ def main():
         os.environ.pop(k, None)
     tmp = scratch.mkdtemp("x86lean-ppool-")
     cmds, own = derive(ROOT, tmp)
+    whole, tests, others = len(cmds), 0, []
     if a.checks:
-        cmds, why = short(cmds, ROOT)
+        part, why = short(cmds, ROOT)
+        tests, others = left_out(cmds, part, ROOT)
+        cmds = part
         if why:
             print("\n".join(["preflight_pool REFUSED: the short list is not whole:"] + ["  ⛔ " + x for x in why]), file=sys.stderr)
             return 2
@@ -736,12 +800,15 @@ def main():
     # The copies sit in a folder with the wrapper beside them, so a copy takes the route the tree takes.
     os.symlink(os.path.realpath(exe), os.path.join(tmp, "saltbuild.sh"))
     say = lambda s: print(s, flush=True)
-    say(f"preflight_pool: {len(cmds)} commands of preflight.sh, {a.workers} workers, the build lock refused")
+    say(f"preflight_pool: {len(cmds)} commands of preflight.sh's {whole}{' (--checks)' if a.checks else ''}, {a.workers} workers, the build lock refused")
     p = Pool(ROOT, tmp, a.logs or os.path.join(tmp, "logs"), say)
     p.first(cmds, a.workers)
     if a.read_lean:
         p.read_lean()
-    return verdict(cmds, p.results, a.accept_unread, own, p.dead, p.log_of, say, bool(a.logs))
+    if a.checks:
+        say(f"── NOT ASKED by --checks: {tests} self-tests, and by name: " + " · ".join(others))
+    same = (" --checks" if a.checks else "") + (" --only " + shlex.quote(a.only) if a.only else "")
+    return verdict(cmds, p.results, a.accept_unread, own, p.dead, p.log_of, say, bool(a.logs), same)
 
 
 if __name__ == "__main__":

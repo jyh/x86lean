@@ -103,6 +103,15 @@ def accounting(b, ext):
     return parts
 
 
+def away_from_join(parts, by_bucket, gap):
+    """The last row of the table BY (mnemonic, BUCKET): what no mnemonic of the join has. D755: the table lacked it, so its rows were 321 short of
+    the gap, under a sentence that said each instruction is in it. It is read from `accounting`'s parts and never as the difference."""
+    away = sum(n for w, n in parts if w in ("the additions", "outside the join"))
+    if by_bucket + away != gap:
+        raise SystemExit("⛔ p2_roster REFUSES: the table by bucket holds %s + %s instructions and the gap is %s" % (by_bucket, away, gap))
+    return away
+
+
 def addition_landed(key):
     """An addition is LANDED when the census counts its bucket as covered. ⭐ D367: the LOCK bucket's
     `EXT_SCOPE` ruling stays False on purpose, and the census credits a locked form through the lockable
@@ -727,6 +736,7 @@ not by this table's sort — but the row count is DERIVED now, and it is
     # gap ([[feedback-a-borrowed-denominator-invents-its-own-gap]]).
     bex, brf, bst, unattr, bex_keys, brf_keys, bst_keys = attribute_by_bucket(
         vec, per_ext, avail)
+    _away = away_from_join(parts, bex + brf + bst + unattr, b["total_uncovered"])
     # ⛔⛔ THE PARAGRAPH BELOW CARRIED THREE FIGURES AS LITERALS, AND TWO OF THEM
     # WERE FALSE IN THE COMMIT THAT INTRODUCED THEM (`00dd9ea`: the table beside
     # the prose said REFUSES **11** and ranked `pmaddwd` **5th**, while the prose
@@ -786,12 +796,13 @@ question the differential actually depends on is whether the demand has a verdic
 | the oracle STALLS | {bst_keys} | {bst:,} | {100.0*bst/b['total_uncovered']:.1f}% |
 | **probed so far** | {bex_keys+brf_keys+bst_keys} | **{bex+brf+bst:,}** | **{100.0*(bex+brf+bst)/b['total_uncovered']:.1f}%** |
 | not asked at its own bucket | | {unattr:,} | {100.0*unattr/b['total_uncovered']:.1f}% |
+| no mnemonic's: an addition's, or outside the join | | {_away:,} | {100.0*_away/b['total_uncovered']:.1f}% |
 
 ⇒ **the by-mnemonic table is ahead of the by-bucket one by
 {probed-bex-brf-bst:,} instructions, {100.0*(probed-bex-brf-bst)/b['total_uncovered']:.1f}% of the gap** — that is
 exactly the demand attributed on a reading taken somewhere else. Every
-instruction is attributed once in the second table, and the generator refuses if
-the three rows do not sum to the vector demand.
+instruction of the gap is in one row of the second table, and the generator refuses if
+its rows do not sum to the gap.
 
 So of the demand probed, **{100.0*ex/probed:.0f}% has an oracle** by mnemonic and
 **{100.0*bex/(bex+brf+bst):.0f}%** by bucket — after a one-line change to the
@@ -1310,6 +1321,15 @@ def selftest():
         except SystemExit as x:
             got = None if "REFUSES" in str(x) else str(x)
         say(("  ✔ " if got == want else "  ⛔ ") + f"accounting: {what} ({got})" + ("" if got == want else f"   EXPECTED {want}"))
+    # ⭐ D755: the table by bucket ends in the part that left the join, and refuses a gap that its rows do not reach
+    _parts = [("joined", 5), ("demand without supply", 3), ("the additions", 7), ("outside the join", 2)]
+    for what, by, gap, want in (("the last row is the additions' and the outside's", 8, 17, 9), ("a table one short of the gap REFUSES", 7, 17, None),
+                                ("so does one that counts an instruction twice", 9, 17, None)):
+        try:
+            got = away_from_join(_parts, by, gap)
+        except SystemExit as x:
+            got = None if "REFUSES" in str(x) else str(x)
+        say(("  ✔ " if got == want else "  ⛔ ") + f"the table by bucket: {what} ({got})" + ("" if got == want else f"   EXPECTED {want}"))
         if got != want:
             bad.append("accounting:" + what)
     for name, key, _w in ADDITIONS:

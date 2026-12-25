@@ -51677,3 +51677,37 @@ So the rows held the first four all along, and nothing held the last.
 **Six can not be read, and all for one reason.** Each is about the cost of one decision, and it waited for a K that many decisions share. A K says what the sum costs. A reading in unfoldings at the decision's own two commits would say what the one costs: it is exact and any hosted machine gives it (D661 §1). None is planned for the six, for nothing rests on them. **From here on a prediction about the cost of one decision is sealed in unfoldings, with the two commits at which it will be read, or it is not made.**
 
 **What it does not say.** That these fifteen were the last. The census was of this file as it stood at 9464f606, and a prediction that says neither its run nor that it is owed can escape it. D653's and D637's lines "OWED: the K" on P6 and P5 stand for the time in ms, which T0's K reads for the sum and for none of them alone.
+
+## D755 — Row 525 (O4, O114): the processors and the numbers that the prose names, read against what holds them (12-24, paris z167)
+
+**Where it comes from.** paris-gemini asked two questions of the text at 9464f606: does each processor that a page names stand in `hwprobe/READINGS.tsv` for the rows as they are now, and does each number of README.md have something that holds it. I read each finding at its source.
+
+**Mended.**
+- **A table of P2-ROSTER.md did not sum to its gap.** The table by (mnemonic, bucket) held 306,315 of 306,636 instructions, under a sentence that said each one is in it. The 321 missing have a 32-bit address: they left the join at D618, and the page says so some fifty lines above. The table has a last row for them. The generator takes it from the parts that D618 counts, never as the difference, and refuses if the rows do not reach the gap. Three arms; six changes to the function are each red. The claim that watches this (`p2_ceiling_partition_residue`) counts the new row and reads 0 at its commit and today.
+- **`decode_xed_rows` gave no number today,** because D654 renamed the column. Its command takes both names: 374 at its commit, as published.
+- **TRUSTBASE.md** names an Intel Xeon Platinum 8370C for rows of `probe` that have grown since, and it counts models by decision, in eight places fewer than today (paris-gemini's count). All of it is so of the runs it names. One sentence says now that a processor named on that page is what its decision read, and that READINGS.tsv has today's.
+- **README.md** repeated four numbers that are held where they stand first and nowhere else ("All 19", and 355, 374 and 149 where it says who holds them). The repeats are gone.
+
+**Left as it is, each for a reason.**
+- **`AMD CPUID feda3203`** in the two census pages is no processor's name and is not meant as one. D345's logs gave no name, its correction shows that two different parts share that value, and the pages say what is known.
+- **D457, D460 and D464** name an i7-8700B for `align_probe`, and the ledger has none. That part has no SHA instructions and skipped three rows, as each of those lines says. The ledger takes no leg that skipped a row (D699).
+- **D663 and the record of batch 51** name their runs, a lab's and a probe's that is no set of `hwprobe.yml`. The ledger takes neither, by its own rule.
+- **The other old readings** in this file are of the rows as they were on their day.
+- **15 and 17, the mnemonics of `Tests/Nonvacuity.lean`,** stand twice in README.md and nothing holds them. I counted them from the theorems that compare two oracles: 15 whose undefined bit moves, 17 whose defined output does not, 7 in both. `rdrand` is not of the 17, for its theorem has one oracle. I had cut the second place. The sentence has a non-author's read, and the cut would have cost another read to say nothing new, so it stands.
+- **21 claims of CLAIMS.tsv have moved** from the commits that they are pinned at. That is what the pin is for. They are read again when a paper takes a new commit.
+
+**What it does not say.** That no other number of the prose is without a holder: README.md alone was asked. The figure "about a minute" and its kind were not.
+
+## D756 — Line 287 (O114): the short list before a push held neither of two gates that the forge requires (12-24, paris z167)
+
+**What was wrong.** D751 says that `preflight_pool.py --checks` holds each gate that ci.yml and scrub.yml name. Of scrub.yml it held none, and it said nothing of that. Each gate there has a flag, and the rule took a `check_*.py` only with none. Two of them read files alone and are required at the forge: `check_verification_claims.py --verbose` and `check_prose_lean.py --verbose`. `preflight.sh` did not run them either. A head could read green, push, and learn it from a red check on a public repository. It showed the same evening: the cut of README.md that D755 speaks of made `check_prose_lean.py` red here, and no local list would have said so. reader-gemini found it, and gemini scored it.
+
+**The cure.** `preflight.sh` runs both. `--verbose` changes what is printed and not what is asked, so such a gate counts as a bare one. scrub.yml's `$BASE` behind the second is a pull request's `--base`, which asks one thing more: that a claim the request adds has its read. That is not asked here.
+
+**What the list leaves out is said now.** It says of how many commands it is a part. At its end it counts the self-tests that it did not run and names every other gate with its flag, those of scrub.yml that no local list has among them. By design it leaves out the `--check-…` gates, `--reach`, `check_tier_isolation.sh`, the red probes in shell, and whatever reads the history or the forge. The line that says how to read an UNREAD gate asks for the same list as the run did.
+
+**Shapes that lost a gate in silence.** None stands in the two workflows today. A word of the environment in front of a gate, a script named without its folder, a name or a mode that a matrix fills in, a word that goes on in the next line: each is refused by its line now. A comment that ends in a backslash no longer takes the command under it with it, and an `if:` that names a gate's file no longer refuses the list.
+
+**Held by** 25 new arms. 29 changes to the script, one at a time and in memory, are each red, and the script as it stands is green. Eight of them read green at first. The fault was the driver's: those arms copy the script from the disk, so the change never reached them.
+
+**What it does not say.** `named` still reads text and no YAML. A gate that a workflow calls through a script of its own, or an action, is not seen.

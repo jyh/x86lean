@@ -198,7 +198,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   **nothing on that list is merely undone**:
   - 19 rows the oracle does not implement (the BMI group and `movnti`), so no
     differential evidence can exist for them. Measured by executing them, not
-    read off a catalogue (`scripts/oracle_availability.py`). All 19 are
+    read off a catalogue (`scripts/oracle_availability.py`). All of them are
     modelled — `mulx` since D330, the other nine
     mnemonics (`andn` `bextr` `blsmsk` `blsr` `bzhi` `pdep` `pext` `rorx`
     `movnti`) since D334 — refereed by a processor instead (`hwprobe/`, rows
@@ -412,8 +412,8 @@ lists at its end give mnemonics only.
 
 The batch, row, vector, pre-state, case and divergence counts of the snapshot
 above are gated, by `scripts/check_readme_snapshot.py` in CI, against the generated
-coverage table and the per-batch differential records; so are 355, 374 and 149,
-which `scripts/claimed_forms.py` derives. Until P1 batch 16 the counts
+coverage table and the per-batch differential records; so are its three counts of machine
+forms and alias rows, which `scripts/claimed_forms.py` derives. Until P1 batch 16 the counts
 here were not gated, and they had
 been wrong for four batches — 388 forms, twelve batches, 527 vectors — while
 every other gate in the repository stayed green.
