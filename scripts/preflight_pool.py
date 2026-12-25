@@ -33,8 +33,9 @@ leaves a file changed or a new one behind is named, and the next command gets a 
 
 `--checks` (D751, row 505) is a part of that list and no second one. Because it is what a head runs before a push, it asks a second reader first: `named`
 reads ci.yml and scrub.yml by their text alone, every job, and a gate that one of them names and the list does not hold is a refusal, rc 2, by name.
-So is a line that names one in a shape `named` can not read (a variable, a quoted word). A `check_*.py --verbose` is a bare one (D756): the word
-changes what is printed. What the short list leaves out is counted when it starts, and printed by name when it ends, but for the self-tests.
+So is a line that names one in a shape `named` can not read (a variable, a quoted word, any word before `python3` in its command: D764). A `check_*.py --verbose` is a bare one (D756): the word
+changes what is printed. What the short list leaves out, of the preflight and of every job of the two workflows, is counted when it starts, and printed by name when it ends, but for
+the self-tests.
 
 The check `preflight.sh` makes in its own shell (an uncommitted `.lean` file) it makes while the list is written: its FAIL line is printed and
 counts as RED. The delta budget's two lines there, a derivation and a diff, are one command here.
@@ -169,17 +170,23 @@ def is_check(cmd):
 
 
 def is_selftest(cmd):
-    return re.search(r"(?<!\S)(--)?self-?test(-[\w-]+)?(?!\S)|selftest_gate\.sh", cmd) is not None
+    return re.search(r"(?<!\S)[\w-]*self-?test(-[\w-]+)?(?!\S)|_selftest(_gate)?\.sh", cmd) is not None
 
 
-# D756: a script's name, or a mode, that a matrix fills in or that goes on in the next line: which gate it is, is not in the text.
-_LOST = re.compile(r"python3\s+\S*(?:\$\{\{|\\ )|python3\s.*\s--\$\{\{")
+# D756, D764: a script's name, or a mode, that a matrix fills in, and any word that is cut and goes on in the next line: which gate it is, is not in
+# the text. A `${{ … }}` behind a `--flag` is that flag's value, and is let through.
+_LOST = re.compile(r"python3\s+\S*\$\{\{|python3\s.*\\ |python3\s.*\s--\$\{\{|python3\s(?:.*\s)?(?!-)\S+\s+\$\{\{")
+
+# D764: where a command may begin. With any other word before it (`FOO=1`, `FOO="a b"`, `env`, `timeout 60`, `echo`) a gate is refused by its line, whatever
+# the word: each rule that named the words let one through.
+_OPEN = re.compile(r"(?:^|[;&|({!]|(?<!\S)(?:run:|then|do|else|if))\s*$")
 
 
 def named(texts):
     """(the gates of the short list that these workflow texts name, the lines that name one in a shape not read here). It reads text and no YAML: a
     line that goes on with `\\` is one line, a comment line is none and takes no line with it, and a step's name or its `if:` is not a command.
-    `$BASE` behind a gate is scrub.yml's word for `--base`, which only a pull request has: the gate is read without it."""
+    `$BASE` behind a gate is scrub.yml's word for `--base`, which only a pull request has: the gate is read without it. NOT READ: a step's `env:`, so
+    a gate that such a block changes is named without the change."""
     cmds, unread = [], []
     for text in texts:
         text = re.sub(r"(?m)^[ \t]*#.*$", "", text)
@@ -193,7 +200,7 @@ def named(texts):
             rest = ln
             for m in re.finditer(r"python3\s+(?:scripts|hwprobe)/[\w./-]+\.py(?:[ \t]+[\w./=,:-]+(?=[\s;&|)]|$))*", ln):
                 after = ln[m.end():].lstrip(" \t")
-                if re.search(r"(?<!\S)[A-Za-z_]\w*=\S*\s+$", ln[:m.start()]):         # `FOO=1 python3 …`: the word is a part of the command
+                if not _OPEN.search(ln[:m.start()]):
                     continue
                 if is_check(" ".join(m[0].split())) and (not after or after[0] in "#;&|)>" or re.match(r"\d>", after)):
                     cmds.append(" ".join(m[0].split()))
@@ -216,16 +223,25 @@ def short(cmds, tree):
     return [c for c in cmds if is_check(c)], why
 
 
+# a command of a workflow that is a script of this repository, or its own binary, to the end of that command
+_RUNS = re.compile(r"(?<![\w./\"-])(?:(?:python3|bash|sh)\s+(?:\./)?[\w.][\w./-]*\.(?:py|sh)|\./[\w./-]+\.sh|lake env \.lake/[\w./-]+)(?![\w.-])(?:(?!\s\d>)[^\n;&|>)])*")
+
+
 def left_out(cmds, part, tree):
-    """(how many self-tests, the names of the rest) of what `--checks` does not run: the preflight's other commands, and scrub.yml's that no local list has.
-    A name is the script and its flags; a word that the runner fills in stands as it is written."""
-    with open(os.path.join(tree, ".github", "workflows", "scrub.yml"), encoding="utf-8") as fh:
-        ln = re.sub(r"(?m)(^|[ \t])#.*$", "", fh.read())
-    forge = [re.sub(r" \$BASE$", "", " ".join(m[0].split())) for m in re.finditer(r"python3 scripts/[\w-]+\.py[^\n;&|>)]*", ln)]
+    """(how many self-tests, the names of the rest) of what `--checks` does not run: the preflight's other commands, and each command of ci.yml and
+    scrub.yml, whatever its job, that no local list has (D764). A name is the script and its flags; a word that the runner fills in stands as it is written. NOT NAMED: what is no script of
+    ours, `lake build` and the `git diff --exit-code` behind a generated file."""
+    forge = []
+    for y in ("ci.yml", "scrub.yml"):
+        with open(os.path.join(tree, ".github", "workflows", y), encoding="utf-8") as fh:
+            text = re.sub(r"(?m)(^|[ \t])#.*$|^[ \t]*(- )?(name|if|shell):.*$", "", fh.read())
+        forge += [re.sub(r" \$BASE$", "", " ".join(m[0].split())) for m in _RUNS.finditer(re.sub(r"\\\n\s*", " ", text))]
+    bare = lambda c: re.sub(r"^(python3|bash|sh) (\./)?|^\./", "", " ".join(c.split()))
+    here = set(map(bare, cmds))
     rest = [c for c in cmds if c not in part]
     tests = [c for c in rest if is_selftest(c)]
-    other = [c for c in rest if c not in tests] + [c for c in dict.fromkeys(forge) if c not in cmds and not is_selftest(c)]
-    name = lambda c: re.sub(r"^(python3|bash) |^\./", "", re.sub(r"^t=\$\(mktemp.*?(python3 \S+ --register-budget).*$", r"\1", c)).replace("scripts/", "")
+    other = [c for c in rest if c not in tests] + [c for c in dict.fromkeys(forge) if bare(c) not in here and not is_selftest(c)]
+    name = lambda c: bare(re.sub(r"^t=\$\(mktemp.*?(python3 \S+ --register-budget).*$", r"\1", c)).replace("scripts/", "")
     return len(tests), list(dict.fromkeys(name(c) for c in other))
 
 
@@ -707,18 +723,27 @@ def selftest():
                      "python3 -B scripts/a.py --check", "./scripts/check_b.py", "python3 tools/a.py --check", 'python3 scripts/a.py --check="$X"',
                      "FOO=1 python3 scripts/a.py --check", "FOO=1 python3 scripts/check_b.py", "cd scripts && python3 check_b.py", "cd scripts && python3 a.py --check",
                      "python3 scripts/check_${{ matrix.name }}.py", "python3 ${{ matrix.script }} --all", "python3 scripts/a.py --${{ matrix.mode }}",
+                     'FOO="a b" python3 scripts/a.py --check', "FOO='a b' python3 scripts/check_b.py", "FOO=a\\ b python3 scripts/check_b.py", "FOO=$(git rev-parse HEAD) python3 scripts/check_b.py",
+                     "env FOO=1 python3 scripts/check_b.py", "timeout 60 python3 scripts/a.py --check", "echo python3 scripts/check_b.py", "python3 scripts/a.py ${{ matrix.mode }}", "python3 scripts/a.py list ${{ matrix.mode }}",
                      "python3 scripts/check_b.py --verbose $OTHER", "python3 scripts/a.py --verbose $BASE --check"):
         got = named([step([bad_line, "python3 scripts/ok.py --check"])])
         arm(f"named: a shape not read is said, and never run cut short: {bad_line}", got == (["python3 scripts/ok.py --check"], [bad_line]), got)
     arm("named: a word that goes on in the next line is not cut, in a flag or in the script's name",
-        named([step(["python3 scripts/a.py --check --flag=foo\\", "bar", "python3 scripts/check_\\", "b.py"])]) == ([], ["python3 scripts/a.py --check --flag=foo\\ bar", "python3 scripts/check_\\ b.py"]))
+        named([step(["python3 scripts/a.py --check --flag=foo\\", "bar", "python3 scripts/check_\\", "b.py", "python3 scripts/a.py --che\\", "ck"])])
+        == ([], ["python3 scripts/a.py --check --flag=foo\\ bar", "python3 scripts/check_\\ b.py", "python3 scripts/a.py --che\\ ck"]))
+    arm("named: a gate behind a separator or a word of the shell is one, an assignment that ended before it too",
+        named([step(["X=1; python3 scripts/a.py --check", "if ! python3 scripts/check_b.py; then python3 scripts/check_c.py; else python3 scripts/check_d.py; fi", "(python3 scripts/check_e.py)",
+                     "for x in 1 2; do python3 scripts/check_f.py; done", "{ python3 scripts/check_g.py; }", "false || python3 scripts/check_h.py | cat",
+                     "if python3 scripts/check_i.py; then :; fi"])])
+        == (["python3 scripts/a.py --check"] + [f"python3 scripts/check_{x}.py" for x in "bcdefghi"], []))
+    arm("named: a flag's value that a matrix fills in is let through", named([step(["python3 scripts/a.py --shard ${{ matrix.shard }}/8 --out s-${{ matrix.shard }}.json"])]) == ([], []))
     arm("named: `--verbose` changes what is printed, so the gate is a bare one, and scrub.yml's $BASE behind it is a pull request's",
         named([step(["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose $BASE"])]) == (["python3 scripts/check_b.py --verbose", "python3 scripts/check_c.py --verbose"], []))
     arm("named: a comment that ends in a backslash takes no command with it, and an `if:` that names a gate's file is no command",
         named([step(["# a note \\", "python3 scripts/a.py --check"]) + "      - if: contains(github.event.head_commit.message, 'scripts/check_b.py')\n        run: python3 scripts/check_c.py\n"
                + "        if: hashFiles('scripts/check_d.py')\n"]) == (["python3 scripts/a.py --check", "python3 scripts/check_c.py"], []))
     for c, want in (("python3 scripts/a.py --selftest", True), ("python3 scripts/a.py --self-test", True), ("python3 scripts/a.py selftest", True), ("python3 hwprobe/a.py --selftest-static", True),
-                    ("bash scripts/kernel_drift_selftest_gate.sh", True), ("python3 scripts/selftest_skip.py --decide", False), ("python3 scripts/check_b.py --tree", False)):
+                    ("bash scripts/kernel_drift_selftest_gate.sh", True), ("./scripts/axiom_gate_selftest.sh", True), ("lake env x compare-index-selftest", True), ("python3 scripts/selftest_skip.py --decide", False), ("python3 scripts/check_b.py --tree", False)):
         arm(f"a self-test is told from a gate: {c}", is_selftest(c) == want)
     # The list is the real preflight's.
     ltmp = scratch.mkdtemp("x86lean-ppool-list-")
@@ -733,7 +758,9 @@ def selftest():
     arm("each command is asked, counted as a self-test or named", len(part) + tests + sum(any(o in c.replace("scripts/", "") for o in others) for c in cmds if c not in part and not is_selftest(c)) == len(cmds),
         (len(cmds), len(part), tests, len(others)))
     arm("and scrub.yml's gates that no local list has are named, each with its flag, and not the two that are asked",
-        {"check_infra_names.py --tree", "check_infra_names.py --history", "check_commit_trailers.py --range HEAD"} <= set(others) and not [o for o in others if "--verbose" in o or "self" in o], others)
+        {"check_infra_names.py --tree", "check_infra_names.py --history", "check_commit_trailers.py --range HEAD"} <= set(others) and not [o for o in others if "--verbose" in o or is_selftest(o)], others)
+    arm("so are ci.yml's, whatever their job, a hook's proof, and a command of the driver; a step's `shell:` is none, and `2>` is no word of one",
+        {"kernel_drift.py --verify-ledger-all", ".githooks/prove_pre_push.sh", "axiom_gate.sh", "lake env .lake/build/bin/x86lean-diff undefined-column"} <= set(others) and not [o for o in others if "{0}" in o or o.endswith(" 2")], others)
     for c, why in (("python3 scripts/check_evex_elem.py", "a Lean gate read from ci.yml"), ("./scripts/segment_redprobe.sh", "a shell probe"),
                    ("python3 scripts/primitive_census.py --silicon-join", "a command preflight_flags.py plans"),
                    ("bash scripts/kernel_drift_selftest_gate.sh", "a `bash` call")):

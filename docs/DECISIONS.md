@@ -51826,3 +51826,14 @@ paris-gemini read the page sentence by sentence (item 82), and I read both at th
 - An empty draft with a `--title` is refused. That is meant: the mode is asked about a draft, and there is none.
 
 **What it does not say.** Lean itself was not run on the two forms: its source was read. `check_pr_descriptions.py` is still changed here alone.
+
+## D764 — Row 535 and line 291 (O114): what the short list before a push does not say of itself (12-24, paris z172)
+
+**What it is about.** `preflight_pool.py --checks` runs 144 of the preflight's 437 commands before a push and prints by name what it leaves out. gemini found two gaps (line 291). No gate was lost by either: the 144 are the same 144, and the two workflows hold none of the shapes below.
+- **It named the preflight's commands and scrub.yml's `python3 scripts/…`, and nothing of ci.yml.** So nobody who read the list learnt that `kernel_drift.py --verify-ledger-all`, the axiom gate, the vacuity census or `sh .githooks/prove_pre_push.sh` is asked by CI alone. Each script of ours, and each command of the driver, that any job of the two workflows runs is named now: 61 names, 42 before.
+- **A gate behind another word was read as the gate alone.** `FOO="a b" python3 scripts/a.py --check` lost its first word in silence; `FOO=1` had a rule, and a space in the value got past it. My first cure widened that rule. It took 18 seconds on a line with twenty quoted words, still let `FOO=$(git rev-parse HEAD)`, `env` and `echo` through, and refused `X=1; python3 …`, which is sound. So the rule is the other way round: a gate counts where a command may begin, and its line is refused where any other word stands before it. All 498 calls in the two workflows stand where a command begins.
+- **A flag that is cut by a backslash, and a mode that a matrix fills in without dashes,** are refused by their line. A flag's value that a matrix fills in is let through.
+
+**Held by** 14 new arms and 26 changes to the new code, one at a time and in memory, each red. One was green at first: `if python3 …` had no arm.
+
+**What it does not say.** A step's `env:` is not read: a gate that such a block changes is named without the change, and the script says so. `lake build` and the `git diff --exit-code` behind a generated file are no script of ours and are not named.
