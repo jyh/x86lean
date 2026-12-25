@@ -366,13 +366,17 @@ X86.Vsib @ku 1088
 Tests.AnchorsBitstr @ku 4146028
 # D636, D655 and D656 (T1, rows 395 and 381 c): the three NEW modules' ku, from CI run 51154662979 (a dispatch at 4b8978de), the counts its ku-delta verdict printed
 # D665 (row 404): its four theorems; run 51211620962 read 166,561 at 19824122, 248,366 at b02e63ad; 249,906 at af9ac5a1 with the three witnesses (run 51217572092); 277,923 at ddb89503 with the four theorems of D665 §7 (run 51221158908); run 51241474539 read this at 63620fe0, with those of section 9
-Tests.AnchorsStops @ku 279806
-Tests.FlagsKept @ku 18204
+# D807 (row 588): the counts of CI run 51799768278 at 60b79d6b. Tests.AnchorsStops: D803 worded six of its stop reasons anew, the file's one change since de4823f9 (279,812 there). Tests.FlagsKept: 18,229 at 6be8e1e5 already, no commit since dcb15295 touches the file, so what it imports moved it
+Tests.AnchorsStops @ku 284554
+Tests.FlagsKept @ku 18229
 # D666 (row 409): the NEW module's ku, from run 51220230371 at 68102c4a
-Tests.TheoremsUsed @ku 35201
+# D807 (row 588): 254 more, `step_mov_mem_imm_used` of D803; the count of CI run 51799768278 at 60b79d6b
+Tests.TheoremsUsed @ku 35455
 X86.Sys @ku 46
 # D716 (row 461): the NEW module's ku, from run 51516485538 at 9059ce8f, the count its ku-delta verdict printed (sealed under 400,000: missed)
 # D735 (row 489): `count_with_bit_63` takes a word that can fail, and the module reads 708,449: run 51598054028 at de4823f9, the count its ku-delta verdict printed (run 51575034436 at e091a02d, before D735, did not name it)
 Tests.Numbers @ku 708449
 # D723 and D726 (rows 469 and 473): the NEW module's ku, read on yukon with ku_delta's own measure (182,025 before D726's two theorems, 491,219 before D728's); the count is exact, so a run that prints another is a finding
 Tests.LeakParts @ku 540800
+# D803 (row 516), D807 (row 588): the NEW module's ku, the count that the ku-delta verdict of CI run 51799768278 printed at 60b79d6b
+Tests.AnchorsEvexKg @ku 875753

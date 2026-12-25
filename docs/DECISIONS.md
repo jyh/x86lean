@@ -52546,4 +52546,19 @@ Of eight changes to the gate's own code, one at a time, seven were red at once. 
 
 **Four sentences on limits, from paris-gemini's reading of 70 (its item 158),** each checked at the code: `check_prose_lean.py` said that docstrings are not gated (they are since epoch 3); `rows_on_x86isa.py` said that the flag gate does not scan it (it does); `kernel_cost.py` said twice that the preflight does not run its arm (it does since D778); `preflight.sh` named the job of CI where two self-tests stood before D705.
 
-**Owed:** the numbers of Tests.AnchorsEvexKg, its ku and its ceiling on the hosted machines. Until they are registered the cost gates are red on this branch.
+**The numbers of Tests.AnchorsEvexKg,** its ku and its ceiling on the hosted machines, are in D807.
+
+## D807 — Row 588 (O114): the cost of the new modules, read on hosted machines (12-25, paris)
+
+**Four counts are registered,** each the one that the ku-delta verdict of CI run 51799768278 printed at 60b79d6b (D803's tree; D804 to D806 change no file of Lean):
+
+| module | unfoldings | registered before | what moved it |
+|---|---:|---:|---|
+| Tests.AnchorsEvexKg | 875,753 | none | new at D803 |
+| Tests.AnchorsStops | 284,554 | 279,806 | D803 worded six of its stop reasons anew; 279,812 at de4823f9 |
+| Tests.TheoremsUsed | 35,455 | 35,201 | D803's `step_mov_mem_imm_used` |
+| Tests.FlagsKept | 18,229 | 18,204 | what it imports: no commit has touched the file since D656 |
+
+The ceiling in time of Tests.AnchorsEvexKg is 7,320 ms on the runner pool: 2,440.0 ms, the one pass there is, times 3.
+
+**D806 said that these numbers would clear the cost gates of this branch. They do not.** The verdict was made again here from that run's own two shard files. With the registry as it was it has 11 findings, the run's own; with these four lines it has 7: Tests.Anchors, AnchorsEvexGather, AnchorsKcmp, AnchorsPcmp, AnchorsVexSilU, Tests.Nonvacuity and X86.State. Those are old modules over the allowance of one batch, since the whole stack is measured against master at once. What accepts them is a line each in `scripts/delta_accept.txt`, which names the base of the landing (D632), so they are written when the pull request is cut. Until then ku-delta and kernel-delta stay red on this branch, and a finding outside that list is news.

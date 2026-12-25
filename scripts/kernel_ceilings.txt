@@ -886,3 +886,5 @@ Tests.Numbers 8910 @on runner-pool
 # D723 to D728 (rows 469, 473 and 479): the NEW unit's runner-pool ceiling, from CI run 51540510129 (a dispatch at 488edb3a), 2105.0 ms on runnervmee2he x 3, the line its kernel-delta verdict printed. D728 made it
 # a tenth larger after that reading (540,800 ku for 491,219).
 Tests.LeakParts 6315 @on runner-pool
+# D803 (row 516), D807 (row 588): the NEW unit's runner-pool ceiling, from CI run 51799768278 (a dispatch at 60b79d6b), 2440.0 ms in its kernel-cost-selftest x 3
+Tests.AnchorsEvexKg 7320 @on runner-pool
