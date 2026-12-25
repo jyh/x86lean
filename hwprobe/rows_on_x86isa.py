@@ -118,8 +118,8 @@ if __name__ == "__main__":
     # ⛔ THIS READ `gen() if sys.argv[1] == "gen" else score()`, so EVERY argument that was not
     # exactly `gen` — a typo, `--help`, a probe of the interface — fell through to `score()` and
     # printed the whole 485-row comparison. Measured: `--definitely-not-a-real-flag-xyz` exits 0
-    # after 486 lines. That is `portable.strict_flags`'s own docstring case, in the file the
-    # flag-strictness gate does not scan, because its population is `scripts/*.py`.
+    # after 486 lines. That is `portable.strict_flags`'s own docstring case, in a file that the
+    # flag-strictness gate did not scan then: its population was `scripts/*.py`, and is every tracked `.py` now.
     P.strict_flags(__file__)
     mode = sys.argv[1] if len(sys.argv) > 1 else None
     if mode == "gen":

@@ -29,7 +29,7 @@ TSV, MD = os.path.join(ROOT, "docs", "EVIDENCE.tsv"), os.path.join(ROOT, "docs",
 THIRD, LIMITS = os.path.join(ROOT, "docs", "THIRD.tsv"), os.path.join(ROOT, "hwprobe", "LIMITS.tsv")
 HEAD = "mnemonic\toperands\tencoding\tinstances\ttier\tvectors\tsets\trows\tvendors\tthird\tlimits"
 # How many numbers of rows are read in each place, when it was last looked at (D738). Any other number is red: a number that is not read is not compared, and one that came would hide one that went.
-READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 63, "hwprobe/README.md": 15}
+READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 65, "hwprobe/README.md": 15}
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
 # The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, is that all of this form's rule?, which those are)}. They
@@ -65,8 +65,7 @@ _MODS = (r"\{%k", "{k"), (r"\{1to", "{1to"), (r"\{r[nduz]-sae\}", "{er}"), (r"\{
 
 def forms_of(text):
     """{operands, in the manual's order} that a row of COVERAGE.md names: `r,r · r,m(rmw) — all of b/w/l/q` is {r,r  r,m}. Every piece between dots and dashes is asked, for a row may name a form behind the
-    dash. The count of a shift stands behind it (`one/imm8/cl`); an accumulator stands first or last; an operand that the row calls implicit is printed by objdump (SHA256RNDS2's XMM0); and one direction of
-    MOVD and MOVQ is named in a sentence (`the x,r direction is proved`)."""
+    dash. The count of a shift stands behind it (`one/imm8/cl`); an accumulator stands first or last; and an operand that the row calls implicit is printed by objdump (SHA256RNDS2's XMM0)."""
     out, bare = set(), re.sub(r"\([^()]*\)", "", text)
     for piece in re.split(r" · | — |·", bare):
         words = re.match(r"\s*([^\s,]+(?:, ?[^\s,]+)*)", piece)
@@ -80,13 +79,12 @@ def forms_of(text):
             for o in ops:
                 got = {g + (x,) for g in got for x in o}
             out |= {",".join(g) for g in got} | ({",".join(g[::-1]) for g in got} if "acc" in piece else set())
-    out |= set(re.findall(r"\bthe (\w+,\w+) direction is proved", text))
     return out | ({f + ",x" for f in out} if re.search(r"XMM0\b.*\bimplicit operand", bare + text) else set())
 
 
 # A word that denies, and the phrases of today's rows that have one beside a form and deny something else: a check, a flag, a lane rule, a reading. A phrase that no row has any more is refused (`derive`).
 _NO = re.compile(r"\b(?:not|no|never|nor|neither|none|without|except|refuse[sd]?|absent|cannot)\b", re.I)
-_ELSE = ("when not dst", "when no operand is a NaN", "(no rel32 encoding exists)", "is never read", "proved, not vectored", "no alignment rule", "no alignment check", "x86isa does not check it", "NOT per lane", "never a 256-bit pack",
+_ELSE = ("when not dst", "when no operand is a NaN", "(no rel32 encoding exists)", "no alignment rule", "no alignment check", "x86isa does not check it", "NOT per lane", "never a 256-bit pack",
          "not read on silicon", "no DE,", "no flag written", "no register written", "SRC AND NOT DEST", "no arithmetic", "other imm8 refused", "no alignment requirement")
 
 _OPENS = re.compile(r"[\s,;]*(?:(?:and|but) )?(?:(?:it )?(?:is|are) )?" + _NO.pattern, re.I)          # a denial that opens a piece, a phrase of _ELSE before it taken out
@@ -96,7 +94,7 @@ _NAMED = re.compile(r"(?:VEX\.256|\{(?:k|1to|er|sae)[^ }]*\})\s*$")             
 def denied(text, phrases=_ELSE):
     """The places of a row where a form, a modifier or VEX.256 is named and denied: `m,r is not modelled`, `unmasked (no {k1})`, `not VEX.256`. The readers here know the name and not the denial, so such a row would GIVE the
     tier that it withholds (row 524). A piece that begins with operands is asked whole, and so is a clause that begins with some or has a modifier or VEX.256 in it. A denial that opens the piece behind a dash is of the form that stands right before it: `m,r — not modelled`."""
-    bare = text  # an excuse loses its denying word in `text` and keeps the others (`the x,r direction is proved` names a form); in `bare` it goes, and the stops and opening brackets behind it too
+    bare = text  # an excuse loses its denying word in `text` and keeps the others; in `bare` it goes, and the stops and opening brackets behind it too
     for x in phrases:
         text, bare = text.replace(x, _NO.sub("", x)), re.sub(re.escape(x) + r"(?:\s*[;.,:(\[])*", "", bare)
     named = lambda p: bool(forms_of(p) - {""})
@@ -554,7 +552,7 @@ def selftest():
         return False
     row = lambda nm, txt, tr="T-exact": f"| `{nm}` | {txt} | {tr} | hand | - | Vol |\n"
     tab = tiers(row("add", "r,r · r,imm · m,r — all of b/w/l/q") + row("vrcp14pd", "z,z — EVEX.512 only", "T-bound") + row("vpaddd", "x,x,x · x,x,m — VEX.128 and VEX.256") + "| `vpaddd` | z,z,z · z,z,m — EVEX.128/256/512, unmasked | T-frame | hand | - | Vol |\n| not a row | T-exact |\n"
-                + row("lea", "r, m") + row("mov", "r,r · m,r — all") + row("movq", "x,x · x,m · m,x — out of XMM; the x,r direction is proved, not vectored") + row("shl", "r · m(rmw) — one/imm8/cl, b/w/l/q", "T-frame"))
+                + row("lea", "r, m") + row("mov", "r,r · m,r — all") + row("movq", "x,r · x,x · x,m · m,x — out of XMM") + row("shl", "r · m(rmw) — one/imm8/cl, b/w/l/q", "T-frame"))
     say([tier_of(tab, "vpaddd", e, s) for e, s in ((False, "x,x,x"), (True, "z,z,z"))] == ["T-exact", "T-frame"] and [tier_of(tab, "vrcp14pd", e, "z,z") for e in (False, True)] == ["", "T-bound"],
         "a tier is its own encoding's")
     say([tier_of(tab, m, False, "r64,r64") for m in ("addq", "lock addq", "nosuch")] == ["T-exact", "T-exact", ""], "an AT&T name and a locked one are found by the census's own mapping, and an unknown name has no tier")
@@ -572,7 +570,7 @@ def selftest():
         "plant: a locked line that always stops has no tier; one that runs has the row's, and so has a line without a lock that stops")
     say([tier_of(tab, "movl", False, s) for s in ("r32,m", "i,m", "m,r32")] == ["T-exact", "", ""], "plant: a form that the row does not list has none, whatever its name (MOV of an immediate to memory)")
     say([tier_of(tab, "movq", False, s) for s in ("r64,r64", "x,x", "r64,x", "x,r64")] == ["T-exact", "T-exact", "T-exact", ""] and tier_of(tiers(row("movq", "x,x") + row("mov", "r,r", "T-frame")), "movq", False, "r64,r64") == "T-frame",
-        "`movq` between general registers is MOV's row, and one direction of the vector one is named in a sentence")
+        "`movq` between general registers is MOV's row, and one direction of the vector one does not give the other")
     say([forms_of(x) for x in ("no operands — #UD", "none — every tag", "— — AL := a byte", "r · m(rmw) — one/imm8/cl, b/w/l/q", "m,acc — b/w/l/q", "x,x — two rounds, from XMM0's low quadword (an implicit operand)", "call it a day", "x,foo — a word")]
         == [{""}, {""}, {""}, {"r", "m", "r,i", "r,r", "m,i", "m,r"}, {"m,r", "r,m"}, {"x,x", "x,x,x"}, set(), set()], "the forms of a row are read from every piece that begins with operands, and a sentence is none")
     # Row 524: seven changes to `names_form` and `tier_of` moved real lines and no arm (gemini and its reader, line 285), and an eighth would move a line that a row may bring.
@@ -589,9 +587,9 @@ def selftest():
            "VEX.256 (not modelled)": "x,x — VEX.128 and VEX.256 (not modelled)", "NOT DEST; m,r never": "r,r — SRC AND NOT DEST · m,r never",
            "m,r cannot": "r,r · m,r cannot be locked", "m,r in none": "r,r · m,r in none of the sizes", "m,r in neither": "r,r · m,r in neither size", "m,r except": "r,r · m,r except at b", "nor {sae}": "z,z,z — EVEX.512; {er} nor {sae}",
            "m,r NOT": "r,r · m,r NOT modelled", "m,r — not": "r,r · m,r — not modelled", "m,r — is refused": "r,r · m,r — is refused at b", "VEX.256 — not": "x,x — VEX.128 and VEX.256 — not modelled", "{sae} — it is": "z,z,z — EVEX.512, {er} and {sae} — it is refused",
-           "x,m behind a phrase": "r,r — l/q · proved, not vectored; x,m is not modelled", "behind `no alignment rule,`": "r,r · m,r — no alignment rule, not modelled", "and not": "r,r · m,r — no alignment rule and not modelled",
+           "x,m behind a phrase": "r,r — l/q · no alignment rule; x,m is not modelled", "behind `no alignment rule,`": "r,r · m,r — no alignment rule, not modelled", "and not": "r,r · m,r — no alignment rule and not modelled",
            "behind `no alignment rule;`": "r,r · m,r — no alignment rule; not modelled", "behind `no alignment rule.`": "r,r · m,r — no alignment rule. Not modelled", "behind `no alignment rule:`": "r,r · m,r — no alignment rule: not modelled", "behind `no alignment rule (`": "r,r · m,r — no alignment rule (not modelled)", "behind an excuse and a `;`": "r,r · m,r — x86isa does not check it ; it is not modelled",
-           "an excuse in its own clause": "r,r · the x,r direction is proved, not vectored, r,x is not modelled"}
+           "an excuse in its own clause": "r,r · x,r has no alignment rule, r,x is not modelled"}
     say([k for k, x in bad.items() if not refuses(lambda: tiers(row("vbad", x)), "the row of `vbad` in COVERAGE.md has a tier and denies a form")] == [], "plant: a row that names a form, a modifier or VEX.256 to deny it is refused by name (%d sentences)" % len(bad))
     say([x for x in _ELSE if denied("r,r %s · VEX.256 %s" % (x, x))] == [] and denied("r,r — l/q · the GPR source is not modelled; not the legacy one") == [], "each phrase that denies something else is let through, and so is a denial in a piece that names none of the three")
     say([x for x in ("x,x — VEX.128 and VEX.256; XMM0 is not read", "r,r — the high half is not read", "r,r — l/q, and the GPR source is not read", "x,x — VEX.128 and VEX.256 (the same function per lane): four words — no saturation", "x,m — (NOT DEST) AND SRC", "no operands — #UD", "none — every tag") if denied(x)] == [], "a denial behind a `;`, or later in the piece behind a dash, is not of the form")

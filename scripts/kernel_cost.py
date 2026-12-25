@@ -230,13 +230,13 @@ FOREIGN_FIXTURES = {
 # `check_pr_descriptions.py` (desk QA, jas's bytes, blob a2da038a in salt · saltworks ·
 # saltbench · x86lean), whose selftest names its three fixture repos `pr-gate-selftest-*` — was
 # an OFFENDER that no declaration could clear. CI's kernel-cost-selftest found it on PR #27; the
-# local preflight does not run this arm. The only other fix would edit the shared bytes here.
+# local preflight did not run this arm then (it does since D778, by `--selftest-static`). The only other fix would edit the shared bytes here.
 # ⛔ A `None` LISTED AMONG THE LITERALS NAMES THE FILE'S prefix-None ROWS (2026-12-02, PR #227). The GIT_* victim
 # block of salt #882 gave `check_commit_trailers.py` a literal (`selftest-victim-`) beside the two bare
 # `TemporaryDirectory()` calls it already held, and a file that declares literals has no excuse left for a
 # bare call (the R2 rule in `scratch_convention`), so NO declaration could clear that file: the same
 # shape as the `check_pr_descriptions.py` case above. CI's kernel-cost-selftest found it, again; the local
-# preflight still does not run this arm. `None` is read by the code that was already here (`prefix in
+# preflight did not run this arm yet. `None` is read by the code that was already here (`prefix in
 # literals`), so no rule moved: a file that does not list it keeps R2. WHAT A `None` NAMES is every row
 # whose prefix reads None, and `scratch_producers` sets that for SEVERAL routes, among them a bare call, a
 # prefix that is not a literal, a file that does not parse, and a `scratch.mkdtemp()` whose default prefix

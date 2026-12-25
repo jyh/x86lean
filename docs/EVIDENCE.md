@@ -112,7 +112,7 @@ Their rows are written by hand in C, or by a file whose rows want no value (LIMI
 
 ## Forms with no tier in COVERAGE.md
 
-2,670 lines, 2,594 of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier, and of the others it says `unmasked` and seldom names a modifier.
+2,664 lines, 2,594 of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier, and of the others it says `unmasked` and seldom names a modifier.
 
 Not EVEX, and in user space: its row there does not list these operands, or it has none.
 
@@ -159,7 +159,3 @@ Not EVEX, and in user space: its row there does not list these operands, or it h
 - `kxnorb` `k,k,k`, 37 in user space
 - `kxnord` `k,k,k`, 3 in user space
 - `kxnorw` `k,k,k`, 51 in user space
-- `movb` `i,m`, 38,982 in user space
-- `movl` `i,m`, 63,081 in user space
-- `movq` `i,m`, 25,441 in user space
-- `movw` `i,m`, 30,770 in user space

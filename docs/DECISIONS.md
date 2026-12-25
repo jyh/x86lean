@@ -52476,7 +52476,7 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 
 ## D803 — Rows 512, 516, 519, 533, 548 (O4, O114): one change of the Lean tree for the edits that waited for a build (12-25, paris)
 
-**NOT BUILT at this commit.** Every edit below was made from its source and by exact text; no line of it has been elaborated. The build, the regenerated pages (COVERAGE.md, EVIDENCE.tsv, EVIDENCE.md) and the numbers of the new module follow in the next commit on this branch, and the stack takes both or neither.
+**Built after the commit that made the edits:** 201 jobs, no error (D806), and on hosted machines (CI run 51799768278). The pages (COVERAGE.md, EVIDENCE.tsv, EVIDENCE.md) are of that build.
 
 **What it changes in the model:** no rule. Six stop reasons say what is refused: "on a register form" was said of memory forms too, and "no vector-register destination" of a narrowing move and a gather, which have one. Their pins in AnchorsStops move with them.
 
@@ -52517,7 +52517,7 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 
 **Not covered.** No arm asks for the probe's scoring: it wants x86isa, and it was driven by hand over the kept records. No plant reaches `claimed_forms.py`'s refusal "resolve to rows that are NOT the same machine form".
 
-## D805 — Row 523 (O4, O114): two more pairs of sources for arm A11, NOT RUN ON LEAN YET (12-25, paris)
+## D805 — Row 523 (O4, O114): two more pairs of sources for arm A11 (12-25, paris)
 
 **What was missing.** A11 of `scripts/check_evex_elem.py` steps each result into a mask at pairs of sources whose elements are all alike. There were five pairs, and at each of them two floats are equal or one is a NaN. So five wrong rules passed (D752, from reader-gemini's reading and gemini's drive): a float LT with its sources exchanged, NLE the same, LT stepped as NEQ_OQ, LE as EQ, and a signed LT that is the sign of a difference that wraps.
 
@@ -52534,4 +52534,16 @@ Of eight changes to the gate's own code, one at a time, seven were red at once. 
 
 **What it still does not say.** No pair has a zero of each sign. A float EQ that tells -0 from +0 passes, and so does an LT that puts -0 below +0; both were tried. The gate prints it. The pair of the two zeros is to go into the next rows of set BX, which ask a processor (row 510).
 
-**NOT RUN ON LEAN:** the emitter's text changed, and the lock is held. The live run of the gate goes with the build of D803, and this line goes when it has been read.
+**On Lean,** over the build of D803: no finding, 362 forms stepped at the seven pairs, 28 mnemonics at XED's width.
+
+## D806 — Row 578 (O4, O114): the build of D803, its pages, and four sentences on limits that had gone stale (12-25, paris)
+
+**The build.** X86, X86Native, Tests and the two drivers at 34acb707: 201 jobs, no error. Over it, the gates that ask Lean: the axiom gate (11,373 declarations), the README's block, the element-width table with A11 at seven pairs, and `--check-population` of `mk_evexkst_rows.py`, `mk_evexkw_rows.py` and `mk_evexvs_rows.py`. All clean.
+
+**The pages.** COVERAGE.md is printed by the built driver. In `scripts/evidence_table.py` two phrases that excused a denial are gone, for no row has them now ("is never read", "proved, not vectored"), and so is the reader of the sentence "the x,r direction is proved": the rows of MOVD and MOVQ list `x,r`. The modules of pins state 65 numbers of rows where they stated 63; the two are AnchorsEvexKg's, and both agree with its rows. SHLD and SHRD of a word in memory by CL have no vector, so they have no line and no tier; the note says since D803 what is refused, a count over 16.
+
+**What moved in EVIDENCE.tsv:** six lines have a tier that had none, T-exact: MOV of an immediate to memory at its four widths (158,274 instances in the corpus), CVTPS2PD from memory, UD1 between registers.
+
+**Four sentences on limits, from paris-gemini's reading of 70 (its item 158),** each checked at the code: `check_prose_lean.py` said that docstrings are not gated (they are since epoch 3); `rows_on_x86isa.py` said that the flag gate does not scan it (it does); `kernel_cost.py` said twice that the preflight does not run its arm (it does since D778); `preflight.sh` named the job of CI where two self-tests stood before D705.
+
+**Owed:** the numbers of Tests.AnchorsEvexKg, its ku and its ceiling on the hosted machines. Until they are registered the cost gates are red on this branch.

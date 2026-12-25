@@ -525,7 +525,7 @@ done
 if python3 scripts/check_prose_lean.py --verbose --base refs/remotes/origin/master >/dev/null 2>&1; then printf "  ok   check_prose_lean against origin/master\n"
 else printf "  ⛔ FAIL check_prose_lean --verbose --base refs/remotes/origin/master: a pull request would be red, or the ref is not here\n"; rc=1; fi
 # ⛔ ADDED 2026-09-13 (D240) FOR THE REASON THE COMMENT ABOVE THIS LOOP RECORDS: ARM A′'s
-#   two static arms are in CI's `selftest-gate`, they take ~2 s together, and the failure
+#   two static arms are in CI's `cost-gate-selftests`, they take ~2 s together, and the failure
 #   they catch is the one this loop exists for — a registry edit that reds CI after the
 #   push. `--check-registry` in particular reds when A′'s coarse ceilings and
 #   `kernel_ceilings.txt`'s tight ones are re-registered out of step, which is a FILE edit
@@ -534,8 +534,8 @@ for a in --selftest --check-registry; do
   if python3 scripts/ku_delta.py $a >/dev/null 2>&1; then printf "  ok   ku_delta %s\n" "$a"
   else printf "  ⛔ FAIL ku_delta %s\n" "$a"; rc=1; fi
 done
-# ⚖️ D632: the per-unit window acceptance that ku_delta now calls. Its self-test sits in ci.yml's ku-delta job, which the
-#   build-job reader below does not read, so it is run here by name (its `--check` is read from ci.yml with the others).
+# ⚖️ D632: the per-unit window acceptance that ku_delta now calls. Its self-test sits in ci.yml's cost-gate-selftests job (D705), which the
+#   build-job reader above does not read, so it is run here by name (its `--check` is read from ci.yml with the others).
 if python3 scripts/delta_accept.py --selftest >/dev/null 2>&1; then printf "  ok   delta_accept --selftest\n"
 else printf "  ⛔ FAIL delta_accept --selftest\n"; rc=1; fi
 # D662: here and not in ci.yml, because the cure rewrites the branch, which is free only before it is read.
