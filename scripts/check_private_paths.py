@@ -2211,7 +2211,7 @@ def _self_test_inner() -> int:
                        (_LIST + "CORRECTED 9", 0), ("HTTP_" + _LIST + "code 404", 0)):
         if len(scan([("x", text)], NEW_ONLY)) != want or scan([("x", text)]):
             failures.append(f"new-text shape: {text.replace(_LIST, '<list>-')!r} must give {want} finding(s) of NEW_ONLY and none of FORBIDDEN")
-    tmp17, here17, argv17 = tempfile.mkdtemp(prefix="ppgate-newtext-"), os.getcwd(), sys.argv
+    tmp17, here17, argv17 = tempfile.mkdtemp(prefix="x86lean-ppnewtext-selftest-"), os.getcwd(), sys.argv
     try:
         os.chdir(tmp17)
         g17 = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
