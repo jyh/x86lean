@@ -241,8 +241,7 @@ def analyse(path, decl_names):
     print("THE ZERO-LEAN CONTROLS — commits whose diff touches no .lean file")
     for c in seq[1:]:
         a = seq[seq.index(c) - 1]
-        changed = subprocess.run(["git", "diff", "--name-only", "--no-renames", a, c],
-                                 cwd=ROOT, capture_output=True, text=True).stdout
+        changed = git("diff", "--name-only", "--no-renames", a, c)
         if any(x.endswith(".lean") for x in changed.split()):
             continue
         print(f"  {c[:9]} (no .lean changed) apparent deltas: " +
@@ -369,8 +368,7 @@ def budget_info(rows, extract, decl_names):
                      else 0.0 for k in keys}
     zero_lean = set()
     for a, b in zip(seq, seq[1:]):
-        ch = subprocess.run(["git", "diff", "--name-only", "--no-renames", a, b],
-                            cwd=ROOT, capture_output=True, text=True).stdout.split()
+        ch = git("diff", "--name-only", "--no-renames", a, b).split()
         if not any(x.endswith(".lean") for x in ch):
             zero_lean.add(b)
     all_u = sorted(set().union(*[set(med[c]) for c in seq])) if seq else []
@@ -661,6 +659,25 @@ def selftest():
     ok(first_pair(il) < first_pair(sw),
        "CONTROL — the two arms above are compared in the same run, so the claim is "
        "a DIFFERENCE and not two remembered numbers")
+
+    # A commit that this clone does not hold is no commit without a .lean file (paris-gemini's item 156): git's refusal was read as an empty list.
+    def refused(f, *a):
+        import contextlib, io
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                f(*a)
+        except SystemExit as e:
+            return e.code == 2
+        return False
+    two = lambda b: [{"commit": c, "decls": {}, "modules": {"Tests.Coverage": 1.0}, "load1": 1.0, "secs": 1.0} for c in ("HEAD", b)]
+    ask = lambda b: budget_info(two(b), lambda r, d: {"M": 1.0}, [])
+    ok(refused(ask, "0" * 39 + "1"), "budget_info REFUSES a pair whose commit git does not have", plant="unknown-commit")
+    ok("HEAD~0" in ask("HEAD~0")[1]["zero_lean"], "CONTROL — a pair that git compares and that changes nothing is still a zero-Lean control")
+    with tempfile.TemporaryDirectory(prefix="x86lean-noop-") as td:
+        f = os.path.join(td, "r.jsonl")
+        with open(f, "w", encoding="utf-8") as h:
+            h.writelines(json.dumps(r) + "\n" for r in two("0" * 39 + "1"))
+        ok(refused(analyse, f, []), "--analyse refuses the same pair", plant="unknown-commit-analyse")
 
     print("SELFTEST " + ("⛔ FAILED" if bad else "ok"))
     return 1 if bad else 0

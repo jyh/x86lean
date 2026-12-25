@@ -156,7 +156,7 @@ def main():
         if a == "--out":
             out = sys.argv[i + 1]
     dirty = subprocess.run(["git", "status", "--porcelain", "--", "*.lean"], cwd=ROOT,
-                           capture_output=True, text=True).stdout.strip()
+                           capture_output=True, text=True, check=True).stdout.strip()
     if dirty:
         raise SystemExit(f"⛔ .lean changes in the tree; refusing:\n{dirty}")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,

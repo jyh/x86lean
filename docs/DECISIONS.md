@@ -52444,3 +52444,26 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 - **D798 said that a commit in another encoding is refused, and at a push that was half so.** The gates that read the whole range refused it, by chance of what the garbled text looked like to them; the hook's own reading of each commit had no such rule. It has it now, and two push cases ask for that reason by name.
 - **An old line with a NUL byte, or a byte that is no UTF-8, is found to be old.** Before, a push that copied one was refused: too much, and not too little.
 - **Held by** five push cases, six forms of the header in the trailer gate's self-test, and two arms of the paths gate; without its cure each is red.
+
+## D801 — Row 582 (O114): what the line about jobs without a limit says (12-25, paris z190)
+
+**What it is about.** The CLEAN line of the shard gate names the jobs that have a limit on the whole job alone, and those that have none (D787). reader-gemini read it (its line 334): no arm asked for it, and with its two halves exchanged the self-test was green.
+
+- `false`, 0, an empty word and an expression counted as a limit. Only a whole number of minutes from 1 up does now.
+- A job with nothing in it, a file with no jobs and an empty file are no crash.
+
+**Held by** six arms. Five cuts, each alone, are red by an arm of these; three more end in Python's own error.
+
+**Not covered.** That a limit is long enough for its job: D787 measured that once.
+
+## D802 — Row 583 (O114): a question over nothing is no yes (12-25, paris z190)
+
+**What it is about.** paris-gemini read the 249 places where a script asks whether all or any of a list is so (its item 156). In 44 of them the list can be empty, and then the answer was the good one.
+
+- **39 generators asked whether each letter of an encoding is a digit, and an encoding of no letters passed.** The cure stands at the one source: the assembler's reader names a form without a byte, and a disassembler that failed, in words that are no number.
+- **Three places took git's refusal for "this change touches no Lean file".** A commit that the clone does not hold became a control that is known to change nothing. Both tools end with git's own message now. Three more calls of git whose exit code nobody read are cured beside them.
+- **An exclusion that names no file, and a table that lost its first rows,** are refused.
+
+**Held by** ten arms, eight of them red without the cures, and two controls: a pair that git compares and that changes nothing is a control still. The committed row files are byte for byte what their generators write.
+
+**Not covered.** A sweep finds twelve more calls of git whose answer is taken without its exit code. They are listed, and were not read one by one (row 584).

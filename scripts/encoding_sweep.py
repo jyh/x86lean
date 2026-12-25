@@ -114,7 +114,7 @@ def probe_keys(rev=None):
             names = subprocess.run(["git", "ls-tree", "--name-only", rev, "hwprobe/"], cwd=ROOT, capture_output=True,
                                    text=True, check=True).stdout.split()
             for nm in names:   # every file: an *_ops.S may include a sibling
-                data = subprocess.run(["git", "show", "%s:%s" % (rev, nm)], cwd=ROOT, capture_output=True).stdout
+                data = subprocess.run(["git", "show", "%s:%s" % (rev, nm)], cwd=ROOT, capture_output=True, check=True).stdout
                 open(os.path.join(td, nm), "wb").write(data)
         else:
             hw = os.path.join(ROOT, "hwprobe")

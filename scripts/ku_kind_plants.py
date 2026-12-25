@@ -135,7 +135,7 @@ def run(repeats, out):
     lean = subprocess.run(["lean", "--version"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain", "--", "scripts/ku_kind_plants.py"],
-                           cwd=ROOT, capture_output=True, text=True).stdout.strip()
+                           cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     origin = {"lean": lean, "repo_head": head, "tool_uncommitted": bool(dirty),
               "platform": sys.platform, "machine": platform.machine(), "cpus": os.cpu_count()}
     print(f"ORIGIN {json.dumps(origin)}")

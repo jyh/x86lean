@@ -518,15 +518,17 @@ def demand_cover():
     return fails
 
 
-def census_credit():
+def census_credit(order=None):
     """D569 §9: `kmovTable` (X86/Coverage.lean), after its kmov rows, is exactly the mnemonics of D569 §1's demand, in
     the census's demand order (count descending, then name), each a set BV row. Returns the number of failures."""
     import demand_census as dc
-    order = dc.evex_attr_order("kmovTable", "D569")
+    order = dc.evex_attr_order("kmovTable", "D569") if order is None else order
     rest = [m for m in order if not m.startswith("kmov")]
     head = order[:len(order) - len(rest)]
     want = sorted(DEMAND, key=lambda m: (-DEMAND[m], m))
     fails = 0
+    if not head:
+        print("FAIL kmovTable begins with no kmov row"); fails += 1
     if any(not m.startswith("kmov") for m in head):
         print(f"FAIL kmovTable's first rows are not all kmov: {head}"); fails += 1
     if rest != want:
@@ -625,6 +627,12 @@ def selftest():
         print("FAIL a wrong model is refused on no row"); fails += 1
     fails += demand_cover()
     fails += census_credit()
+    # The table without its kmov rows is refused (paris-gemini's item 156): over no row, "each is a kmov" is true.
+    import contextlib, io
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        lost = census_credit(sorted(DEMAND, key=lambda m: (-DEMAND[m], m)))
+    if lost != 1 or "begins with no kmov row" not in out.getvalue():
+        print(f"FAIL census_credit passes a kmovTable without its kmov rows ({lost} failure(s))"); fails += 1
     fails += check()
     print(f"mk_klogic_rows --selftest: {'PASS' if fails == 0 else 'FAIL'} ({len(rows())} rows over {len(have)} mnemonics, "
           f"{len(ENC_CONTROLS)} encoder controls, {len(WRONG)} wrong models, two derivations)")

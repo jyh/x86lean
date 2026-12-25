@@ -786,7 +786,7 @@ def check_silicon_join(got, mn, excl=None, root=None):
     notrow = sorted(set(excl) - set(mn))
     if notrow:
         return "excluded mnemonic(s) are not siliconTable rows: " + ", ".join(notrow)
-    gone = sorted(m for m, (files, _why) in excl.items() if not all(os.path.exists(os.path.join(root, p)) for p in files))
+    gone = sorted(m for m, (files, _why) in excl.items() if not files or not all(os.path.exists(os.path.join(root, p)) for p in files))
     if gone:
         return "excluded mnemonic(s) whose referee files are gone: " + ", ".join(gone)
     missing = sorted(set(mn) - got - set(excl))
@@ -1580,6 +1580,8 @@ def selftest():
         ("an exclusion whose referee files are gone refuses",
          "referee files are gone" in (check_silicon_join({"pshufb"}, {"pshufb", "hlt"},
                                                           {"hlt": (("hwprobe/no_such_probe.c",), "fixture")}) or "")),
+        ("an exclusion that names no referee file refuses",
+         "referee files are gone" in (check_silicon_join({"pshufb"}, {"pshufb", "hlt"}, {"hlt": ((), "fixture")}) or "")),
         ("the shipped exclusions name files that exist",
          all(os.path.exists(os.path.join(ROOT, p)) for files, _why in SILICON_UNPARSED.values() for p in files)),
     ]

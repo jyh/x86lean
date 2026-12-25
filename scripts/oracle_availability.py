@@ -4404,6 +4404,11 @@ def bytes_of(disasm):
 _FORM_HEAD = re.compile(r"^[0-9a-f]+ <x86lean_f(\d+)>:$")
 
 
+def _named(hexes, rc):
+    """The bytes of a listing, or a sentence that is no hexadecimal number: "" would pass where each letter is asked whether it is a digit."""
+    return hexes or "NO BYTES: the listing holds none for this form (the disassembler's exit code was %d)" % rc
+
+
 def _encode_one(a, objdump, td):
     """The hex of one form, alone in its own .s, or the assembler's refusal of it."""
     src, obj = os.path.join(td, "f.s"), os.path.join(td, "f.o")
@@ -4411,7 +4416,8 @@ def _encode_one(a, objdump, td):
     r = subprocess.run(["clang", "-target", "x86_64-unknown-linux-gnu", "-c", src, "-o", obj], capture_output=True, text=True)
     if r.returncode != 0:
         return "ASSEMBLER REFUSED: " + (r.stderr.strip().splitlines() or ["?"])[-1]
-    return bytes_of(subprocess.run([objdump, "-d", "--section=.text", obj], capture_output=True, text=True).stdout)
+    r = subprocess.run([objdump, "-d", "--section=.text", obj], capture_output=True, text=True)
+    return _named(bytes_of(r.stdout), r.returncode)
 
 
 def encode_forms(asms, objdump="objdump", size=400):
@@ -4440,7 +4446,7 @@ def encode_forms(asms, objdump="objdump", size=400):
                 elif heads:
                     lines[heads[-1]].append(ln)
             if heads == list(range(len(part))):
-                out.update((a, bytes_of("\n".join(lines[i]))) for i, a in enumerate(part))
+                out.update((a, _named(bytes_of("\n".join(lines[i])), 0)) for i, a in enumerate(part))
                 return
         out.update((a, _encode_one(a, objdump, td)) for a in part)
 
@@ -4468,6 +4474,12 @@ def encode_arms():
                 ok = got == {a: alone[a] for a in asked} and (refused not in asked or got[refused].startswith("ASSEMBLER REFUSED: "))
                 bad += not ok
                 print("  %s %s, %d to a file, as one by one (%s)" % ("✔" if ok else "⛔", what, size, "GNU" if tool == GNU_OBJDUMP else "LLVM"))
+    # A form without a byte, and a disassembler that fails, are NAMED: "" passed as hexadecimal digits in 39 generators (paris-gemini's item 156).
+    for says, got in (("a form without a byte is named", encode_forms([empty])[empty]), ("so is one behind another form", encode_forms(["nop", empty])[empty]),
+                      ("a disassembler that fails is named", encode_forms(["nop"], "false")["nop"])):
+        ok = got.startswith("NO BYTES: ")
+        bad += not ok
+        print("  %s %s%s" % ("✔" if ok else "⛔", says, "" if ok else ": %r" % got))
     if bad or len(some) < 10:
         print("⛔ oracle-encoding gate: RED — forms read together are not read as each one alone (%d arm(s); %d forms)" % (bad, len(some)))
     return bad or len(some) < 10

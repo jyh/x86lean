@@ -715,9 +715,7 @@ def analyse(path):
     print("THE NO-OP CONTROL — a commit that touches no .lean file at all")
     found, noop = False, []
     for a, b in zip(seq, seq[1:]):
-        n = subprocess.run(["git", "diff-tree", "--no-commit-id", "--name-only",
-                            "-r", f"{a}..{b}"], cwd=ROOT,
-                           capture_output=True, text=True).stdout.split()
+        n = git("diff-tree", "--no-commit-id", "--name-only", "-r", f"{a}..{b}").split()
         if any(x.endswith(".lean") for x in n):
             continue
         found = True
@@ -1183,6 +1181,21 @@ def selftest():
     mid = machine_id()
     arm("a reading's origin names node, machine and platform, none of them blank",
         all(mid.get(k) for k in ("node", "machine", "platform")), f"got {mid}")
+
+    # A commit that this clone does not hold is no commit without a .lean file (paris-gemini's item 156): git's refusal was read as an empty list.
+    import contextlib, io
+    for other, want in (("0" * 39 + "1", 2), ("HEAD~0", None)):
+        with tempfile.TemporaryDirectory(prefix="x86lean-noop-") as td, contextlib.redirect_stdout(io.StringIO()) as out:
+            f = os.path.join(td, "r.jsonl")
+            with open(f, "w", encoding="utf-8") as h:
+                h.writelines(json.dumps({"commit": c, "module": "M", "ku": {"d": 1}}) + "\n" for c in ("HEAD", other))
+            try:
+                analyse(f)
+                code = None
+            except SystemExit as e:
+                code = e.code
+        arm("--analyse refuses a commit that git does not have" if want else "CONTROL - a pair that changes nothing is still the no-op control",
+            code == want and (want or "HEAD → HEAD~0" in out.getvalue()), f"exit {code}: {out.getvalue()[-200:]!r}")
 
     print(f"\n{ok}/{n} arms pass")
     return 0 if ok == n else 1

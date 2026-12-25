@@ -278,9 +278,13 @@ CAPPED_JOBS = ("kernel-delta-shard", "kernel-delta", "kernel-delta-redfirst",
 
 
 def job_limits(text):
-    """What the CLEAN line says of the jobs that check 11 does not name: the limit on the job, or none (D787)."""
+    """What the CLEAN line says of the jobs that check 11 does not name: the limit on the job, or none (D787).
+
+    A limit is a whole number of minutes from 1 up. Anything else that stands there (`false`, 0, an expression) is not read as one."""
     import yaml
-    rest = {j: b.get("timeout-minutes") for j, b in yaml.safe_load(text)["jobs"].items() if j not in CAPPED_JOBS}
+    jobs = (yaml.safe_load(text) or {}).get("jobs") or {}
+    rest = {j: (b or {}).get("timeout-minutes") for j, b in jobs.items() if j not in CAPPED_JOBS}
+    rest = {j: m if type(m) is int and m >= 1 else None for j, m in rest.items()}
     say = lambda js: ", ".join(js) or "none"
     return (f"A limit on the job alone, at which it ends CANCELLED and names no step: "
             f"{say(f'{j} {m}' for j, m in rest.items() if m is not None)}; NOT BOUNDED, declared: "
@@ -872,6 +876,18 @@ def _skip_seam_selftest():
     # uninterpretable.
     arm("control: the REAL ci.yml passes the skip-seam checks", base_text, False)
 
+    # The sentence of the CLEAN line on the other jobs' limits (reader-gemini's line 334: no arm asked it, and with its two halves exchanged all was green).
+    says = lambda b, n: "ends CANCELLED and names no step: " + b + "; NOT BOUNDED, declared: " + n
+    lim = lambda what, jobs, b, n: arm("job_limits: " + what, jobs if isinstance(jobs, str) else {"jobs": jobs}, True, says(b, n) + "\x00",
+                                       check=lambda t: [job_limits(t) + "\x00"])
+    lim("a job with a limit and a job with none", {"a": {"timeout-minutes": 5}, "b": {}}, "a 5", "b")
+    lim("a capped job is named by neither half", {CAPPED_JOBS[0]: {"timeout-minutes": 5}, "b": {"timeout-minutes": 1}}, "b 1", "none")
+    lim("what is no number of minutes is no limit", {"a": {"timeout-minutes": False}, "b": {"timeout-minutes": 0}, "c": {"timeout-minutes": ""},
+                                                    "d": {"timeout-minutes": True}, "e": {"timeout-minutes": "${{ 5 }}"}}, "none", "a, b, c, d, e")
+    lim("a job with nothing in it", {"a": None}, "none", "a")
+    lim("a file with no jobs", "name: x\n", "none", "none")
+    lim("an empty file", "", "none", "none")
+
     d = copy.deepcopy(base); d["jobs"]["selftest"]["if"] = \
         "needs.selftest-gate.outputs.skip == 'true'"
     arm("⛔ PLANT: an INVERTED if: is caught and NAMED as inverted", d, True, "INVERTED")
@@ -1161,7 +1177,7 @@ def _skip_seam_selftest():
         edit("the build with continue-on-error is caught", "the key `continue-on-error`: ", lambda d: bs(d)[tr].update({"continue-on-error": True}))
         edit("an `if:` on the job is caught", "on the job `build` the key `if`", lambda d: d["jobs"]["build"].update({"if": "${{ false }}"}))
         edit("continue-on-error on the job is caught", "on the job `build` the key `continue-on-error`", lambda d: d["jobs"]["build"].update({"continue-on-error": True}))
-        edit("a timeout on the job is caught", "on the job `build` the key `timeout-minutes`", lambda d: d["jobs"]["build"].update({"timeout-minutes": 5}))
+        edit("another timeout on the job is caught", "on the job `build` the key `timeout-minutes`", lambda d: d["jobs"]["build"].update({"timeout-minutes": 5}))
         edit("a gate moved before the build is caught", "a gate goes AFTER the build", lambda d: bs(d).insert(tr, {k: v for k, v in bs(d).pop(late[-1]).items() if k != "if"}))
         edit("a step that sets an excuse before the build is caught", "a gate goes AFTER the build", lambda d: bs(d)[0].update({"continue-on-error": True}))
         edit("a `needs:` on the job (another job's red skips it whole) is caught", "on the job `build` the key `needs`", lambda d: d["jobs"]["build"].update({"needs": "selftest-gate"}))
