@@ -24,11 +24,16 @@ USAGE
   python3 scripts/preflight_pool.py --read-lean                                  then each UNREAD command, alone, on the build lock
   python3 scripts/preflight_pool.py --accept-unread '<the whole command>'        an UNREAD one you answer for, by name (repeatable)
   python3 scripts/preflight_pool.py --list                                       the commands, none run
+  python3 scripts/preflight_pool.py --checks                                     the short list before a push: each `… --check` and each bare check_*.py
   python3 scripts/preflight_pool.py --selftest
 
 THE LIST IS THE PREFLIGHT'S OWN: `preflight.sh` is run in a copy of the tree with every script call intercepted and written down, so a
 gate added there is here with no second list. Each worker has its own copy, because a selftest may rewrite a tracked file; a command that
 leaves a file changed or a new one behind is named, and the next command gets a fresh copy, on the build lock too.
+
+`--checks` (D751, row 505) is a part of that list and no second one. Because it is what a head runs before a push, it asks a second reader first: `named`
+reads ci.yml and scrub.yml by their text alone, every job, and a gate that one of them names and the list does not hold is a refusal, rc 2, by name.
+So is a line that names one in a shape `named` can not read (a variable, a quoted word). It leaves out every self-test, and says how many commands.
 
 The check `preflight.sh` makes in its own shell (an uncommitted `.lean` file) it makes while the list is written: its FAIL line is printed and
 counts as RED. The delta budget's two lines there, a derivation and a diff, are one command here.
@@ -86,6 +91,13 @@ def copy_tree(src, dst, skip=()):
     flags = ["-cR"] if sys.platform == "darwin" else ["-a", "--reflink=auto"]
     os.mkdir(dst)
     subprocess.run(["cp", *flags, *[os.path.join(src, f) for f in sorted(os.listdir(src)) if f not in skip], dst], check=True)
+    # A relative link that leaves the tree (`vendor/k-x86-64` in a worktree that shares another's) would point at nothing from the copy.
+    for d in ("", "vendor"):
+        for f in os.listdir(os.path.join(dst, d)) if os.path.isdir(os.path.join(dst, d)) else ():
+            here, there = os.path.join(src, d, f), os.path.join(dst, d, f)
+            if os.path.islink(there) and not os.path.isabs(os.readlink(there)) and os.path.exists(here) and not os.path.exists(there):
+                os.remove(there)
+                os.symlink(os.path.realpath(here), there)
     own_git(src, os.path.join(dst, ".git"))
 
 
@@ -147,6 +159,43 @@ gh() {{ return 1; }}
         raise SystemExit("preflight_pool REFUSED: the preflight's list came back EMPTY, so there is nothing to read:\n" + (r.stdout + r.stderr)[-800:])
     own = [ln.strip() for ln in r.stdout.split("\n") if "⛔ FAIL" in ln and "kernel_delta_budget" not in ln]
     return cmds, own
+
+
+def is_check(cmd):
+    """Is it a gate of the short list: `--check` as a word of its own, or a check_*.py with no argument? `--check-window` and `--tree` are neither."""
+    return "--check" in cmd.split() or re.search(r"/check_\w+\.py$", cmd) is not None
+
+
+def named(texts):
+    """(the gates of the short list that these workflow texts name, the lines that name one in a shape not read here). It reads text and no YAML: a
+    line that goes on with `\\` is one line, a comment line is none, and a step's name is not a command."""
+    cmds, unread = [], []
+    for text in texts:
+        for ln in re.sub(r"\\\n\s*", " ", text).splitlines():
+            if re.match(r"\s*(#|(-\s+)?name:)", ln):
+                continue
+            rest = ln
+            for m in re.finditer(r"python3\s+(?:scripts|hwprobe)/[\w./-]+\.py(?:[ \t]+[\w./=,:-]+(?=[\s;&|)]|$))*", ln):
+                after = ln[m.end():].lstrip(" \t")
+                if is_check(" ".join(m[0].split())) and (not after or after[0] in "#;&|)>" or re.match(r"\d>", after)):
+                    cmds.append(" ".join(m[0].split()))
+                    rest = rest.replace(m[0], " ", 1)
+            if re.search(r"(?<!\S)--check(?![\w-])|/check_\w+\.py(?=\s*($|[;&|>)$\"'`]))", rest):
+                unread.append(ln.strip())
+    return list(dict.fromkeys(cmds)), unread
+
+
+def short(cmds, tree):
+    """(the short list, what refuses it). `cmds` is the preflight's own list; `named` over the two workflows of `tree` is the second reader."""
+    texts = []
+    for y in ("ci.yml", "scrub.yml"):
+        with open(os.path.join(tree, ".github", "workflows", y), encoding="utf-8") as fh:
+            texts.append(fh.read())
+    want, unread = named(texts)
+    why = [f"a workflow names it and the preflight's list does not hold it: {c}" for c in want if c not in cmds] + [f"a line that names a gate in a shape not read: {ln}" for ln in unread]
+    if not want:
+        why.append("the two workflows name no gate at all: nothing was read")
+    return [c for c in cmds if is_check(c)], why
 
 
 class Copy:
@@ -336,7 +385,7 @@ def cli(tmp, arm):
                  '[ "$1" = busy ] && { echo "saltbuild EXIT=75 (lock wait)"; exit 75; }\n[ "$1" = killed ] && kill -9 $$\necho "lock=${SALTBUILD_LOCK-default}"; echo "saltbuild EXIT=0"\n')
     os.chmod(w, 0o755)
     route = 'import subprocess, sys\nr = subprocess.run([sys.executable, "scripts/lean_route.py", %s], capture_output=True, text=True)\n'
-    gates = {"ok": "", "red": "raise SystemExit(1)\n", "lean": route % '"build", "X86"' + "raise SystemExit(r.returncode)\n",
+    gates = {"vendored": 'import os\nraise SystemExit(not os.path.isdir("vendor/shared"))\n', "ok": "", "red": "raise SystemExit(1)\n", "lean": route % '"build", "X86"' + "raise SystemExit(r.returncode)\n",
              "imports": route % '"lean", "imports.lean"' + "raise SystemExit(r.returncode)\n", "imports_swallowed": route % '"lean", "imports.lean"',
              "busy": route % '"build", "busy"', "caller_lock": route % '"build", "X86"' + 'raise SystemExit("lock=/mine" not in r.stdout)\n',
              "argv_swallowed": route % '"build", "X.lean"',
@@ -393,6 +442,20 @@ def cli(tmp, arm):
     arm("CLI: the caller's own lock path is kept", rc == 0, (rc, out[-300:]))
     rc, out = run(["ok"], shell='echo "  ⛔ FAIL uncommitted .lean change(s)"\n')
     arm("CLI: a check preflight.sh makes itself is RED", rc == 1 and "preflight.sh's own check" in out, (rc, out[-300:]))
+    flows = os.path.join(repo, ".github", "workflows")
+    os.makedirs(flows)
+    check, red_check = g % "ok" + " --check", g % "red" + " --check"
+    for ask, ci, scrub, want, said in (
+            ("the short list runs the gates and nothing else", check, red_check, 1, f"1 OK, 1 RED, of 2 commands"),
+            ("a gate of scrub.yml that the preflight does not run is refused by name", check, g % "ok2" + " --check", 2, "does not hold it: " + g % "ok2" + " --check"),
+            ("a gate with a variable is refused by its line", check, check + ' "$X"', 2, "in a shape not read: " + check + ' "$X"'),
+            ("workflows that name no gate are refused", "true", "true", 2, "nothing was read")):
+        for y, body in (("ci.yml", ci), ("scrub.yml", scrub)):
+            with open(os.path.join(flows, y), "w", encoding="utf-8") as fh:
+                fh.write(f"      - run: |\n          {body}\n")
+        rc, out = run(["ok3"], "--checks", shell=check + "\n" + red_check + "\n")
+        arm(f"CLI: --checks: {ask}", rc == want and said in out and g % "ok3" not in out, (rc, out[-300:]))
+    shutil.rmtree(os.path.join(repo, ".github"))
     rc, out = run(["ok", "ok2"], cut=True)
     arm("CLI: a preflight.sh that dies while its list is written is refused", rc not in (0, 3) and "cut short" in out, (rc, out[-300:]))
     rc, out = run(["writes", "reads"], "--workers", "1")
@@ -428,6 +491,12 @@ def cli(tmp, arm):
     arm("CLI: after the third command as after the first", rc == 0 and "fresh copy: " + g % "writes" in out, (rc, out[-300:]))
     rc, out = run(["lean", "lean_writes", "lean_reads"], "--read-lean", "--workers", "1")
     arm("CLI: and after the second on the build lock", rc == 0 and "3 OK, of 3 commands" in out, (rc, out[-300:]))
+    os.mkdir(os.path.join(repo, "vendor"))
+    os.mkdir(os.path.join(fleet, "shared"))
+    os.symlink(os.path.join("..", "..", "shared"), os.path.join(repo, "vendor", "shared"))
+    rc, out = run(["vendored"], "--workers", "1")
+    arm("CLI: a link out of the tree is followed from the copy too", rc == 0 and "1 OK, of 1 commands" in out, (rc, out[-300:]))
+    shutil.rmtree(os.path.join(repo, "vendor"))
     linked = os.path.join(fleet, "linked")
     subprocess.run([*git, "worktree", "add", "-q", "--detach", linked], check=True, capture_output=True)
     index = os.path.join(repo, ".git", "worktrees", "linked", "index")
@@ -582,11 +651,28 @@ def selftest():
     arm("on the lock, the refused gate reads OK", r[refused] == "OK", r[refused])
     arm("on the lock, the hidden red is RED", r[hidden] == "RED", r[hidden])
     cli(tmp, arm)
+    # The short list, and the second reader that it is held to (D751).
+    step = lambda body: "jobs:\n  b:\n    steps:\n      - name: python3 scripts/check_name.py --check\n        run: |\n" + "".join("          " + x + "\n" for x in body)
+    arm("named: a line of a step's body, one after `;` and `&&`, one that goes on, one with its output sent away",
+        named([step(["set -e", "python3 scripts/a.py --check", "echo x; python3 scripts/check_b.py", "true && python3 hwprobe/c.py --set-b --check > /dev/null",
+                     "python3 scripts/d.py \\", "  --check", "python3 scripts/check_e.py 2>&1 | tail -1"])])
+        == (["python3 scripts/a.py --check", "python3 scripts/check_b.py", "python3 hwprobe/c.py --set-b --check", "python3 scripts/d.py --check", "python3 scripts/check_e.py"], []))
+    arm("named: `run:` on one line", named(["      - run: python3 scripts/a.py --check\n"]) == (["python3 scripts/a.py --check"], []))
+    arm("named: no self-test, no other flag, no comment, no step's name",
+        named([step(["python3 scripts/a.py --selftest", "python3 scripts/check_b.py --tree", "python3 scripts/c.py --check-window", "# python3 scripts/d.py --check"])]) == ([], []))
+    for bad_line in ('python3 scripts/a.py --check --base "$BASE"', "python3 scripts/a.py --only 'x y' --check", 'python3 scripts/check_b.py "$ARG"', "python3 scripts/check_b.py $ARG",
+                     "python3 -B scripts/a.py --check", "./scripts/check_b.py", "python3 tools/a.py --check", 'python3 scripts/a.py --check="$X"'):
+        got = named([step([bad_line, "python3 scripts/ok.py --check"])])
+        arm(f"named: a shape not read is said, and never run cut short: {bad_line}", got == (["python3 scripts/ok.py --check"], [bad_line]), got)
     # The list is the real preflight's.
     ltmp = scratch.mkdtemp("x86lean-ppool-list-")
     cmds, _own = derive(ROOT, ltmp)
     sh = open(os.path.join(HERE, "preflight.sh"), encoding="utf-8").read()
     arm(f"the real preflight's list is read ({len(cmds)} commands)", len(cmds) > 100, len(cmds))
+    part, why = short(cmds, ROOT)
+    arm(f"the short list holds every gate that ci.yml and scrub.yml name ({len(part)} commands)", len(part) > 100 and not why, (len(part), why[:3]))
+    lost = [c for c in part if short([x for x in cmds if x != c], ROOT)[1] == []]
+    arm("and a list that lost any one of them is refused", not lost, lost[:3])
     for c, why in (("python3 scripts/check_evex_elem.py", "a Lean gate read from ci.yml"), ("./scripts/segment_redprobe.sh", "a shell probe"),
                    ("python3 scripts/primitive_census.py --silicon-join", "a command preflight_flags.py plans"),
                    ("bash scripts/kernel_drift_selftest_gate.sh", "a `bash` call")):
@@ -618,6 +704,7 @@ def main():
     ap.add_argument("--logs", default="", help="keep one log a command here (default: none is kept, and the end of a red or an accepted one is printed)")
     ap.add_argument("--read-lean", action="store_true")
     ap.add_argument("--accept-unread", action="append", default=[], metavar="COMMAND")
+    ap.add_argument("--checks", action="store_true", help="only the short list before a push: each `--check` and each bare check_*.py")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
@@ -627,6 +714,11 @@ def main():
         os.environ.pop(k, None)
     tmp = scratch.mkdtemp("x86lean-ppool-")
     cmds, own = derive(ROOT, tmp)
+    if a.checks:
+        cmds, why = short(cmds, ROOT)
+        if why:
+            print("\n".join(["preflight_pool REFUSED: the short list is not whole:"] + ["  ⛔ " + x for x in why]), file=sys.stderr)
+            return 2
     cmds = [c for c in cmds if a.only in c]
     if a.list:
         print("\n".join(cmds))

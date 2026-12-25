@@ -51576,3 +51576,19 @@ So the rows held the first four all along, and nothing held the last.
 **What it does not say.** The shifts and widths of the 33 were read from the source by one person. This reader did not take the other 265 rows; the 50 of D743 had gemini's read there, and for 254 of the 331 the kernel has a theorem (D744, D746).
 
 **Also seen, on the processors:** hwprobe run 51702301698 drew an AMD EPYC 9V74 whose virtual machine hides AVX-512 (XCR0 07, leaf 7 EBX 219c07a9), where earlier draws of that model had it (XCR0 e7, EBX f1bf07a9). So a processor's name in a record does not say that it has AVX-512; the guard asks CPUID, and nine sets were not asked on that leg.
+
+## D751 — Row 505 (O4): the short list of gates before a push is a flag of the pool and no new script (12-24, paris z163)
+
+**Why.** Before a small push nobody runs the whole preflight (418 commands). So a list of the gates that read a file and change nothing was written by hand outside this repository, again in each session, and the census page went stale past it four times.
+
+**What was drafted, and why it is not here.** paris-gemini wrote `ci_checks.py`: it reads ci.yml and scrub.yml, runs what it finds side by side, and has a self-test with planted readers. Its list at 9464f606 is 137 commands and three more with `--lean`. All 140 are in the list that `preflight_pool.py` derives already. Two readers of one file agree on the day they are written and part later, so the draft's reader became a check on the first one.
+
+**What it is.** `preflight_pool.py --checks` takes from the preflight's own list each `… --check` and each bare `check_*.py`: 140 commands. First a second reader, `named`, reads the text of both workflows, every job. A gate that it finds and the list does not hold is refused by name, rc 2.
+
+**A fault of the draft that no workflow shows today.** Its pattern ends at a quote. A command such as `x.py --check --only 'a b'` would have been run as `x.py --check --only`, a different command, and reported as asked. A command that goes on after `\` was not seen at all. `named` joins such a line, and a gate in a shape that it can not read is refused with its line.
+
+**Found on the first run.** Two gates that need K's tree were red in a worktree that borrows it by a relative link: the link pointed at nothing from the pool's copies. A link that leaves the tree is made absolute in a copy now.
+
+**Held by** 18 arms, five of them through the real command line. Nine changes of the code are each red: no joining of lines, no step bodies, a command cut short, the unread lines dropped, scrub.yml not read, the refusal ignored, an empty reading accepted, the whole list for the short one, and the link left relative.
+
+**What it does not say.** It is not the preflight: it runs no self-test and no `--tree`, `--history` or `--range`. A gate that starts Lean comes back UNREAD and not green, as before.

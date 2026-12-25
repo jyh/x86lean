@@ -134,6 +134,9 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
   any `.lean` landing on a branch with no PR, DISPATCH it and read EVERY job's conclusion, not only the red you expect.
   `harness-pin-v4270` (the model library must elaborate on SaltBench's Lean v4.27.0) sat red for five commits, from
   D449 (b2) until a dispatch was read job by job. Through all five, the push-triggered Scrub read green.
+- ✅ **Before a push, `python3 scripts/preflight_pool.py --checks`** (D751): every `… --check` and every bare `check_*.py` that ci.yml or
+  scrub.yml names, side by side, about a minute. The list is read from the workflows and never typed; a gate that it would miss is refused
+  by name. It is NOT the whole preflight: no self-test, no `--tree` or `--history`. Before a pull request, run it without `--checks`.
 
 ## Axiom receipts — the gate enumerates; a scratch `#print axioms` does not (homed 2026-09-17, helm's routing of salt #152)
 - `scripts/axiom_gate.sh` builds before it scans and ENUMERATES the declarations, and since 2026-09-17 its CLEAN line
