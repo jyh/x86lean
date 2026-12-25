@@ -20,7 +20,7 @@ is a case that the SDM names and no row at EVEX took. One row each closes it.
 EVERY ROW IS DERIVED TWICE and `build()` refuses a disagreement: by `rule` below, written from the SDM's Operation sections (Vol. 2B
 and 2C) over whole vectors, and by the older set's own textbook (`AV.step`, `AW.step`, `AZ.step`).
 
-THE LIST IS ASKED, NOT TRUSTED: the selftest puts every wrong rule of `FAULTS` to every row that sets AV, AW, AZ and CX have for these
+THE LIST IS ASKED, NOT TRUSTED: the selftest puts every wrong rule of `faults_of` to every row that sets AV, AW, AZ and CX have for these
 instructions, and requires the pairs that no row refuses to be exactly `GAPS`. A form that was no gap, or one left out, reds it.
 
 TWO ROWS NEED ONE CPUID BIT MORE than the frame asks for: VPCLMULQDQ, 07H.0:ECX[10]. Each row names what it needs, and a processor without it

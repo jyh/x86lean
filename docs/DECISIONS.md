@@ -52741,7 +52741,7 @@ A form can stand in more than one line. The numbers are counted from the generat
 
 **The second half** (`hwprobe/mk_evexkz_rows.py`): 36 of set CC's own gathers and scatters, one row each.
 - **A 64-bit index counts with its high half (24 functions).** Set CC's rows let a model pass that reads the low 32 bits: its base register points into the buffer, so each index that hits is a small number. Here the base is moved down by K x scale and each index is K + i, so the address is the old one. K is 0 in its low half and mixed in its high half. An index read at any width from 32 bits up to the last bit that counts, with its sign or without, misses the buffer.
-- **An opmask without a period (12 functions, and the 24 too).** Every mask of set CC has period two, so bit j modulo 4 passed. The mask here is the low bits of 69CDH.
+- **An opmask without a period (12 functions, and the 24 too).** Every mask of set CC has period two, so bit j modulo 4 passed. The mask here is the low bits of 69CDH, and both bits where there are only two elements.
 
 **Held by** two derivations of each row, from the manual and by the older set's own textbook, which must agree. The first half's list of open forms is asked, not typed: the self-test puts each wrong rule to every row that sets AV, AW, AZ and CX have for these instructions, and what no row refuses (58 pairs of a form and a wrong rule, of 144) must be the list. Each new row refuses what it was added for: 58 pairs in the first half, 1,588 in the second.
 
