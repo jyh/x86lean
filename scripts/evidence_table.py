@@ -385,11 +385,13 @@ def whence(sets, by_hand):
     odd = {b: d["gen"] for b, d in sets.items() if d["gen"] and b not in own}
     c = [b for b, d in sets.items() if not d["gen"]]
     lost = [b for b in c if short(b) + "_probe.c" not in by_hand.get(b, ())]
+    made = {b: h for b in c for h in by_hand.get(b, ()) if h.endswith("_rows.h")}
     if lost:
         raise SystemExit("⛔ evidence_table REFUSES: no file is known for the rows of %s" % ", ".join(sorted(lost)))
-    return ("The rows of a set `x` are written by `hwprobe/mk_x_rows.py`, whose first lines say what they ask: so for %d of the %d sets." % (len(own), len(sets))
+    return ("The rows of a set `x` are written by `hwprobe/mk_x_rows.py`, whose first lines say what they ask: so for %d of the %d sets of `hwprobe.yml`." % (len(own), len(sets))
             + (" By another file: %s." % ", ".join("`%s` (`%s`)" % (short(b), g) for b, g in sorted(odd.items())) if odd else "")
-            + (" By hand in C, in `hwprobe/x_probe.c`: %s." % ", ".join("`%s`" % short(b) for b in sorted(c)) if c else ""))
+            + (" By hand in C, in `hwprobe/x_probe.c`: %s." % ", ".join("`%s`" % short(b) for b in sorted(c) if b not in made) if set(c) - set(made) else "")
+            + (" In C too, with the rows in a header that a program wrote (its first line says from what): %s." % ", ".join("`%s` (`hwprobe/%s`)" % (short(b), h) for b, h in sorted(made.items())) if made else ""))
 
 
 def page(ls, nsets, nproc, refused=0, where=""):
@@ -714,9 +716,15 @@ def selftest():
     say([b.split(". ")[0] for b in behind({"p": (23, [])}, {"p": 22})] == ["p: 23 numbers of rows are read, and READ says 22"] and behind({"p": (22, [])}, {"p": 22}) == [], "and so is one more, for it would hide one that went")
     say(rows_in('  {"f", f_at, 2, {0xc5, 0xf1}},\n  {"r1", f, {0x1ULL}},\nx') == ['  {"r1", f, {0x1ULL}},'], "an operation is no row")
     three = {"a_probe": {"gen": "mk_a_rows.py"}, "b_probe": {"gen": "mk_a_rows.py --set-b"}, "b_probe_c": {"gen": "mk_b_rows.py --set-c"}, "d_probe": {"gen": None}}
-    led = whence(three, {"d_probe": ("d_probe.c", "d_rows.h")})
-    say("so for 1 of the 4 sets. By another file: `b` (`mk_a_rows.py --set-b`), `b_probe_c` (`mk_b_rows.py --set-c`). By hand in C, in `hwprobe/x_probe.c`: `d`." in led and led in page(ls, 2, 2, 0, led),
+    led = whence(three, {"d_probe": ("d_probe.c", "d_regs.h")})
+    say("so for 1 of the 4 sets of `hwprobe.yml`. By another file: `b` (`mk_a_rows.py --set-b`), `b_probe_c` (`mk_b_rows.py --set-c`). By hand in C, in `hwprobe/x_probe.c`: `d`." in led and led in page(ls, 2, 2, 0, led),
         "the page leads from a set's name to the file of its rows, and names each set that the rule does not hold for (%s)" % led)
+    by, both = whence(three, {"d_probe": ("d_probe.c", "d_rows.h")}), whence(dict(three, e_probe={"gen": None}), {"d_probe": ("d_probe.c", "d_rows.h"), "e_probe": ("e_probe.c",)})
+    say("By hand" not in by and by.endswith(" In C too, with the rows in a header that a program wrote (its first line says from what): `d` (`hwprobe/d_rows.h`).") and "By hand in C, in `hwprobe/x_probe.c`: `e`. In C too" in both,
+        "a set whose rows stand in a header `_rows.h` is not one by hand, and the header is named (%s)" % by)
+    heads_c = {h: open(os.path.join(ROOT, "hwprobe", h), encoding="utf-8").readline() for h in sorted(os.listdir(os.path.join(ROOT, "hwprobe"))) if h.endswith("_rows.h")}
+    mute = [h for h, v in heads_c.items() if not re.match(r"/\* GENERATED (by|from) \S", v)]
+    say(heads_c and not mute, "and each header `_rows.h` of the tree says so in its first line (%d are asked; not so: %s)" % (len(heads_c), mute))
     say(refuses(lambda: whence(three, {}), "rows of d_probe") and refuses(lambda: whence(three, {"d_probe": ("e_probe.c",)}), "rows of d_probe"), "a set with no file for its rows is refused, and one whose file has another name")
     say("8 functions more hold bytes that are no instruction" in page(ls, 2, 2, 8) and "no instruction" not in m, "the page says how many functions are no form, where there are any")
     say("`vpaddd` `m,x,x`, EVEX: AMD" in m and "`kmovw` `r32,k`, VEX or legacy, 1 in the corpus" in m, "the page names what nothing holds and what one vendor read")

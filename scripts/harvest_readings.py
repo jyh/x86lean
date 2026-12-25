@@ -230,7 +230,9 @@ def git(*a, binary=False):
 
 
 def not_taken(jobs):
-    """Why no reading is taken from a run with these jobs, or None. `jobs` as the forge gives them: name, conclusion, steps."""
+    """Why no reading is taken from a run with these jobs, or None. `jobs` as the forge gives them: name, conclusion, steps.
+    A run whose `legs-ran` was cancelled, skipped or timed out is taken: that job reads the legs' files and makes no reading, `read_on` credits a set only
+    where each of its steps ended `success`, and `passed_over` takes out a probe that left a row. Only its red says that a leg's file is not as it should be."""
     legs = [j for j in jobs if j["name"].startswith("referee")]
     if not legs:
         return "it has no leg"

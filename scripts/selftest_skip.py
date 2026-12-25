@@ -27,7 +27,7 @@ change all defeat the first and none defeat the second.
 CONDITION (2) -- THE CONSUMED SET, DERIVED BY MEASURING WHAT THE SHARD RUNS.
 A shard runs exactly one command, on the binary that the job `build-diff` of the same run built (D777; each shard built its own until then):
     lake build x86lean-diff                                          in build-diff
-    lake env .lake/build/bin/x86lean-diff selftest-shard <k> 6       in each shard
+    lake env .lake/build/bin/x86lean-diff selftest-shard <k> <n>     in each shard
 `selftest-shard` dispatches to `driveWrong`, which is PURE COMPUTATION --
 `emitAll`/`parseRecords`/`compareRecs`.  Measured: all four `IO.FS` sites in
 `Main.lean` lie in other subcommands, and the selftest path spawns no process,
@@ -39,7 +39,7 @@ binary, plus the runner that invokes it:
     lakefile.toml     targets, lean options
     lean-toolchain    the compiler pin
     lake-manifest.json  the dependency pin
-    .github/workflows/ci.yml   THE SHARD RUNNER -- the matrix (6) and the two
+    .github/workflows/ci.yml   THE SHARD RUNNER -- the matrix (1 to n) and the two
                       commands live here.  A run inherited from a 6-shard green
                       run is not evidence about an 8-shard matrix.
 

@@ -52048,7 +52048,7 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 **What stands now.** A line that is not understood stops the run with the file and the line. Before, some readers dropped it: a `@decl` line with a slip in it left the list of gated declarations, and a claim with a missing field was not asked for drift.
 - A comment is a `#` at the start of a line or after a space. `1#63` was read as the number 1.
 - **`nan` and `inf` are no numbers. This one is not on the page:** `float` takes both words, and the delta gate said CLEAN on a budget of `inf%`, because nothing is over it.
-- Two numbers for one key are refused by each reader. One of them took the last.
+- Two numbers for one key are refused by each reader. One of them took the last. (Of `CLAIMS.tsv` this is true since D783 only: two rows with one id passed until then.)
 - A sixth field in `CLAIMS.tsv` was cut off in silence.
 
 **Held by** arms on planted files, written first: on the old readers all of them were red but the controls. The ten values that the callers read from the real files are the same, byte for byte, before and after.
@@ -52154,3 +52154,27 @@ The other six are `check_claims.py`, `check_evex_mask.py`, `check_corpus_claims.
 **Held by** seven arms of the helper, 13 of its 13 mutants caught, and at least one arm in eight of the nine. `oracle_availability.py` has none, because CI does not run its self-test: it was driven by hand, red in two ways. The green output of the nine is the same as before, but for the line numbers of scripts that this change moved.
 
 **Limits.** A run that is killed loses what was held. The line stands first in what the check prints; in a step that runs a self-test before the check, it stands below the self-test's lines.
+
+## D783 — Row 562 (O114): what four readings of D770, D772, D775, D777 and D778 found (12-25, paris z183)
+
+**What it is about.** reader-gemini read five decisions of this branch, and gemini scored the findings and wrote cures for most. None held a commit. Each point was asked again here before it was taken.
+
+| where | what was wrong | now |
+|---|---|---|
+| `check_ci_shards.py`, check 5 | `if: false` without quotes on the job that builds the shards' binary read as no `if:`, because YAML gives the value False. The arm had planted the word in quotes. Check 18 did refuse the edit. | one function reads the `if:` of a job, in the three places that ask it; the other two are the shards' own `if:`, with a gate and without one |
+| `kernel_delta.read_budgets` | a tab or two blanks inside a unit made a second unit, and `X86.Basic extra 10%` was a unit | one blank, whatever stood there; a unit has one of the shapes that the gates know |
+| `check_claims.rows` | two rows with one id passed, and the last was the claim; a row that begins with `id` was dropped | both are findings, with the file and the line. D778 said so of each reader before it was true |
+| `docs/EVIDENCE.md` | it called the rows of `packss_mm` and `pmaddwd_mm` written by hand, and a program wrote them | the two are named with their header, and an arm asks each such header for its first line |
+| `legs_ran.py` | a processor's name with a blank in front was red; a leg's file written by `tee`, or by its path, was not seen | both read |
+| `preflight_pool.py` | a gate whose name a loop of the shell fills in (`check_$g.py`) was told nowhere, and so was `./scripts/check_b.py x` | the first is refused, the second named; and an arm holds the end of D772's pattern |
+| `kernel_cost.generous_ceilings` | from a `@perRow` line and one in ms for another box it wrote two lines for one key, which the reader refuses | the `@perRow` line goes. No shipped line has that shape |
+| `p2_batch_size.py` | its planted files took any refusal for the right one | each names the words of its own |
+
+**Not taken, and why.**
+- **A run whose `legs-ran` was cancelled is still harvested.** That job makes no reading, and the steps of each leg are asked themselves. The docstring says so now.
+- **Check 5 does not ask what the steps of that job do,** nor its matrix or its `continue-on-error`. Check 18 seals the job whole, so each such edit is red until a person has read it. Check 5's text says so.
+- **`cp` to a leg's file, or a quoted path,** is still not seen by `legs_ran.py`. `hwprobe.yml` has neither.
+
+**Held by** new arms, each red on the old code. Both budget files, all 116 claims, the 145 gates that the two workflows name and the 203 other commands read the same before and after.
+
+**Not run here:** `kernel_cost.py --selftest` and `preflight_pool.py --selftest` whole, for the disk of this box holds what writes more than 10 MB. The changed arms of both ran in memory. CI runs both at the next pull request.

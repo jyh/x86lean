@@ -1579,15 +1579,16 @@ def _fake_lean_link(d, body="import sys, time\ntime.sleep(float(sys.argv[1]))\n"
 def generous_ceilings(text, factor=100):
     """The selftest control's probe file (D227): one machine-less line per ceiling key, at
     `factor` times the largest value any line gives that key. Comments are dropped; a `@perRow`
-    line is kept as it stands, because its number is not in ms of the whole module."""
+    line is kept as it stands, because its number is not in ms of the whole module. It goes where the
+    module has a number in ms too: both would be for no machine, and the reader refuses two lines for one key (D783)."""
     best, other = {}, []
-    for kind, mod, decl, val, _, _, raw in parse_ceilings(text=text):
+    for kind, mod, decl, val, mach, _, raw in parse_ceilings(text=text):
         if kind == "perRow":
-            other.append(re.split(r"\s#", raw, maxsplit=1)[0].rstrip())
+            other.append((mach is None and mod, re.split(r"\s#", raw, maxsplit=1)[0].rstrip()))
             continue
         k = f"{mod} {DECL_TAG} {decl}" if kind == "decl" else f"{mod} {TAIL_TAG}" if kind == "tail" else mod
         best[k] = max(best.get(k, 0.0), val)
-    return "\n".join(other + [f"{k} {int(v * factor)}" for k, v in best.items()]) + "\n"
+    return "\n".join([ln for mod, ln in other if mod not in best] + [f"{k} {int(v * factor)}" for k, v in best.items()]) + "\n"
 
 
 def read_ceilings():
@@ -1736,6 +1737,9 @@ def conditions_selftest():
     _g = generous_ceilings("X86.Basic 163  # why\nX86.Basic 200 @on katmai\nX86.Syntax @perRow 2.5\nX86.Basic @decl f 9 @on katmai\n")
     out.append((sorted(_g.split("\n")) == ["", "X86.Basic 20000", "X86.Basic @decl f 900", "X86.Syntax @perRow 2.5"],
                 "`generous_ceilings`: 100 times the largest of each key, no machine, and the `@perRow` line as it stood"))
+    _g = generous_ceilings("X86.Basic @perRow 2.5\nX86.Basic 163 @on katmai\nX86.Syntax 5\nX86.Syntax @perRow 7 @on katmai\n")
+    out.append((sorted(_g.split("\n")) == ["", "X86.Basic 16300", "X86.Syntax 500", "X86.Syntax @perRow 7 @on katmai"] and all(_refuses(fn, _g, None) for fn in _readers.values()),
+                "and what it writes is read by all three: a `@perRow` line for no machine goes where the module has a number in ms (D783)"))
 
     # ⛔ ARM 1 — THE DELEGATION IS REAL, NOT A COMMENT SAYING SO.  `conditions()`
     # claims to get its idle % from `threads_ab.idle_pct` rather than from a

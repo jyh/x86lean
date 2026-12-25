@@ -93,29 +93,31 @@ def read_budget_pct():
     return budget[1]
 
 
-# D778: (what, a budget file's text, the percentage or None for a refusal)
+# D778: (what, a budget file's text, the percentage or the words of the refusal: any other refusal would hide that this one went, D783)
 BUDGET_CASES = [("a plain line", "@floor 6\n%s 15.7%%\n" % UNIT, 15.7),
                 ("a tab before the number", "@floor 6\n%s\t15.7%%\n" % UNIT, 15.7),
                 ("a comment after the number", "@floor 6\n%s 15.7%%  # note\n" % UNIT, 15.7),
-                ("two lines for the unit", "@floor 6\n%s 15.7%%\n%s 99%%\n" % (UNIT, UNIT), None),
-                ("a second number", "@floor 6\n%s 15.7%% 99%%\n" % UNIT, None),
-                ("a budget in ms", "@floor 6\n%s 15\n" % UNIT, None),
-                ("no line for the unit", "@floor 6\nX86.Basic 5%\n", None)]
+                ("two lines for the unit", "@floor 6\n%s 15.7%%\n%s 99%%\n" % (UNIT, UNIT), "DUPLICATE BUDGET LINE"),
+                ("a second number", "@floor 6\n%s 15.7%% 99%%\n" % UNIT, "a second number inside the unit's name"),
+                ("a budget in ms", "@floor 6\n%s 15\n" % UNIT, "no percentage for"),
+                ("no line for the unit", "@floor 6\nX86.Basic 5%\n", "no percentage for")]
 
 
 def _budget_case(body):
+    """The percentage read from a planted file, or what was printed when it was refused."""
     global BUDGET_FILE
+    said = io.StringIO()
     with tempfile.TemporaryDirectory(prefix="x86lean-p2budget-") as d:
         saved, BUDGET_FILE = BUDGET_FILE, os.path.join(d, "budget.txt")
         try:
             with open(BUDGET_FILE, "w", encoding="utf-8") as fh:
                 fh.write(body)
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
                 return read_budget_pct()
-        except SystemExit:
-            return None
+        except SystemExit as e:
+            return "%s%s" % (said.getvalue(), e)
         except Exception as e:                                   # neither a number nor a refusal
-            return repr(e)
+            return e
         finally:
             BUDGET_FILE = saved
 
@@ -291,7 +293,7 @@ def cmd_check():
     except Exception as e:
         print("⛔ the shipped shape is unreadable (%s) — a moved literal" % e)
         bad.append("shape")
-    wrong = [w for w, body, want in BUDGET_CASES if _budget_case(body) != want]
+    wrong = [w for w, body, want in BUDGET_CASES for got in [_budget_case(body)] if not (want in got if isinstance(want, str) and isinstance(got, str) else got == want)]
     if not wrong:
         print("✅ the budget is read as the gate reads it, on %d planted files" % len(BUDGET_CASES))
     else:

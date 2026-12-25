@@ -245,6 +245,7 @@ def gated_declarations():
 # relative budget is floored by `@floor`, an absolute number, and a unit whose
 # floor still cannot beat the measured spread REFUSES rather than passing.
 _BUDGET_NUM = re.compile(r"[0-9]+(?:\.[0-9]+)?%?")
+_BUDGET_UNIT = re.compile(r"@default|@floor|[^@\s]\S*(?: @residue| @decl \S+| @ku| @ms)?(?: @on \S+)?")      # the last three: ku_delta_budget.txt
 
 
 def read_budgets(path):
@@ -275,13 +276,16 @@ def read_budgets(path):
         if len(parts) != 2:
             print(f"⛔ {path}:{n}: unparseable budget line: {line!r}")
             sys.exit(2)
-        unit, val = parts
+        unit, val = " ".join(parts[0].split()), parts[1]        # one space, whatever stood there: the unit is a key
         kind = "rel" if val.endswith("%") else "abs"
         if not _BUDGET_NUM.fullmatch(val):
             print(f"⛔ {path}:{n}: budget line does not end in a number or a percentage: {line!r}")
             sys.exit(2)
         if "#" in unit or any(_BUDGET_NUM.fullmatch(w) for w in unit.split()):
             print(f"⛔ {path}:{n}: a '#' or a second number inside the unit's name: {line!r}")
+            sys.exit(2)
+        if not _BUDGET_UNIT.fullmatch(unit):
+            print(f"⛔ {path}:{n}: unrecognised line: {unit!r} names no unit (a module, one of its declarations, or a tag that the gates know)")
             sys.exit(2)
         v = float(val.rstrip("%"))
         if unit in seen:
@@ -3470,6 +3474,8 @@ def selftest():
         ("two numbers on one line REFUSE", "@floor 5\nM 50 99\n", 2, "budget.txt:2: "),
         ("`nan` is no budget: nothing is ever over it", "@floor 5\nM nan\n", 2, "does not end in a number"),
         ("nor is `inf%`", "@floor 5\nM inf%\n", 2, "does not end in a number"),
+        ("two spaces or a tab inside a unit make no second unit", "@floor 5\nM @decl f 50\nM\t@decl  f 99\n", 2, "DUPLICATE BUDGET LINE"),
+        ("a word that belongs to no unit REFUSES, and is not a unit of its own", "@floor 5\nM 50\nM extra 99\n", 2, "budget.txt:3: "),
     ]
     for name, text, want_rc, want in file_arms:
         bf = os.path.join(probe, "budget.txt")

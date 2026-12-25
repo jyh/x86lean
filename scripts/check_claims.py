@@ -63,19 +63,21 @@ TSV = os.path.join(ROOT, "docs", "CLAIMS.tsv")
 def rows(path=TSV, strict=False):
     """[(id, value, sha, command, appears_in)]: THE ONE READER of docs/CLAIMS.tsv (D778). A row that has not five fields is
     a `__MALFORMED__` one, which `check` makes a finding; with `strict`, for a caller that has no findings, it stops the run."""
-    out = []
+    out, seen = [], {}
     for ln, raw in enumerate(open(path, encoding="utf-8"), 1):
         line = raw.rstrip("\n")
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         parts = line.split("\t")
-        if parts[0] == "id":
+        if parts == ["id", "value", "sha", "command", "appears_in"]:
             continue
-        if len(parts) != 5:
+        first = seen.setdefault(parts[0].strip(), ln)
+        if len(parts) != 5 or first != ln:
             # the line TEXT goes in the `cmd` slot, because that is the slot the
             # finding message reads. (Caught by the selftest when the column count
             # changed from 4 to 5 and this tuple was not re-ordered with it.)
-            why = f"malformed row (needs 5 tab-separated fields, got {len(parts)})"
+            why = (f"malformed row (needs 5 tab-separated fields, got {len(parts)})" if len(parts) != 5
+                   else f"malformed row (the id {parts[0]!r} stands on line {first} too, and one of the two values is not the claim)")
             if strict:
                 raise SystemExit(f"⛔ {path}:{ln}: {why}: {line[:60]!r}")
             out.append(("__MALFORMED__", ln, why, line, None))
@@ -357,6 +359,12 @@ def selftest():
     f, _ = with_tsv(base + "six\t1\t7bb57ee\techo 1\tREADME.md\tone more\n")
     arm("PLANT: a row of SIX fields is a finding too, with the file and the line",
         any("malformed" in x and f".tsv:{len(base.splitlines()) + 1}: " in x and "got 6" in x for x in f), str(f))
+
+    # the prose is held against one value for each id, and that was the last one in the file
+    for what, row in (("", base.splitlines()[-1]), (", with a blank behind it too", base.splitlines()[-1].replace("\t", " \t", 1))):
+        f, _ = with_tsv(base + row + "\n")
+        arm("PLANT: an id that stands twice is a finding, with both lines" + what,
+            any("malformed" in x and "stands on line" in x for x in f), str(f))
 
     # ⛔ AN EMPTY MANIFEST MUST REFUSE. A gate with no subject that returns 0 is
     # the "n/n over a subset" defect: complete over nothing.

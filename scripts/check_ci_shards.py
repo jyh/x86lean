@@ -34,7 +34,9 @@ arm and no Python selftest can see it.
   5. the `selftest` job `needs: selftest-gate` — without it the expression cannot
      resolve and the gate is decorative; and each other job it waits for (D777) is
      there, waits for that gate alone, and has the shards' own `if:` or none: where
-     such a job is skipped the shards are, all of them, and the run is green;
+     such a job is skipped the shards are, all of them, and the run is green. Of
+     such a job it reads the `if:` and the `needs:` and nothing else: that its steps
+     build the binary of this commit is held by 18, which seals the job whole;
   6. ⛔ its `if:` is the NEGATION, `skip != 'true'`.  **An inverted condition
      (`== 'true'`) is the catastrophic direction: the shards would run ONLY when
      they were supposed to skip, i.e. NEVER on a changed artifact, and CI would
@@ -82,6 +84,12 @@ import every_command
 SKIP_IF = "needs.selftest-gate.outputs.skip != 'true'"
 
 
+def own_if(job):
+    """The `if:` of a job as text, and "" where it has none. Not `get("if") or ""`: YAML reads `if: false` as the value False, and that is no absence."""
+    v = job.get("if")
+    return "" if v is None else str(v).strip()
+
+
 def check_skip_seam(text):
     """5-8: the CI-3 skip seam. Returns a list of findings (empty = clean).
 
@@ -113,7 +121,7 @@ def check_skip_seam(text):
         # No gate job: the shards must then be UNCONDITIONAL. That is the old,
         # safe world, and it is legal -- but `selftest` must not carry a
         # dangling `if:` referring to a job that does not exist.
-        if st.get("if"):
+        if own_if(st):
             out.append("`selftest` has an `if:` but there is no `selftest-gate` job to "
                        "supply it; the condition cannot resolve")
         return out
@@ -131,14 +139,14 @@ def check_skip_seam(text):
         if not isinstance(j, dict):
             out.append(f"`selftest` waits for `{n}`, and there is no such job")
             continue
-        own = str(j.get("if") or "").strip()
+        own = own_if(j)
         waits = j.get("needs") or []
         waits = [waits] if isinstance(waits, str) else waits
         if own not in ("", SKIP_IF) or set(waits) - {"selftest-gate"} or (own and not waits):
             out.append(f"`selftest` waits for `{n}`, which can be skipped where the shards must run (its `if:` is {own!r} and it waits for {waits}): "
                        f"then every shard is skipped with it and CI is green having tested nothing. Expected: {SKIP_IF!r}, and `needs: selftest-gate` alone")
 
-    cond = (st.get("if") or "").strip()
+    cond = own_if(st)
     if not cond:
         out.append("`selftest` has no `if:`, so the gate can never skip anything")
     elif cond != SKIP_IF:
@@ -866,13 +874,21 @@ def _skip_seam_selftest():
     d = copy.deepcopy(base); d["jobs"]["selftest"].pop("if", None)
     arm("PLANT: a missing if: is caught (the gate could never skip)", d, True, "no `if:`")
 
+    for v in (False, True):
+        d = copy.deepcopy(base); d["jobs"]["selftest"]["if"] = v
+        arm(f"PLANT: the shards' own `if: {str(v).lower()}` is named as it stands", d, True, f"`if:` is '{v}'")
+    d = copy.deepcopy(base); d["jobs"].pop("selftest-gate"); d["jobs"]["selftest"].update({"if": False, "needs": []})
+    arm("PLANT: the shards with `if: false` and no gate job", d, True, "no `selftest-gate` job")
+
     d = copy.deepcopy(base); d["jobs"]["selftest"].pop("needs", None)
     arm("PLANT: a missing needs: is caught (the expression cannot resolve)", d, True, "needs")
 
     # D777: the job that builds the shards' binary, and what would skip it
     for what, change in (("an `if:` of its own", lambda j: j["build-diff"].update({"if": "github.event_name == 'pull_request'"})),
                          ("the shards' `if:` turned round", lambda j: j["build-diff"].update({"if": "needs.selftest-gate.outputs.skip == 'true'"})),
-                         ("`if: false`", lambda j: j["build-diff"].update({"if": "false"})),
+                         ("`if: 'false'`", lambda j: j["build-diff"].update({"if": "false"})),
+                         ("`if: false`, which YAML reads as no text", lambda j: j["build-diff"].update({"if": False})),
+                         ("`if: 0`", lambda j: j["build-diff"].update({"if": 0})),
                          ("another job to wait for", lambda j: j["build-diff"].update({"needs": ["selftest-gate", "build"]})),
                          ("the shards' `if:` and no gate to ask", lambda j: j["build-diff"].pop("needs")),
                          ("no job of that name", lambda j: j.pop("build-diff"))):

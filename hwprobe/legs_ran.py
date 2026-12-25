@@ -42,7 +42,10 @@ SETS = {
     "evexcd": ("BN", "evexcd", "set AT's four and AVX512CD"),
     "evexbcst": ("BR", "evexbcst", "set AT's four, AVX512_VNNI and GFNI"),
 }
-LINE = re.compile(r"(RAN|REFUSED) ([^\s(].*)")      # `REFUSED (the set AT cpuid output was not read)` names no processor
+LINE = re.compile(r"(RAN|REFUSED) +([^\s(].*)")      # `REFUSED (the set AT cpuid output was not read)` names no processor
+
+
+WRITES = r"(?:>|\btee(?: -a)?) *(?:[\w./-]*/)?%s_leg\.out"      # `> x_leg.out`, `> hwprobe/x_leg.out`, `tee x_leg.out`
 
 
 def refuse(why):
@@ -59,8 +62,8 @@ def flow(text):
         refuse("hwprobe.yml has %d lists of systems and %d patterns of the shape '{a,b}-*', and one of each is read" % (len(systems), len(asked)))
     ups = [(m.start(), m[1], m[2]) for m in re.finditer(r"^ +name: ([\w-]+)-\$\{\{ matrix\.os \}\}\n +path: hwprobe/(\S+)$", code, re.M)]
     legs = {}
-    for name in dict.fromkeys(re.findall(r"> *(\w+)_leg\.out", code)):
-        last = [m.end() for m in re.finditer(r"> *%s_leg\.out" % name, code)][-1]
+    for name in dict.fromkeys(re.findall(WRITES % r"(\w+)", code)):
+        last = [m.end() for m in re.finditer(WRITES % name, code)][-1]
         named = set(re.findall(r"refused set (\w+) by CPUID", code[:last].rpartition("--cpuid > %s_cpuid.out" % name)[2]))
         carried = [a for at, a, path in ups if at > last and fnmatch.fnmatch(name + "_leg.out", path)]
         legs[name] = ("/".join(sorted(named)) or "?", carried[0] if carried else "none")
@@ -139,6 +142,8 @@ def selftest():
         _, a, b = flow(text.replace(old, new, count))
         return " | ".join(differ(a, b))
     say("`evexnew_leg.out`" in moved("> evexgf_leg.out", "> evexgf_leg.out; echo x > evexnew_leg.out", 1), "a leg file that hwprobe.yml writes and SETS does not name")
+    for how in ("> hwprobe/evexnew_leg.out", "| tee evexnew_leg.out"):
+        say("`evexnew_leg.out`" in moved("> evexgf_leg.out", "> evexgf_leg.out; echo x " + how, 1), "and one that is written by `%s`" % how)
     say("`evexgf_leg.out`: hwprobe.yml has set none" in moved("> evexgf_leg.out", "> evexgf_leg.txt"), "a leg file of SETS that hwprobe.yml writes no more")
     say("`evexgf_leg.out`: hwprobe.yml has set none" in " | ".join(differ(*flow(re.sub(r"(?m)^(.*> evexgf_leg\.out)$", r"# \1", text))[1:])), "and one that stands in a comment alone")
     say("in artifact evexg," in moved("name: evexgf-${{", "name: evexg-${{"), "an artifact under another name")
@@ -176,6 +181,8 @@ def selftest():
         return go
     rc, out = run()
     say(rc == 0 and "::notice" not in out and "read by a leg: %d; refused by each leg: 0" % len(SETS) in out, "each leg ran each set: rc 0 and no notice")
+    rc, out = run(write(last, "RAN   A Processor\n"))
+    say(rc == 0 and "%s RAN A Processor" % last in out, "a brand that the processor pads with spaces on the left is a processor (evexmov_probe.c prints it as CPUID gives it)")
     rc, out = run(word="REFUSED")
     say(rc == 0 and all(re.search(r"::notice .*\b%s\b" % v[0], out) for v in SETS.values()), "each leg refused each set: rc 0 and one notice that names all %d" % len(SETS))
     rc, out = run(write(first, "RAN A Processor\n"), "REFUSED")
