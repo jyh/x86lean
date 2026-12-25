@@ -52,10 +52,10 @@ def slurp(path):
 
 
 def pattern(fmt):
-    """The lines that a format can print, as a regular expression. A `%s` that touches the text before it adds nothing, or words behind a blank."""
+    """The lines that a format can print, as a regular expression. A `%s` that touches a letter before it adds nothing, or words behind a blank."""
     out, at = "", 0
     for m in FIELD.finditer(fmt):
-        out += re.escape(fmt[at:m.start()]) + ("%" if m[0] == "%%" else r"(?:\s.*)?" if m[1] == "s" and fmt[:m.start()].strip() and not fmt[m.start() - 1].isspace() else ".*" if m[1] in "sc" else r" *-?[0-9a-fA-Fx.+-]+")
+        out += re.escape(fmt[at:m.start()]) + ("%" if m[0] == "%%" else r"(?:\s.*)?" if m[1] == "s" and fmt[:m.start()][-1:].isalnum() else ".*" if m[1] in "sc" else r" *-?[0-9a-fA-Fx.+-]+")
         at = m.end()
     return out + re.escape(fmt[at:])
 
@@ -156,7 +156,7 @@ def main(top, knows):
     return 1 if faults else 0
 
 
-# The last lines of run 51761446901 (2026-12-25, both machines), one for each shape; and the last four, of run 51776700464, of files that no step uploads. They are a record, held against what is read from the programs.
+# The last lines of run 51761446901 (2026-12-25, both machines), one for each shape; and the last five, of runs 51776700464 and 51778703354, of files that no step uploads. They are a record, held against what is read from the programs.
 SEEN = """rows 148 disagreements 1
 rows 960 (fault 24, run 936) disagreements 0
 rows 38 disagreements 0 skipped 2
@@ -174,7 +174,8 @@ REFUSED: this processor lacks SHA-NI
 REFUSED p_cvtsi2sd: the bytes at +10 are not the declared instruction
 REFUSED p_mulps: the bytes at +28 are not the declared instruction
 REFUSED: a control failed, so no store reading is evidence
-VERDICT packssdw model (88 of 88)""".splitlines()
+VERDICT packssdw model (88 of 88)
+REFUSED addps: byte 1 at its _at label is 58, not the declared 59 (0f 59 43 08)""".splitlines()
 
 
 def selftest():
