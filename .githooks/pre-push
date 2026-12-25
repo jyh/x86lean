@@ -135,6 +135,9 @@ cat > "$TMPIN"
 TIPS=$(mktemp) && PUBLIC=$(mktemp) || { echo "pre-push REFUSED: mktemp failed." >&2; exit 1; }
 STALE=
 DEF=$(default_remote_branch) || DEF=
+# What the subject gate's list of accepted findings goes by: a row accepts a subject in a commit that origin has. When origin could not be asked it is
+#   given nothing, so that no row accepts anything: a commit that a purge took back still stands in this clone's copy of origin's refs.
+LISTS=$PUBLIC
 if git ls-remote --heads origin < /dev/null > "$TIPS" 2>/dev/null; then
   if [ -n "$DEF" ]; then
     DEFREF=refs/heads/${DEF#refs/remotes/origin/}
@@ -149,7 +152,8 @@ if git ls-remote --heads origin < /dev/null > "$TIPS" 2>/dev/null; then
   fi
 elif [ -n "$BRNOTE" ]; then
   git for-each-ref --format='%(objectname)%09%(refname)' refs/remotes/origin/ > "$TIPS"
-  BRNOTE="$BRNOTE [origin could not be asked what it has now: this clone's copy of its refs was believed]"
+  BRNOTE="$BRNOTE [origin could not be asked what it has now: this clone's copy of its refs was believed, and no list accepted a subject]"
+  LISTS=/dev/null
 else
   STALE="origin could not be asked what it has now"
 fi
@@ -364,7 +368,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
 
   # ---- ARM 3: lane names and family references in what the push adds ------
-  if ! ( cd "$ROOT" && "$PY" "$SUBJECT_GATE" --range "$RANGE" ) < /dev/null; then
+  if ! ( cd "$ROOT" && "$PY" "$SUBJECT_GATE" --range "$RANGE" --public "$LISTS" ) < /dev/null; then
     echo "pre-push REFUSED: the subject gate RED on ${RANGE} (${local_ref:-<ref>} -> ${remote_ref:-<ref>})." >&2
     echo "  The findings above name the commit and the surface, never the word." >&2
     echo "  Reword the commit now (amend or rebase): a pushed subject stays in" >&2

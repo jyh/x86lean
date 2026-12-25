@@ -132,7 +132,8 @@ jobs:
           if [ -n "$RANGE" ]; then
             echo "push delta: $RANGE"
             python3 scripts/check_private_paths.py --range "$RANGE"
-            python3 scripts/check_pr_descriptions.py --range "$RANGE"
+            # A row of the list accepts a subject in a commit that the default branch has, never in one that this push brings.
+            python3 scripts/check_pr_descriptions.py --range "$RANGE" --default "$DEF"
             # The same commits one at a time, read from git's objects, for all three gates: the scans above read one net diff, and a
             # clone without the hook, or a push with --no-verify, brings here what a diff does not show (row 407; saltbench #584).
             python3 .githooks/gate_scan.py push --trailers-gate scripts/check_commit_trailers.py \
@@ -141,6 +142,17 @@ jobs:
           # The branch name: a merge subject will quote it, and the forge
           # writes that subject where no hook runs.
           python3 scripts/check_pr_descriptions.py --ref "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+      - name: Every subject that this branch adds over the default branch, whichever push brought it
+        run: |
+          # --history below believes the list as it stands in this very tree, so a second push could bring the row that accepts a subject of
+          # the first. The count is an assignment of its own: a ref that is not there ends the step red, it does not skip it.
+          DEF="${{ github.event.repository.default_branch }}"
+          N=$(git rev-list --count "refs/remotes/origin/$DEF..HEAD")
+          if [ "$N" -gt 0 ]; then
+            python3 scripts/check_pr_descriptions.py --range "refs/remotes/origin/$DEF..HEAD" --default "$DEF"
+          else
+            echo "DECLARED: no commit over refs/remotes/origin/$DEF"
+          fi
       - name: Tree ratchet (residue the delta gate already fired on must not survive)
         run: python3 scripts/check_private_paths.py --tree
       - name: Message ratchet (a violating message must not launder into the next base)
