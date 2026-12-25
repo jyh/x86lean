@@ -52331,3 +52331,14 @@ None is under 10, for each of these jobs begins with a step that waits for the n
 No workflow has one of these shapes: the pool reads the same 142 and 3 gates from `ci.yml` and `scrub.yml` as before, and leaves no line unread. A word behind a script's name that the shell fills in is let through as before, with an arm that says so.
 
 **Held by** seven arms, six of them red on the old rules; the seventh is the control.
+
+## D792 — Row 529 (O4, O112): the pages say what their own words mean (12-25, paris z187)
+
+**What it is about.** paris-gemini read README.md and the pages it links as a stranger would (item 74) and listed the words that nothing explains. Item 147 is its patch for PROVENANCE.md.
+
+| where | what was wrong | now |
+|---|---|---|
+| `PROVENANCE.md` | nine words and phrases of the project's own: who decided something was named by a title, and a correction quoted an approval by its initials | plain words; every date, licence and source is as it was. The wording is not item 147's in four places: "the owner", as the page says elsewhere; who found an error; what the old paragraph said; and rule 3, "no material of any employer" |
+| `README.md` | `referee`, `row`, `anchor`, `roster`, `gate`, `batch`, `P0`, `T-exact` and `D612` were used before they were explained, or never were; `tier` has two meanings | a table of twelve lines below the links, "Words these pages use". No sentence that a reader has signed was touched, so no new reading is owed |
+
+**Left.** `docs/COVERAGE.md` still has such words on its ninth line. `Main.lean` writes that line, so the cure is a Lean change and waits for the disk.

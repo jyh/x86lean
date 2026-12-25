@@ -8,16 +8,16 @@ or the canonical web page). Nothing here is cited from memory.
 ## This repository's own licence
 
 **Apache-2.0** (`LICENSE`, verbatim from apache.org, copyright 2026 Jason Hickey), by the
-Captain's ruling at the 09/03 council. ⚠️ The choice is not free: this repository consults
+owner's decision of 2026-09-03. ⚠️ The choice is not free: this repository consults
 BSD-3 work (ACL2 x86isa) by EXECUTION, reads NCSA work (K's semantics) mechanically, and plans
 BSD-2/BSD-3 work (Sail) as a third reference, and it copies none of them, so nothing here is a
 derivative of them — but Apache-2.0's patent grant is the reason it is Apache and not MIT, on a
 repository whose subject is a patented instruction set. *This sentence said all three were
 consulted "by EXECUTION" until 2026-12-07; K has never been executed here and Sail is planned
-(README, "sources, not independent witnesses"). Corrected on paper's read.*
-The repository is **PUBLIC** since 2026-09-10, by the Captain's ruling of that day (see the README's
-"Part of SaltBench" section). *This paragraph read "The repository is PRIVATE. Publication is gated on the
-Captain's IARC approval" until 2026-09-12, two days after the flip; corrected when found.* A licence file
+(README, "sources, not independent witnesses"). Corrected when a second reader found it.*
+The repository is **PUBLIC** since 2026-09-10, by the owner's decision of that day (see the README's
+"Part of SaltBench" section). *Until 2026-09-12, two days after it was made public, this paragraph still said that
+the repository was private and that its publication waited for an approval; corrected when found.* A licence file
 was not the publication decision then and is not one now.
 
 ## Licence table
@@ -44,9 +44,9 @@ was not the publication decision then and is not one now.
 2. Every file consulted for a semantic rule is logged below with its per-file copyright holder and the
    rule it informed. "Consulted" means read to decide a rule, not copied: this model is written fresh
    in Lean from the SDM's prose and the oracles' BEHAVIOUR, and validated against them by execution.
-3. No employer-lane material, of any employer, in any form. Method lessons arrive as ideas in the
+3. No material of any employer, in any form. Method lessons arrive as ideas in the
    owner's words, never as files or code.
-4. Salt tooling (the owner's personal-lane Lean project) may be reused freely.
+4. Salt tooling (the owner's personal Lean project, [github.com/jyh/salt](https://github.com/jyh/salt)) may be reused freely.
 
 ## Reading log
 

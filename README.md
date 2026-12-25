@@ -16,6 +16,23 @@ and [`docs/COVERAGE.md`](docs/COVERAGE.md) for the generated coverage table. <!-
 
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) has a line for each instruction form: the test vectors that run it, whether their results were computed a third time, and the vendors whose processors read it.
 
+### Words these pages use
+
+| word | what it means here |
+|---|---|
+| SDM | Intel's manual of the instruction set, the *Intel 64 and IA-32 Architectures Software Developer's Manual* |
+| referee | what an answer of the model is compared with: ACL2 x86isa or, for what x86isa does not run, a processor |
+| differential | a run of the model and of x86isa over the same cases; a case is one test vector (an instruction with its operands) from one starting state |
+| computed a third time | the result of a case, worked out once more in Python by rules written from the SDM |
+| row | in `hwprobe/`, one instruction, one starting state and the result that the SDM's rule gives; in a roster or a table, one instruction form |
+| anchor, pin | an example, or a row of `hwprobe/`, on which Lean's kernel runs `step` and compares the result (`Tests/Anchors*.lean`) |
+| roster | the list of the instruction forms that a phase looks at: [`p1/roster.tsv`](p1/roster.tsv), [`docs/P2-ROSTER.md`](docs/P2-ROSTER.md) |
+| P0, P1, P2 | the phases of the work: twenty scalar mnemonics, then the rest of the scalar integer instructions, then the vector forms and what else programs were seen to need |
+| batch | a group of forms that was added and tested together |
+| gate | a script that ends in failure when the thing it asserts is not so; most of them run in CI |
+| tier | two things. The *main tier* is all the Lean code but the library `X86Native` and the tests; `T-exact`, `T-frame` and `T-bound` say how much of a mnemonic's result the model computes |
+| D612 | entry 612 of [`docs/DECISIONS.md`](docs/DECISIONS.md): what was decided, and why |
+
 ## Part of SaltBench
 
 x86lean is built with the Salt method ([github.com/jyh/salt](https://github.com/jyh/salt)), as part of
