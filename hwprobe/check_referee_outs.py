@@ -9,7 +9,7 @@ of that job, and it asks one thing of each file, whatever the file is for (a rea
 - it is there, if a step without an `if:` writes it.
 
 Nothing is typed here about a file or a set. Which files there are, which step writes each and how, is read from hwprobe.yml. What a program prints last is
-read from the programs: in each `*_probe.c` the last `printf`, each one with a `return` or an `exit` behind it, and each refusal; in a Python program that
+read from the programs: in each `*probe.c` the last `printf` or `puts` (all arms of its `if`), each one with a `return` or an `exit` behind it, and each refusal; in a Python program that
 writes such a file, each `print` with a `return` behind it. A line of one row (`DIFF`, or a word that the program fills in) is no end. A file that is
 written by `--cpuid` may end in a line of that report, and no other file may. A file that a step writes with `echo` is asked for one word alone: legs_ran.py reads those.
 
@@ -35,7 +35,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
 import portable as P  # noqa: E402
 
 STRING = r'"(?:[^"\\]|\\.)*"'
-PRINTF = re.compile(r"(?<![\w])printf\s*\(\s*((?:%s|PRI\w+|\s)+)((?:%s|[^\";])*?)\)\s*;\s*(return\b|_?exit\b)?" % (STRING, STRING))
+PRINTF = re.compile(r"(?<![\w])(printf|puts)\s*\(\s*((?:%s|PRI\w+|\s)+)((?:%s|[^\";])*?)\)\s*;\s*(return\b|_?exit\b)?" % (STRING, STRING))
+ELSE = re.compile(r"\s*\}?\s*else\b[^;]*")       # between two `printf` that stand in the arms of one `if`
 ROW = re.compile(r"DIFF\b|%")           # how the line of one row begins, where a program prints one and returns
 FIELD = re.compile(r"%%|%[-+ 0#]*[\d.*]*(?:hh|ll|[hlzjt])?([a-zA-Z])")
 
@@ -51,10 +52,10 @@ def slurp(path):
 
 
 def pattern(fmt):
-    """The lines that a format can print, as a regular expression."""
+    """The lines that a format can print, as a regular expression. A `%s` that touches the text before it adds nothing, or words behind a blank."""
     out, at = "", 0
     for m in FIELD.finditer(fmt):
-        out += re.escape(fmt[at:m.start()]) + ("%" if m[0] == "%%" else ".*" if m[1] in "sc" else r" *-?[0-9a-fA-Fx.+-]+")
+        out += re.escape(fmt[at:m.start()]) + ("%" if m[0] == "%%" else r"(?:\s.*)?" if m[1] == "s" and fmt[:m.start()].strip() and not fmt[m.start() - 1].isspace() else ".*" if m[1] in "sc" else r" *-?[0-9a-fA-Fx.+-]+")
         at = m.end()
     return out + re.escape(fmt[at:])
 
@@ -64,11 +65,15 @@ def ends_of(programs):
     ends, report = {}, {}
     for name, text in sorted(programs.items()):
         if name.endswith(".c"):
-            said = []
-            for m in PRINTF.finditer(text):
-                fmt = "".join(s[1:-1] if s[0] == '"' else "d" for s in re.findall(STRING + r"|PRI\w+", m[1]))
-                said.append((re.sub(r"\\(.)", lambda e: {"n": "\n", "t": "\t"}.get(e[1], e[1]), fmt).rstrip("\n").rpartition("\n")[2], bool(m[3])))
-            last = [f for i, (f, back) in enumerate(said) if (i == len(said) - 1 or back or f.startswith("REFUSED")) and not ROW.match(f)]
+            said, found = [], list(PRINTF.finditer(text))
+            for m in found:
+                fmt = "".join(s[1:-1] if s[0] == '"' else "d" for s in re.findall(STRING + r"|PRI\w+", m[2]))
+                fmt = fmt.replace("%", "%%") if m[1] == "puts" else fmt
+                said.append((re.sub(r"\\(.)", lambda e: {"n": "\n", "t": "\t"}.get(e[1], e[1]), fmt).rstrip("\n").rpartition("\n")[2], bool(m[4])))
+            tail = len(found) - 1               # the last one, and those in the other arms of its `if`
+            while tail > 0 and ELSE.fullmatch(text[found[tail - 1].end():found[tail].start()]):
+                tail -= 1
+            last = [f for i, (f, back) in enumerate(said) if (i >= tail or back or f.startswith("REFUSED")) and not ROW.match(f)]
         else:
             said, last = [], []
             for node in ast.walk(ast.parse(text)):
@@ -128,7 +133,7 @@ def judge(name, body, kind, ends, report):
 def known(text):
     """What `main` needs of the repository: the writers, and the two lists of patterns."""
     files, python = writers(text)
-    here = [os.path.basename(p) for p in glob.glob(os.path.join(HERE, "*_probe.c"))] + python
+    here = [os.path.basename(p) for p in glob.glob(os.path.join(HERE, "*probe.c"))] + python
     ends, report = ends_of({n: slurp(os.path.join(HERE, n)) for n in here})
     return files, [re.compile(pattern(f)) for f in ends], [re.compile(pattern(f)) for f in report]
 
@@ -151,7 +156,7 @@ def main(top, knows):
     return 1 if faults else 0
 
 
-# The last lines of run 51761446901 (2026-12-25, both machines), one for each shape. They are a record, held against what is read from the programs.
+# The last lines of run 51761446901 (2026-12-25, both machines), one for each shape; and the last four, of run 51776700464, of files that no step uploads. They are a record, held against what is read from the programs.
 SEEN = """rows 148 disagreements 1
 rows 960 (fault 24, run 936) disagreements 0
 rows 38 disagreements 0 skipped 2
@@ -165,7 +170,11 @@ rows 396 forms 12
 rows 396 forms 12 faulted 4
 exact mode: 3861 of 3861 lanes read, 3072 normal lanes differ from the canonical value
 exact mode: 900 claimed lanes read, 700 differ from the canonical value
-REFUSED: this processor lacks SHA-NI""".splitlines()
+REFUSED: this processor lacks SHA-NI
+REFUSED p_cvtsi2sd: the bytes at +10 are not the declared instruction
+REFUSED p_mulps: the bytes at +28 are not the declared instruction
+REFUSED: a control failed, so no store reading is evidence
+VERDICT packssdw model (88 of 88)""".splitlines()
 
 
 def selftest():
@@ -245,6 +254,8 @@ def selftest():
     say("prints last" in refused(ends_of, {"a_probe.c": 'int main(void) { printf("DIFF %d\\n", 1); return 1; }'}), "a program whose last line is that of a row is refused")
     got = ends_of({"a_probe.c": 'printf("ok %d\\n", 1); if (x) { printf("REFUSED: %s\\n", y); z(); } printf("DIFF a\\n"); return 1; printf("half; %" PRIu64 "%%\\n", n ? "a;b" : ""); return 0; printf("rows %zu\\n", n);}'})[0]
     say(sorted(got) == ["REFUSED: %s", "half; %d%%", "rows %zu"], "of a C program: its last line, one with a `return` behind it and a refusal, and no line of a row: %s" % sorted(got))
+    got = ends_of({"a_probe.c": 'if (a) printf("ok row\\n"); else printf("no row\\n"); puts("REFUSED: 5%"); if (b) printf("V one %d\\n", b);\n  else if (c) { printf("V two\\n"); }\n  else { printf("V three\\n"); x = 1; }'})[0]
+    say(sorted(got) == ["REFUSED: 5%%", "V one %d", "V three", "V two"], "of a C program: what `puts` says, and each arm of the last `if`, but not those of an earlier one: %s" % sorted(got))
     got = ends_of({"a.py": 'def f():\n    print("brand %s" % 1)\n    if x:\n        print("sum %d" % 2)\n        return 1\n    print("plant %d" % 3)\n    print("all %d" % 4)\n    return 0\n'})[0]
     say(sorted(got) == ["all %d", "sum %d"], "of a Python program: a line with a `return` behind it: %s" % sorted(got))
     print("✅ check_referee_outs selftest" if not bad else "⛔ check_referee_outs selftest: %d arm(s) red" % len(bad))

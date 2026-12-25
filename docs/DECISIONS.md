@@ -52202,9 +52202,11 @@ The other six are `check_claims.py`, `check_evex_mask.py`, `check_corpus_claims.
 
 **The cure as it came was not taken.** It typed two lists, the names of the files that are no reading and the closing lines of the others. Asked against the real files of run 51761446901 it was wrong about three on each such run: `bound_check.out` and `bound_exact.out` close in words that it did not know, and `sha_wk.out` is a plant that must disagree. Its self-test was green, because its good files were made from its own list. So this one asks no file whether its rows agree; the step that writes the file asks that.
 
-**Held by** 32 arms; 28 of 28 mutants are caught. Asked of the 357 files that both machines of that run uploaded: each is accepted whole; cut inside its last line, none is accepted; cut at the end of an earlier line, 15 of 98,127 cuts are accepted. Two of the 15 are in `bitstr.out`, whose program prints two closing lines, and 13 in a report of `--cpuid`.
+**Held by** 34 arms; 34 of 34 mutants are caught. Asked of the 357 files that both machines of that run uploaded: each is accepted whole; cut inside its last line, none is accepted; cut at the end of an earlier line, 15 of 98,127 cuts are accepted. Two of the 15 are in `bitstr.out`, whose program prints two closing lines, and 13 in a report of `--cpuid`.
 
-**Limits.** 190 of the 449 files that `hwprobe.yml` names are uploaded by no step, so a run of the job is the first that reads them. A file of a step with an `if:` may be missing.
+**The first run was red, and rightly not on the stack.** 190 of the 449 files that `hwprobe.yml` names are uploaded by no step, so the check went to a throwaway branch first. There it refused four of 271 files that were whole (run 51776700464): it did not read `puts`, nor `probe.c`, whose name has no other word, nor a verdict that stands in the arms of one `if`. All three are read now, with an arm each. The self-test of that first text was red too, on a row glued to the last line, and I had read its count of good arms for its verdict; a `%s` that touches the text before it is read more narrowly now.
+
+**Limits.** A file of a step with an `if:` may be missing.
 
 **Beside it:** the comment of `scrub.yml` on the gate for prose about Lean results called it no required check. It is one, read at the forge on 12-25.
 
