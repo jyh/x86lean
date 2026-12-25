@@ -17,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ "${1:-}" = --selftest ]; then       # D760: the two promises below, broken in planted trees. No network: the clone itself is not driven.
-  t=$(mktemp -d); trap 'rm -rf "${t:?}"' EXIT; bad=0
+  t=$(mktemp -d "${TMPDIR:-/tmp}/x86lean-kroster.XXXXXX"); trap 'rm -rf "${t:?}"' EXIT; bad=0
   arm() {   # what, the exit code it must have, a word of its answer; the tree is $t/k
     git -C "$t/k" init -q; git -C "$t/k" add -A; git -C "$t/k" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m t
     out=$(bash scripts/setup_k_roster.sh "$t/k" 2>&1) && got=0 || got=$?

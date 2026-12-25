@@ -210,23 +210,11 @@ def git(*a, cwd=ROOT, check=True):
 # today diverge on the next ordinary append to one of them, and the divergence is
 # silent in whichever direction nobody is looking.
 def gated_declarations():
-    """{module: [decl, …]} exactly as `kernel_ceilings.txt` gates them."""
+    """{module: [decl, …]} exactly as `kernel_ceilings.txt` gates them, on whatever machine."""
     out = {}
-    if os.path.exists(CEIL_FILE):
-        for line in open(CEIL_FILE, encoding="utf-8"):
-            p = line.split("#")[0].strip().split()
-            # ⛔ THE MACHINE COLUMN IS STRIPPED HERE TOO, AND IT WAS NOT BEFORE.
-            # This is the THIRD parser of this one file (with `read_ceilings`
-            # here and `kernel_cost.read_ceilings` there), and D194 taught the
-            # column to exactly ONE of them. A `@decl` line carrying `@on` has
-            # SIX fields, matched no branch, and vanished from this map in
-            # silence — so a gated declaration would have quietly stopped being
-            # gated. No registry line used the column yet, which is the only
-            # reason nothing had said so.
-            if len(p) >= 2 and p[-2] == MACHINE_TAG:
-                p = p[:-2]
-            if len(p) == 4 and p[1] == "@decl":
-                out.setdefault(p[0], []).append(p[2])
+    for kind, mod, decl, _, _, _, _ in kernel_cost.parse_ceilings(path=CEIL_FILE):
+        if kind == "decl" and decl not in out.setdefault(mod, []):
+            out[mod].append(decl)
     return out
 
 
@@ -256,6 +244,9 @@ def gated_declarations():
 # 2.4 ms; 8% of it is 0.2 ms, well under the run-to-run spread of anything. So a
 # relative budget is floored by `@floor`, an absolute number, and a unit whose
 # floor still cannot beat the measured spread REFUSES rather than passing.
+_BUDGET_NUM = re.compile(r"[0-9]+(?:\.[0-9]+)?%?")
+
+
 def read_budgets(path):
     """(default, {unit: budget}, floor_ms) where a budget is ("abs"|"rel", value).
 
@@ -274,23 +265,27 @@ def read_budgets(path):
     # the second one silently. The sibling was never swept when the first was fixed.
     # [[feedback-naming-a-defect-is-not-finding-its-siblings]]
     seen = {}
+    # D778: a comment is a '#' at the start of a line or after a space, so `1#5.7%` is a bad number and not the number 1;
+    # `nan` and `inf` are no numbers, because no reading is ever over them; and a number inside the unit is a second budget.
     for n, line in enumerate(open(path, encoding="utf-8"), 1):
-        line = line.split("#")[0].strip()
+        line = re.split(r"(?:^|\s)#", line, maxsplit=1)[0].strip()
         if not line:
             continue
         parts = line.rsplit(None, 1)
         if len(parts) != 2:
-            print(f"⛔ unparseable budget line: {line!r}")
+            print(f"⛔ {path}:{n}: unparseable budget line: {line!r}")
             sys.exit(2)
-        unit, val = parts[0].strip(), parts[1]
+        unit, val = parts
         kind = "rel" if val.endswith("%") else "abs"
-        try:
-            v = float(val[:-1] if kind == "rel" else val)
-        except ValueError:
-            print(f"⛔ budget line does not end in a number or a percentage: {line!r}")
+        if not _BUDGET_NUM.fullmatch(val):
+            print(f"⛔ {path}:{n}: budget line does not end in a number or a percentage: {line!r}")
             sys.exit(2)
+        if "#" in unit or any(_BUDGET_NUM.fullmatch(w) for w in unit.split()):
+            print(f"⛔ {path}:{n}: a '#' or a second number inside the unit's name: {line!r}")
+            sys.exit(2)
+        v = float(val.rstrip("%"))
         if unit in seen:
-            print(f"⛔ DUPLICATE BUDGET LINE for {unit!r} in {path}: line "
+            print(f"⛔ {path}:{n}: DUPLICATE BUDGET LINE for {unit!r}: line "
                   f"{seen[unit]} and line {n}. Two allowances for one unit, and "
                   f"choosing one silently is how a registry comes to disagree "
                   f"with itself.")
@@ -298,7 +293,7 @@ def read_budgets(path):
         seen[unit] = n
         if unit == FLOOR_TAG:
             if kind != "abs":
-                print(f"⛔ {FLOOR_TAG} must be absolute: {line!r}")
+                print(f"⛔ {path}:{n}: {FLOOR_TAG} must be absolute: {line!r}")
                 sys.exit(2)
             floor = v
         elif unit == DEFAULT_TAG:
@@ -1489,50 +1484,13 @@ def read_ceilings():
     returning nothing. Such a unit therefore reads as UNREGISTERED here and is
     refused by name rather than judged against a number that means something
     else."""
-    ceil, seen = {}, {}
-    if not os.path.exists(CEIL_FILE):
-        return ceil
-    for n, line in enumerate(open(CEIL_FILE, encoding="utf-8"), 1):
-        p = line.split("#")[0].strip().split()
-        # ⚖️ THE MACHINE COLUMN IS PART OF THE KEY (helm ruling on D198,
-        # 2026-09-11). An optional trailing `@on <machine>` records the box a
-        # ceiling was measured on, and the entry is keyed by (unit, machine) so
-        # ONE UNIT MAY CARRY A CEILING ON EACH MACHINE THIS GATE RUNS ON.
-        # ⛔ IT USED TO BE KEYED BY UNIT ALONE, AND A SECOND MACHINE'S LINE
-        # SILENTLY OVERWROTE THE FIRST — measured, `(800.0, 'runnervmlun5p')`
-        # surviving a `yukon.lan` line with no warning of any kind. This gate
-        # runs on TWO machines and its registry could name only ONE.
-        # An entry WITHOUT a machine is machine-unknown and is still treated as
-        # ABSENT by the new-unit arm — never as a loose bound.
-        mach = None
-        if len(p) >= 2 and p[-2] == MACHINE_TAG:
-            mach, p = p[-1], p[:-2]
-        if len(p) == 4 and p[1] == "@decl":
-            key, val = (f"{p[0]} @decl {p[2]}", mach), float(p[3])
-        elif len(p) == 3 and p[1] == "@tail":
-            key, val = (f"{p[0]} @residue", mach), float(p[2])
-        elif len(p) == 2:
-            try:
-                key, val = (p[0], mach), float(p[1])
-            except ValueError:
-                continue
-        else:
-            continue
-        # ⛔⛔ A DUPLICATE KEY IS AN ERROR, NOT A LAST-WINS. The whole defect this
-        # ruling repairs was a silent overwrite, so the repair must not leave a
-        # narrower one behind: two lines naming the SAME unit on the SAME machine
-        # disagree about one number and nothing can choose between them.
-        if key in ceil:
-            u, m = key
-            print(f"⛔ DUPLICATE CEILING for {u!r} on "
-                  f"{'no machine' if m is None else m!r}: line {seen[key]} says "
-                  f"{ceil[key]:g} and line {n} says {val:g}. A registry keyed by "
-                  f"(unit, machine) cannot hold two numbers for one key, and "
-                  f"choosing one silently is the defect this key exists to "
-                  f"repair. Delete one line.", file=sys.stderr)
-            sys.exit(2)
-        ceil[key], seen[key] = val, n
-    return ceil
+    # ⚖️ THE MACHINE IS PART OF THE KEY (helm ruling on D198, 2026-09-11): one unit may carry a ceiling on each box this gate
+    # runs on. Keyed by unit alone, a second machine's line overwrote the first and said nothing. An entry without a machine is
+    # still ABSENT to the new-unit arm, never a loose bound. The lines are read, and a second number for one key is refused, by
+    # `kernel_cost.parse_ceilings`, the one reader of the file (D778).
+    names = {"decl": "{} @decl {}", "tail": "{} @residue", "abs": "{}"}
+    return {(names[kind].format(mod, decl), mach): val
+            for kind, mod, decl, val, mach, _, _ in kernel_cost.parse_ceilings(path=CEIL_FILE) if kind in names}
 
 
 # ⭐ LOOKUP IS EXACT, AND DELIBERATELY HAS NO FALLBACK. Under D198 a ceiling that
@@ -3499,6 +3457,13 @@ def selftest():
          "@floor 5\nM plenty\n", 2, "does not end in a number"),
         ("a one-word line REFUSES rather than being skipped",
          "@floor 5\nM\n", 2, "unparseable budget line"),
+        # D778: what `split("#")` and `float` let through, each with its file and line
+        ("control: a comment after a budget is a comment", "@floor 5\nM 50  # why\n", 0, "delta gate: CLEAN"),
+        ("a '#' inside a number REFUSES, and does not cut it to a smaller one", "@floor 5\nM 5#0\n", 2, "budget.txt:2: "),
+        ("a '#' inside a unit REFUSES", "@floor 5\nM 50\nTests.#Coverage 50\n", 2, "budget.txt:3: "),
+        ("two numbers on one line REFUSE", "@floor 5\nM 50 99\n", 2, "budget.txt:2: "),
+        ("`nan` is no budget: nothing is ever over it", "@floor 5\nM nan\n", 2, "does not end in a number"),
+        ("nor is `inf%`", "@floor 5\nM inf%\n", 2, "does not end in a number"),
     ]
     for name, text, want_rc, want in file_arms:
         bf = os.path.join(probe, "budget.txt")
@@ -3766,6 +3731,18 @@ def selftest():
              "X86.Program 396\nX86.Program 975 @on yukon.lan\n",
              None, want={("X86.Program", None): 396.0,
                          ("X86.Program", "yukon.lan"): 975.0})
+    # D778: a line that no reader understands was dropped here in silence, so its unit read as UNREGISTERED or, for
+    # a `@decl`, left the list of gated declarations. Each refuses now, with the file and the line.
+    for _what, _line in (("a third word after the number", "X86.Basic 163 extra"), ("a module with no number", "X86.Basic"),
+                         ("a '#' inside the module", "X86.#Basic 163"), ("a '#' inside the number", "X86.Basic 1#63"),
+                         ("`nan`, which no reading is ever over", "X86.Basic nan"), ("`inf`", "X86.Basic inf"),
+                         ("a `@decl` line with no number", "X86.Basic @decl foo"), ("a word for a number", "X86.Basic @decl foo many")):
+        ceil_arm(f"⛔ {_what} REFUSES with the file and the line", "# head\nX86.Flags 5\n" + _line + "\n", 2, want_text="kernel_ceilings.txt:3: ")
+    ceil_arm("⛔ a module's own ceiling and a `@perRow` one are two numbers for one module", "X86.Basic 163\nX86.Basic @perRow 2\n",
+             2, want_text="DUPLICATE CEILING")
+    ceil_arm("⭐ CONTROL: a comment after a ceiling is a comment", "X86.Basic 163   # why # and more\n  # a line of its own\n", None,
+             want={("X86.Basic", None): 163.0})
+    ceil_arm("⭐ CONTROL: a `@perRow` line is read, and is no ceiling in ms here", "X86.Basic @perRow 2.5\n", None, want={})
     # ⭐ CONTROL: the SHIPPED registry parses without an error. An arm that only
     # ever sees fixtures cannot tell a strict parser from a broken one.
     ceil_arm("⭐ CONTROL — the repository's own registry parses clean",

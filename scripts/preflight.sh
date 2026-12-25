@@ -248,6 +248,10 @@ else printf "  ⛔ FAIL hwprobe/mk_vexsilp_anchors --set-q --check\n"; rc=1; fi
 #   verdict, and RED-BACKWARDS in that same condition still reds it. ~1 s, no Lean, no heavy slot.
 if python3 hwprobe/reach_table.py --selftest-static >/dev/null 2>&1; then printf "  ok   hwprobe/reach_table --selftest-static\n"
 else printf "  ⛔ FAIL hwprobe/reach_table --selftest-static\n"; rc=1; fi
+# D778: the arms of the kernel-cost gate that profile nothing, 40 s and no Lean. CI has them in a job of their own; here nothing ran them, and three
+#   files stood on a branch for a day with a red that only the next pull request would have shown.
+if python3 scripts/kernel_cost.py --selftest-static >/dev/null 2>&1; then printf "  ok   kernel_cost --selftest-static\n"
+else printf "  ⛔ FAIL kernel_cost --selftest-static\n"; rc=1; fi
 # ⛔⛔ ADDED 2026-10-18 (paris, D345's red on #108): every `python3 <script>.py … --check…` command in
 #   ci.yml, READ FROM ci.yml rather than listed here. The hand list above is a subset of CI and
 #   rots: on #108 CI reddened on `p2_roster.py --check` (a derived doc V7 never regenerated) while

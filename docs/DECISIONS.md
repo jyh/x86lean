@@ -52030,3 +52030,25 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 **Why not the third.** `build` would have to wait for another job. Check 16 refuses that, because the red of the other job would skip `build` whole.
 
 **Owed:** the rehearsal, run 51759864565 on a throwaway branch: one job builds the binary and two of the twenty shards run it. It had not ended when this was written, and no pull request takes this change before it is green. The price after the change is read on the next pull request that runs the shards.
+
+## D778 — Row 550, item 118 (O114): one reader for each of three lists (12-25, paris z179)
+
+**What it is about.** Three files that gates read had nine readers between them: `kernel_ceilings.txt` five, `kernel_delta_budget.txt` two, `docs/CLAIMS.tsv` two. paris-gemini drove fourteen odd lines through them, and on twelve the readers of one file did not agree. The files as they stand hold no such line, so no verdict was wrong.
+
+| file | its one reader | who goes through it |
+|---|---|---|
+| `kernel_ceilings.txt` | `kernel_cost.parse_ceilings` | `read_ceilings`, `generous_ceilings`, `unwritable_entries`; `kernel_delta.read_ceilings`, `gated_declarations` |
+| `kernel_delta_budget.txt` | `kernel_delta.read_budgets` | the gates, and `p2_batch_size.py` |
+| `docs/CLAIMS.tsv` | `check_claims.rows` | `check_claims.py`, and `claims_drift.py` |
+
+**What stands now.** A line that is not understood stops the run with the file and the line. Before, some readers dropped it: a `@decl` line with a slip in it left the list of gated declarations, and a claim with a missing field was not asked for drift.
+- A comment is a `#` at the start of a line or after a space. `1#63` was read as the number 1.
+- **`nan` and `inf` are no numbers. This one is not on the page:** `float` takes both words, and the delta gate said CLEAN on a budget of `inf%`, because nothing is over it.
+- Two numbers for one key are refused by each reader. One of them took the last.
+- A sixth field in `CLAIMS.tsv` was cut off in silence.
+
+**Held by** arms on planted files, written first: on the old readers all of them were red but the controls. The ten values that the callers read from the real files are the same, byte for byte, before and after.
+
+**Found on the way.** The arm that asks every temporary directory for a name of ours was red on this branch: `check_flag_vecs.py`, `tier_isolation.py` and `setup_k_roster.sh` had made three without one, since D752 and D760. It runs in CI only, in a step that needs no Lean, and nothing on a developer's machine ran it. The three have names, and `preflight.sh` runs the step.
+
+**Not read here:** `kernel_cost.py --selftest` whole. It profiles Lean, and the disk of this box holds every Lean build. Its callers of the changed functions were read, each. CI runs it at the next pull request.

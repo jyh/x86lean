@@ -17,21 +17,15 @@ Usage:  claims_drift.py [--at REV] [--paper-only]
 """
 import argparse, os, subprocess, sys, tempfile
 
+import check_claims
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TSV = os.path.join(ROOT, "docs", "CLAIMS.tsv")
 
 
 def rows(path=TSV):
-    out = []
-    for ln in open(path, encoding="utf-8"):
-        if not ln.strip() or ln.startswith("#"):
-            continue
-        f = ln.rstrip("\n").split("\t")
-        if f[0] == "id" or len(f) < 4:
-            continue
-        out.append({"id": f[0], "value": f[1], "sha": f[2], "cmd": f[3],
-                    "appears": f[4] if len(f) > 4 else ""})
-    return out
+    """check_claims' own rows, by name. A short row stops the run: until D778 it was dropped here, and its figure was not asked."""
+    return [dict(zip(("id", "value", "sha", "cmd", "appears"), r)) for r in check_claims.rows(path, strict=True)]
 
 
 def derive(cmd, sha, cwd=ROOT):
@@ -69,6 +63,19 @@ def selftest():
         s2 = subprocess.run(["git", "rev-parse", "HEAD"], cwd=t, capture_output=True, text=True).stdout.strip()
         cmd = 'git show "$SHA":f.txt | wc -l | tr -d " "'
         r = [{"id": "lines", "value": "2", "sha": s1, "cmd": cmd, "appears": "paper"}]
+        def read(body):
+            p = os.path.join(t, "claims.tsv")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("id\tvalue\tsha\tcommand\tappears_in\n" + body)
+            try:
+                return rows(p)
+            except SystemExit as e:
+                return str(e.code)
+        good = f"lines\t2\t{s1}\t{cmd}\tpaper\n"
+        arm("control: a row of five fields is read, and an indented comment is a comment", read("  # a\t1\t2\t3\t4\n" + good) == r)
+        for n, short in ((3, "a\t1\tdeadbeef"), (4, "a\t1\tdeadbeef\techo 1"), (6, "a\t1\tdeadbeef\techo 1\tpaper\tmore")):
+            got = read(good + short + "\n")
+            arm(f"a row of {n} fields is refused with the file and the line, never dropped (D778)", isinstance(got, str) and "claims.tsv:3: " in got)
         arm("control: the pinned sha re-derives its own value (SAME)", drift(r, s1, t)[0][1] == "SAME")
         arm("a later sha where the figure grew reads MOVED, with the new value",
             drift(r, s2, t)[0][1:] == ("MOVED", "3"))
@@ -85,7 +92,7 @@ def selftest():
         except UnicodeDecodeError:
             st = ("CRASH",)
         arm("a non-UTF-8 byte on a command's stderr is judged (MOVED, 3), not a crash", st == ("MOVED", "3"))
-    print("claims_drift selftest: %s (5 arms)" % ("CLEAN" if not bad else "FAIL"))
+    print("claims_drift selftest: %s (9 arms)" % ("CLEAN" if not bad else "FAIL"))
     return 1 if bad else 0
 
 

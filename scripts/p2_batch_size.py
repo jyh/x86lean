@@ -71,7 +71,7 @@ and it has been checked against exactly one real batch.  Treat a number here as
 a batch-sizing estimate, never as a merge verdict — the merge gate is
 `kernel_delta.py` and nothing here replaces it.
 """
-import argparse, os, re, statistics, subprocess, sys
+import argparse, contextlib, io, os, re, statistics, subprocess, sys, tempfile
 import lean_route  # desk MB: routed through scripts/lean_route.py (fleet lock on a shared seat, bare lake on a runner)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -85,12 +85,39 @@ B34_PRE, B34_POST, B34_DELTA = (134, 239, 954), (144, 260, 977), 230.0
 
 
 def read_budget_pct():
-    """The unit's budget, READ from the gate's own file, never pinned here."""
-    for ln in open(BUDGET_FILE, encoding="utf-8"):
-        ln = ln.strip()
-        if ln.startswith(UNIT + " ") and ln.endswith("%"):
-            return float(ln[len(UNIT):-1])
-    raise SystemExit("⛔ REFUSING: no budget line for %r in %s" % (UNIT, BUDGET_FILE))
+    """The unit's budget, READ from the gate's own file by the gate's own reader (D778), never pinned here."""
+    import kernel_delta
+    budget = kernel_delta.read_budgets(BUDGET_FILE)[1].get(UNIT)
+    if budget is None or budget[0] != "rel":
+        raise SystemExit("⛔ REFUSING: no percentage for %r in %s" % (UNIT, BUDGET_FILE))
+    return budget[1]
+
+
+# D778: (what, a budget file's text, the percentage or None for a refusal)
+BUDGET_CASES = [("a plain line", "@floor 6\n%s 15.7%%\n" % UNIT, 15.7),
+                ("a tab before the number", "@floor 6\n%s\t15.7%%\n" % UNIT, 15.7),
+                ("a comment after the number", "@floor 6\n%s 15.7%%  # note\n" % UNIT, 15.7),
+                ("two lines for the unit", "@floor 6\n%s 15.7%%\n%s 99%%\n" % (UNIT, UNIT), None),
+                ("a second number", "@floor 6\n%s 15.7%% 99%%\n" % UNIT, None),
+                ("a budget in ms", "@floor 6\n%s 15\n" % UNIT, None),
+                ("no line for the unit", "@floor 6\nX86.Basic 5%\n", None)]
+
+
+def _budget_case(body):
+    global BUDGET_FILE
+    with tempfile.TemporaryDirectory(prefix="x86lean-p2budget-") as d:
+        saved, BUDGET_FILE = BUDGET_FILE, os.path.join(d, "budget.txt")
+        try:
+            with open(BUDGET_FILE, "w", encoding="utf-8") as fh:
+                fh.write(body)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return read_budget_pct()
+        except SystemExit:
+            return None
+        except Exception as e:                                   # neither a number nor a refusal
+            return repr(e)
+        finally:
+            BUDGET_FILE = saved
 
 
 def shipped_shape():
@@ -242,7 +269,7 @@ def cmd_calibrate(args):
 
 
 def cmd_check():
-    """The CI-cheap half: the three arms that need no Lean toolchain.
+    """The CI-cheap half: the four arms that need no Lean toolchain.
 
     ⛔ These are the arms that would have caught the defect this file exists for.
     It was never a wrong measurement — it was PROSE: a rule keyed to the wrong
@@ -264,6 +291,12 @@ def cmd_check():
     except Exception as e:
         print("⛔ the shipped shape is unreadable (%s) — a moved literal" % e)
         bad.append("shape")
+    wrong = [w for w, body, want in BUDGET_CASES if _budget_case(body) != want]
+    if not wrong:
+        print("✅ the budget is read as the gate reads it, on %d planted files" % len(BUDGET_CASES))
+    else:
+        print("⛔ the budget is not read as the gate reads it: " + "; ".join(wrong))
+        bad.append("budget-cases")
     q = os.path.join(ROOT, "docs", "QUEUE.md")
     txt = open(q, encoding="utf-8").read() if os.path.exists(q) else ""
     if "p2_batch_size.py" in txt:
@@ -271,7 +304,7 @@ def cmd_check():
     else:
         print("⛔ docs/QUEUE.md states a batch size without naming the tool that derives it")
         bad.append("queue-price-unsourced")
-    print("\ncheck: %d/3 arms green" % (3 - len(bad)))
+    print("\ncheck: %d/4 arms green" % (4 - len(bad)))
     return 1 if bad else 0
 
 
@@ -340,7 +373,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--selftest", action="store_true", help="run the arms and exit")
     ap.add_argument("--check", action="store_true",
-                    help="the three arms that need no Lean toolchain (CI)")
+                    help="the four arms that need no Lean toolchain (CI)")
     ap.add_argument("--calibrate", action="store_true",
                     help="replay P2 batch 34 and require the plant to reproduce its real delta")
     ap.add_argument("--shape", help="rows/runs/vectors override (default: read from the tree)")

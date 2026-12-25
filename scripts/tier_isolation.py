@@ -161,7 +161,7 @@ def selftest():
     ]
     bad = 0
     for what, change, want, words, old in arms:
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory(prefix="x86lean-tier-") as d:
             for p, text in {**good, **change}.items():
                 if text is not None:
                     os.makedirs(os.path.dirname(os.path.join(d, p)), exist_ok=True)

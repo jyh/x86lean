@@ -1329,7 +1329,7 @@ TEXT = {}  # the files of the tree, read once by the self-test before its worker
 
 def drive(edits, drop=None):
     """rc, and what `check` says of the tree with these edits, or without the file `drop`."""
-    with tempfile.TemporaryDirectory(prefix="flag-vecs-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="x86lean-flagvecs-") as tmp:
         for f, body in TEXT.items():
             if f == drop:
                 continue

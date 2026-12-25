@@ -1490,6 +1490,62 @@ def emit_json():
     return 0
 
 
+_CEIL_NUM = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+
+
+def parse_ceilings(path=None, text=None):
+    """THE ONE READER of `kernel_ceilings.txt` (D778): [(kind, module, declaration, value, machine, line number, the line)],
+    kind one of abs, perRow, decl, tail. `read_ceilings`, `generous_ceilings` and `unwritable_entries` here and
+    `read_ceilings` and `gated_declarations` in kernel_delta.py all go through it.
+
+    Five loops read this file until then, and on fourteen odd lines they did not agree: one dropped a line that it did not
+    know, so a gated declaration was gated no more, and one took the last of two numbers for a key.
+    ⇒ 🔑 A FORMAT CHANGE IS A CLAIM ABOUT EVERY PARSER OF THAT FORMAT: D194 taught the `@on` column to one of three.
+
+    A LINE THAT IS NOT UNDERSTOOD STOPS THE RUN, rc 2, with the file and the line. A comment is a '#' at the start of a line
+    or after a space, so `1#63` is a bad number and not the number 1. `nan` and `inf` are no numbers: no reading is over them.
+    A KEY NAMES WHERE THE VALUE LANDS (D199): a module's own ceiling (abs or perRow), its @tail, one @decl of it, each for one
+    machine or for none. Two lines with one key disagree about one number, and nothing can choose between them."""
+    src = path or CEIL_FILE
+    if text is None:
+        if not os.path.exists(src):
+            return []
+        with open(src, encoding="utf-8") as fh:
+            text = fh.read()
+
+    def die(n, why):
+        print(f"⛔ {src}:{n}: {why}", file=sys.stderr)
+        sys.exit(2)
+
+    out, seen = [], {}
+    for n, raw in enumerate(text.splitlines(), 1):
+        body = re.split(r"(?:^|\s)#", raw, maxsplit=1)[0].strip()
+        if not body:
+            continue
+        p, mach = body.split(), None
+        if len(p) >= 2 and p[-2] == MACHINE_TAG:
+            mach, p = p[-1], p[:-2]
+        if len(p) == 4 and p[1] == DECL_TAG:
+            kind, mod, decl, val = "decl", p[0], p[2], p[3]
+        elif len(p) == 3 and p[1] in (TAIL_TAG, PER_ROW_TAG):
+            kind, mod, decl, val = "tail" if p[1] == TAIL_TAG else "perRow", p[0], None, p[2]
+        elif len(p) == 2:
+            kind, mod, decl, val = "abs", p[0], None, p[1]
+        else:
+            die(n, f"unparseable ceiling line: {body!r}")
+        if "#" in mod + (decl or "") + (mach or ""):
+            die(n, f"a '#' inside a name, and no space before it: {body!r}")
+        if not _CEIL_NUM.fullmatch(val):
+            die(n, f"unparseable ceiling line, {val!r} is not a number: {body!r}")
+        key = ("mod" if kind in ("abs", "perRow") else kind, mod, decl, mach)
+        if key in seen:
+            die(n, f"DUPLICATE CEILING for {' '.join(x for x in (mod, decl and DECL_TAG, decl, kind == 'tail' and TAIL_TAG) if x)!r} on "
+                   f"{'no machine' if mach is None else repr(mach)}: line {seen[key][0]} says {seen[key][1]} and line {n} says {val}. Delete one.")
+        seen[key] = (n, val)
+        out.append((kind, mod, decl, float(val), mach, n, raw.strip()))
+    return out
+
+
 def unwritable_entries(path):
     """Registry lines `--register` cannot reproduce, as (line, why) strings.
 
@@ -1498,23 +1554,9 @@ def unwritable_entries(path):
     run — and a gate with no callable surface cannot be armed, which means in
     practice it is never driven red. [[feedback-a-gate-with-no-callable-surface]]
     """
-    out = []
-    if not os.path.exists(path):
-        return out
-    for line in open(path, encoding="utf-8"):
-        p = line.split("#")[0].strip().split()
-        if len(p) >= 2 and p[-2] == MACHINE_TAG:
-            out.append(f"{line.strip()}   (machine column)")
-        elif len(p) == 4 and p[1] == DECL_TAG:
-            out.append(f"{line.strip()}   (@decl ceiling)")
-        elif len(p) == 3 and p[1] == TAIL_TAG:
-            out.append(f"{line.strip()}   (@tail ceiling)")
-    return out
-
-
-_CEIL_LINE = re.compile(
-    r"^(?P<key>\S+(?:\s+@decl\s+\S+|\s+@tail)?)\s+(?P<val>\d+(?:\.\d+)?)"
-    r"(?:\s+" + re.escape("@on") + r"\s+\S+)?\s*$")
+    why = {"decl": "@decl ceiling", "tail": "@tail ceiling"}
+    return [f"{raw}   ({'machine column' if mach is not None else why[kind]})"
+            for kind, _, _, _, mach, _, raw in parse_ceilings(path=path) if mach is not None or kind in why]
 
 
 def _fake_lean_link(d, body="import sys, time\ntime.sleep(float(sys.argv[1]))\n"):
@@ -1536,105 +1578,40 @@ def _fake_lean_link(d, body="import sys, time\ntime.sleep(float(sys.argv[1]))\n"
 
 def generous_ceilings(text, factor=100):
     """The selftest control's probe file (D227): one machine-less line per ceiling key, at
-    `factor` times the largest value any line gives that key. Comments are dropped; a data
-    line this pattern does not recognise is kept VERBATIM, so a new directive reaches the
-    parser unchanged rather than silently vanishing from the control."""
-    best, order, other = {}, [], []
-    for raw in text.splitlines():
-        line = raw.split("#", 1)[0].rstrip()
-        if not line.strip():
+    `factor` times the largest value any line gives that key. Comments are dropped; a `@perRow`
+    line is kept as it stands, because its number is not in ms of the whole module."""
+    best, other = {}, []
+    for kind, mod, decl, val, _, _, raw in parse_ceilings(text=text):
+        if kind == "perRow":
+            other.append(re.split(r"\s#", raw, maxsplit=1)[0].rstrip())
             continue
-        m = _CEIL_LINE.match(line.strip())
-        if not m:
-            other.append(line)
-            continue
-        k, v = m.group("key"), float(m.group("val"))
-        if k not in best:
-            order.append(k)
-        best[k] = max(best.get(k, 0.0), v)
-    return "\n".join(other + [f"{k} {int(best[k] * factor)}" for k in order]) + "\n"
+        k = f"{mod} {DECL_TAG} {decl}" if kind == "decl" else f"{mod} {TAIL_TAG}" if kind == "tail" else mod
+        best[k] = max(best.get(k, 0.0), val)
+    return "\n".join(other + [f"{k} {int(v * factor)}" for k, v in best.items()]) + "\n"
 
 
 def read_ceilings():
-    """Returns ({module: (kind, value)}, {module: {decl: ms}}, {module: tail_ms})."""
-    d, decls, tails, cand = {}, {}, {}, {}
-    if os.path.exists(CEIL_FILE):
-        for line in open(CEIL_FILE, encoding="utf-8"):
-            line = line.split("#")[0].strip()
-            if not line:
-                continue
-            parts = line.split()
-            # ⛔⛔ THE MACHINE COLUMN, AND THIS PARSER DID NOT KNOW IT EXISTED.
-            # D194 added an optional trailing `@on <machine>` to
-            # `kernel_ceilings.txt` and taught exactly ONE of this file format's
-            # THREE parsers about it. Here, `X86.Program 396 @on yukon.lan` is
-            # four fields whose second is not `@decl`, so it fell to the `else`
-            # and EXITED 2 — on the profiler that produces every gated number in
-            # this campaign. It never fired because no registry line used the
-            # column yet, and the first line to use one is the one D198's ruling
-            # orders written. Driven before the fix: exit 2, "unparseable
-            # ceiling line". [[feedback-naming-a-defect-is-not-finding-its-siblings]]
-            # ⇒ 🔑 A FORMAT CHANGE IS A CLAIM ABOUT EVERY PARSER OF THAT FORMAT,
-            #   AND A COLUMN WITH NO USERS BREAKS NOTHING UNTIL IT HAS ONE.
-            mach = None
-            if len(parts) >= 2 and parts[-2] == MACHINE_TAG:
-                mach, parts = parts[-1], parts[:-2]
-            # A ceiling naming ANOTHER box is not this box's bound. It is skipped
-            # rather than applied, which matches the delta gate's ABSENT rule; a
-            # machine-less entry still applies everywhere, as it always has.
-            # ⭐ …except the host's CLASS (D396, row 69): a `@on runner-pool` line is this box's when this box is a
-            # hosted runner. katmai and yukon have no class, so a pool line stays another box's there.
-            if mach is not None and mach != this_machine() and mach != machine_class(this_machine()):
-                continue
-            # ⛔⛔ THE PRECEDENCE KEY IS THE DESTINATION, NOT THE LINE SHAPE.
-            # My first cut derived it from the line's ARITY — `parts[0]` for a
-            # two-field plain line and `parts[0]` again for a three-field
-            # `@tail` — which collapses TWO DIFFERENT DESTINATIONS (`d[module]`
-            # and `tails[module]`) onto one key. A machine-specific `@tail` would
-            # then suppress a machine-LESS PLAIN ceiling for the same module, and
-            # the reverse. The helm caught it in the diff read; it was not
-            # reachable on the registry as it stands (18 modules, 3 decls, 1 tail,
-            # no overlap), which is exactly why it would have waited.
-            # ⇒ 🔑 A PRECEDENCE KEY MUST NAME WHERE THE VALUE LANDS. Deriving it
-            #   from the line's shape is a guess that happens to agree for three
-            #   of four shapes, and agreement on a sample is not a key.
-            if len(parts) == 4 and parts[1] == DECL_TAG:
-                dest, kind, val = ("decls", parts[0], parts[2]), None, float(parts[3])
-            elif len(parts) == 3 and parts[1] == TAIL_TAG:
-                dest, kind, val = ("tails", parts[0]), None, float(parts[2])
-            elif len(parts) == 3 and parts[1] == PER_ROW_TAG:
-                dest, kind, val = ("d", parts[0]), "perRow", float(parts[2])
-            elif len(parts) == 2:
-                dest, kind, val = ("d", parts[0]), "abs", float(parts[1])
-            else:
-                print(f"⛔ unparseable ceiling line: {line!r}")
-                sys.exit(2)
-            # ⭐ TWO PASSES, SO PRECEDENCE IS A DECISION AND NOT A SIDE EFFECT.
-            # The first cut skipped a generic line when a specific one had been
-            # seen, and let a specific line WIN by overwriting — a skip in one
-            # direction and a write in the other. The OUTCOME was already
-            # order-independent, but the MECHANISM was not uniform, and the
-            # comment claimed more than the code did. The helm read the diff and
-            # said so. Collecting candidates and resolving once removes the
-            # asymmetry instead of documenting it.
-            # ⇒ 🔑 WHEN THE COMMENT IS STRONGER THAN THE CODE, RAISE THE CODE.
-            cand.setdefault(dest, []).append((0 if mach is None else 2 if mach == this_machine() else 1, kind, val))
-    # ⚖️ RESOLUTION, stated in full: a ceiling NAMED for this box beats a
-    # machine-less one wherever either sits in the file. Among entries of the
-    # SAME specificity the last line wins, exactly as this parser has always
-    # behaved — that is the one place order still decides, and it is now the
-    # only one. `kernel_delta` REFUSES such a duplicate outright; this parser
-    # deliberately does not change its contract in a commit about the column.
-    # ⭐ Specificity is now three levels (row 69): the exact host (2) > its class (1) > machine-less (0).
-    for dest, entries in cand.items():
-        top = max(e[0] for e in entries)
-        kind, val = [e for e in entries if e[0] == top][-1][1:]
-        if dest[0] == "decls":
-            decls.setdefault(dest[1], {})[dest[2]] = val
-        elif dest[0] == "tails":
-            tails[dest[1]] = val
+    """Returns ({module: (kind, value)}, {module: {decl: ms}}, {module: tail_ms}), for this box.
+
+    A line for ANOTHER box is no bound here and is passed over; a line for no box holds everywhere; a line for a CLASS of
+    boxes (`@on runner-pool`, D396, row 69) holds on a hosted runner. Of the lines for one destination the most specific
+    wins wherever it stands in the file: this host, then its class, then none. Equals can not meet: the reader refuses them."""
+    me, cls, best = this_machine(), machine_class(this_machine()), {}
+    for kind, mod, decl, val, mach, _, _ in parse_ceilings():
+        if mach is not None and mach not in (me, cls):
+            continue
+        rank = 0 if mach is None else 2 if mach == me else 1
+        dest = ("mod" if kind in ("abs", "perRow") else kind, mod, decl)
+        if dest not in best or rank > best[dest][0]:
+            best[dest] = (rank, kind, val)
+    d, decls, tails = {}, {}, {}
+    for (where, mod, decl), (_, kind, val) in best.items():
+        if where == "decl":
+            decls.setdefault(mod, {})[decl] = val
+        elif where == "tail":
+            tails[mod] = val
         else:
-            d[dest[1]] = (kind, val)
+            d[mod] = (kind, val)
     return d, decls, tails
 
 # ⭐⭐ THE ARMS FOR THE THREE THINGS ADDED BY QUEUE ITEMS 4d / 7 / 8 (D151).
@@ -1727,6 +1704,38 @@ def conditions_selftest():
                 and machine_class("ip-\u0661\u0660-0-131-128") is None,
                 "…and `kip-10-0-1-2`, `ip-10-0-131`, `ip-10-0-131-128x` and an Arabic-Indic-digit host are not "
                 "(a full match on four ASCII-digit groups)"))
+
+    # ⛔ ARM 0c (D778) — ONE READER. `read_ceilings`, `generous_ceilings` and `unwritable_entries` read this file three ways:
+    # the last two dropped a line that they did not know, and this one took the last of two numbers for one key.
+    def _refuses(fn, body, want):
+        import contextlib as _cx, io as _io, tempfile as _t2
+        with _t2.TemporaryDirectory(prefix="x86lean-ceilone-") as _dd:
+            _p = os.path.join(_dd, "kernel_ceilings.txt")
+            with open(_p, "w", encoding="utf-8") as fh:
+                fh.write(body)
+            global CEIL_FILE
+            _s, CEIL_FILE, _b = CEIL_FILE, _p, _io.StringIO()
+            try:
+                with _cx.redirect_stdout(_b), _cx.redirect_stderr(_b):
+                    fn(_p, body)
+            except SystemExit as e:
+                return e.code == 2 and want in _b.getvalue()
+            finally:
+                CEIL_FILE = _s
+            return want is None
+    _readers = {"read_ceilings": lambda p, b: read_ceilings(), "generous_ceilings": lambda p, b: generous_ceilings(b),
+                "unwritable_entries": lambda p, b: unwritable_entries(p)}
+    for _what, _body, _want in (("a word after the number", "X86.Flags 5\nX86.Basic 163 extra\n", "kernel_ceilings.txt:2: "),
+                                ("two numbers for one module", "X86.Basic 163\nX86.Basic 999\n", "DUPLICATE CEILING"),
+                                ("`nan`", "X86.Basic nan\n", "kernel_ceilings.txt:1: "),
+                                ("a '#' inside a number", "X86.Basic 1#63\n", "kernel_ceilings.txt:1: ")):
+        _no = [k for k, fn in _readers.items() if not _refuses(fn, _body, _want)]
+        out.append((not _no, f"D778: {_what} is refused with the file and the line by each of the three readers here" + (f" (not by {', '.join(_no)})" if _no else "")))
+    out.append((all(_refuses(fn, "X86.Basic 163  # why\nX86.Syntax @perRow 2.5\nX86.Basic @decl f 9 @on katmai\n", None) for fn in _readers.values()),
+                "CONTROL: a comment, a `@perRow` line and a line for another box are read by all three"))
+    _g = generous_ceilings("X86.Basic 163  # why\nX86.Basic 200 @on katmai\nX86.Syntax @perRow 2.5\nX86.Basic @decl f 9 @on katmai\n")
+    out.append((sorted(_g.split("\n")) == ["", "X86.Basic 20000", "X86.Basic @decl f 900", "X86.Syntax @perRow 2.5"],
+                "`generous_ceilings`: 100 times the largest of each key, no machine, and the `@perRow` line as it stood"))
 
     # ⛔ ARM 1 — THE DELEGATION IS REAL, NOT A COMMENT SAYING SO.  `conditions()`
     # claims to get its idle % from `threads_ab.idle_pct` rather than from a

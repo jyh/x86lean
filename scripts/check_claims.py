@@ -58,7 +58,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TSV = os.path.join(ROOT, "docs", "CLAIMS.tsv")
 
 
-def rows(path=TSV):
+def rows(path=TSV, strict=False):
+    """[(id, value, sha, command, appears_in)]: THE ONE READER of docs/CLAIMS.tsv (D778). A row that has not five fields is
+    a `__MALFORMED__` one, which `check` makes a finding; with `strict`, for a caller that has no findings, it stops the run."""
     out = []
     for ln, raw in enumerate(open(path, encoding="utf-8"), 1):
         line = raw.rstrip("\n")
@@ -67,11 +69,14 @@ def rows(path=TSV):
         parts = line.split("\t")
         if parts[0] == "id":
             continue
-        if len(parts) < 5:
+        if len(parts) != 5:
             # the line TEXT goes in the `cmd` slot, because that is the slot the
             # finding message reads. (Caught by the selftest when the column count
             # changed from 4 to 5 and this tuple was not re-ordered with it.)
-            out.append(("__MALFORMED__", ln, None, line, None))
+            why = f"malformed row (needs 5 tab-separated fields, got {len(parts)})"
+            if strict:
+                raise SystemExit(f"⛔ {path}:{ln}: {why}: {line[:60]!r}")
+            out.append(("__MALFORMED__", ln, why, line, None))
             continue
         out.append((parts[0], parts[1], parts[2], parts[3], parts[4]))
     return out
@@ -236,7 +241,7 @@ def check(path=TSV, cwd=ROOT, verbose=True):
         return ["the manifest carries NO claims — a gate with no subject must refuse, not pass"], 0
     for cid, val, sha, cmd, where in rs:
         if cid == "__MALFORMED__":
-            findings.append(f"line {val}: malformed row (needs 5 tab-separated fields): {cmd[:60]!r}")
+            findings.append(f"{path}:{val}: {sha}: {cmd[:60]!r}")
             continue
         n += 1
         # ⛔ A PINNED SHA ABSENT FROM THE CLONE IS A FINDING, NEVER A PASS. A
@@ -338,6 +343,11 @@ def selftest():
     f, _ = with_tsv(base + "broken_row_without_tabs\n")
     arm("PLANT: a malformed row is a finding, not silently dropped",
         any("malformed" in x for x in f), str(f))
+
+    # D778: a sixth column was cut off in silence, and the finding named a line of no file.
+    f, _ = with_tsv(base + "six\t1\t7bb57ee\techo 1\tREADME.md\tone more\n")
+    arm("PLANT: a row of SIX fields is a finding too, with the file and the line",
+        any("malformed" in x and f".tsv:{len(base.splitlines()) + 1}: " in x and "got 6" in x for x in f), str(f))
 
     # ⛔ AN EMPTY MANIFEST MUST REFUSE. A gate with no subject that returns 0 is
     # the "n/n over a subset" defect: complete over nothing.
