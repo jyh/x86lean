@@ -51749,4 +51749,18 @@ reader-gemini read D754 against its runs, and gemini drove what it found. The fi
 - **D720 P5:** the three places are set A's. The sweep of set C found none.
 - **The rule on `ku`** (CLAUDE.md) said "in `ku`" of every module. In `X86.Theorems`, `X86.Syntax` and `X86.Basic` the count does not see much of the kernel's time: 906 of 1,328 ms there, 68 %, are outside it (`scripts/ku_delta.py`, its header). There the seal is in ms as well. Its "six of fifteen such" counted predictions that are not about the cost of one decision.
 
-**Not taken here:** the row shape `m,r — no alignment rule, not modelled`, which keeps its tier because the rule reads the first words behind the dash. No row says so today. It goes with the four points of line 289 on the same rule.
+The page's one shape for the script, `m,r — no alignment rule, not modelled`, is in D759.
+
+## D759 — Line 289 (O114): the rule on rows that deny a form, four holes (12-24, paris z168)
+
+**What it is about.** D753 refuses a row of COVERAGE.md that has a tier and denies a form in the same breath. reader-gemini and gemini planted more such rows and drove them. None of the shapes stands on the page today, and no line of the evidence table moves.
+- **A denial behind a `;`.** In "proved, not vectored; x,m is not modelled" the form behind the `;` was not asked. A clause that begins with operands is asked now, as a piece is.
+- **A denial behind an excuse.** "m,r — no alignment rule, not modelled" kept its tier, for the rule read the first words behind the dash and they were excused. It reads on behind them now, over a comma, an "and" or a "but". Not over a bracket: "x,m — (NOT DEST) AND SRC" is a function, and three true rows say it.
+- **An excuse that excuses nothing.** The check for one asked whether its words stand anywhere on the page. Seven of the eighteen could stop excusing any row and it would say nothing. It asks the rows now: each phrase must let a row through that is refused without it. All eighteen do.
+- **The refusal's own advice opened the hole.** It said to put the denial in a piece of its own; then the form stays in the list and keeps its tier. It says now to take the form out of the list.
+
+**Held by** two new arms, six new sentences in two others, and the two arms of the check for excuses written again; ten changes to the rule, one at a time and in memory, are each red. In the first round five were green: two showed code that nothing needs, which is gone, and three had no arm.
+
+**Not cured, and it can not be here:** VPALIGNR lists `x,x,m,i` and names VEX.256 for its register form alone, so the YMM form from memory has a tier that it should not have. SHLD, SHRD and BSWAP are of the kind too. They go with D753's eight rows: their text is in Coverage.lean and needs a build.
+
+**What it does not say.** A row that lists a form and denies it in plain words elsewhere ("the memory form is not modelled") is still not seen.
