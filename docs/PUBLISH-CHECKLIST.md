@@ -1,5 +1,8 @@
 # x86lean — PUBLICATION CHECKLIST
 
+*A record of the days before 2026-09-10, when the repository became public. What it calls open was settled that day: the word on §1a came, all
+eight rows are in `scripts/private_paths_history_baseline.tsv` (`64ecb39`), and the `--history` arm runs in CI. The text below is as it was.*
+
 x86lean is a PERSONAL-lane repository **destined to be public** (fleet map; this repo's
 `CLAUDE.md` from commit 1). Today `origin` is PRIVATE. This file is what must be true, and
 what must be DECLARED, on the day that changes.
@@ -41,7 +44,7 @@ the trunk and is **not** charged: it introduced no content of its own.
 The ruling was taken over a set of **SEVEN**. Row 1 is not in it. It was not withheld — it
 was **unmeasurable by the instrument that produced the seven**: that number came from
 `--range <root>..HEAD`, whose file arm is a two-dot NET diff and therefore cannot see the
-range's first commit at all (`docs/QUEUE.md` PUB-1; `docs/DECISIONS.md` D182).
+range's first commit at all (`docs/QUEUE-2026.md` PUB-1; `docs/DECISIONS.md` D182).
 
 ⇒ **Owed by the Captain, filed on the blocked-on-captain register as `pub1-baseline-scope`
 since 2026-09-09:** whether "accept" covers row 1, and whether recording it in

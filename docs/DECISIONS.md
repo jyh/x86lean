@@ -51859,3 +51859,17 @@ paris-gemini read the page sentence by sentence (item 82), and I read both at th
 **Held by** 14 new arms and 8 changes to the new code of the flag gate, one at a time, each red. Two were green at first: one showed an `open` in the line of a `section`, which has an arm now, and one a case that nothing needs, which is gone.
 
 **Still open, declared and not cured** (none of the tree has them): a type inside a tuple pattern, a reader that is kept in a record or a list and called from `step` itself, an instance made by an attribute, `optParam`, and the last words of `statesFor`; in `check_selftests_run.py` a self-test behind `if false` or `|| true`; in `check_pr_descriptions.py` a draft of U+200B alone. Row 543 holds them.
+
+## D767 — Row 532 (O4, O114): references that had moved, and the open work on one page (12-24, paris z173)
+
+**What it is about.** paris-gemini looked up each `file:line` reference and each path that our pages name (item 79) and sorted the old work list (item 80). I read each finding at its place.
+- **Eight references outside this file name the file and what stands there now, and no line number:** in COSIM-DESIGN.md (three), P2-PROOF-INTERFACE.md, DIFFERENTIAL-P2-BATCH41.md and TACAS-G2-UNDEFINED-BITS.md (three). A ninth was in CLAUDE.md. The lines had moved. The four that still hold stay.
+- **DIFFERENTIAL-P2-BATCH23.md cites a run that was never kept, in two places.** The page has said so since D254, in a note further up. Each place has a short note of its own now. The sentences of the record stand as they were.
+- **docs/QUEUE.md is one page, for a reader from outside:** four open items and one that a ruling put off. The old list had 3,592 lines, and 41 of its 69 headings were marked as closed. It is kept whole as docs/QUEUE-2026.md, because comments and decisions name its items, and the new page says where such a name leads. `p2_batch_size.py --check` reads the old list now, for that is the one that states a size.
+- **PUBLISH-CHECKLIST.md called the repository private** and one question open. Both were settled on 2026-09-10; a note at its head says so.
+
+**Refused, with the reason.**
+- The 31 references in this file that have moved: it is a dated log, and each was right on its day. The three in the old work list, for the same reason.
+- The draft of the new page said that K would close a gap of one oracle beside every number. Since then processors have read the rows that x86isa refuses, so the page says that.
+
+**What it does not say.** Two names in Lean comments lead nowhere (`Tests/AxiomCheck.lean` in X86/Theorems.lean, `check_oracle_use.sh` in X86/Oracle.lean). They change with the next build of those files. No gate reads a `file:line` reference, so a new one can go stale in the same way.

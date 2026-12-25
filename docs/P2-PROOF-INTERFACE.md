@@ -441,7 +441,7 @@ now these): **a library grown one proof at a time contains exactly what the last
 read-safety, so the five-problem table GS depends on is not discovering its own shape on the day.
 
 ### ✅ THE MODEL SUPPORTS IT
-`push`/`pop` are in the AST (`X86/Syntax.lean`) and the semantics (`X86/Semantics.lean:181-187`:
+`push`/`pop` are in the AST (`X86/Syntax.lean`) and the semantics (`X86/Semantics.lean`, the arms `.push` and `.pop` of `step`:
 push decrements `rsp` by `sz.bytes` then writes; pop reads then increments), with effect theorems
 `step_push_reg`, `step_pop_reg` and — separately — **`step_pop_rsp`**, because popping INTO `rsp`
 is its own case.

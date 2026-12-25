@@ -288,8 +288,8 @@ CORRECTED ME IN BOTH DIRECTIONS.**
 
 **Cheaper than I first wrote:** the two windows are **already structured data, already declared on
 both sides of the oracle boundary, and already gated across the language boundary** —
-`Tests/Vectors.lean:3295` `windows = [{base := 0x1fe0, len := 64}, {base := 0x7fe0, len := 48}]`
-and `scripts/x86isa_driver.lisp:150` `*x86l-windows* = ((#x1fe0 . 64) (#x7fe0 . 48))`, held
+`Tests/Vectors.lean` `windows = [{base := 0x1fe0, len := 64}, {base := 0x7fe0, len := 48}]`
+and `scripts/x86isa_driver.lisp` `*x86l-windows* = ((#x1fe0 . 64) (#x7fe0 . 48))`, held
 together by `scripts/check_windows.py`, which exists precisely because *"a duplicate born in
 agreement diverges on the next ordinary append"*. **[repo]** So the windows themselves relocate by
 editing two literals and re-running one 20 ms gate.
@@ -305,7 +305,7 @@ sites across `Tests/Vectors.lean`, `Tests/Coverage.lean`, `Tests/Anchors.lean`, 
 `X86/Semantics.lean` and three scripts. **[repo]**
 ⛔ **And a blind rename would be worse than laborious, it would be silent:** **`0x8000` is BOTH
 the stack pointer AND the 16-bit sign boundary in the `adversarial` sweep**
-(`Tests/Vectors.lean:3258`: `0x7FFF, 0x8000, 0xFFFF`) — 32 bare occurrences, of which only some
+(`Tests/Vectors.lean`: `0x7FFF, 0x8000, 0xFFFF`) — 32 bare occurrences, of which only some
 are addresses. **[repo]** A `sed` would rewrite the adversarial corpus: a change to what is
 *tested*, wearing the costume of a change to where it *runs*, in a repository whose every gate
 reads that corpus.

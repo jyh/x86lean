@@ -49,9 +49,9 @@ citation and this file used to lean on the weaker one**.)
 
 ## 2. WHAT WE HAVE THAT THE TABLE SHOWS NOBODY ELSE DOES — THE THREE DECISIONS TO EXTRACT
 ```
-  D5   docs/DECISIONS.md:84    the draw ORDER and COUNT are part of the model
-  D6   docs/DECISIONS.md:99    the "undefined" SET is DERIVED, never declared
-  D52  docs/DECISIONS.md:1721  undefined in a REGISTER is answered; in MEMORY it is REFUSED
+  D5   docs/DECISIONS.md  the draw ORDER and COUNT are part of the model
+  D6   docs/DECISIONS.md  the "undefined" SET is DERIVED, never declared
+  D52  docs/DECISIONS.md  undefined in a REGISTER is answered; in MEMORY it is REFUSED
 ```
 **D5 — determinism of the draw.** A shift with a non-zero masked count draws exactly three bits in
 the order CF, OF, AF, *whether or not each is undefined at that count*; the logic group draws exactly

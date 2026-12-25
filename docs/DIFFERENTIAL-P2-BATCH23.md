@@ -59,7 +59,8 @@ forms contribute nothing to the 171 the harness already carries.
 
 > ⛔ **2026-09-15 (D254): the "818-case kernel differential" this record cites below, twice, was never kept.** No tracked file held
 > it. The ±0 branch, and every opposite-sign pair, which no register vector below xmm8 can present (D253 §3), are now carried by
-> `Tests/Anchors.lean` `fcmp_ieee_*`, executed on x86isa first. The text below is the record as written.
+> `Tests/Anchors.lean` `fcmp_ieee_*`, executed on x86isa first. The text below is the record as
+> written, but for the two notes in square brackets (2026-12-24).
 
 ## 5. THE ARMS, AND THE ONE THAT WAS DELETED
 
@@ -100,7 +101,7 @@ RBX holds `c`, which is xmm0's own low quadword, so a memory form compares EQUAL
 
 ⇒ 🔑 **An arm that cannot fire does not document a gap, it misreports the inventory.** The `±0`
 branch is carried by §2's 818-case kernel differential, which does exercise it, and the two
-instruments are named separately and never pooled.
+instruments are named separately and never pooled. *[Never kept: see the note of 2026-09-15 above.]*
 
 ## 4. ⛔ WHAT THESE VECTORS CANNOT REACH, MEASURED BEFORE THE RUN
 
@@ -121,7 +122,8 @@ which forces `eq` on every non-NaN pre-state; it is the only vector here that re
 ⛔ **And one arm stays unreached, which is stated rather than left quiet.** `+0 = -0` needs two
 operands differing ONLY in the sign bit, and no pre-state can produce that — the XOR pattern cannot
 make one. That branch is covered by the **818-case kernel differential against IEEE-754** (D140 §2),
-not by this table. The two are different evidence and are not pooled.
+not by this table. The two are different evidence and are not pooled. *[That run was never kept. What covers the branch now is
+`fcmp_ieee_binary64` and `fcmp_ieee_binary32` in `Tests/Anchors.lean`: D254, and the note of 2026-09-15 above.]*
 
 ⇒ 🔑 A differential's silence about a branch it never enters is not agreement
 ([[feedback-unobserved-regions-report-agreement]]). The reachable set was computed from the

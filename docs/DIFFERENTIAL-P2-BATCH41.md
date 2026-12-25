@@ -35,7 +35,7 @@ Against D346's full run (112464 cases, matched 89319): +88 cases, +88 matched, n
 ## 2. THE PLANT — a mutant `endbr64` that writes RAX, caught twice
 
 `.endbr64 => (s.setReg .q .rax 0x5a5a).setRip nr`, never committed:
-- the theorem `step_endbr64` fails (unsolved goals, `X86/Theorems.lean:1239`); `step_endbr64_flags` still holds, as it
+- the theorem `step_endbr64` fails (unsolved goals, `X86/Theorems.lean`); `step_endbr64_flags` still holds, as it
   should, since the mutant leaves the flags alone;
 - with that one theorem set aside so the binary builds, the mutant's records against the SAME `run/oracle.txt`:
   `cases=112552 matched=89319 explained=34047 unexplained=88` (`spec: 88`), every one an `endbr64` case reading
