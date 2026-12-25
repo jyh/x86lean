@@ -51649,7 +51649,7 @@ So the rows held the first four all along, and nothing held the last.
 
 **What it does not say.** The gate prints it: a read that changes nothing is a read here, a state read after a write counts as the state before, and a state taken apart by position is not followed. No Lean ran. The plants are text, and no compiler saw them.
 
-**A sentence of D748 that was false (gemini's reader, line 284).** The gate of the element widths said that A11 misses a rule only where two elements differ in more than one bit. It misses more. A float LT or NLE with its sources exchanged, LT stepped as NEQ_OQ, LE as EQ, and a signed LT by a subtraction that wraps are each wrong at some state with one bit turned, and A11 reads the same as for the right rule. At its five pairs the floats are equal numbers or a NaN, and of a turned bit it asks that the mask moves and not which way. The line that the gate prints and D748 say so now. The cure is two more pairs, bytes 0x00 with 0x01 and 0x7F with 0x80. In gemini's model all five are seen then. It changes text that Lean runs, so it comes with the next build (row 523).
+**A sentence of D748 that was false (gemini's reader, line 284).** The gate of the element widths said that A11 misses a rule only where two elements differ in more than one bit. It misses more. A float LT or NLE with its sources exchanged, LT stepped as NEQ_OQ, LE as EQ, and a signed LT by a subtraction that wraps are each wrong at some state with one bit turned, and A11 reads the same as for the right rule. At its five pairs the floats are equal numbers or a NaN, and of a turned bit it asks that the mask moves and not which way. The line that the gate prints and D748 say so now. The cure is two more pairs, bytes 0x00 with 0x01 and 0x7F with 0x80. In gemini's model all five are seen then. It changes text that Lean runs, so it comes with the next build (row 523). *(Made 12-25, D805.)*
 
 ## D753 — Row 524 (O114, O4): a row of COVERAGE.md that denies a form can not give it a tier, and the evidence page points to TRUSTBASE.md as D749 said (12-24, paris z165)
 
@@ -52516,3 +52516,22 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 **Four scripts that nothing starts** (paris-gemini's item 157). `hwprobe/evexpins.py` could not be started: it imports from `scripts/` without its path. `mk_packss_mm_rows.py`, `p2_oracle_support.py` and `resolve_names.py` ended in a traceback where a file is absent; they say which one and what brings it, exit 2.
 
 **Not covered.** No arm asks for the probe's scoring: it wants x86isa, and it was driven by hand over the kept records. No plant reaches `claimed_forms.py`'s refusal "resolve to rows that are NOT the same machine form".
+
+## D805 — Row 523 (O4, O114): two more pairs of sources for arm A11, NOT RUN ON LEAN YET (12-25, paris)
+
+**What was missing.** A11 of `scripts/check_evex_elem.py` steps each result into a mask at pairs of sources whose elements are all alike. There were five pairs, and at each of them two floats are equal or one is a NaN. So five wrong rules passed (D752, from reader-gemini's reading and gemini's drive): a float LT with its sources exchanged, NLE the same, LT stepped as NEQ_OQ, LE as EQ, and a signed LT that is the sign of a difference that wraps.
+
+**The two pairs** are the ones that gemini proposed, each source one byte over and over: 0x00 with 0x01, a number and a greater one; and 0x7F with 0x80, which is the greatest byte beside the least where they are signed, the next one where they are not, and a large float beside a small one below zero. The gate's table of predicates orders floats by their sign and then their magnitude now; until here no pair asked for it.
+
+**The pairs stand in one place.** They were written three times: in the text that Lean runs, in the list that the predicates are asked at, and as field numbers in the parser and its arms. `KCMP_PAIRS` is the one list, and the other two are derived from it. A line has 25 fields where it had 19.
+
+**How it was tried, without Lean.** A second writing of the rules computes the lines from integers and IEEE numbers (Python's `struct`), 298 of them, and takes nothing from the gate's table.
+- With the right rules the gate has no finding, at five pairs and at seven.
+- Each of the five wrong rules has no finding at five pairs, and 8 or 16 at seven. A control, LT as GE, is red at both.
+- The masks of the self-test's hand model are those of the second writing in all 186 lines.
+
+Of eight changes to the gate's own code, one at a time, seven were red at once. The eighth, a mask of a late pair that is not hexadecimal, had no arm; it has one now.
+
+**What it still does not say.** No pair has a zero of each sign. A float EQ that tells -0 from +0 passes, and so does an LT that puts -0 below +0; both were tried. The gate prints it. The pair of the two zeros is to go into the next rows of set BX, which ask a processor (row 510).
+
+**NOT RUN ON LEAN:** the emitter's text changed, and the lock is held. The live run of the gate goes with the build of D803, and this line goes when it has been read.

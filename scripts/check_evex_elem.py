@@ -60,13 +60,13 @@ one, PROVIDED no arm is a catch-all.  So the arms, each a red of its own:
                    Four mnemonics write one and take no opmask (`K_NO_OPMASK`): their answer is `-`, and no width of theirs is asked.
   A11 KCMP         the results into a mask that the model RUNS (`KCmp`, stepped by `stepKCmp`; the table of A10 refuses that arm), against
                    the same extract (D745).  The width is read off what the step DOES, never off the constructor: from k0, at EVEX.512, over
-                   five pairs of sources (all zeros or all ones each, and every byte 0x01 in both), the number of mask bits that hold is the number of elements; and
+                   seven pairs of sources (`KCMP_PAIRS`: each source one byte over and over), the number of mask bits that hold is the number of elements; and
                    with one bit turned in each of the 64 bytes of a source, one at a time, the mask bit that moves says to which element
-                   that byte belongs (every element shows the same of its bytes).  And how much of an element is READ (D745, row 506): over the five pairs every byte of
+                   that byte belongs (every element shows the same of its bytes).  And how much of an element is READ (D745, row 506): over the pairs every byte of
                    it must move the mask, in each source by itself; `kcmp_must` has the predicates that can not show it.  And how much of a BYTE (row 508): of the integer
                    compares and the tests every bit of the low quadword of each source is turned, and each must move the mask bit of its own element at one
                    pair or another; of the float compares, the class tests and the bit shuffle bit 0 of each byte is turned and no other.  And WHAT the mask says
-                   (D748, row 514): at each of the five pairs every element holds or none does, as the predicate that the mnemonic names has it of
+                   (D748, row 514): at each of the pairs every element holds or none does, as the predicate that the mnemonic names has it of
                    those two numbers (`kcmp_holds`); a compare of integers stepped as one of floats passed every rule above.  XED's name is read
                    off the model's mnemonic.  RED: a mask that holds where its predicate does not, or the reverse, a byte that does not move it, a width that is not XED's, two readings of one form
                    that differ, a mask that is not the low 8, 16, 32 or 64 bits, a form that shows no width unless its predicate is always false, a mnemonic that the census credits
@@ -229,9 +229,14 @@ open X86 in
 """
 
 
-# D745 (row 502): the results into a mask, stepped.  A line is the mnemonic, the constructor, and for each of the five pairs of sources (`kcmpBases`) three fields: the mask in hex, or
+# The pairs of sources at which A11 steps a result into a mask, each by the byte that its source has everywhere: this list alone, for `kcmpBases` below and the number of fields of a line come from it.
+# The last two (row 523) are numbers in order and numbers of opposite signs.  Until then the float pairs were equal numbers or a NaN, so LT with its sources exchanged read as LT does.
+KCMP_PAIRS = ((0x00, 0x00), (0x00, 0xFF), (0xFF, 0x00), (0xFF, 0xFF), (0x01, 0x01), (0x00, 0x01), (0x7F, 0x80))
+KCMP_BITS = 2 + 3 * len(KCMP_PAIRS)                       # the first of a line's two last fields, which have the bits of each source
+
+# D745 (row 502): the results into a mask, stepped.  A line is the mnemonic, the constructor, and for each of the pairs of sources (`kcmpBases`) three fields: the mask in hex, or
 # `halt`; which mask bits move when bit 0 of byte i of the first source is turned (`i:j`, or `i:j+j`; `-` for none); and the same for the second source, in zmm2 and in memory both.
-# Row 508: two fields more, for the integer compares and the tests: which mask bits move, at one of the five pairs or another, when bit i of the low quadword of each source is turned; `-` for any other form.
+# Row 508: two fields more, for the integer compares and the tests: which mask bits move, at one of the pairs or another, when bit i of the low quadword of each source is turned; `-` for any other form.
 KCMP_EMITTER = """
 open X86 in
 def kcmpSamples : List KCmp :=
@@ -253,8 +258,8 @@ open X86 in
 def kcmpState (a b : BitVec 512) : Cpu :=
   ((({} : Cpu).setZmmEvex .l512 (.lo .x1) a).setZmmEvex .l512 (.lo .x2) b).writeEvex .l512 0 b
 def kcmpBases : List (BitVec 512 × BitVec 512) :=
-  [(0, 0), (0, BitVec.allOnes 512), (BitVec.allOnes 512, 0), (BitVec.allOnes 512, BitVec.allOnes 512),
-   (BitVec.allOnes 512 / 255#512, BitVec.allOnes 512 / 255#512)]
+  let every := fun (v : Nat) => BitVec.ofNat 512 v * (BitVec.allOnes 512 / 255#512)
+  ([@PAIRS@] : List (Nat × Nat)).map fun (a, b) => (every a, every b)
 open X86 in
 def kcmpStates : List (Cpu × List Cpu × List Cpu) :=
   kcmpBases.map fun (a, b) =>
@@ -301,7 +306,7 @@ open X86 in
       | some m => s!"{String.ofList (Nat.toDigits 16 m.toNat)}\\t{kcmpMoves c m l}\\t{kcmpMoves c m r}"
     IO.println s!"{c.mnemonic}\\t{(repr c).pretty 100000}\\t{"\\t".intercalate fs}\\t{if kcmpInt c then kcmpBitMoves c (bits.map fun (s, l, _) => (s, l)) else "-"}\\t{if kcmpInt c then kcmpBitMoves c (bits.map fun (s, _, r) => (s, r)) else "-"}"
   IO.println s!"KCMP-END {kcmpSamples.length}"
-"""
+""".replace("@PAIRS@", ", ".join(f"({x}, {y})" for x, y in KCMP_PAIRS))
 
 
 def parse_emission(out):
@@ -353,18 +358,18 @@ def parse_moves(f):
 
 
 def parse_kcmp(out):
-    """[(mnemonic, constructor, [(mask or None, moves of the first source, of the second)] at the five pairs, (the bits of the low quadword of each source and what they move))] of the emitter's second block."""
+    """[(mnemonic, constructor, [(mask or None, moves of the first source, of the second)] at the pairs, (the bits of the low quadword of each source and what they move))] of the emitter's second block."""
     b = re.search(r"^KCMP-BEGIN\n(.*?)^KCMP-END (\d+)$", out, re.M | re.S)
     if not b:
         raise Refused("the emitter printed no KCMP block")
     rows = []
     for line in b[1].split("\n")[:-1]:
         f = line.split("\t")
-        if len(f) != 19:
-            raise Refused(f"a line of the KCMP block has {len(f)} fields, not 19: {line[:120]!r}")
-        if not all(re.fullmatch(r"halt|[0-9a-f]{1,16}", m) for m in f[2:17:3]):
+        if len(f) != KCMP_BITS + 2:
+            raise Refused(f"a line of the KCMP block has {len(f)} fields, not {KCMP_BITS + 2}: {line[:120]!r}")
+        if not all(re.fullmatch(r"halt|[0-9a-f]{1,16}", m) for m in f[2:KCMP_BITS:3]):
             raise Refused(f"a mask that is not hex: {line[:120]!r}")
-        rows.append((f[0], f[1], [(None if m == "halt" else int(m, 16), parse_moves(p), parse_moves(q)) for m, p, q in zip(f[2:17:3], f[3:17:3], f[4:17:3])], (parse_moves(f[17]), parse_moves(f[18]))))
+        rows.append((f[0], f[1], [(None if m == "halt" else int(m, 16), parse_moves(p), parse_moves(q)) for m, p, q in zip(f[2:KCMP_BITS:3], f[3:KCMP_BITS:3], f[4:KCMP_BITS:3])], (parse_moves(f[-2]), parse_moves(f[-1]))))
     if not rows or len(rows) != int(b[2]):
         raise Refused(f"{len(rows)} lines of the KCMP block read, the emitter counted {b[2]}")
     return rows
@@ -910,7 +915,7 @@ def kcmp_constant(mn):
 
 
 def kcmp_must(mn, n):
-    """(the bytes of an element of `n` of the first source, those of the second) whose lowest bit, turned, moves the mask at one of the five pairs or another.  Where both sources have 0x01 in every
+    """(the bytes of an element of `n` of the first source, those of the second) whose lowest bit, turned, moves the mask at one of the pairs or another.  Where both sources have 0x01 in every
     byte they are equal numbers, and a byte turned makes its source the smaller one: that shows each byte of each source to every predicate that compares, and the pairs of zeros and ones show them to the
     tests.  Three can not show all: a predicate that is always false or always true; UNORD and ORD, where a byte turned makes a number of the NaN by the exponent's byte alone; and the class test, whose
     first source is none of its own (it is the register that the encoding leaves free)."""
@@ -922,22 +927,21 @@ def kcmp_must(mn, n):
     return (set() if mn.startswith("vfpclass") else every), every
 
 
-# The five pairs of `kcmpBases`, each by the byte that its source has everywhere.
-KCMP_PAIRS = ((0x00, 0x00), (0x00, 0xFF), (0xFF, 0x00), (0xFF, 0xFF), (0x01, 0x01))
 KC_ORDER = {"eq": lambda x, y: x == y, "neq": lambda x, y: x != y, "lt": lambda x, y: x < y, "nlt": lambda x, y: x >= y, "le": lambda x, y: x <= y, "nle": lambda x, y: x > y, "gt": lambda x, y: x > y, "ngt": lambda x, y: x <= y,
             "ge": lambda x, y: x >= y, "nge": lambda x, y: x < y, "false": lambda x, y: False, "true": lambda x, y: True, "ord": lambda x, y: True, "unord": lambda x, y: False}
 
 
 def kcmp_holds(mn, x, y):
     """Does what the mnemonic asks hold of two elements, each the byte `x` or `y` of `KCMP_PAIRS` over and over?  No width comes into it: over and over, 0xFF is -1 or the greatest number, 0x01 is a positive one
-    below it, and as a float 0xFF is a NaN and the two others are finite.  The class test is the emitter's, class 0x02, +0."""
+    below it, 0x7F a positive and 0x80 a negative one, or the next above it.  As a float 0xFF is a NaN and each other is finite, in the order of its sign and then its magnitude: 0x80 is a small number below zero.
+    The class test is the emitter's, class 0x02, +0."""
     m = KC_INT.fullmatch(mn)
     if m:
         return KC_ORDER[m[1]](*((x, y) if m[2] else ((v ^ 0x80) - 0x80 for v in (x, y))))
     m = KC_FP.fullmatch(mn)
     if m:
         how = mn.partition("_")[2][:2]                    # uq, us: true of a NaN; oq, os: false; `s` and nothing leave it to the name
-        return KC_ORDER[m[1]](x, y) if 0xFF not in (x, y) else how[0] == "u" if how in ("uq", "us", "oq", "os") else m[1] in ("unord", "neq", "nlt", "nle", "nge", "ngt", "true")
+        return KC_ORDER[m[1]](*(v if v < 0x80 else 0x7F - v for v in (x, y))) if 0xFF not in (x, y) else how[0] == "u" if how in ("uq", "us", "oq", "os") else m[1] in ("unord", "neq", "nlt", "nle", "nge", "ngt", "true")
     if mn.startswith("vptest"):
         return (x & y == 0) == mn.startswith("vptestn")
     return y == 0 if mn.startswith("vfpclass") else y >> 7 == 1 if mn.startswith("vpmov") else x >> (y & 7) & 1 == 1
@@ -966,7 +970,7 @@ def kcmp_wants_bits(mn):
 
 def kcmp_whole(mn, w, bits):
     """[what of the low quadword is not read, bit by bit] (row 508).  Bit 0 of each byte shows that a byte is read and not how much of it: a compare that drops the top bit of each element passed.  Asked of
-    the integer compares and the tests alone, whose every bit moves the mask at one of the five pairs or another; in an element of `w` bits, bit i must move mask bit i // w and no other."""
+    the integer compares and the tests alone, whose every bit moves the mask at one of the pairs or another; in an element of `w` bits, bit i must move mask bit i // w and no other."""
     whole = kcmp_wants_bits(mn)
     want, bad = {i: (i // w,) for i in range(64)} if whole else {}, []
     for i, got in enumerate(bits):
@@ -1017,7 +1021,7 @@ def a11_check(rows, ents, types, credited):
             w = xw.pop()
             bad = bad + kcmp_read(mn, w // 8, bases) + kcmp_whole(mn, w, bits)
         elif quiet and kcmp_constant(mn) != "false":
-            bad = bad + ["it shows no width at any of the five pairs, and its predicate is not one that is always false"]
+            bad = bad + [f"it shows no width at any of the {len(KCMP_PAIRS)} pairs, and its predicate is not one that is always false"]
         reds += [(mn, form, b) for b in dict.fromkeys(bad)]
         silent += quiet
     for (name, ctor), ws in sorted(read.items()):
@@ -1122,10 +1126,10 @@ def gate():
     else:
         print(f"✅ A11 KCMP: {len(asked)} of the {len(writes_k)} mnemonics whose EVEX form writes a mask register under a write mask are run by `stepKCmp` at XED's element width, "
               f"read off the mask bits that hold and move, read every byte of an element of each source, and hold at the {len(KCMP_PAIRS)} pairs where the mnemonic does: {' '.join(sorted(asked))}")
-    print(f"   {len(krows)} forms stepped at EVEX.512 from k0, every constructor of {' '.join(kseen)} and all {len(a4x['kcmp'])} mnemonics that the census credits to `KCmp` among them; {silent} show no width at any of the five pairs of sources (each has a predicate that is always false, or stands above as a finding), {halted} halt (VPCMPGT read unsigned, no instruction)")
+    print(f"   {len(krows)} forms stepped at EVEX.512 from k0, every constructor of {' '.join(kseen)} and all {len(a4x['kcmp'])} mnemonics that the census credits to `KCmp` among them; {silent} show no width at any of the {len(KCMP_PAIRS)} pairs of sources (each has a predicate that is always false, or stands above as a finding), {halted} halt (VPCMPGT read unsigned, no instruction)")
     print(f"   ⛔ NO WIDTH IN THE EXTRACT for {len(bare)} that the model runs, so nothing here holds theirs to XED (the model's, by count): {' · '.join(f'{m} {"/".join(map(str, sorted(w))) or "none"}' for m, w in sorted(bare.items()))}")
     print("   ⛔ HOW MUCH OF AN ELEMENT IS READ is not shown by UNORD and ORD (the top byte alone) nor by a predicate that is always false or always true (nothing)")
-    print("   ⛔ WHAT IS HELD is asked at five pairs of sources whose elements are all alike, and at one bit turned in one of the two. Of a turned bit A11 asks THAT the mask moves, not which way: a float LT with its sources exchanged, or LE stepped as EQ, passes (D752). Nor is a rule seen that is wrong only at two elements that differ in more than one bit")
+    print(f"   ⛔ WHAT IS HELD is asked at {len(KCMP_PAIRS)} pairs of sources whose elements are all alike, and at one bit turned in one of the two. Of a turned bit A11 asks THAT the mask moves, not which way, and no pair has a zero of each sign: a float EQ that tells -0 from +0 passes (D805). Nor is a rule seen that is wrong only at two elements that differ in more than one bit")
     whole = sum(bool(kcmp_wants_bits(r[0])) for r in krows if r[2][0][0] is not None)
     print(f"   ⛔ HOW MUCH OF A BYTE is shown for the {whole} integer compares and tests alone, by the bits of the low quadword; of the float compares, the class tests and the bit shuffle one bit of each byte is turned, the lowest")
     print(f"   ⛔ NOT ASKED: {len(K_NO_FORM)} that the model has no form of: {' '.join(K_NO_FORM)}")
@@ -1375,10 +1379,10 @@ def selftest():
     O64 = 2 ** 64 - 1
     move = lambda w, top=False: " ".join(f"{b}:{8 * b // w}" for b in range(64) if not top or (b + 1) % (w // 8) == 0)
     def kc(mn, rep, w, full=(0,), src1=(0,), src2=(), halt=False, count=None, top=(), top2=()):
-        """One line: `w` bits an element; the pairs of sources (0 to 4) at which every element holds, those at which a byte of the first and of the second source moves the mask, and those at
+        """One line: `w` bits an element; the pairs of sources (by their place in `KCMP_PAIRS`) at which every element holds, those at which a byte of the first and of the second source moves the mask, and those at
         which the top byte of an element of the first (`top`) or of the second (`top2`) does and no other byte of it."""
         f = []
-        for i in range(5):
+        for i in range(len(KCMP_PAIRS)):
             f += ["halt", "-", "-"] if halt else [f"{(2 ** (512 // (count or w)) - 1) if i in full else 0:x}", move(w, i in top) if i in src1 + top else "-", move(w, i in top2) if i in src2 + top2 else "-"]
         ask = re.match(r"X86\.KCmp\.(pcmp|ptest)", rep) and mn[:9] not in ("vpcmpfals", "vpcmptrue")
         return "\t".join([mn, rep] + f + [" ".join(f"{b}:{'halt' if halt else b // w}" for b in range(64)) if ask else "-"] * 2)
@@ -1386,9 +1390,9 @@ def selftest():
     def model():
         at, reg, mem = " (X86.EvexLen.l512) (X86.KReg.k1)", " (X86.ZReg.lo (X86.XmmReg.x1))", " { base := none }"
         ls = []
-        # the pairs at which each holds: read signed, read unsigned.  By hand, and not by `kcmp_holds`; Lean printed the same (D748)
-        for pr, name, signed, unsigned in (("eq", "eq", (0, 3, 4), (0, 3, 4)), ("lt", "lt", (2,), (1,)), ("le", "le", (0, 2, 3, 4), (0, 1, 3, 4)), ("fls", "false", (), ()), ("neq", "neq", (1, 2), (1, 2)),
-                                           ("nlt", "nlt", (0, 1, 3, 4), (0, 2, 3, 4)), ("nle", "nle", (1,), (2,)), ("tru", "true", (0, 1, 2, 3, 4), (0, 1, 2, 3, 4)), ("gt", "gt", (1,), ())):
+        # the pairs at which each holds: read signed, read unsigned.  By hand, and not by `kcmp_holds`; Lean printed the same at the first five (D748)
+        for pr, name, signed, unsigned in (("eq", "eq", (0, 3, 4), (0, 3, 4)), ("lt", "lt", (2, 5), (1, 5, 6)), ("le", "le", (0, 2, 3, 4, 5), (0, 1, 3, 4, 5, 6)), ("fls", "false", (), ()), ("neq", "neq", (1, 2, 5, 6), (1, 2, 5, 6)),
+                                           ("nlt", "nlt", (0, 1, 3, 4, 6), (0, 2, 3, 4)), ("nle", "nle", (1, 6), (2,)), ("tru", "true", (0, 1, 2, 3, 4, 5, 6), (0, 1, 2, 3, 4, 5, 6)), ("gt", "gt", (1, 6), ())):
             for u in (False, True):
                 for z, w in SZ.items():
                     for c, x in (("pcmp", reg), ("pcmpm", mem)):
@@ -1396,13 +1400,15 @@ def selftest():
                                      unsigned if u else signed, *((), ()) if pr in ("fls", "tru") else ((0, 3), (0, 3)), halt=pr == "gt" and u))
         for n in ("", "n"):
             for z, w in SZ.items():
-                ls += [kc(f"vptest{n}m{z}", f"X86.KCmp.{c} {'true' if n else 'false'} (X86.Size.{z}){at}", w, (3, 4) if not n else (0, 1, 2), (1,), (2,)) for c in ("ptestm", "ptestmm")]
-        ls += [kc(f"vpmov{z}2m", f"X86.KCmp.pmov2m (X86.Size.{z}){at}", w, (1, 3), ()) for z, w in SZ.items()]
+                ls += [kc(f"vptest{n}m{z}", f"X86.KCmp.{c} {'true' if n else 'false'} (X86.Size.{z}){at}", w, (3, 4) if not n else (0, 1, 2, 5, 6), (1, 5), (2, 6)) for c in ("ptestm", "ptestmm")]
+        ls += [kc(f"vpmov{z}2m", f"X86.KCmp.pmov2m (X86.Size.{z}){at}", w, (1, 3, 6), ()) for z, w in SZ.items()]
         for d, z, w in (("false", "s", 32), ("true", "d", 64)):
-            ls += [kc(f"vcmpltp{z}", f"X86.KCmp.{c} {d} 0x01#5{at}", w, (), (4,), (0,), top=(2,)) for c in ("fcmp", "fcmpm")]
-            ls += [kc(f"vcmpordp{z}", f"X86.KCmp.{c} {d} 0x07#5{at}", w, (0, 4), (), top=(2,), top2=(1,)) for c in ("fcmp", "fcmpm")]
+            ls += [kc(f"vcmpltp{z}", f"X86.KCmp.{c} {d} 0x01#5{at}", w, (5,), (4,), (0,), top=(2,)) for c in ("fcmp", "fcmpm")]
+            ls += [kc(f"vcmplep{z}", f"X86.KCmp.{c} {d} 0x02#5{at}", w, (0, 4, 5), (0,), (4,), top=(2,)) for c in ("fcmp", "fcmpm")]
+            ls += [kc(f"vcmpnlep{z}", f"X86.KCmp.{c} {d} 0x06#5{at}", w, (1, 2, 3, 6), (0,), (4,), top=(2,)) for c in ("fcmp", "fcmpm")]
+            ls += [kc(f"vcmpordp{z}", f"X86.KCmp.{c} {d} 0x07#5{at}", w, (0, 4, 5, 6), (), top=(2,), top2=(1,)) for c in ("fcmp", "fcmpm")]
             ls += [kc(f"vfpclassp{z}", f"X86.KCmp.{c} {d} 0x02#8{at}", w, (0, 2), (), (0, 2)) for c in ("fpclass", "fpclassm")]
-        return ls + [kc("vpshufbitqmb", f"X86.KCmp.{c}{at}", 8, (2, 3), ()) for c in ("pshufbitqmb", "pshufbitqmbm")]
+        return ls + [kc("vpshufbitqmb", f"X86.KCmp.{c}{at}", 8, (2, 3, 6), ()) for c in ("pshufbitqmb", "pshufbitqmbm")]
     said = lambda ls: "\n".join(["EVEXELEM-END 1", "KCMP-BEGIN"] + ls + [f"KCMP-END {len(ls)}", ""])
     KT, KE, K0 = inductives(open(q, encoding="utf-8").read() for q in SYNTAX), load_xed(), model()
     cred = {x.split("\t")[0] for x in K0} - {f"vpcmpgtu{z}" for z in SZ}
@@ -1443,8 +1449,8 @@ def selftest():
     def short(n, keep, srcs=(0, 1)):
         """Of the moves of the sources `srcs`, those of the bytes `keep` of each element of `n`."""
         cut = lambda v, u=1: " ".join(y for y in v.split(" ") if int(y.split(":")[0]) // u % n in keep) or "-"
-        return lambda x: "\t".join(v if v == "-" or i < 2 else cut(v, 8) if i > 16 and i - 17 in srcs else cut(v) if i < 17 and (i - 2) % 3 and (i - 3) % 3 in srcs else v for i, v in enumerate(x.split("\t")))
-    low, none = {0, 1, 2, 3}, lambda x: "\t".join(x.split("\t")[:2] + ["0", "-", "-"] * 5 + ["-", "-"])
+        return lambda x: "\t".join(v if v == "-" or i < 2 else cut(v, 8) if i >= KCMP_BITS and i - KCMP_BITS in srcs else cut(v) if i < KCMP_BITS and (i - 2) % 3 and (i - 3) % 3 in srcs else v for i, v in enumerate(x.split("\t")))
+    low, none = {0, 1, 2, 3}, lambda x: "\t".join(x.split("\t")[:2] + ["0", "-", "-"] * len(KCMP_PAIRS) + ["-", "-"])
     for what, pat, f in (
             ("VPCMP[U]Q compares the low 32 bits", r"vpcmp(?!true|false|gtu)\w+q\t", short(8, low)),
             ("the same, `eq` alone", r"vpcmpequ?q\t", short(8, low)),
@@ -1452,9 +1458,9 @@ def selftest():
             ("VPCMP[U]W from memory compares the low byte", r"vpcmp(?!true|false|gtu)\w+w\tX86\.KCmp\.pcmpm ", short(2, {0})),
             ("VPCMPQ signed is handed a width of 32", r"vpcmp(lt|le|nlt|nle|gt)q\t", short(8, low)),
             ("VPTESTMQ and VPTESTNMQ test the low 32 bits", r"vptestn?mq\t", short(8, low)),
-            ("VCMPPD reads a binary32", r"vcmp(lt|ord)pd\t", short(8, low)),
+            ("VCMPPD reads a binary32", r"vcmp(lt|le|nle|ord)pd\t", short(8, low)),
             ("the same, VCMPLTPD alone", r"vcmpltpd\t", short(8, low)),
-            ("VCMPPS from memory reads a binary16", r"vcmp(lt|ord)ps\tX86\.KCmp\.fcmpm ", short(4, {0, 1})),
+            ("VCMPPS from memory reads a binary16", r"vcmp(lt|le|nle|ord)ps\tX86\.KCmp\.fcmpm ", short(4, {0, 1})),
             ("VFPCLASSPD asks the class of a binary32", r"vfpclasspd\t", short(8, low)),
             ("VPCMPLTD from memory is always 0", r"vpcmpltd\tX86\.KCmp\.pcmpm ", none),
             ("a mnemonic with no width in the extract is always 0", r"vpmovd2m\t", none),
@@ -1474,10 +1480,10 @@ def selftest():
         """Of the bits of the low quadword of the sources `srcs`, those that `keep` has, by the bit of the element and its width; the bytes as they were, for bit 0 of each byte is what the rules above turn."""
         def go(x):
             v = x.split("\t"); w = SZ[re.search(r"[bwdq]$", v[0])[0]]
-            return "\t".join(v[:17] + [" ".join(y for y in q.split(" ") if keep(int(y.split(":")[0]) % w, w)) or "-" if i in srcs else q for i, q in enumerate(v[17:])])
+            return "\t".join(v[:KCMP_BITS] + [" ".join(y for y in q.split(" ") if keep(int(y.split(":")[0]) % w, w)) or "-" if i in srcs else q for i, q in enumerate(v[KCMP_BITS:])])
         return go
     INT, n120 = r"vpcmp(?!true|false|gtu)|vptest", sum(kcmp_wants_bits(x.split("\t")[0]) and "halt" not in x for x in K0)
-    arm(f"A11 control: {n120} integer forms have every bit of the low quadword asked, and no line of another form has a bit", n120 == 120 and all((x.split("\t")[17:] != ["-", "-"]) == bool(kcmp_wants_bits(x.split("\t")[0])) for x in K0))
+    arm(f"A11 control: {n120} integer forms have every bit of the low quadword asked, and no line of another form has a bit", n120 == 120 and all((x.split("\t")[KCMP_BITS:] != ["-", "-"]) == bool(kcmp_wants_bits(x.split("\t")[0])) for x in K0))
     for what, pat, f in (
             ("the integer compares and tests drop the top bit of each element", INT, part(lambda b, w: b < w - 1)),
             ("the same, of the first source alone", INT, part(lambda b, w: b < w - 1, (0,))),
@@ -1485,11 +1491,11 @@ def selftest():
             ("they drop the top seven bits", INT, part(lambda b, w: b < w - 7)),
             ("they read bit 0 of each byte and nothing else", INT, part(lambda b, w: b % 8 == 0)),
             ("VPTESTMB alone drops one bit in the middle", r"vptestmb\t", part(lambda b, w: b != 4)),
-            ("a bit moves the mask bit of the next element", r"vpcmpequw\t", field(17, lambda v: v.replace(" 17:1", " 17:2"))),
-            ("a bit moves two mask bits", r"vptestnmd\t", field(18, lambda v: v.replace(" 33:1", " 33:0+1"))),
-            ("a bit halts the step", r"vpcmpleud\tX86\.KCmp\.pcmp ", field(18, lambda v: v.replace(" 33:1", " 33:halt"))),
-            ("a predicate that is always true is moved by a bit", r"vpcmptrued\tX86\.KCmp\.pcmp ", field(17, "31:0")),
-            ("a float compare has a bit, and none is asked of it", r"vcmpltpd\tX86\.KCmp\.fcmp ", field(18, "63:0"))):
+            ("a bit moves the mask bit of the next element", r"vpcmpequw\t", field(KCMP_BITS, lambda v: v.replace(" 17:1", " 17:2"))),
+            ("a bit moves two mask bits", r"vptestnmd\t", field(KCMP_BITS + 1, lambda v: v.replace(" 33:1", " 33:0+1"))),
+            ("a bit halts the step", r"vpcmpleud\tX86\.KCmp\.pcmp ", field(KCMP_BITS + 1, lambda v: v.replace(" 33:1", " 33:halt"))),
+            ("a predicate that is always true is moved by a bit", r"vpcmptrued\tX86\.KCmp\.pcmp ", field(KCMP_BITS, "31:0")),
+            ("a float compare has a bit, and none is asked of it", r"vcmpltpd\tX86\.KCmp\.fcmp ", field(KCMP_BITS + 1, "63:0"))):
         ls = moved(pat, f)
         want = {(y.split("\t")[0], y.split("\t")[1].split(" (X86.EvexLen")[0]) for x, y in zip(K0, ls) if x != y}
         arm(f"A11 plant: {what}: the {len(want)} lines moved red, and no other", {x[:2] for x in a11(ls)[0]} == want)
@@ -1506,22 +1512,28 @@ def selftest():
     for what, pat, f in (
             ("VPCMPEQ and VPCMPNEQ compare their elements as floats (a NaN is not itself)", r"vpcmpn?equ?[wdq]\t", nan),
             ("the same, VPCMPEQQ from memory alone", r"vpcmpeqq\tX86\.KCmp\.pcmpm ", nan),
-            ("VPCMPLT reads its elements unsigned", r"vpcmplt[bwdq]\t", says(1, 2)),
-            ("VPCMPNLEU reads its elements signed", r"vpcmpnleu[bwdq]\t", says(1, 2)),
+            ("VPCMPLT reads its elements unsigned", r"vpcmplt[bwdq]\t", says(1, 2, 6)),
+            ("VPCMPNLEU reads its elements signed", r"vpcmpnleu[bwdq]\t", says(1, 2, 6)),
             ("VPCMPLE is VPCMPLT", r"vpcmple[bwdq]\t", says(0, 3, 4)),
-            ("each integer compare is its own complement", r"vpcmp(?!gtu)", says(0, 1, 2, 3, 4)),
-            ("VPTESTM and VPTESTNM exchanged", r"vptest", says(0, 1, 2, 3, 4)),
+            ("each integer compare is its own complement", r"vpcmp(?!gtu)", says(*range(len(KCMP_PAIRS)))),
+            ("VPTESTM and VPTESTNM exchanged", r"vptest", says(*range(len(KCMP_PAIRS)))),
             ("VCMPLT holds of a NaN", r"vcmpltp", says(1, 2, 3)),
-            ("VCMPORD is VCMPUNORD", r"vcmpordp", says(0, 1, 2, 3, 4)),
+            ("VCMPORD is VCMPUNORD", r"vcmpordp", says(*range(len(KCMP_PAIRS)))),
             ("a class test that asks for -0", r"vfpclassp", says(0, 2)),
+            # Row 523 (reader-gemini's line 284, gemini's drive): each of these five passed while the float pairs were equal numbers or a NaN and no two integers were far apart.
+            ("VCMPLT with its sources exchanged", r"vcmpltp", says(5, 6)),
+            ("VCMPNLE with its sources exchanged", r"vcmpnlep", says(5, 6)),
+            ("VCMPLT is VCMPNEQ_OQ", r"vcmpltp", says(6)),
+            ("VCMPLE is VCMPEQ", r"vcmplep", says(5)),
+            ("VPCMPLT is the sign of a difference that wraps", r"vpcmplt[bwdq]\t", says(6)),
             *((f"VPCMPLEUD is wrong at the pair {x:#04x}, {y:#04x} alone", r"vpcmpleud\tX86\.KCmp\.pcmp ", says(i)) for i, (x, y) in enumerate(KCMP_PAIRS))):
         ls = moved(pat, f)
         want = {(y.split("\t")[0], y.split("\t")[1].split(" (X86.EvexLen")[0]) for x, y in zip(K0, ls) if x != y}
         arm(f"A11 plant: {what}: the {len(want)} lines moved red, and no other", {x[:2] for x in a11(ls)[0]} == want)
     held = lambda mn: "".join(str(int(kcmp_holds(mn, x, y))) for x, y in KCMP_PAIRS)
-    arm("A11 what the float predicates say, by the manual's table of them: of two equal numbers, and of a NaN (row 514)",
-        {p: held(f"vcmp{p}pd")[0:2] for p in ("eq", "lt", "le", "unord", "neq", "nlt", "nle", "ord", "eq_uq", "nge", "ngt", "false", "neq_oq", "ge", "gt", "true")}
-        == {"eq": "10", "lt": "00", "le": "10", "unord": "01", "neq": "01", "nlt": "11", "nle": "01", "ord": "10", "eq_uq": "11", "nge": "01", "ngt": "11", "false": "00", "neq_oq": "00", "ge": "10", "gt": "00", "true": "11"}
+    arm("A11 what the float predicates say, by the manual's table of them: of two equal numbers, of a NaN (row 514), of a number and a greater one, of a number and a lesser one (row 523)",
+        {p: held(f"vcmp{p}pd")[0:2] + held(f"vcmp{p}pd")[5:7] for p in ("eq", "lt", "le", "unord", "neq", "nlt", "nle", "ord", "eq_uq", "nge", "ngt", "false", "neq_oq", "ge", "gt", "true")}
+        == {"eq": "1000", "lt": "0010", "le": "1010", "unord": "0100", "neq": "0111", "nlt": "1101", "nle": "0101", "ord": "1011", "eq_uq": "1100", "nge": "0110", "ngt": "1110", "false": "0000", "neq_oq": "0011", "ge": "1001", "gt": "0001", "true": "1111"}
         and all(held(f"vcmp{p}ps") == held(f"vcmp{q}ps") for p, q in (("eq_os", "eq"), ("lt_oq", "lt"), ("le_oq", "le"), ("unord_s", "unord"), ("neq_us", "neq"), ("nlt_uq", "nlt"), ("nle_uq", "nle"), ("ord_s", "ord"),
                                                                       ("eq_us", "eq_uq"), ("nge_uq", "nge"), ("ngt_uq", "ngt"), ("false_os", "false"), ("neq_os", "neq_oq"), ("ge_oq", "ge"), ("gt_oq", "gt"), ("true_us", "true"))))
     arm("A11 plant: a compare with no width in the extract that shows nothing reds", any("shows no width" in x[2] for x in a11(moved(r"vcmpltps\t", none), {**KE, "vcmpps": {"k"}})[0]))
@@ -1545,7 +1557,7 @@ def selftest():
     for what, go in (("a mnemonic of no known form", lambda: a11(K0 + [kc("vpcmpltsb", "X86.KCmp.pcmp" + AT, 8)])), ("a second field that is no constructor of KCmp", lambda: a11(K0 + [kc("vptestmb", "X86.KSel.blendm" + AT, 8)])),
                      ("an emission with no KCMP block", lambda: parse_kcmp("EVEXELEM-END 1\n")), ("a block without its end", lambda: parse_kcmp(good.replace("KCMP-END 2", ""))), ("an empty block", lambda: parse_kcmp(said([]))),
                      ("a count that is not the emitter's", lambda: parse_kcmp(good.replace("KCMP-END 2", "KCMP-END 3"))), ("a line one field short", lambda: parse_kcmp(said([K0[0].rsplit("\t", 1)[0]]))),
-                     ("a mask that is not hex", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(2, "0xff"))))), ("a move that is not one", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(3, "0:0,1:0"))))),
+                     ("a mask that is not hex", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(2, "0xff"))))), ("a mask that is not hex at the last pair", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(KCMP_BITS - 3, "0xff"))))), ("a move that is not one", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(3, "0:0,1:0"))))),
                      ("a byte that stands twice", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(3, "0:0 0:1"))))), ("a byte past the 64th", lambda: parse_kcmp(said(moved(r"vpcmpeqb", field(3, "64:0"))))),
                      ("a line without the fields of the bits", lambda: parse_kcmp(said([x.rsplit("\t", 2)[0] for x in K0])))):
         try:
