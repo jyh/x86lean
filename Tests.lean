@@ -139,3 +139,4 @@ import Tests.FlagsKept
 import Tests.TheoremsUsed
 import Tests.Numbers
 import Tests.LeakParts
+import Tests.OpmaskKept

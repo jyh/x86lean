@@ -52576,3 +52576,25 @@ The ceiling in time of Tests.AnchorsEvexKg is 7,320 ms on the runner pool: 2,440
 **How it was tried.** In Python each limit of the four strict predicates was moved by one, 28 moves: every one is seen by a pair, and the self-test asks it. On Lean: both modules build (32 jobs, no error). The same 81 pairs were then asked of three wrong texts: RCP's upper constant 16386 for 16385, RSQRT's lower constant 268402690 for 268402689, and one verdict turned round. Each is refused by `decide`, and the unchanged text beside them is not.
 
 **What it does not say.** The predicates are asked about pairs that were chosen for their limits, not about a processor: what processors answered is judged by the same Python predicate in sets AP and BQ. The model's rule is unchanged, and so is every page. The cost in ku of the two modules is read by the next run of CI on this branch.
+
+## D809 — Row 591 (O4, O114): which forms can write an opmask register, a theorem over the whole of `step` (12-25, paris)
+
+**What was missing.** No record of the differential carries `Cpu.kmask`, for x86isa has no opmask instruction. The pins of the forms that write a mask compare all eight registers, and most of the others do not look at them. paris-gemini counted (its item 58, at afafe08b): of the 174 constructors of `Op`, 108 had neither a theorem nor a pin that compares the opmask. None of them touches it, but a step of theirs that did would have passed every check. It proposed 108 lemmas, one for each.
+
+**What is proved now,** in Tests/OpmaskKept.lean, is one theorem in place of the 108. `writesOpmask` is a short list: the k moves, logic, shifts and unpacks whose destination is a mask; the compares and tests into a mask, a broadcast source included; the gathers and scatters, which clear their mask. `step_keeps_opmask` says that a form which is not on the list leaves the eight registers as they were, at every operand, length and state. A stop is covered. A constructor that joins `Op` later falls under the theorem without being named, and if it writes a mask the proof fails until the list has it. `listed_forms_write` is the other side: each of the twelve shapes on the list has an instruction that changes a mask, so the list has nothing on it for safety's sake.
+
+**How it was tried.** Five faults were planted in one copy of the model, and each made its own theorem fail, at the arm it was planted in:
+
+| the fault | what refused it |
+|---|---|
+| VZEROALL clears k7 as well | `stepVex_k`, case `vzeroall` |
+| a masked store clears its mask, as a scatter does | `stepEvexMask_k`, the store |
+| a compress clears its mask | `stepKSel_k`, case `compress` |
+| NOP flips bit 0 of k5 | `step_keeps_opmask`, case `nop` |
+| a gather leaves its mask as it was | `listed_forms_write` |
+
+A list without the broadcast compares was refused before that.
+
+**What it does not say.** It says nothing of WHAT a listed form writes, or that it leaves the other seven masks alone: for those the pins against processors compare all eight. And it is a statement about the model. That a processor leaves the opmask alone in those 108 is the manual's word; no probe of ours asked.
+
+**Its cost.** 128,571 unfoldings, read here with ku-delta's own measure. The proof was dear at first, for `rfl` over a state with several draws of the oracle doubles at each draw; now each writer of the state has a lemma, and `simp only` with those names closes the arm. The ceiling in time comes from the first run of CI on this branch. The header of X86/Opmask.lean names the theorem; the compiled file is the same to the byte, so nothing above it was built again.

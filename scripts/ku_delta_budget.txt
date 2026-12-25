@@ -380,3 +380,5 @@ Tests.Numbers @ku 708449
 Tests.LeakParts @ku 540800
 # D803 (row 516), D807 (row 588): the NEW module's ku, the count that the ku-delta verdict of CI run 51799768278 printed at 60b79d6b
 Tests.AnchorsEvexKg @ku 875753
+# D809 (row 591): the NEW module's ku, read on yukon with ku_delta's own measure; the count is exact, so a run that prints another is a finding
+Tests.OpmaskKept @ku 128571
