@@ -15,7 +15,15 @@ or the subcommand `selftest`; for a file that is one as a whole, the file alone.
 wherever it stands. What is NOT asked: whether the step's job runs (another `if:`, a path filter), what is done with an `rc`, and whether the self-test
 is a good one. A step with a `working-directory:` names its file in another way, so it does not count: that errs to the red side.
 
-    check_selftests_run.py              rc 0 · rc 1 a self-test that nothing runs, or an entry below that has nothing to excuse
+AND IT WRITES INTO NO REPOSITORY OF ITS CALLER (D779, row 558). With GIT_DIR set, `git init` in a temporary directory acts on the repository that
+GIT_DIR names: on 2026-12-25 two self-tests of ours wrote into this one. So a file whose self-test may make a repository drops the caller's GIT_*
+first. ASKED OF a `.py` that holds the word `init`, `clone` or `worktree` as a string of its own and has a self-test or `test` in its name: each
+function `selftest…` of the file, one for each flag `--selftest-…` that it knows, begins with `drop_callers_git()` (portable.py), behind its docstring and imports alone; a file with no such function,
+or with a drop of its own, holds `startswith("GIT_")`. ASKED OF each `.sh` with a command `git … init`, `clone` or `worktree add`: an `unset` of the GIT_* stands
+before the first. NOT SEEN: a repository that is made by another file's function or by a word put together; whether a drop of its own is a whole one; a `.py`
+that is no test (its caller's GIT_DIR is honoured there on purpose).
+
+    check_selftests_run.py              rc 0 · rc 1 a self-test that nothing runs or that may write into its caller's repository, or an entry below that has nothing to excuse
     check_selftests_run.py --selftest
 """
 import ast
@@ -26,7 +34,7 @@ import sys
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from portable import strict_flags, utf8_stdio
+    from portable import drop_callers_git, strict_flags, utf8_stdio
     utf8_stdio()
     strict_flags(__file__)
 
@@ -64,6 +72,43 @@ def has_selftest(path, text):
     others = {id(e) for n in ast.walk(tree) if isinstance(n, ast.List) for i, e in enumerate(n.elts) if any(map(script, n.elts[:i]))}
     return any((isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name in ("selftest", "self_test", "cmd_selftest", "cmd_self_test"))
                or (flag(n) and id(n) not in others) for n in ast.walk(tree))
+
+
+MAKES = ("init", "clone", "worktree")
+MAKES_SH = re.compile(r"\bgit\b[^|;&#]*\s(init|clone|worktree\s+add)\b")
+
+
+def keeps_git(path, text):
+    """Why this file's self-test may write into the repository that its caller's GIT_DIR names; "" if it drops the caller's GIT_*; None if it is not asked."""
+    if path.endswith(".sh"):
+        made = dropped = names = False
+        for ln in (ln for ln in text.splitlines() if not ln.lstrip().startswith("#")):
+            made = made or bool(MAKES_SH.search(ln))
+            if made and not dropped:
+                return "a `git init`, `clone` or `worktree add` with no `unset $(git rev-parse --local-env-vars)` before it"
+            names = names or "GIT_" in ln or "--local-env-vars" in ln
+            dropped = dropped or names and bool(re.search(r"(^|[;\s])unset\s", ln))
+        return "" if made else None
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None                     # `has_selftest` asks for it already
+    consts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
+    if not (has_selftest(path, text) or "test" in os.path.basename(path)) or not any(w in MAKES for w in consts):
+        return None
+    called = lambda n, name: isinstance(n, ast.Call) and name in (getattr(n.func, "id", ""), getattr(n.func, "attr", ""))
+    if any(called(n, "startswith") and any(isinstance(a, ast.Constant) and a.value == "GIT_" for a in n.args) for n in ast.walk(tree)):
+        return ""
+    tests = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and re.match(r"(cmd_)?self_?test", n.name)]
+    for f in tests:
+        body = f.body[1:] if ast.get_docstring(f, clean=False) is not None else f.body
+        first = next((b for b in body if not isinstance(b, (ast.Import, ast.ImportFrom))), None)
+        if not (isinstance(first, ast.Expr) and called(first.value, "drop_callers_git")):
+            return f"{f.name}() does not begin with drop_callers_git() (portable.py)"
+    for flag in sorted({w for w in consts if isinstance(w, str) and re.fullmatch(r"--self-?test-[\w-]+", w)}):
+        if tests and flag[2:].replace("-", "_") not in {f.name for f in tests}:
+            return f"it knows {flag}, and no function {flag[2:].replace('-', '_')}() that could be asked for the drop"
+    return "" if tests else "it makes a repository and never drops the caller's GIT_*"
 
 
 START = re.compile(r"\s*(- )?(run:\s*)?(\w+=\S*\s+)*((python3|bash|sh)\s|\./)")
@@ -108,11 +153,13 @@ def judge(files, workflows, bare, excused):
             bad.append(f"{p}: its self-test is run by no workflow: name it in one, or say in EXCUSED why not")
         if run and p in excused:
             bad.append(f"{p}: a workflow runs its self-test, so its excuse has nothing to excuse: take it out")
+    bad += [f"{p}: {why}: with a caller's GIT_DIR it writes into the repository that GIT_DIR names" for p, t in sorted(files.items()) if (why := keeps_git(p, t))]
     bad += [f"{p}: excused here, and no tracked file of that name has a self-test: take it out" for p in excused if p not in have]
     return bad, have
 
 
 def selftest():
+    drop_callers_git()                  # it makes none, and it holds the words, so it is asked like any other
     py, flag = "def selftest():\n    return 0\n", 'import sys\nif "--selftest" in sys.argv:\n    pass\n'
     wf = "      - run: |\n          python3 scripts/a.py --selftest\n"
     arms = [  # what, files, workflow, bare, excused, how many are wrong
@@ -169,6 +216,38 @@ def selftest():
         ("an excuse for one that is run", {"scripts/a.py": py}, wf, (), {"scripts/a.py": "why"}, 1),
         ("an excuse for a file that is gone", {"scripts/a.py": py}, wf, (), {"scripts/b.py": "why"}, 1),
     ]
+    mk, drop = '    run(["git", "init", "-q"])\n', "    drop_callers_git()\n"
+    test = "scripts/a.py"
+    for what, path, text, want in [
+        ("it makes a repository and drops nothing", test, "def selftest():\n" + mk, 1),
+        ("control: it drops them first", test, "def selftest():\n" + drop + mk, 0),
+        ("behind the docstring and an import", test, 'def selftest():\n    """x"""\n    from portable import drop_callers_git\n' + drop + mk, 0),
+        ("as portable's own name", test, "def selftest():\n    portable.drop_callers_git()\n" + mk, 0),
+        ("it drops them behind the `init`", test, "def selftest():\n" + mk + drop, 1),
+        ("it drops them in a branch", test, "def selftest():\n    if x:\n    " + drop + mk, 1),
+        ("the name is there and no call", test, "def selftest():\n    drop_callers_git\n" + mk, 1),
+        ("the second of two functions drops nothing", test, "def selftest():\n" + drop + mk + "def selftest_measure():\n" + mk, 1),
+        ("a second flag whose function has another name", test, "def selftest():\n" + drop + mk + 'if "--selftest-static" in argv:\n    arms()\n', 1),
+        ("and one named after it", test, "def selftest_static():\n" + drop + "def selftest():\n" + drop + mk + 'if "--selftest-static" in argv:\n    selftest_static()\n', 0),
+        ("a clone", test, 'def selftest():\n    run(["git", "clone", "a", "b"])\n', 1),
+        ("a worktree", test, 'def selftest():\n    git("worktree", "add", "b")\n', 1),
+        ("the `init` stands in another function of the file", test, "def make():\n" + mk + "def selftest():\n    make()\n", 1),
+        ("a drop of its own", test, 'def selftest():\n    env = {k: v for k, v in e.items() if not k.startswith("GIT_")}\n' + mk, 0),
+        ("a self-test that makes none", test, py, 0),
+        ("a file that is a test as a whole", "scripts/push_test.py", mk.strip() + "\n", 1),
+        ("a tool that is no test is not asked", "scripts/tool.py", mk.strip() + "\n", 0),
+        ("a shell script that makes one", "scripts/b.sh", 'git -C "$t" init -q\n', 1),
+        ("a shell script that clones", "scripts/b.sh", "x=1; git clone --depth 1 a b\n", 1),
+        ("a shell script that adds a worktree", "scripts/b.sh", "if ! git worktree add -q b; then exit 1; fi\n", 1),
+        ("a shell script that drops them first", "scripts/b.sh", "unset $(git rev-parse --local-env-vars)\ngit init -q b\n", 0),
+        ("and one that drops them too late", "scripts/b.sh", "git init -q b\nunset $(git rev-parse --local-env-vars)\n", 1),
+        ("an `unset` of something else", "scripts/b.sh", "unset X\ngit init -q b\n", 1),
+        ("an `unset` in a comment", "scripts/b.sh", "# unset $(git rev-parse --local-env-vars)\ngit init -q b\n", 1),
+        ("a loop over the names", "scripts/b.sh", "for v in $(env | sed -n 's/^\\(GIT_[A-Z_]*\\)=.*/\\1/p'); do\n  unset \"$v\"\ndone\ngit init -q b\n", 0),
+        ("a shell script that makes none", "scripts/b.sh", "git status\n", 0),
+        ("a `git init` in a comment", "scripts/b.sh", "# git init -q b\n", 0),
+    ]:
+        arms.append((what, {path: text}, "run: python3 scripts/a.py --selftest\n", (), {}, want))
     red = 0
     for what, files, w, bare, excused, want in arms:
         got = judge(files, [w], bare, excused)[0]
@@ -199,7 +278,8 @@ def main():
         print("⛔ " + b)
     cmds = commands(workflows)
     print(f"check_selftests_run: {'CLEAN' if not bad else 'FAIL'} — {len(have)} of {len(files)} tracked scripts have a self-test, "
-          f"{sum(is_run(p, cmds, p in BARE or WHOLE.search(p)) for p in have)} run by one of {len(workflows)} workflows, {len(EXCUSED)} excused by name")
+          f"{sum(is_run(p, cmds, p in BARE or WHOLE.search(p)) for p in have)} run by one of {len(workflows)} workflows, {len(EXCUSED)} excused by name; "
+          f"{sum(keeps_git(p, t) is not None for p, t in files.items())} files may make a repository and are asked to drop their caller's GIT_* first")
     return 1 if bad else 0
 
 

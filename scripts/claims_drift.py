@@ -46,6 +46,8 @@ def drift(rs, sha, cwd=ROOT):
 
 
 def selftest():
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     bad = []
     def arm(n, c):
         print(("  ✔ " if c else "  ⛔ ") + n)

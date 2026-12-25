@@ -2,6 +2,7 @@
 # Build the differential oracle from PUBLIC SOURCES.  Idempotent; see
 # docs/ORACLE-SETUP.md for the measured lane and what to expect.
 set -euo pipefail
+unset $(git rev-parse --local-env-vars)     # D779: a caller's GIT_DIR would send the `init`, the remote and the checkout below into the repository that it names
 cd "$(dirname "$0")/.."
 VENDOR="$PWD/vendor"
 mkdir -p "$VENDOR"

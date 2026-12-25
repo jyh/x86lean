@@ -164,6 +164,8 @@ def check(root=ROOT):
 
 
 def selftest() -> int:
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     out = []
 
     def arm(name, ok):

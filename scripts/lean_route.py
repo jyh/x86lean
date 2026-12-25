@@ -278,6 +278,8 @@ def run(kind, args, *, cwd=None, root=ROOT, timeout=None, announce=True):
 
 # ── selftest ───────────────────────────────────────────────────────────────────────────────
 def selftest() -> int:
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     out = []
     RouteRefused.loud = False
     # The refusals below are plants. Some are raised loud (D583), and loud ones are written to the file the pool reads as builds that did not run (D602):

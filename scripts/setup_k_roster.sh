@@ -15,6 +15,7 @@
 # Idempotent.  The tree is gitignored: this recipe is what the repository
 # carries, never the tree (docs/ORACLE-SETUP.md makes the same choice for ACL2).
 set -euo pipefail
+unset $(git rev-parse --local-env-vars)     # D779: a caller's GIT_DIR would send the `init`, the `add` and the sparse checkout below into the repository that it names
 cd "$(dirname "$0")/.."
 if [ "${1:-}" = --selftest ]; then       # D760: the two promises below, broken in planted trees. No network: the clone itself is not driven.
   t=$(mktemp -d "${TMPDIR:-/tmp}/x86lean-kroster.XXXXXX"); trap 'rm -rf "${t:?}"' EXIT; bad=0

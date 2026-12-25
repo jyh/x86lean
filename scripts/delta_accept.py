@@ -346,6 +346,8 @@ def ms_from_shards(dirpath, brev, hrev):
 def selftest():
     """Pure arms over fixtures and a throwaway repository. Each arm names the plant it catches; the mutants
     that revert each guard are listed in D632."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     import ku_delta
     arms, red = [0], []
 

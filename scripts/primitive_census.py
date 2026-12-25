@@ -1455,6 +1455,8 @@ def run(src, work, out):
 
 # ── selftest: the classifier, on shapes, both directions ────────────────────
 def selftest():
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     cases = [
         ("movl\t%ecx, %eax", (("movl", ("r32", "r32")), ())),
         ("movl\t$0xffffffff, %eax", (("movl", ("imm", "r32")), ())),

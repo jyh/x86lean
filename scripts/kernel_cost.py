@@ -2429,9 +2429,11 @@ def conditions_selftest():
     return out
 
 
-def run_conditions():
+def selftest_static():
     """(how many, the red ones) of the arms that profile nothing, printed. ⛔ `--selftest-static` asks these alone (row 451, D705): half a minute, and
     they stood only behind 46 minutes of Lean, where 52 of 83 red runs of `kernel-cost-selftest` were red in these arms and in no other."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git worktree add`
     arms = conditions_selftest()
     for ok, name in arms:
         print(("  ✔ " if ok else "  ⛔ ") + name)
@@ -2446,6 +2448,8 @@ def selftest():
     has FOUR ways to stop looking and each is planted separately, in the CEILING
     FILE rather than in the model — a probe that edits its subject can leave it
     edited."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     import shutil, tempfile
     saved = open(CEIL_FILE, encoding="utf-8").read()
     probe_dir = tempfile.mkdtemp(prefix="x86lean-ceilprobe-")
@@ -2601,7 +2605,7 @@ def selftest():
             print("     " + line)
         bad.append("control")
     # ⭐ the conditions/CPU/orphan arms (items 4d, 7, 8) — cheap and in-process
-    n_cond, bad_cond = run_conditions()
+    n_cond, bad_cond = selftest_static()
     bad += bad_cond
     n = len(arms) + len(load_arms) + len(noload_arms) + 2 + n_cond   # D505: the no-load arm was never counted
     if bad:
@@ -2616,7 +2620,7 @@ def main():
     if "--selftest" in sys.argv:
         return selftest()
     if "--selftest-static" in sys.argv:
-        n, bad = run_conditions()
+        n, bad = selftest_static()
         print(f"kernel-cost selftest, the arms that profile nothing: " + (f"FAIL ({len(bad)} of {n} arms)" if bad else f"PASS ({n} arms; NOT RUN: those that profile a module, --selftest)"))
         return 1 if bad else 0
     if "--post-flight" in sys.argv:

@@ -1047,6 +1047,8 @@ def _fixture(tmp, body):
 def selftest():
     """Pure arms over fixtures. ⛔ Every arm was driven RED against the code before
     the code was written to satisfy it; the mutations are named beside each."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     arms, red = 0, []
 
     def check(name, cond):
@@ -1761,6 +1763,8 @@ def selftest_measure():
     trees, no plant, both arms must be CLEAN. Δku is exact, so unlike the ms gate's
     control this one has no excuse available to it — a non-zero Δku on identical
     trees is a broken instrument, full stop, and there is no noise to blame."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     head = kd.arg("--head", "HEAD")
     rc_total, lines = 0, []
     # D506: both arms read this subject, not the tree (see `redfirst_subject`).

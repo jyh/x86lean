@@ -827,6 +827,8 @@ def analyse(path):
 
 def selftest():
     """Arms on the rewriter, which is the part that can silently drop work."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     n = ok = 0
 
     def arm(name, cond, saw=""):

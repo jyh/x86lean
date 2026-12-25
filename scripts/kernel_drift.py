@@ -1560,6 +1560,8 @@ def _series(level, spread, n, drift=0.0):
 
 
 def selftest():
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     fails, caught, arms = [], [], []
 
     # `plant` is the arm's SHORT NAME, appended when it fires. The summary joins

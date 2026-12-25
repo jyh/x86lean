@@ -1659,6 +1659,8 @@ def _stub_readings(base_vals, head_vals, syn=250.0):
 
 def selftest_measure_judgement():
     """(names, bad) — arm 1's verdict on each of the three things it can be told."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     import io, contextlib
     global measure
     real, names, bad = measure, [], []
@@ -1774,6 +1776,8 @@ def selftest_measure_judgement():
 def selftest_measure_scope():
     """(names, bad) — arm 1 keeps the shard and two trees, arm 2 is scoped to its plant's file, the scope reaches every
     pass and the result, and no gate path judges a scoped reading."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     import io, contextlib
     global measure, profile, git
     names, bad = [], []
@@ -3040,6 +3044,8 @@ def selftest():
     what they prove — a green here says the comparison is sound and says NOTHING
     about whether the profiler can see a code change. `--selftest-measure` is the
     arm that creates that condition, and it is the one the helm asked for."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     arms, bad = [], []
 
     def run(name, data, default_ms, budgets, want_rc, want_text=None, floor=None,
@@ -3894,6 +3900,8 @@ def selftest_measure():
     Arm 2 is the helm's: planted constructors (`--plant`) and, since D650, a theorem of a fixed amount of kernel work
     (`--plant-work`) in the same file. Their margin over the budget they must clear is printed in the verdict line,
     because that budget grows with the tree and the plant does not (row 380)."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     repeats = int(arg("--repeats", "2"))
     # D474: `--shard of:<module>` measures only the plan's shard holding <module> (the plant lands in X86.Syntax,
     # so CI passes of:X86.Syntax). ⚠️ The identical-trees control then covers THAT shard's modules only: declared.

@@ -51999,6 +51999,8 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 
 **Prediction, sealed:** in the run that this push starts, `legs-ran` is green with 20 lines read and 0 faults, whatever processor the forge draws. WRONG IF it is red while both legs are green.
 
+**The prediction held, twice** (12-25): 51759565786 and 51761446901, each green with ten sets on two legs and 0 faults. An EPYC 9V45 read all ten in the first, a Xeon Platinum 8573C in the second; the other leg refused all ten in both, as its processor must.
+
 **Not read here:** one arm of set BR's self-test asks Lean for the widths of the model, and the disk of this box holds every Lean build. CI runs it at the next pull request.
 
 ## D776 — Row 552 (O112, O4): five sentences that named a limit which no longer holds (12-25, paris z178)
@@ -52052,3 +52054,28 @@ After it `preflight_pool.py --checks` refused to start, as it should: `scrub.yml
 **Found on the way.** The arm that asks every temporary directory for a name of ours was red on this branch: `check_flag_vecs.py`, `tier_isolation.py` and `setup_k_roster.sh` had made three without one, since D752 and D760. It runs in CI only, in a step that needs no Lean, and nothing on a developer's machine ran it. The three have names, and `preflight.sh` runs the step.
 
 **Not read here:** `kernel_cost.py --selftest` whole. It profiles Lean, and the disk of this box holds every Lean build. Its callers of the changed functions were read, each. CI runs it at the next pull request.
+
+## D779 — Row 558 (O114): a self-test that makes a repository drops its caller's GIT_* first (12-25, paris z180)
+
+**What it is about.** With `GIT_DIR` set, `git init` in a temporary directory acts on the repository that `GIT_DIR` names. On 12-25 two of our self-tests were run so, with this repository's own `.git`. They wrote fixture commits, an identity and a sparse checkout into it.
+
+**What stands now.** `portable.drop_callers_git()` drops every `GIT_*` variable but the identity. It is the first statement of each self-test function in a file that may make a repository. Three shell scripts (`setup_k_roster.sh`, `setup_oracle.sh`, `kernel_drift_selftest_gate.sh`) unset git's own list of such variables at their top, always: a row of `docs/CLAIMS.tsv` runs the first of them in a normal run of `check_claims.py`. Everywhere else a caller's `GIT_DIR` is honoured as before.
+
+Two choices that a reader may want to undo, and why they stand:
+- **A call in the function, not a reading of the flag.** Three of these scripts use `argparse`, which takes `--selft` for `--selftest`. A guard that looks for the flag would not have run.
+- **All of them, not a list.** `preflight_pool.py` has a list of seven names. git's own list has fifteen, and one that was missing writes: `GIT_CONFIG` sends `git config` to another file. An arm of `portable.py` asks git for its list, so a name that a later git adds is asked for too.
+
+**The gate.** `check_selftests_run.py` refuses a self-test that may make a repository and does not begin with the drop: 27 files are asked today. It reads words and names, and its head says what it does not see.
+
+**Tried, red first.** Each self-test ran in a clone, with `GIT_DIR`, `GIT_INDEX_FILE` and `GIT_CONFIG` on a repository planted for it, which was compared byte for byte afterwards.
+
+| | old | new |
+|---|---|---|
+| the 26 runs of the files that may make a repository | 12 wrote into the planted one | none did |
+| the other 255 runs | not asked | none did |
+| `setup_oracle.sh` and `kernel_drift_selftest_gate.sh`, with stubs for what they fetch and build | both wrote; the first gave it ACL2's address as its `origin` | neither did |
+
+- **Two of the files stood on no list of ours:** `preflight_pool.py`, which dropped its seven names only after it had run its self-test, and `kernel_cost.py`.
+- **The gate was wrong once, and the trial found it.** `kernel_cost.py --selftest-static` ran a function of another name, which the gate did not ask. The function has the flag's name now, and the gate asks for one of that name for each such flag.
+
+**Limits.** Five self-tests read this repository through a caller's `GIT_DIR`. They are red with it, and write nothing: `check_ci_shards`, `check_claims`, `check_flag_strictness`, `check_readme_snapshot`, `user_cost_budget`. Not run here: the self-tests that measure Lean or run ACL2, and the arms of 15 more that need a Lean build or a run of the differential, which a clone does not have: those end early with a planted `GIT_DIR` and without one.

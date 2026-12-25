@@ -612,6 +612,8 @@ def visit_order(commits, sweeps, interleave):
 # ── THE ORDER'S OWN ARMS ─────────────────────────────────────────────────────
 def selftest():
     """Pure: no worktree, no profile, no box.  `visit_order` is the whole subject."""
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     bad = []
 
     def ok(cond, what, plant=None):

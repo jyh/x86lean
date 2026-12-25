@@ -48,6 +48,22 @@ def utf8_stdio():
             pass
 
 
+GIT_IDENTITY = tuple(f"GIT_{who}_{what}" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL", "DATE"))
+
+
+def drop_callers_git():
+    """Drop every GIT_* variable of the caller but the identity: the FIRST act of a self-test in a file that makes a repository (D779).
+
+    With the caller's GIT_DIR set, `git init` in a temporary directory acts on the repository that GIT_DIR names. On 2026-12-25 two self-tests
+    ran so with this repository's own .git, and wrote fixture commits, an identity and a sparse checkout into it.
+    It is a call inside the function and no reading of the flag, because argparse takes `--selft` for `--selftest`. It drops them ALL, because
+    a list by hand has gaps: GIT_CONFIG, which sends `git config` to another file, was missing from ours. Outside a self-test a caller's
+    GIT_DIR is honoured as before. `check_selftests_run.py` asks for the call.
+    """
+    for k in [k for k in os.environ if k.startswith("GIT_") and k not in GIT_IDENTITY]:
+        del os.environ[k]
+
+
 def loadavg():
     """(1-min, 5-min, source), or (None, None, reason) where there is no such thing.
 
@@ -297,6 +313,20 @@ def selftest() -> int:
            "would pass on a function that always returns None)")
     else:
         ok(loadavg()[0] is None, "on a platform without getloadavg, the value is None")
+
+    # ---- drop_callers_git: the names come from git itself, so a variable that a new git adds is asked for too ----
+    names = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True).stdout.split()
+    saved = {k: v for k, v in os.environ.items() if k.startswith("GIT_")}
+    try:
+        os.environ.update(dict.fromkeys([*names, *GIT_IDENTITY], "planted"))
+        drop_callers_git()
+        left = sorted(k for k in os.environ if k.startswith("GIT_"))
+        ok({"GIT_DIR", "GIT_CONFIG"} <= set(names) and left == sorted(GIT_IDENTITY),
+           f"drop_callers_git drops each of the {len(names)} variables that git calls local to a repository, and keeps the identity")
+    finally:
+        for k in [k for k in os.environ if k.startswith("GIT_")]:
+            del os.environ[k]
+        os.environ.update(saved)
 
     # ---- fmt_load: the consumers' half of the loadavg port -----------------
     ok(fmt_load(None) == "none",

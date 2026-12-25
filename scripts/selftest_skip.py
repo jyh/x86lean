@@ -305,6 +305,8 @@ def main(argv=None):
 # [[feedback-a-tool-tested-only-on-its-corpus]]
 # ---------------------------------------------------------------------------
 def selftest():
+    from portable import drop_callers_git
+    drop_callers_git()      # D779: before the first `git init`
     import tempfile, shutil
     arms, red = [], 0
 
