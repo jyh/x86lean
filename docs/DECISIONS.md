@@ -49017,7 +49017,7 @@ README says for how many constructors of `Op` a theorem states the whole post-st
 **The design.**
 1. `flagStates`: 32 states, one for each point of (CF, PF, ZF, SF, OF). AF is the parity of the five and DF is clear. RAX and RCX differ at every width, so a move that is made and one that is not leave different registers.
 2. `statesFor` gives them to the vectors whose instruction is `jcc`, `setcc` or `cmov`, after the 91, as the MXCSR loads have theirs. 139 vectors. No other vector's list moves.
-3. A theorem, `cc_eval_reads_five`: two flag records that agree on CF, PF, ZF, SF and OF give every condition one value. With it, agreement at the 32 points is agreement at every flag record.
+3. A theorem, `cc_eval_reads_five`: two flag records that agree on CF, PF, ZF, SF and OF give every condition one value. With it, and because x86isa's own condition reads those five alone (`conditional.lisp`, lines 139 to 162 at our pin; D789), agreement at the 32 points is agreement at every flag record.
 4. A theorem that the 32 states hold the 32 points, so that a later edit of `mkPre` cannot make two of them move together again without a red build.
 
 **Predictions, sealed.**
@@ -52281,3 +52281,23 @@ None is under 10, for each of these jobs begins with a step that waits for the n
 **Not taken from the reading of D782.** Eleven of the twelve red ends of `oracle_availability.py --check-encodings` name no file in their first line. All of its tables stand in that one script, whose name is in the command.
 
 **Held by** three arms, six arms and three arms. With the old rule back, the first is red on two, the second on two, the third on two; the other arms are controls. One of them holds that a plain function of the namespace is no method, and is red when every dotted name counts as one.
+
+## D789 — Row 570 (O4, O38): `hwprobe/` can be run by a stranger, and three sentences got their premise (12-25, paris z186)
+
+**What it is about.** paris-gemini wrote four pages of text for `hwprobe/README.md`, `TRUSTBASE.md`, D651 and batch 62 (its items 138, 141 and 142). Each claim was asked at its source, and the texts here are shorter ones.
+
+| where | what was missing | now |
+|---|---|---|
+| `hwprobe/README.md` | it began with the first set's history. It did not say what a reader needs, what the four exit codes mean, how to plant a fault, or where to see what has been read | one section on running a set, with commands that were run as they stand there; headings for the rest |
+| `hwprobe/README.md`, on an arm64 Mac | "its agreement is corroboration", and nothing on the first set, which does not agree there: 11 rows, since rows were added that load an MXCSR with unmasked flags pending | it says so, and which rows |
+| `TRUSTBASE.md` | what the public counts rest on besides the model; the ten sets that no generated unit pins | a short section, one sentence |
+| `TRUSTBASE.md`, RDRAND | x86isa has mended its register since our pin (be6b604fc7) | said beside the sentence |
+| D651 and batch 62 | "agreement at the 32 settings is agreement at every flag record" needs that x86isa's condition, too, reads no sixth flag | it was read in x86isa's source at our pin, and is said with the lines |
+
+**Not taken, and why.**
+- **The counts of scripts, rows and entries** in the page on `TRUSTBASE.md`, some fourteen of them. No gate would keep them true (D770).
+- **"No generator" for `packss_mm`.** It has one, `hwprobe/mk_packss_mm_rows.py`.
+- **The list of five EVEX sets without a pin, with CW taken out.** CW's pins are not built yet (row 548).
+- **D183's file names written out twice and D174's list of five derived files.** A reader understands the braces, and no gate reads either.
+
+**Limits.** The commands were run under Rosetta 2 alone, where the first set ends with 1 and the two faults with 1 and 2, as the page says. On Linux they are the same steps as the workflow's, and no run has read the page itself.

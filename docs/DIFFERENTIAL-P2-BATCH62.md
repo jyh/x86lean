@@ -30,8 +30,8 @@ cases=191513 matched=161403 explained=41075 unexplained=0 oracle-divergence=3251
 ## 2. WHAT x86isa SAYS, READ WITHOUT THE COMPARATOR
 From x86isa's own post-states (RIP, the sixteen registers and memory), with the condition taken from the opcode byte:
 - **139 of 139 conditional vectors** (37 Jcc, 39 SETcc, 63 CMOVcc) part the 32 settings into taken and not taken as the manual's table
-  does. By `cc_eval_reads_five`, a condition of the model reads those five flags and nothing else, so its agreement here is its
-  agreement at every flag record.
+  does. By `cc_eval_reads_five`, a condition of the model reads those five flags and nothing else. x86isa's reads no other either
+  (`jcc/cmovcc/setcc-spec`, `machine/instructions/conditional.lisp`, lines 139 to 162 at `c8897a34`, read on 2026-12-25). So agreement here is agreement at every flag record.
 - **Each of the 22 wrong formulas of D651 is caught, at exactly (the settings where it differs) × (the vectors of its condition),** and at
   0 of the six settings that the 91 states hold. `jl` read as never taken: 144. `le` read as ZF: 64.
 - **ADOX adds OF in 128 of 128 cases.** Read as adding SF it is caught in 64.

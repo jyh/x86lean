@@ -1,5 +1,45 @@
 # hwprobe — the x86-64 referee for sub-group B's SDM-pinned rows
 
+## Run one set
+
+You need an x86-64 machine with Linux or macOS, `python3` (its standard library is enough) and a C compiler. Nothing here needs Lean, ACL2 or root.
+This runs the first set, which asks for SSE2 alone:
+
+```sh
+cd hwprobe
+python3 mk_rows.py > rows.h                  # the rows, and what each must give
+cc -O1 -o probe probe.c sse_ops.S
+./probe > probe.out; echo "exit $?"; tail -1 probe.out
+```
+
+A processor that agrees gives `exit 0` and `rows <n> disagreements 0`.
+
+| exit | what it says |
+|---|---|
+| 0 | every row that ran gave what was expected. A line with `SKIP` or `UNREAD` is an instruction that this processor does not have, and then the set was not read whole |
+| 1 | a row gave something else. Most probes print a line that begins with `DIFF` for each |
+| 2 | the probe refused: the bytes in the program are not the declared ones, or there are no rows. The older probes say so too where the processor lacks a feature |
+| 3 | the probe refused: the processor or its system lacks a feature that the set needs |
+
+**A 0 is worth something only if the probe can fail.** Build it twice more, each time with one fault planted. The first must end with exit 1 and one disagreement, the second with exit 2:
+
+```sh
+python3 mk_rows.py --plant > rows_plant.h    # one expectation is wrong
+python3 mk_rows.py --plant-op > rows_badop.h # one declared instruction byte is wrong
+for k in plant badop; do
+  sed "s/\"rows.h\"/\"rows_$k.h\"/" probe.c > probe_$k.c
+  cc -O1 -o probe_$k probe_$k.c sse_ops.S; ./probe_$k > $k.out; echo "$k: exit $?"
+done
+```
+
+**Other sets.** The commands for ten more stand [below](#commands-for-the-early-sets). For any other, look for the probe's name in `.github/workflows/hwprobe.yml`: its steps are the recipe. Many sets
+share one C program, whose `#include` the workflow replaces with `sed` as above. `bound_probe` and `evexbound_probe` print results and judge none, so a 0 there says only that they ran; `mk_bound_rows.py --check` and `mk_evexbound_rows.py --check` judge.
+
+**What has been read already.** `READINGS.tsv` has a line for each set, processor and state of the rows, with the run that read it. `python3 scripts/harvest_readings.py --check`, from the root, asks
+whether the rows as they stand today have been read by an Intel and an AMD processor. `docs/EVIDENCE.tsv` says which instruction form rests on which set.
+
+## The early sets, one by one
+
 Some rows of the soft-float commission's sub-group B are pinned in the kernel **against the SDM**, where the
 reference model (ACL2 x86isa) disagrees (`docs/DECISIONS.md` D265, D266). This directory runs those rows on a
 **processor**, so that "the SDM says" is checked against silicon and not only against a manual.
@@ -270,7 +310,9 @@ odd offset. **The probe compares the buffer with an EXPECTED buffer**, because t
 | `mk_vexsilf_rows.py` | the rows, both references; four plants; `--summary`, `--reach`, `--refuse-wrong`, `--selftest` |
 | `vexsilf_probe.c` | runs each row and compares YMM1-3, RAX, MXCSR, RFLAGS and the buffer against the expected buffer |
 
-Locally, on an x86-64 machine:
+## Commands for the early sets
+
+From the root of the repository, on an x86-64 machine:
 
 ```
 (cd hwprobe && python3 mk_rows.py > rows.h && cc -O1 -o probe probe.c sse_ops.S && ./probe)
@@ -286,10 +328,15 @@ Locally, on an x86-64 machine:
 (cd hwprobe && python3 mk_vexsild_rows.py > vexsild_rows.h && cc -O1 -o vexsild_probe vexsild_probe.c vexsild_ops.S && ./vexsild_probe)
 ```
 
-⚠️ On an arm64 Mac, `clang -arch x86_64` runs the probe under Rosetta 2. That is an emulator, so its agreement is
-corroboration and never the referee's verdict. Rosetta hides AVX and AVX2 from CPUID unless the environment carries
+## On an arm64 Mac
+
+⚠️ `clang -arch x86_64` builds the probe there, and Rosetta 2 runs it. That is an emulator, so its agreement is
+corroboration and never the referee's verdict. **The first set does not pass there:** on macOS 27.3 it ends with 11 disagreements, all in rows
+named `..._pending003f`. They load an MXCSR in which exceptions are flagged and not masked, and Rosetta gives the mask bits back set. The Intel and AMD processors that `READINGS.tsv` names for today's rows gave what is expected. Rosetta hides AVX and AVX2 from CPUID unless the environment carries
 `ROSETTA_ADVERTISE_AVX=1`; without it `vexsil_probe` (and `aes_probe`) refuse with exit 3. Run the binary as
 `/usr/bin/arch -x86_64 ./vexsil_probe` and check that `/usr/bin/arch -x86_64 /usr/bin/uname -m` prints `x86_64`.
+
+## Other draws, and sets that a processor may refuse
 
 **A sealed set, read again on other rows (D611, D616, D617).** No set's shipped rows change; these are further rows for the same functions, the same rules and the same probes.
 

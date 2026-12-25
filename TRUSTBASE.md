@@ -92,7 +92,7 @@ nothing else moves. A theorem about a program that runs one holds for every answ
 - a proof that needs either takes it as a hypothesis about the oracle.
 
 The comparator excuses a drawn part and nothing above it (`rax.lo32`), so a kept upper half is a disagreement. x86isa runs `rdtsc`,
-`cpuid` and `rdrand`; its `rdrand` writes RSI whatever the operand is, so the vectors name `%rsi`, and every other operand rests on the
+`cpuid` and `rdrand`; its `rdrand` writes RSI whatever the operand is (at our pin; mended since, `acl2/acl2` be6b604fc7, 2026-12-22), so the vectors name `%rsi`, and every other operand rests on the
 processors (`hwprobe/t2_probe.c`), as `rdtscp`, `rdseed` and `xgetbv` do. Taken as given: CR4.TSD = 0, CR4.OSXSAVE = 1, `cpuid`
 enabled at ring 3, and a processor that has each feature.
 
@@ -310,6 +310,18 @@ about the model, that a masked step is a select of the unmasked step (`d612_mask
 `d612_masked_mod_is_a_select`), and the pins of the unmasked forms; of CB's, the pins of the same step at registers the
 other sets name. That the processor's masked step is that select too is what those sets read on silicon. For those forms a processor, not x86isa, is the only referee, and still for rules
 rather than for `step`. README's "Refereed by a processor, not differentially" counts them, from `docs/COVERAGE.md`.
+Ten sets have their rows written by hand in C, or taken from a differential run (`BY_HAND` in `scripts/harvest_readings.py`). No generated unit pins those rows; what the kernel holds of their forms is in theorems written by hand.
+
+## What the public numbers rest on besides the model
+A theorem rests on the kernel and the three axioms. The counts in `README.md`, `docs/COVERAGE.md` and `docs/EVIDENCE.md` rest also on programs and tables of this repository:
+
+- **The axiom gate** (`AxiomGate.lean`, `scripts/axiom_gate.sh`) reads the libraries `X86` and `Tests`. It does not read `Main.lean`, which runs the differential, nor `X86Native`. It asks which axioms a proof uses.
+  `@[extern]` and `@[implemented_by]` are none: they would leave each theorem as it is and give the compiled model, which the differential runs, another meaning. The tree has neither, and
+  `scripts/check_flag_vecs.py` refuses one in the files that `step` is built from.
+- **One rule writes the expected row and its pin.** `hwprobe/mk_*_rows.py` derives what a processor must give, and `hwprobe/mk_*_anchors.py` writes the same rows as theorems. A wrong rule is found by the
+  processor. A field that neither the probe nor the pin compares is found by nobody.
+- **Tables kept by hand.** `X86/Coverage.lean` says what is claimed of each instruction, `Tests/Vectors*.lean` which cases the differential runs, `p1/roster.tsv` what is on the list, and
+  `scripts/oracle_revision.txt` which x86isa is asked. Gates ask whether these agree with each other and with the runs. Whether a sentence in them says the right thing is for a reader.
 
 ## Kernel cost
 Kernel time is measured in CI and gated at a registered ceiling; a blowup on a composite is a stop
