@@ -497,7 +497,12 @@ theorem cc_table :
       := by decide
 
 /-- ⭐⭐ D651: a condition reads CF, PF, ZF, SF and OF and nothing else. The differential runs every conditional form at each
-of the 32 points of those five (`flagStates`), so by this theorem its agreement there is agreement at every flag record. -/
+of the 32 points of those five (`flagStates`). At pinned x86isa (`acl2/acl2` `c8897a34`), `jcc/cmovcc/setcc-spec`
+(`books/projects/x86isa/machine/instructions/conditional.lisp:139-162`) likewise reads only those five flags (outside `Flags`,
+memory `CMOVcc`/`SETcc` also check `RFLAGS.AC` via `decoding-and-spec-utils.lisp:1566`, inactive in all differential pre-states);
+`ADOX` reads only `OF` (`add-spec.lisp:425-427`), and `ADCX`/`ADC`/`SBB`/`RCL`/`RCR`/`CMC` read only `CF`
+(`add-spec.lisp:308,425-427`, `sub-spec.lisp:208`, `rotates-spec.lisp:91,459`, `flags.lisp:70`). Together with this theorem,
+agreement on the 32 points is agreement at every `Flags` record. -/
 theorem cc_eval_reads_five (c : Cc) (f g : Flags) (hc : f.cf = g.cf) (hp : f.pf = g.pf) (hz : f.zf = g.zf)
     (hs : f.sf = g.sf) (ho : f.of = g.of) : c.eval f = c.eval g := by
   cases c <;> simp only [Cc.eval, hc, hp, hz, hs, ho]

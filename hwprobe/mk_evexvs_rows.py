@@ -499,7 +499,7 @@ TY = " × ".join(["BitVec 512"] * 6 + ["BitVec 64"] * 9 + ["List (Nat × BitVec 
 
 
 def pinned(gs):
-    """every row of one operation but ORDER, RESUME (no page of the model can fault) and EVEX.b (no `Op` spells it beside an opmask)."""
+    """every row of one operation but ORDER, RESUME (no page of the model can fault) and EVEX.b (`Op.evexkm`, D589, spells it beside an opmask, and halts these forms)."""
     return [r for r in ROWS if r[1][2] == gs and r[5] in (RUN, UD) and r[1][1] != "b"]
 
 

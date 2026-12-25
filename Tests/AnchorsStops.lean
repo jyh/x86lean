@@ -41,9 +41,9 @@ theorem d655_not_modelled (s : Cpu) : StopAt { s with ms := none }
     (⟨.vex (.vexbinm256 .maxps .x0 .x1 { base := some .rbx }), 5⟩, .unimplemented "vmaxps m256: a VEX.256 memory twin not taken (D350)"),
     (⟨.evex (.bin .xor .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩, .unimplemented "vpxor: no EVEX register-file form modelled (D485 §3.2)"),
     (⟨.evexkm .k1 false .bcst (.ext32x4m .l512 { base := some .rbx } (.lo .x1) 0), 7⟩,
-      .unimplemented "vextracti32x4: a modifier and an opmask on a form with no vector-register destination (D589)"),
+      .unimplemented "vextracti32x4: a modifier and an opmask on a store, a narrowing move, a gather or a scatter is not modelled (D589)"),
     (⟨.evexk .k1 false (.ext32x4m .l512 { base := some .rbx } (.lo .x1) 0), 7⟩,
-      .unimplemented "vextracti32x4: an opmask on a form with no vector-register destination is not modelled (D579)"),
+      .unimplemented "vextracti32x4: an opmask on a form without a vector-register destination of its own width is not modelled (D579)"),
     (⟨.pcmpstr .istri 0xFF .x0 .x1, 6⟩, .unimplemented "pcmpistri imm8 255: outside D438 F3 (A)'s demanded subset"),
     (⟨.evex (.shifti .sra .w64 .l512 (.lo .x0) (.lo .x1) 3), 7⟩, .unimplemented "VPSRAQ is class C (D487 §2.2), not modelled") ] := by
   simp only [StopAt]
@@ -108,7 +108,7 @@ theorem d655_no_evex_encoding (s : Cpu) : StopAt { s with ms := none }
     (⟨.evexb (.bin .addd .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩,
       .illegalOperands "vpaddd: EVEX.b on a form with no broadcast or no memory source (#UD)"),
     (⟨.evexr 0 (.bin .addd .l512 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩,
-      .illegalOperands "vpaddd: EVEX.b on a register form that takes no embedded rounding (#UD)"),
+      .illegalOperands "vpaddd: embedded rounding on a form that takes none (#UD)"),
     (⟨.evexk .k1 false (.shiftdq false .l512 (.lo .x0) (.lo .x1) 1), 7⟩,
       .illegalOperands "vpsrldq: an opmask on a form that takes none (#UD)") ] := by
   simp only [StopAt]
@@ -165,7 +165,7 @@ theorem d655_same_reason_elsewhere_evex (s : Cpu) : StopAt { s with ms := none }
       .illegalOperands "vshufi32x4 has no EVEX.128 form (#UD)"),
     (⟨.kbcst (.sel .k0 false (.blendm .d .l512 (.lo .x0) (.lo .x1) (.lo .x2))), 6⟩,
       .illegalOperands "vpblendmd: EVEX.b on a form with no broadcast or no memory source (#UD)"),
-    (⟨.ksel .k1 false (.pmovm2 .d .l512 (.lo .x0) .k2), 6⟩, .illegalOperands "vpmovm2d: an opmask on a form that takes none (#UD)"),
+    (⟨.ksel .k1 false (.pmovm2 .d .l512 (.lo .x0) .k2), 6⟩, .illegalOperands "vpmovm2d: an opmask or zeroing on a form that takes none (#UD)"),
     (⟨.ksel .k0 true (.compress .d .l512 (.lo .x0) (.lo .x1)), 6⟩,
       .illegalOperands "vpcompressd: EVEX.z with EVEX.aaa = 0 is not an encoding (#UD, XED BAD_EVEX_Z_NO_MASKING)"),
     (⟨.evexkm .k1 false .bcst (.shiftdq false .l512 (.lo .x0) (.lo .x1) 1), 7⟩,
@@ -191,7 +191,7 @@ theorem d665_with_its_reason (s : Cpu) : StopAt { s with ms := none }
     (⟨.evex (.permv .d .l128 (.lo .x0) (.lo .x1) (.lo .x2)), 6⟩, .illegalOperands "vpermd has no EVEX.128 form (#UD)"),
     (⟨.evex (.permvm .ps .l128 (.lo .x0) (.lo .x1) { base := some .rbx }), 6⟩, .illegalOperands "vpermps has no EVEX.128 form (#UD)"),
     (⟨.evexs (.pgetexp true .l256 (.lo .x0) (.lo .x1)), 6⟩,
-      .illegalOperands "vgetexppd: EVEX.b on a register form that takes no suppress-all-exceptions (#UD)"),
+      .illegalOperands "vgetexppd: suppress-all-exceptions on a form that takes none (#UD)"),
     (⟨.kcmp .k1 (.pcmp .gt true .b .l512 .k2 (.lo .x0) (.lo .x1)), 7⟩,
       .illegalOperands "vpcmpgtub: VPCMPGT is signed alone, so this names no instruction"),
     (⟨.kcmp .k0 (.pcmpm .gt true .q .l128 .k2 (.lo .x0) { base := some .rbx }), 7⟩,
@@ -209,7 +209,7 @@ theorem d665_with_its_reason (s : Cpu) : StopAt { s with ms := none }
     (⟨.evexkm .k0 false .bcst (.binm .addd .l512 (.lo .x0) (.lo .x1) { base := some .rbx }), 6⟩,
       .illegalOperands "vpaddd: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)"),
     (⟨.evexkm .k1 false .bcst (.parithm .mul false .l512 (.lo .x0) (.lo .x1) { base := some .rbx }), 6⟩,
-      .unimplemented "vmulps: a broadcast MXCSR form under an opmask is not modelled (Z2-3c, D589)"),
+      .unimplemented "vmulps: an MXCSR form under a broadcast and an opmask is not modelled (Z2-3c, D589)"),
     (⟨.imulr .b .rax (.reg .rbx false) none, 4⟩, .illegalOperands "imul's two- and three-operand forms have no 8-bit encoding"),
     (⟨.adx false .w .rax (.reg .rbx false), 5⟩, .illegalOperands "adcx/adox at an 8- or 16-bit operand size (no encoding exists)"),
     (⟨.mulx .w .rax .rcx (.reg .rbx false), 5⟩, .illegalOperands "mulx at an 8- or 16-bit operand size (VEX.W selects 32 or 64 only)"),

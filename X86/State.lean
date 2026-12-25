@@ -13,7 +13,7 @@ fields that no instruction reads and no test constrains — a phantom that reads
 as coverage.  Adding a field to a structure is source-compatible with every
 `{ s with … }` update and every `rfl`-shaped characterization lemma already
 proven, so deferring costs nothing and claiming costs credibility.  Recorded as
-decision D2 in docs/DECISIONS.md and due at P2 with the first SIMD form.
+decision D2 in docs/DECISIONS.md and due at P2 with the first SIMD form. *(Historical P0 note: XMM arrived at D85, YMM at D341, MMX at D402, ZMM at D481, and opmasks at D566 — all now live fields of `Cpu` below.)*
 
 THE MODEL-STATE FIELD (`ms`) follows ACL2 x86isa's discipline: a non-`none`
 value means the model has STOPPED and its state below is not to be read as a
@@ -38,8 +38,8 @@ inductive MsErr where
   /-- The AST held an operand combination no encoding can express (e.g. two
   memory operands), so there is no instruction to give a meaning to. ⚠️ Since
   the EVEX forms it also covers one that the manual makes #UD in every state
-  (`{z}` on a scatter, a gather onto its own index); those messages end in
-  `(#UD)`. -/
+  (`{z}` on a scatter, a gather onto its own index); most carry `#UD`
+  (ending in `(#UD)` or `(#UD, XED ...)`, with a few noting "names no encoding"). -/
   | illegalOperands (what : String)
   /-- A form outside the covered roster: the `T-absent` fidelity tier. -/
   | unimplemented (what : String)

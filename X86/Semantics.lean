@@ -2890,7 +2890,7 @@ parameter would have changed all of them. WHAT IT RELIES ON, read at the tree: e
 refuses; an A8 register form writes no memory. ⛔ A form that takes no embedded rounding (`EvexOp.erOk`) is #UD. -/
 def stepEvexRnd (rc : BitVec 2) (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   if e.erOk then { stepEvex e { s with mxcsr := mxcsrErView s.mxcsr rc } nr with mxcsr := s.mxcsr }
-  else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no embedded rounding (#UD)")
+  else s.halt (.illegalOperands s!"{e.mnemonic}: embedded rounding on a form that takes none (#UD)")
 
 /-- ⭐ Z2-8 (D584): the forms that take `{sae}` ALONE: a register form at EVEX.512 whose SDM form lists `{sae}` and no `{er}`.
 VGETEXPPS/PD; the conversions `ps2pd`, `tps2dq` and `tpd2dq`; and VRNDSCALEPD.
@@ -2916,7 +2916,7 @@ a VIEW of MXCSR (`mxcsrSaeView`), and the input's MXCSR is restored, so no stick
 (`EvexOp.saeOk`) is #UD. -/
 def stepEvexSae (e : EvexOp) (s : Cpu) (nr : BitVec 64) : Cpu :=
   if e.saeOk then { stepEvex e { s with mxcsr := mxcsrSaeView s.mxcsr } nr with mxcsr := s.mxcsr }
-  else s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.b on a register form that takes no suppress-all-exceptions (#UD)")
+  else s.halt (.illegalOperands s!"{e.mnemonic}: suppress-all-exceptions on a form that takes none (#UD)")
 
 /-- ⭐ Z2-3a (D571): the bits an opmask selects. Bit j of the result is bit (j / w) of `m` for j below `n * w`, and 0
 above: element i (`w` bits) is all ones where bit i of `m` is set. -/
@@ -3069,7 +3069,7 @@ def stepKSel (wm : KReg) (z : Bool) (c : KSel) (s : Cpu) (nr : BitVec 64) : Cpu 
       (s.setZmmEvex len dst (maskSelect k.ew.bits len m z a b)).setRip nr
   let unmasked (len : EvexLen) (dst : ZReg) (v : BitVec 512) : Cpu :=
     if wm = .k0 ∧ z = false then (s.setZmmEvex len dst v).setRip nr
-    else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask on a form that takes none (#UD)")
+    else s.halt (.illegalOperands s!"{c.mnemonic}: an opmask or zeroing on a form that takes none (#UD)")
   match c with
   | .blendm k len dst src1 src2 => blend k len dst (s.getZmm src1) (s.getZmm src2)
   | .blendmm k len dst src1 ea => blend k len dst (s.getZmm src1) (s.readEvex len (ea.addr s nr))
@@ -3262,7 +3262,7 @@ def stepEvexMask (k : KReg) (z : Bool) (e : EvexOp) (s : Cpu) (nr : BitVec 64) :
           | .gather _ idxQ dataQ len dst a => stepEvexGather k z idxQ dataQ len dst a s nr
           | .scatter _ idxQ dataQ len a src => stepEvexScatter k z idxQ dataQ len a src s nr
           | _ =>
-              s.halt (.unimplemented s!"{e.mnemonic}: an opmask on a form with no vector-register destination is not modelled (D579)")
+              s.halt (.unimplemented s!"{e.mnemonic}: an opmask on a form without a vector-register destination of its own width is not modelled (D579)")
         | some (len, r) =>
             let s' := stepEvex (e.maskAlign w (s.getK k)) s nr
             if s'.ms.isSome then s'
@@ -3312,9 +3312,9 @@ def stepEvexMaskMod (k : KReg) (z : Bool) (md : EvexMod) (e : EvexOp) (s : Cpu) 
   | some _, .k0 => s.halt (.illegalOperands s!"{e.mnemonic}: EVEX.aaa = 0 is unmasked, so k0 is not a mask (#UD)")
   | some w, _ =>
       if md.keepsFlags && e.mxcsr then
-        s.halt (.unimplemented s!"{e.mnemonic}: a broadcast MXCSR form under an opmask is not modelled (Z2-3c, D589)")
+        s.halt (.unimplemented s!"{e.mnemonic}: an MXCSR form under a broadcast and an opmask is not modelled (Z2-3c, D589)")
       else match e.dstZ? with
-        | none => s.halt (.unimplemented s!"{e.mnemonic}: a modifier and an opmask on a form with no vector-register destination (D589)")
+        | none => s.halt (.unimplemented s!"{e.mnemonic}: a modifier and an opmask on a store, a narrowing move, a gather or a scatter is not modelled (D589)")
         | some (len, r) =>
             let s' := stepEvexMod md e s nr
             if s'.ms.isSome then s'

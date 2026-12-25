@@ -49,7 +49,7 @@ namespace Oracle
 /-- The all-zero oracle.  Used ONLY as a default for `Inhabited` and by the
 harness when it deliberately wants a reproducible run; no theorem in `X86` may
 mention it, and the axiom gate cannot see that rule, so it is a review rule
-stated here and checked by `scripts/check_oracle_use.sh`. -/
+stated here (no standalone checker script exists; review rule). -/
 def zero : Oracle := { bits := fun _ => false }
 
 instance : Inhabited Oracle := ⟨zero⟩

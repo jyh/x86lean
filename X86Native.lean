@@ -3,15 +3,16 @@
 
 Plan v1 §3.3: `bv_decide`, `native_decide`, and anything introducing
 `Lean.ofReduceBool` or a per-computation native axiom are CONFINED to (a) test
-executables and (b) THIS tier, which has its own CI gate line, its own coverage
-column, and which NOTHING in the `X86` library imports.
+executables and (b) THIS tier, which has its own CI gate line (no separate
+`COVERAGE.md` column exists), and which NOTHING in the `X86` library imports.
 
 ⛔ NOTHING IN `X86` MAY IMPORT THIS MODULE.  That is checked mechanically:
-`scripts/check_tier_isolation.sh` greps the `X86` tree for `X86Native` and fails
-on a hit, and the axiom gate would in any case catch the leak the moment a
+`scripts/check_tier_isolation.sh` (via `scripts/tier_isolation.py`, D760) parses
+each `X86` file's import header and follows transitive imports, failing on any
+reach to `X86Native`, and the axiom gate would in any case catch the leak the moment a
 native axiom reached a main-tier theorem.
 
-⭐ THIS FILE IS ALSO THE GATE'S RED-FIRST DRIVE.  `nativeWitness` below really
+⭐ THIS FILE IS ALSO THE GATE'S RED-FIRST DRIVE.  `addByteZf_native` below really
 does use `native_decide`, so it really does carry an axiom outside the
 allowlist, and `scripts/axiom_gate_selftest.sh` runs the gate over this module
 with `--expect-violation`.  A gate that has never been observed to FAIL is not

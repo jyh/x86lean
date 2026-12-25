@@ -171,7 +171,7 @@ depends on no axiom beyond the three standard Lean axioms (`propext`,
   Each is checked by
   `hwprobe/` —
   rows derived from the SDM's rules, run on hosted x86-64 runners'
-  processors — and the model is pinned to most of those rows by `decide` (five
+  processors — and the model is pinned to most of those rows by `decide` (four
   EVEX sets have no pin; `TRUSTBASE.md` names them). The rows
   are chosen, not swept over the pre-states, and none is in the count of
   instructions above; `docs/COVERAGE.md` lists every one in its own table, and both counts

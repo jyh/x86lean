@@ -23,7 +23,7 @@ namespace X86
 coinage.  That a model states its own fidelity is not: the AFP X86_Semantics
 entry and Verbeek et al. (PLDI 2022) describe theirs as over-approximative, the
 distinction between an exact and a sound-but-imprecise model (paper §7, D223).
-What is ours is that the statement is per form and checked against the AST.
+What is ours is that the statement is per mnemonic row (and per operand form in `docs/EVIDENCE.tsv`, D749) and checked against the mnemonic roster (see L8-15 above; no check ties the table directly to `Op`).
 *(This read "the concept is ACL2 x86isa's app-view/catalogue split and Sail's
 `Unspecified`" until 2026-09-12. The Sail term is absent from all 14 of its model
 files (D201), and x86isa's views were never read as a per-form datum (D223).)* -/
@@ -165,17 +165,12 @@ acc,imm · rh"
   -- `Tests/Coverage.lean`'s `mem_dest_claims_are_backed` is what holds it now.
   let logicShapes := "r,r · r,imm · r,m · m,r · m,imm — all of b/w/l/q · \
 acc,imm · rh"
-  -- ⭐ S1 (desk `PE`): THE WIDTH NOTE, derived from the 23 `mov` vectors rather than typed.
-  -- ⚠️ AND IT RECORDS AN UNDER-CLAIM THIS BATCH DOES NOT REPAIR: `m,imm` is EXECUTED at all
-  -- four widths (`mov_mi_b/w/l/q`, which `claimed_forms.py` resolves to roster row 183
-  -- `mov m,imm`) and is NOT in the shapes list above.  The direction is conservative — the
-  -- column is documented as narrowed to what is executed, so an omission understates
-  -- coverage and cannot make a false claim — and `shapes` is walked CHARACTER BY CHARACTER
-  -- inside a kernel `decide` at ~5 ms per character, where it has refused a batch twice
-  -- (D94, D102).  Widening it is a change with its own cost and its own validation, so it
-  -- is REPORTED here and in record 32 §7 rather than made silently.
-  [ { mnemonic := "mov",  shapes := "r,r · r,imm · r,m · m,r"
-    , note := "r,r all of b/w/l/q · r,imm and r,m at l/q · m,r at b/l/q", tier := .exact, decode := .xed,
+  -- ⭐ S1: THE WIDTH NOTE, read off the `mov` vectors and not typed: each of the five shapes has a vector at each of the
+  -- four widths, high-byte registers and the two `movabsq` forms (an imm64, an absolute address) among them.
+  -- `m,imm` stood outside the shapes until the kernel cost of this column was worth it: `shapes` is walked CHARACTER BY
+  -- CHARACTER inside a kernel `decide` (D94, D102), `note` is not.
+  [ { mnemonic := "mov",  shapes := "r,r · r,imm · r,m · m,r · m,imm"
+    , note := "all of b/w/l/q (including high-8 registers at b and 64-bit imm/moffs via movabsq)", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2B MOV" }
   , { mnemonic := "add",  shapes := "r,r · r,imm · acc,imm · r,m · m,r · m,imm", note := "all of b/w/l/q · rh", tier := .exact, decode := .xed,
       undefined := [], sdm := "Vol. 2A ADD" }
@@ -420,7 +415,7 @@ acc,imm · rh"
   -- fault (RIP at it). The differential sees only that each stops; the RIP is silicon's to referee (D635 P2).
   , { mnemonic := "int3", shapes := "no operands (CC)", note := "#BP, a trap: RIP past it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A INT n/INTO/INT3/INT1" }
-  , { mnemonic := "ud1", shapes := "r, m (0F B9 /r; the operand is never read)", note := "#UD by definition",
+  , { mnemonic := "ud1", shapes := "r,r · r,m", note := "0F B9 /r; the operand is never read; #UD by definition",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UD" }
   -- T1 of system mode (D636). At CPL 0 the referee is x86isa, which answers these four as ring 0 does; at CPL 3 it is silicon
   -- (`hwprobe/t1_probe.c`). CPL 3 with IOPL 3 has no referee: the manual and pins alone.
@@ -437,7 +432,7 @@ acc,imm · rh"
       tier := .frame, decode := .xed, undefined := ["DEST (EAX, EDX: the clock)"], sdm := "Vol. 2B RDTSC" }
   , { mnemonic := "cpuid", shapes := "no operands (0F A2)", note := "EAX, EBX, ECX, EDX are draws at every leaf, their upper halves 0; two readings of one leaf may differ",
       tier := .frame, decode := .xed, undefined := ["DEST (EAX, EBX, ECX, EDX: the processor's identity)"], sdm := "Vol. 2A CPUID" }
-  , { mnemonic := "rdrand", shapes := "r (0F C7 /6)", note := "w/l/q · CF is a draw, and the destination a draw if CF is 1 and 0 if not; OF, SF, ZF, AF, PF := 0 · x86isa writes RSI whatever the operand is (D637 §5)",
+  , { mnemonic := "rdrand", shapes := "r (0F C7 /6)", note := "w/l/q · CF is a draw, and the destination a draw if CF is 1 and 0 if not; OF, SF, ZF, AF, PF := 0 · x86isa writes RSI whatever the operand is at our pin c8897a34 (D637 §5; mended after pin in acl2/acl2 be6b604fc7, 2026-12-22)",
       tier := .frame, decode := .xed, undefined := ["CF (the source was ready)", "DEST (the value)"], sdm := "Vol. 2B RDRAND" }
   , { mnemonic := "retq", shapes := "no operands", note := "near return, pops rip",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B RET" }
@@ -599,14 +594,14 @@ acc,imm · rh"
   -- MEMORY destination it refuses, because an oracle bit in memory is the one
   -- thing `X86.undefinedLeaked` has no declaration channel for.  D52.
   , { mnemonic := "shld",
-      shapes := "r(rmw),r,imm8/cl · m(rmw),r,imm8/cl", note := "w/l/q (m at w with cl: refused)",
+      shapes := "r(rmw),r,imm8/cl · m(rmw),r,imm8/cl", note := "w/l/q (m at w with count > 16: refused)",
       tier := .frame, decode := .xed,
       undefined := ["CF (count > size)", "PF (count > size)", "AF (count ≠ 0)",
                     "ZF (count > size)", "SF (count > size)", "OF (count > 1)",
                     "DEST (count > size)"],
       sdm := "Vol. 2B SHLD" }
   , { mnemonic := "shrd",
-      shapes := "r(rmw),r,imm8/cl · m(rmw),r,imm8/cl", note := "w/l/q (m at w with cl: refused)",
+      shapes := "r(rmw),r,imm8/cl · m(rmw),r,imm8/cl", note := "w/l/q (m at w with count > 16: refused)",
       tier := .frame, decode := .xed,
       undefined := ["CF (count > size)", "PF (count > size)", "AF (count ≠ 0)",
                     "ZF (count > size)", "SF (count > size)", "OF (count > 1)",
@@ -673,10 +668,10 @@ acc,imm · rh"
       shapes := "x,x · x,m", note := "bitwise over all 128 bits; m must be 16-byte aligned, else #GP(0) — differentially VALIDATED against x86isa here (D110, D112; the first group checked by run, later joined by six FP forms in D478)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B POR" }
   , { mnemonic := "movd",
-      shapes := "r,x · x,m (upper ZEROED) · m,x · r,mm · mm,r · m,mm · mm,m", note := "out of XMM at 32 bits; the x,r direction is proved, not vectored (D93); x,m and m,x vectored (D356), and x,m is declared where x86isa merges (D93 through memory); MMX forms D402",
+      shapes := "r,x · x,r · x,m (upper ZEROED) · m,x · r,mm · mm,r · m,mm · mm,m", note := "out of XMM at 32 bits; x,r vectored as a declared divergence (D93, D95); x,m and m,x vectored (D356), and x,m is declared where pinned x86isa c8897a34 merges (D93 through memory; mended after pin in acl2/acl2 fc777234c5, 2026-10-28); MMX forms D402",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVD/MOVQ" }
   , { mnemonic := "movq",
-      shapes := "r,x · x,x · x,m (upper ZEROED) · m,x · r,mm · mm,r · mm,mm · m,mm · mm,m", note := "out of XMM at 64 bits; x,x and x,m zero the upper quadword; the x,r direction is proved, not vectored (D93); x,m and m,x vectored (D356); MMX forms D402",
+      shapes := "r,x · x,r · x,x · x,m (upper ZEROED) · m,x · r,mm · mm,r · mm,mm · m,mm · mm,m", note := "out of XMM at 64 bits; x,x and x,m zero the upper quadword; x,r vectored as a declared divergence (D93, D95; pinned x86isa c8897a34 merge mended after pin in acl2/acl2 fc777234c5, 2026-10-28); x,m and m,x vectored (D356); MMX forms D402",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MOVD/MOVQ" }
   , { mnemonic := "punpcklbw",
       shapes := "x,x · x,m", note := "interleaves the low 8-bit lanes, destination first",
@@ -786,16 +781,16 @@ acc,imm · rh"
   -- notes about one row: the roster counts what a disassembler PRINTS, and these
   -- are four names at four opcodes.  The semantics is the sibling's, exactly.
   , { mnemonic := "unpcklps",
-      shapes := "x,x · x,m", note := "punpckldq's lanes at 0f 14; identity proved, not vectored; D169",
+      shapes := "x,x · x,m", note := "punpckldq's lanes at 0f 14; identity proved (D169) and vectored (D170)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKLPS" }
   , { mnemonic := "unpckhps",
-      shapes := "x,x · x,m", note := "punpckhdq's lanes at 0f 15; identity proved, not vectored; D169",
+      shapes := "x,x · x,m", note := "punpckhdq's lanes at 0f 15; identity proved (D169) and vectored (D170)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKHPS" }
   , { mnemonic := "unpcklpd",
-      shapes := "x,x · x,m", note := "punpcklqdq's lanes at 66 0f 14; identity proved, not vectored; D169",
+      shapes := "x,x · x,m", note := "punpcklqdq's lanes at 66 0f 14; identity proved (D169) and vectored (D170)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKLPD" }
   , { mnemonic := "unpckhpd",
-      shapes := "x,x · x,m", note := "punpckhqdq's lanes at 66 0f 15; identity proved, not vectored; D169",
+      shapes := "x,x · x,m", note := "punpckhqdq's lanes at 66 0f 15; identity proved (D169) and vectored (D170)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B UNPCKHPD" }
   -- ⭐⭐ P2 BATCH 23 — PMOVMSKB.  ONE row: the r32 and r64 spellings share an
   -- encoding (both assemble to 660fd7c1), so a disassembler prints one name.
@@ -1132,7 +1127,7 @@ acc,imm · rh"
   -- ⭐⭐ D432 part A — THE MXCSR MOVES, refereed by the DIFFERENTIAL at every legal load and every store. The
   -- reserved-bit #GP, which x86isa does not raise, is refereed by set AD's processors and declared at the derived
   -- states (D432 F5).
-  , { mnemonic := "ldmxcsr", shapes := "m", note := "MXCSR := m32, all 32 bits, no alignment rule · bit 16 or any of 31:18 set is #GP(0) on both vendors (set AD), which x86isa does not raise (declared, D432) · bit 17 alone REFUSED: Intel #GP, AMD's MM with MisAlignSse (D432 §9) · raises no SIMD exception itself",
+  , { mnemonic := "ldmxcsr", shapes := "m", note := "MXCSR := m32, all 32 bits, no alignment rule · bit 16 or any of 31:18 set is #GP(0) on both vendors (set AD), which pinned x86isa c8897a34 does not raise (declared, D432; mended after pin in acl2/acl2 1f486acd41, 2026-12-22) · bit 17 alone REFUSED: Intel #GP, AMD's MM with MisAlignSse (D432 §9) · raises no SIMD exception itself",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A LDMXCSR" }
   , { mnemonic := "stmxcsr", shapes := "m32(w)", note := "m32 := MXCSR, four bytes, no alignment rule",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B STMXCSR" }
@@ -1203,7 +1198,7 @@ acc,imm · rh"
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSS" }
   , { mnemonic := "cmpordsd", shapes := "x,x · x,m", note := "imm8 7 ORD_Q: the low binary64 lane, bits 127:64 KEPT all ones when ordered, else 0; unordered false; IE on an SNaN; DE on a denormal only when no operand is a NaN; flags ORed; m64 unaligned; D436",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CMPSD" }
-  , { mnemonic := "cvtps2pd", shapes := "x,x", note := "the two low binary32 lanes widened exactly into two binary64 lanes; IE on an SNaN (quieted), DE on a denormal, flags ORed; YMM 255:128 kept · the m64 form is set AI's (silicon): x86isa gives no reading there (D436 §1); D436",
+  , { mnemonic := "cvtps2pd", shapes := "x,x · x,m", note := "the two low binary32 lanes widened exactly into two binary64 lanes; IE on an SNaN (quieted), DE on a denormal, flags ORed; YMM 255:128 kept · the m64 form is set AI's (silicon): x86isa gives no reading there (D436 §1); D436",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A CVTPS2PD" }
   -- ⭐⭐ D437 part A — refereed by the DIFFERENTIAL (x86isa executes all seven, D437 §1); minpd/maxpd also by
   -- `minmaxStates` (D437 §12). MFENCE is `siliconTable`'s (x86isa refuses it).
@@ -1558,7 +1553,7 @@ def vexTable : List VexRow :=
   -- ⭐⭐ D369: the one row with no legacy twin (`vexNoTwin`).
   , { twin := "",
       row := { mnemonic := "vzeroupper", shapes := "no operands",
-               note := "VEX.128 only: bits 255:128 of YMM0-15 zeroed, every other bit of state kept, no flag written; VEX.L = 1 is vzeroall, a different instruction, not taken",
+               note := "VEX.128 only: bits 255:128 of YMM0-15 zeroed, every other bit of state kept, no flag written; VEX.L = 1 is vzeroall (see the silicon-refereed table, D437)",
                tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VZEROUPPER" } }
   ]
 
@@ -1689,7 +1684,7 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PCLMULQDQ" }
   , { mnemonic := "vpshufb", shapes := "x,x,x · x,x,m", note := "VEX.128 PSHUFB: bytes of src1 (VEX.vvvv, the data) selected by src's control bytes (bit 7 zeroes; bits 3:0 index); YMM bits 255:128 of dst zeroed; and VEX.256 (D423): each control byte indexes its OWN 128-bit lane · m128/m256 control, no alignment · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSHUFB" }
-  , { mnemonic := "vpalignr", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 PALIGNR: ((src1 << 128) | src) >> 8·imm8, low 128 bits, 0 at imm8 ≥ 32; YMM bits 255:128 of dst zeroed; and VEX.256 (D428): the same rule on each 128-bit lane with one imm8, register form · x86isa refuses it",
+  , { mnemonic := "vpalignr", shapes := "x,x,x,i · x,x,m,i", note := "VEX.128 PALIGNR: ((src1 << 128) | src) >> 8·imm8, low 128 bits, 0 at imm8 ≥ 32; YMM bits 255:128 of dst zeroed; m128 at VEX.128 (no alignment check); and VEX.256 (D428): the same rule on each 128-bit lane with one imm8, register form only · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PALIGNR" }
   , { mnemonic := "vpslldq", shapes := "x,x,i", note := "VEX.128 byte shift left of src (ModRM.rm) into dst (VEX.vvvv), 0 at imm8 > 15; YMM bits 255:128 of dst zeroed; and VEX.256 (D430): the same shift on each 128-bit lane with one imm8 · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLDQ" }
@@ -1698,7 +1693,7 @@ def siliconTable : List Row :=
   -- ⭐ D345 (V7): the VEX.128 and VEX.256 twins of eleven main-table forms, refereed by silicon (hwprobe `vexsil`).
   , { mnemonic := "vshufps", shapes := "x,x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): the legacy SHUFPS with src1 (VEX.vvvv) in the destination's place; at VEX.256 the same imm8 selects within each lane · register forms only · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SHUFPS" }
-  , { mnemonic := "vpsrad", shapes := "x,x,x · x,x,i · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): each dword of src1 shifted by the count register's low 64 bits (unsigned; one count for both lanes, the count register an xmm at VEX.256) or by imm8 (dst VEX.vvvv, src ModRM.rm); > 31 fills with the sign · register forms only · x86isa refuses it",
+  , { mnemonic := "vpsrad", shapes := "x,x,x · x,x,i · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): each dword of src1 shifted by the count register's low 64 bits (unsigned; one count for both lanes, the count register an xmm at VEX.256) or by imm8 (dst VEX.vvvv, src ModRM.rm); > 31 fills with the sign · register and memory forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRAW/PSRAD/PSRAQ" }
   , { mnemonic := "vpsraw", shapes := "x,x,x · x,x,i", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): each word of src1 shifted as vpsrad, > 15 fills with the sign · register forms only · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSRAW/PSRAD/PSRAQ" }
@@ -1715,19 +1710,19 @@ def siliconTable : List Row :=
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
   , { mnemonic := "vpsllq", shapes := "x,x,x · x,x,i · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): each qword of src1 shifted left LOGICALLY by the count operand's low 64 bits (unsigned; an xmm register or 16 bytes of memory at both lengths; one count for both lanes) or by imm8 (dst VEX.vvvv, src the ModRM.rm register); > 63 zeroes the qword · x86isa refuses it (D417)",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PSLLW/PSLLD/PSLLQ" }
-  , { mnemonic := "vaddps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): every binary32 lane by the legacy rule under MXCSR.RC; MXCSR's sticky flags ORed over all four (VEX.128) or eight (VEX.256) lanes · register forms only · x86isa refuses it",
+  , { mnemonic := "vaddps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): every binary32 lane by the legacy rule under MXCSR.RC; MXCSR's sticky flags ORed over all four (VEX.128) or eight (VEX.256) lanes · register and m128/m256 forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2A ADDPS" }
-  , { mnemonic := "vsubps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): as vaddps, src1 − src · register forms only · x86isa refuses it",
+  , { mnemonic := "vsubps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): as vaddps, src1 − src · register and m128/m256 forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B SUBPS" }
-  , { mnemonic := "vmulps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): as vaddps, src1 × src · register forms only · x86isa refuses it",
+  , { mnemonic := "vmulps", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): as vaddps, src1 × src · register and m128/m256 forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B MULPS" }
-  , { mnemonic := "vpunpcklwd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): the low words of each lane interleaved, src1 first · register forms only · x86isa refuses it",
+  , { mnemonic := "vpunpcklwd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): the low words of each lane interleaved, src1 first · register and m128/m256 forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PUNPCKLBW/PUNPCKLWD/PUNPCKLDQ/PUNPCKLQDQ" }
-  , { mnemonic := "vpunpckhwd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): the high words of each lane interleaved, src1 first · register forms only · x86isa refuses it",
+  , { mnemonic := "vpunpckhwd", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): the high words of each lane interleaved, src1 first · register and m128/m256 forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PUNPCKHBW/PUNPCKHWD/PUNPCKHDQ/PUNPCKHQDQ" }
-  , { mnemonic := "vpunpcklbw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): the low bytes of each lane interleaved, src1 first · register forms only · x86isa refuses it",
+  , { mnemonic := "vpunpcklbw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): the low bytes of each lane interleaved, src1 first · register and m128/m256 forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PUNPCKLBW/PUNPCKLWD/PUNPCKLDQ/PUNPCKLQDQ" }
-  , { mnemonic := "vpackuswb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): per lane, src1's eight words then src's, each signed word saturated to 0..255 · register forms only · x86isa refuses it",
+  , { mnemonic := "vpackuswb", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): per lane, src1's eight words then src's, each signed word saturated to 0..255 · register and m128/m256 forms (no alignment check) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKUSWB" }
   , { mnemonic := "vpmovmskb", shapes := "r,x", note := "VEX.128 and VEX.256: the sign bit of each byte of src into a GPR, zero-extended; 16 bits, or 32 at VEX.256 (bits 31:16 from the high lane); no vector register written · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PMOVMSKB" }
@@ -1746,7 +1741,7 @@ def siliconTable : List Row :=
   , { mnemonic := "vpackssdw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): per lane, src1's four dwords then src's, each signed dword saturated to a signed word — at VEX.256 the low lane packs the two low lanes, never a 256-bit pack · register forms (D348) and m128/m256 forms, src the memory operand, no alignment check (D350) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2B PACKSSDW" }
   -- ⭐ D350 (V8c): VPBROADCASTD from xmm and from m32, refereed by silicon (hwprobe `vexsilc`).
-  , { mnemonic := "vpbroadcastd", shapes := "x,x · x,m", note := "VEX.128 (four dwords; YMM bits 255:128 of dst zeroed) and VEX.256 (eight dwords): every dword := the source's low dword, from an xmm register or the 32 bits at the address, no alignment check · the GPR source is EVEX-only and not modelled · x86isa refuses it",
+  , { mnemonic := "vpbroadcastd", shapes := "x,x · x,m", note := "VEX.128 (four dwords; YMM bits 255:128 of dst zeroed) and VEX.256 (eight dwords): every dword := the source's low dword, from an xmm register or the 32 bits at the address, no alignment check · the GPR source is EVEX-only (see the EVEX table, D489) · x86isa refuses it",
       tier := .exact, decode := .xed, undefined := [], sdm := "Vol. 2C VPBROADCAST" }
   -- ⭐ D374: the VEX twins of eleven modelled kinds, refereed by silicon (hwprobe `vexsilg`).
   , { mnemonic := "vpaddsw", shapes := "x,x,x · x,x,m", note := "VEX.128 (YMM bits 255:128 of dst zeroed) and VEX.256 (the same function per 128-bit lane): eight words per lane, the signed-saturated sum of src1 and src · register and m128/m256 forms, src the memory operand, no alignment check · x86isa refuses it",

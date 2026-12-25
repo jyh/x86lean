@@ -88,6 +88,7 @@ python3 hwprobe/mk_evexkd_rows.py --selftest
 python3 hwprobe/mk_evexkf_anchors.py --check
 python3 hwprobe/mk_evexkf_anchors.py --selftest
 python3 hwprobe/mk_evexkf_rows.py --selftest
+python3 hwprobe/mk_evexkg_rows.py --check
 python3 hwprobe/mk_evexkg_rows.py --selftest
 python3 hwprobe/mk_evexkm_anchors.py --check
 python3 hwprobe/mk_evexkm_anchors.py --selftest

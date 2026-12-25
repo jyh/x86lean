@@ -11850,7 +11850,13 @@ drives six arms over it, and the workflow now runs that selftest as a step of th
 
 The five unrecorded `.lean` steps (P2 batches 23, 34, 35 and 36's two halves) are priced, and
 `--gap` reads **0 against a ceiling of 0**. What the backfill turned up on the way is worth more
-than the rows.
+than the rows. (Each walk's `.jsonl.analysis.json` companion written by `scripts/kernel_delta_history.py` —
+`docs/kernel-delta-history-backfill-b23-2026-09-06.jsonl.analysis.json`,
+`docs/kernel-delta-history-backfill-b34-2026-09-06.jsonl.analysis.json`,
+`docs/kernel-delta-history-backfill-b35-2026-09-06.jsonl.analysis.json`,
+`docs/kernel-delta-history-backfill-b36-2026-09-06.jsonl.analysis.json`, and the earlier
+`docs/kernel-delta-history-USER2-2026-09-05.jsonl.analysis.json` — is a regenerable derivative ignored by
+`scripts/score_calibration_night.py` and read by no gate.)
 
 ### 1. FOUR DISJOINT SPANS, FOUR WALKS — AND WHY THAT IS A REFUSAL NOW, NOT A CONVENTION
 
@@ -12600,7 +12606,7 @@ different file.
 
 **RESULT: identical on every counter at every size — 11 counters × 3 sizes, exact integer
 equality.** `List.rec` 4004 / 8004 / 16004; `instDecidableEqList.match_1` 2002 / 4002 / 8002; and
-so through all eleven. Sealed at `docs/seals/2026-09-09-ku-{yukon-arm64-darwin,kenai-x86_64-windows}.json`.
+so through all eleven. Sealed at `docs/seals/2026-09-09-ku-yukon-arm64-darwin.json` and `docs/seals/2026-09-09-ku-kenai-x86_64-windows.json`.
 
 ### 4. THE CONTROLS, BECAUSE PERFECT AGREEMENT IS THE EASIEST THING TO FAKE
 ```
@@ -52467,3 +52473,20 @@ The 28 were read by hand: none is a gap. Eight are the same function (the larger
 **Held by** ten arms, eight of them red without the cures, and two controls: a pair that git compares and that changes nothing is a control still. The committed row files are byte for byte what their generators write.
 
 **Not covered.** A sweep finds twelve more calls of git whose answer is taken without its exit code. They are listed, and were not read one by one (row 584).
+
+## D803 — Rows 512, 516, 519, 533, 548 (O4, O114): one change of the Lean tree for the edits that waited for a build (12-25, paris)
+
+**NOT BUILT at this commit.** Every edit below was made from its source and by exact text; no line of it has been elaborated. The build, the regenerated pages (COVERAGE.md, EVIDENCE.tsv, EVIDENCE.md) and the numbers of the new module follow in the next commit on this branch, and the stack takes both or neither.
+
+**What it changes in the model:** no rule. Six stop reasons say what is refused: "on a register form" was said of memory forms too, and "no vector-register destination" of a narrowing move and a gather, which have one. Their pins in AnchorsStops move with them.
+
+**What it adds:**
+- `step_mov_mem_imm`, the equation of MOV of an immediate to memory (158,274 instances in the corpus), and its use at one state.
+- `Tests/AnchorsEvexKg.lean`: set CW's 70 rows pinned, 60 theorems, written by `mk_evexkg_rows.py --anchors`; `--check` runs in ci.yml. Four EVEX sets are left without a pin, not five.
+- `step_dshift_mem_undefined_refuses` closes by `simp` alone, which Lean v4.33.1 and later want.
+
+**What it says anew:** the row of `mov` lists `m,imm`; each of its five shapes has a vector at each of the four widths (read off the vectors). `cvtps2pd` lists `x,m`, `ud1` lists `r,r`, `movd` and `movq` list `x,r`. Eight VEX rows said "register forms only" and list a memory shape. Where a page speaks of a fault of x86isa that upstream has mended since our pin (c8897a34), it names the commit and its date, read at the forge.
+
+**Not taken from the draft:** its sentence in TRUSTBASE.md that no `Op` spells EVEX.b beside an opmask, which `Op.evexkm` (D589) does: it halts on set CC's 16 such forms. Its wording "a memory, narrowing, or gather/scatter form", since a form that READS memory is not refused there.
+
+**Left out:** the seventh stop reason, MOVBE's ("requires exactly one memory operand", and an immediate beside one is refused too): it stands inside `step`, and a new hash of `step` voids three reads by non-authors for one word; it goes with the next change of `step`. Row 495 (a state with IE alone unmasked and a quiet NaN), since 24 more cases want a record of their own; row 523 (two more pairs of sources for arm A11), which needs no build of the tree.

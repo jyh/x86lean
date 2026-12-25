@@ -812,7 +812,7 @@ so it is derived in `vshufApply` and written nowhere else.
 ⛔ **`pshufw` IS NOT IN `VShufKind` BY REGISTER FILE (`0F 70 /r ib` takes MMX operands).**
 It was originally declined when this model had no MMX register file (D107); after the
 MMX register file was added (D402), `pshufw` was modelled separately as `Op.mmpshufw`
-(D405) rather than in this XMM kind. -/
+(D407) rather than in this XMM kind. -/
 inductive VShufKind where
   /-- `pshufd` (`66 0F 70 /r ib`): four 32-bit lanes selected from the source by
   the four 2-bit fields of the immediate.  The WHOLE register is written. -/
@@ -4071,7 +4071,7 @@ inductive Op where
   | vrcp (rsq scalar : Bool) (dst src : XmmReg)
   /-- ⭐⭐ D404 BATCH d1 — a packed MMX binary operation between two MMX registers (`NP 0F xx /r`, mod = 11). Only the
   kinds `VBinKind.mmxTaken` names are given a meaning (`mmxApply`, including `punpckh*`/`pack*` via D404 d2/D409 and the
-  silicon-refereed MMX kinds of D405/D407/D408/D414); every other kind is REFUSED. -/
+  differential D405 twins and the silicon-refereed MMX kinds of D407/D408/D414); every other kind is REFUSED. -/
   | mmbin (k : VBinKind) (dst src : MmReg)
   /-- D404 d1 — the same with an m64 source. MMX memory operands carry no alignment requirement. -/
   | mmbinm (k : VBinKind) (dst : MmReg) (ea : Ea)
@@ -4382,7 +4382,7 @@ inductive Op where
 
 /-- ⭐⭐ D404 d1 — the kinds given an MMX meaning: originally the differential lane-wise kinds and low unpacks
 (MMX(a, b) = low64(XMM(zext a, zext b))), later extended with `punpckh*`/`pack*` (via `mmxApply`'s 64-bit placement,
-D404 d2 / D409) and the silicon-refereed MMX kinds (D405, D407, D408, D414). -/
+D404 d2 / D409), the differential MMX twins (D405), and the silicon-refereed MMX kinds (D407, D408, D414). -/
 def VBinKind.mmxTaken : VBinKind → Bool
   | .addb | .addw | .addd | .subb | .subw | .subd
   | .xor | .and | .or | .andn
@@ -4407,7 +4407,7 @@ def VBinKind.mmxTaken : VBinKind → Bool
   | _ => false
 
 /-- ⭐ D409 — THE XMM GATE: the kinds whose legacy-SSE XMM forms (`Op.vbin`, `Op.vbinm`) are given a meaning; every other
-kind is REFUSED there (`illegalOperands`). `vbinApply` computes every kind, and the coverage roster is a hand list, so
+kind is REFUSED there via `VBinKind.xmmStop` (`.unimplemented` for `.cmpgtq`/`.maxsb`/`.cmpeqq`, `.illegalOperands` for `.shufb`/`.permilps`, D654). `vbinApply` computes every kind, and the coverage roster is a hand list, so
 without this a kind added for its MMX form would silently give the model an XMM form no row lists and no referee has run.
 The 60 kinds before D409, each with an XMM form a referee runs (the differential's `tableP0` rows or the processor's
 `siliconTable` rows); D409's five were absent until D419.

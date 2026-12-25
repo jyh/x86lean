@@ -27,7 +27,7 @@ downstream proofs rewrite with these instead of unfolding `step`, so no
 composite proof re-reduces the twenty-way match.
 
 ⛔ AXIOMS.  `rfl`, `simp`, `omega` only.  No `bv_decide`, no `native_decide`.
-`Tests/AxiomCheck.lean` asserts the allowlist over the whole library.
+`scripts/axiom_gate.sh` (via `x86lean-axioms`) asserts the allowlist over the whole library.
 
 LANE. Personal lane, public sources only.
 -/
@@ -75,6 +75,14 @@ theorem step_mov_mem_reg (sz : Size) (ea : Ea) (r : GPR) (h : Live s)
         mem := s.mem.writeSize sz (ea.addr s (s.rip + BitVec.ofNat 64 len)) (s.getReg sz r),
         rip := s.rip + BitVec.ofNat 64 len } := by
   simp [step, h, Cpu.getReg, hl]
+
+theorem step_mov_mem_imm (sz : Size) (ea : Ea) (v : Val) (h : Live s)
+    (hl : ea.lock = false) :
+    step ⟨.mov sz (.mem ea) (.imm v), len⟩ s =
+      { s with
+        mem := s.mem.writeSize sz (ea.addr s (s.rip + BitVec.ofNat 64 len)) (Value.trunc sz v),
+        rip := s.rip + BitVec.ofNat 64 len } := by
+  simp [step, h, hl]
 
 theorem step_mov_reg_mem (sz : Size) (r : GPR) (ea : Ea) (h : Live s)
     (hl : ea.lock = false) :
@@ -725,7 +733,7 @@ loudly. -/
 
 /-! ### ⭐⭐⭐ THE PACKED (SIMD) FORMS — P2 vector wave, batch 2 -/
 
-/-- Any of the four 128-bit moves between registers: XMM and RIP move, and
+/-- Any of the six register-to-register 128-bit moves (`movdqa`/`movdqu`/`movaps`/`movups`/`movapd`/`movupd`): XMM and RIP move, and
 NOTHING ELSE.  ⭐ STATED OVER THE KIND rather than over each mnemonic, which is
 what makes `vmov_kind_irrelevant` a corollary rather than a second proof. -/
 theorem step_vmov (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k.storeOnly = false)
@@ -742,7 +750,7 @@ theorem step_vmov_store_only (k : VMovKind) (d s' : XmmReg) (h : Live s) (hs : k
   simp [step, h, hs, Cpu.halt, Cpu.stopped]
 
 /-- The packed binary operations: DEST := DEST op SRC, in XMM only.
-⚠️ D266: every kind but `minps`/`maxps`, which also raise MXCSR flags (below). -/
+⚠️ D266/D437/D409: every kind with `xmmTaken = true` except `minps`/`maxps`/`minpd`/`maxpd`, which also raise MXCSR flags (below). -/
 theorem step_vbin (k : VBinKind) (d s' : XmmReg) (h : Live s) (hk : k.isMinMax = false)
     (hx : k.xmmTaken = true) :
     step ⟨.vbin k d s', len⟩ s =
@@ -1474,7 +1482,7 @@ theorem Flags.ofImage_rflagsImage (f : Flags) (y : Sys) : Flags.ofImage (rflagsI
   obtain ⟨cf, pf, af, zf, sf, of, df⟩ := f
   simp [Flags.ofImage, rflagsImage, flagFields, getElem_bitAt]
 
-/-- At CPL 0 a `popfq` of an image restores the record it was made from. -/
+/-- At CPL 0 a `popfq` of an image made from a CPL-0 record (`y.cpl = 0`) restores that record. -/
 theorem Sys.popf_rflagsImage (f : Flags) (y z : Sys) (h0 : z.cpl = 0) (hc : y.cpl = 0) :
     z.popf (rflagsImage f y) = y := by
   obtain ⟨cpl, iopl, if_, nt, id⟩ := y
@@ -1494,7 +1502,7 @@ theorem Sys.popf_keeps (y : Sys) (v : BitVec 64) (h0 : y.cpl ≠ 0) :
     (y.popf v).iopl = y.iopl ∧ (¬ y.cpl ≤ y.iopl → (y.popf v).if_ = y.if_) :=
   ⟨if_neg h0, fun h => if_neg h⟩
 
-/-- PUSHFQ pushes the image of the flags, IF, IOPL, NT and ID, at every privilege level, and changes no flag. -/
+/-- PUSHFQ pushes the image of the flags, IF, IOPL, NT and ID (with TF and AC always 0 in the image), at every privilege level, and changes no flag. -/
 theorem step_pushfq (h : Live s) :
     step ⟨.sysflag .pushfq, len⟩ s =
       { s with mem := s.mem.writeSize .q (s.regs.get .rsp - 8) (rflagsImage s.flags s.sys),
@@ -1547,7 +1555,7 @@ theorem step_sti_faults (h : Live s) (hp : ¬ s.sys.cpl ≤ s.sys.iopl) :
 
 /-! ## T2 of system mode (D637) — draws from outside the state: what is claimed is the frame -/
 
-/-- A 32-bit draw changes one register and the oracle's cursor. -/
+/-- A 32-bit draw touches only `regs` and `oracle` (`draw32_other` below says every other register is unchanged). -/
 theorem draw32_frame (s : Cpu) (r : GPR) :
     s.draw32 r = { s with regs := (s.draw32 r).regs, oracle := (s.draw32 r).oracle } := rfl
 
@@ -2182,7 +2190,7 @@ theorem step_dshift_mem_undefined_refuses (k : DShiftKind) (ea : Ea) (c : BitVec
           "shld/shrd: an undefined RESULT in memory (16-bit operand, count > 16)") } := by
   have he : dshiftEncodable .w = true := by decide
   have hm : dshiftMemUndefined .w true (Flags.shiftCount .w c) = true := by
-    simp [dshiftMemUndefined, Size.bits]; omega
+    simp [dshiftMemUndefined, Size.bits, hc]
   simp [step, h, he, hm, hl, Cpu.halt, Operand.isImm, Operand.isMem]
 
 /-- ⭐⭐ A COUNT OF ZERO TOUCHES NO FLAG — AND STILL WRITES THE DESTINATION.  D54:

@@ -1,5 +1,5 @@
 /-
-# Tests.TheoremsUsed — D666 (row 409): each of the fifty theorems that had a hypothesis and no use, used at one state
+# Tests.TheoremsUsed — D666 (row 409): each of the fifty theorems that had a hypothesis and no use, used at one state; `step_mov_mem_imm` joined them at D803
 
 A theorem whose hypotheses can never hold together is accepted by the kernel like any other. Each theorem here takes one of
 those fifty to a concrete state, discharges every hypothesis there, and reads one value off the result: a register, a flag, a
@@ -92,6 +92,9 @@ theorem step_jmp_indirect_noncanonical_used : step ⟨.jmp (.indirect (.reg .rdi
 theorem step_call_indirect_noncanonical_used : step ⟨.call (.indirect (.reg .rdi)), 2⟩ w =
     { w with ms := some (.unimplemented "non-canonical branch target (#GP(0) in hardware)") } :=
   step_call_indirect_noncanonical .rdi rfl (by decide)
+/-- The byte at 0x2000 is the immediate's low byte after `movb`. -/
+theorem step_mov_mem_imm_used : (step ⟨.mov .b (.mem at_rsi) (.imm 0x15A), 3⟩ w).mem.readSize .b 0x2000 = 0x5A :=
+  (congrArg (·.mem.readSize .b 0x2000) (step_mov_mem_imm .b at_rsi 0x15A rfl rfl)).trans (by decide)
 theorem step_mov_mem_mem_used : step ⟨.mov .q (.mem at_rsi) (.mem at_rsi), 3⟩ w =
     { w with ms := some (.illegalOperands "mov: two memory operands") } := step_mov_mem_mem .q at_rsi at_rsi rfl rfl rfl
 theorem step_ud1_used : step ⟨.ud1 (.reg .rax), 3⟩ w =

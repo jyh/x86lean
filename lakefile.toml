@@ -37,7 +37,7 @@ pp.unicode.fun = true
 name = "X86"
 
 # The SEPARATELY LABELLED native tier (plan v1 §3.3/§3.6). Nothing in `X86`
-# imports it. It has its own CI gate line and its own coverage column, and it is
+# imports it. It has its own CI gate line (no separate coverage column), and it is
 # the ONLY place outside the test tree where a native-computation axiom is legal.
 [[lean_lib]]
 name = "X86Native"
