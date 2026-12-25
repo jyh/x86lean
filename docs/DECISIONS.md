@@ -49003,7 +49003,7 @@ README says for how many constructors of `Op` a theorem states the whole post-st
 
 ## D651 — Row 382 (O4): the signed conditions were never told apart; 32 designed flag states for Jcc, SETcc and CMOVcc, SEALED before any code
 
-**The find** (paris-gemini, 12-22, checked by gemini at the source and by paris at the recorded run). `mkPre` takes SF from bit 4 of a state's seed and OF from bit 5, and every seed in use has the two equal. So SF = OF in all 91 pre-states.
+**The find** (paris-gemini, 12-22, checked by gemini at the source and by paris at the recorded run). (Added 2026-12-24: paris-gemini ran the model gemini-4-neon-high; the seats gemini and paris, which checked its finds, are Claude agents.) `mkPre` takes SF from bit 4 of a state's seed and OF from bit 5, and every seed in use has the two equal. So SF = OF in all 91 pre-states.
 - In the run of record 61's tree x86isa took `jl` in 0 of 91 cases and `jge` in 91 of 91. Only 6 of the 32 points of (CF, PF, ZF, SF, OF) occur.
 - So the differential cannot tell `jle` from `je`, `jg` from `jne`, `jo` from `js`, `jl` from a jump that is never taken, or `jge` from one that always is. Twenty wrong formulas, at least one for each of the sixteen conditions, agree with the right one on every state.
 - One pin has a state with SF ≠ OF (`cc_table`, one point, ZF = 1). It does not refuse `le` read as ZF or `g` read as its complement.
