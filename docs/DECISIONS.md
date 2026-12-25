@@ -52757,6 +52757,8 @@ A form can stand in more than one line. The numbers are counted from the generat
 - **P3:** no other set's rows move.
 - **P4:** when both vendors have read sets CX and CY in runs of the whole probe, the forms with one row go from 396 to 389, and those of them in the corpus from 109 to 103. 76 lines of EVIDENCE.tsv get 81 rows more, 45 and 36, and no other column of it changes but the sets.
 
+**READ (12-25, run 51860052484, a throwaway branch with set CY alone on ten hosted machines): P1 HELD.** Six machines have AVX-512, of four models and both vendors: AMD EPYC 9V45 (2) and 9V74 (2), Intel Xeon 6975P-C (1) and Xeon Platinum 8370C (1). Each read the 45 rows and the 36 rows with 0 disagreements, and none skipped a row. On each the planted row was the one row that differed, and the planted instruction was refused. The other four, AMD EPYC 7763, have no AVX-512 and were not asked. **P2 HELD** on the same six: with the old base one gather faulted at its own instruction, signal 11 with the code of an address that is not canonical. **P3 and P4 are open:** they want the whole probe. The text above was sealed in fed0dcbe, the parent of the commit that the run built.
+
 **What it does not say.** That these are the last wrong rules a row lets through. That AVX2's vgatherqpd is held by these 81 rows: its two functions in set AL have the same gap in the high half, and D817 is about them. And a green on hosted machines speaks of the models that were drawn.
 
 ## D817 — Row 599 (O4): two rows more for AVX2's VGATHERQPD, whose index counts with its high half; SEALED before the probe, with set CY (12-25, paris)
@@ -52777,5 +52779,7 @@ A form can stand in more than one line. The numbers are counted from the generat
 - **P1:** each processor with AVX2 that the forge draws, of both vendors, reads the two rows as wanted. WRONG IF one differs.
 - **P2:** with the old base put back (`--plant-base`) the probe ends by a signal, for the address is not canonical.
 - **P3:** no other set's rows move, and EVIDENCE.tsv gets two rows more in the line of VGATHERQPD and nowhere else.
+
+**READ (12-25, the same run as in D816): P1 HELD** on all ten machines, of five models and both vendors (the four of D816 and the AMD EPYC 7763): two rows, 0 disagreements, the planted row told, the planted instruction refused. **P2 HELD** on the ten: the probe with the old base ended by signal 11. **P3 is open** with D816's.
 
 **What it does not say.** That a gather's 32-bit index is asked anything new: set AL's other eight functions were not opened. That the 36 rows let no other wrong rule through. The two pins start with bits 511:256 of ZMM0 to ZMM2 at zero, so they do not tell "zeroed" from "left alone". And three wrong rules pass both rows, found by their reader: a displacement that is scaled with the index (one row has none, the other has scale 1), a one-byte displacement read without its sign (the one here is positive), and an address formed for the element that the mask leaves out (that index points into the buffer).
