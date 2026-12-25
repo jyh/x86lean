@@ -1,0 +1,33 @@
+name: legs-814
+
+# D814: set CX alone, on ten hosted machines, for processors of two vendors with AVX-512. No other instruction is probed. Never merged.
+on:
+  push:
+    branches: ['paris/legs-814']
+permissions:
+  contents: read
+jobs:
+  leg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - working-directory: hwprobe
+        run: |
+          b=$(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1)
+          for x in avx512f avx512dq avx512bw avx512vl; do grep -qw $x /proc/cpuinfo || { echo "LEG absent ($x) on $b"; exit 0; }; done
+          for v in "" plant plant-op; do
+            python3 mk_evexks_rows.py ${v:+--$v} > evexks_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexks_rows${v:+_$v}.h\"/" evexkf_probe.c > evexks_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexks_probe${v:+_$v} evexks_build${v:+_$v}.c evexks_ops.S
+          done
+          p=0; ./evexks_probe_plant > p.out || p=$?; o=0; ./evexks_probe_plant-op > q.out || o=$?; r=0; ./evexks_probe > o.out || r=$?
+          echo "LEG rc $r (want 0) · plant rc $p (want 1), $(grep -c '^DIFF' p.out) row · plant-op rc $o (want 2) · $(tail -1 o.out) · $b"
+          grep -E '^DIFF|^REFUSED' o.out | head -8 || true
+          grep '^DIFF' p.out | head -2; grep '^REFUSED' q.out | head -1
+          [ $r = 0 ] && [ $p = 1 ] && [ $o = 2 ]
