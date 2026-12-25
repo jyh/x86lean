@@ -105,15 +105,17 @@ BRNOTE=
 #   or local head of that name outranks: the merge-base was then the decoy's commit and it went unscanned (prove_pre_push.sh ARM
 #   FR-loop). `--short` already disambiguated against a tag; the full name needs no such care, and the two arms hand back one spelling.
 default_remote_branch() {
-  d=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
-  # an origin/HEAD that names a branch this clone no longer has answers nothing: the loop is asked then (prove_pre_push.sh ARM MN)
-  if [ -n "${d:-}" ] && git rev-parse --verify --quiet "$d" >/dev/null 2>&1; then printf '%s\n' "$d"; return 0; fi
-  for b in refs/remotes/origin/main refs/remotes/origin/master; do
-    if git rev-parse --verify --quiet "$b" >/dev/null 2>&1; then
-      printf '%s\n' "$b"; return 0
-    fi
-  done
-  return 1
+  # 1 is git's "no" to both questions; any other code is "could not say", and after that nothing is pushed (prove_pre_push.sh ARM 30j, 30k).
+  d=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null); case $? in 0|1) ;; *) return 2 ;; esac
+  if [ -n "$d" ]; then
+    # an origin/HEAD that names a branch this clone no longer has answers nothing: the names are asked then (prove_pre_push.sh ARM MN)
+    git rev-parse --verify --quiet "$d" >/dev/null 2>&1; case $? in 0) printf '%s\n' "$d"; return 0 ;; 1) ;; *) return 2 ;; esac
+  fi
+  # One question for both names, so that "neither is here" (1) and "git could not say" (2) are two answers: after the second nothing is pushed
+  #   (prove_pre_push.sh ARM 30b). The list is sorted, so main comes before master.
+  b=$(git for-each-ref --count=1 --format='%(refname)' refs/remotes/origin/main refs/remotes/origin/master 2>/dev/null) || return 2
+  [ -n "$b" ] || return 1
+  printf '%s\n' "$b"
 }
 
 # git feeds the ref lines on stdin. Read them ALL first: the loop below runs
@@ -125,6 +127,17 @@ cleanup() { for t in "${TMPIN:-}" "${TIPS:-}" "${PUBLIC:-}"; do [ -n "$t" ] && r
 trap cleanup EXIT
 cat > "$TMPIN"
 
+# Does this push go to origin itself under another spelling (its URL, a second remote)? Then this clone's copy of origin's refs is not believed when origin
+#   can not be asked. When git can not say where origin is: yes (prove_pre_push.sh ARM 30d to 30h). LIMIT: a host alias of ssh is another host here.
+place() { sed -E 's,^[a-z+]+://,,; s,^[^/@]*@,,; s,^([^/:]+)(:[0-9]+)?[:/]+,\1/,; s,/+$,,; s,\.git$,,' | tr '[:upper:]' '[:lower:]'; }
+#   A clone that holds no copy of a ref of origin (its one remote has another name) has nothing to believe: every commit is read (ARM 30l, 30m).
+to_origin() {
+  o=$(git for-each-ref --count=1 --format='%(refname)' refs/remotes/origin/ 2>/dev/null) || return 0
+  [ -n "$o" ] || return 1
+  o=$( { git remote get-url --all origin && git remote get-url --push --all origin; } 2>/dev/null ) || return 0
+  printf '%s\n' "$o" | place | grep -qxF -e "$(printf '%s\n' "$1" | place)"
+}
+
 # WHAT ORIGIN HAS NOW, asked ONCE, before any ref is judged (saltbench #560). Every arm below asks "does origin have this commit already?", and each used to
 #   answer from this clone's refs/remotes/origin/*. After a purge those still name the removed commits, so a clone that had not fetched could push
 #   them back: as main, by URL, as another branch, under one clean commit, under a tag (prove_pre_push.sh ARM MIg to MIw). Now:
@@ -134,7 +147,8 @@ cat > "$TMPIN"
 #   LIMIT: a commit that only a ref outside refs/heads/ holds at origin (a tag, a pull request) is read again, which refuses too much, never too little.
 TIPS=$(mktemp) && PUBLIC=$(mktemp) || { echo "pre-push REFUSED: mktemp failed." >&2; exit 1; }
 STALE=
-DEF=$(default_remote_branch) || DEF=
+NOREFS=
+DEF=$(default_remote_branch) || { [ $? -eq 2 ] && NOREFS=1; DEF=; }
 # What the gates' lists of accepted findings go by: a row accepts a finding in a commit that origin has. When origin could not be asked they are
 #   given nothing, so that no row accepts anything: a commit that a purge took back still stands in this clone's copy of origin's refs.
 #   The list of names accepted in the TREE names no commit: gate_scan.py reads it as the default branch has it.
@@ -151,7 +165,7 @@ if git ls-remote --heads origin < /dev/null > "$TIPS" 2>/dev/null; then
         || STALE="${DEFREF} on origin is not what this clone last fetched, and does not hold it any more (origin has ${TIP:-no such branch})"
     fi
   fi
-elif [ -n "$BRNOTE" ]; then
+elif [ -n "$BRNOTE" ] && ! to_origin "${2:-}"; then
   git for-each-ref --format='%(objectname)%09%(refname)' refs/remotes/origin/ > "$TIPS"
   BRNOTE="$BRNOTE [origin could not be asked what it has now: this clone's copy of its refs was believed, and no list accepted a finding]"
   LISTS=/dev/null
@@ -160,8 +174,11 @@ else
 fi
 # "^<sha>" for each of those tips that is a commit of this repository
 cut -f1 "$TIPS" | git cat-file --batch-check='%(objectname) %(objecttype)' | sed -n 's/^\([0-9a-f]*\) commit$/^\1/p' > "$PUBLIC"
-new_to_origin() { { printf '%s\n' "$1"; cat "$PUBLIC"; } | git rev-list --stdin; }   # the commits of $1 that no tip of origin reaches, newest first
+# the commits of $1 that no tip of origin reaches, a child always before its parents. By date a child can stand behind its parent, and the parent of the
+#   last one, the base of a scan below, was then a new commit that nothing read (prove_pre_push.sh ARM 31b)
+new_to_origin() { { printf '%s\n' "$1"; cat "$PUBLIC"; } | git rev-list --topo-order --stdin; }
 on_origin() { _new=$(new_to_origin "$1") && [ -z "$_new" ]; }
+[ -n "$NOREFS" ] && STALE="this clone could not say which branch of origin it holds"
 
 status=0
 seen=0
@@ -210,7 +227,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # The OBJECT decides as well as the name (saltbench #541): a tag object, a blob or a tree pushed to a ref outside refs/tags/ comes here too.
   TAGNOTE=
   KIND=${remote_ref:-}
-  [ "$(git cat-file -t "$local_sha" 2>/dev/null)" = commit ] || KIND=refs/tags/not-a-commit
+  # Asked once. When git can not say, it is not a commit: the scan of a tag object reads it, or refuses because it can not (ARM 29b to 29d).
+  OTYPE=$(git cat-file -t "$local_sha" 2>/dev/null) || OTYPE=
+  [ "$OTYPE" = commit ] || KIND=refs/tags/not-a-commit
   case "$KIND" in
     refs/tags/*)
       TGT=$(git rev-parse --verify --quiet "${local_sha}^{commit}" 2>/dev/null) || TGT=
@@ -221,7 +240,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       fi
       tnote="LIGHTWEIGHT tag: no tag object, nothing but the ref name is new"
       tinfra_word="infra-names not applicable (no tag object)"
-      if [ "$(git cat-file -t "$local_sha" 2>/dev/null)" = "tag" ]; then
+      if [ "$OTYPE" != commit ]; then
         tnote="annotated tag object scanned"
         TAGNOTE=" + the tag object"
         trc=0
