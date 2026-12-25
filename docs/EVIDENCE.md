@@ -8,7 +8,7 @@ its encoding. The model has one rule for a VEX instruction and another for the E
 | column | what it says | what it does not say |
 |---|---|---|
 | `instances` | how often compiled code of the census corpus holds the form; 0 is a form that only a test has | that a rare form is right |
-| `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |
+| `tier` | how much of the result the MODEL computes (COVERAGE.md): `T-exact`, every bit of it and of the flags; `T-frame`, some bits are drawn, for the manual leaves them undefined; `T-bound`, the manual gives a bound and no value; `-`, no row of that table names this form | that a theorem states it (README.md counts the forms for which one does), or that the rule is the processor's. A masked form has `-` where its row says `unmasked`: `d612_masked_is_a_select` says that a masked step is a select of the unmasked one, where no flag is due and the step does not halt |
 | `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |
 | `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |
 | | a set with a `*` read a part of the rule alone: `align*`, whether the instruction stops at an address that is not aligned; `evexkv*`, the masked run beside the processor's own unmasked one (a masked form is read, down to its twin's result); `evexkw*`, the masked run beside the processor's own unmasked one (a masked form is read, down to its twin's result); `evexlo*`, the same function on registers 0 to 15 and on 16 to 31, one beside the other; `mmx87*`, the x87 tag word and TOP (for EMMS that is all of it) | the result |
@@ -122,4 +122,54 @@ Their rows are written by hand in C, or by a file that has no function to move (
 
 ## Forms with no tier in COVERAGE.md
 
-2,326 lines, 2,259 of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier.
+2,670 lines, 2,594 of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier, and of the others it says `unmasked` and seldom names a modifier.
+
+Not EVEX, and in the corpus: its row there does not list these operands, or it has none.
+
+- `kaddb` `k,k,k`, 18 in the corpus
+- `kaddw` `k,k,k`, 1 in the corpus
+- `kandnd` `k,k,k`, 8 in the corpus
+- `kandnq` `k,k,k`, 9 in the corpus
+- `kandnw` `k,k,k`, 2 in the corpus
+- `kandq` `k,k,k`, 6 in the corpus
+- `kandw` `k,k,k`, 4 in the corpus
+- `kmovb` `k,k`, 64 in the corpus
+- `kmovb` `r32,k`, 32 in the corpus
+- `kmovd` `k,r32`, 614 in the corpus
+- `kmovd` `r32,k`, 37 in the corpus
+- `kmovq` `k,k`, 24 in the corpus
+- `kmovq` `k,r64`, 118 in the corpus
+- `kmovq` `m,k`, 2 in the corpus
+- `kmovq` `r64,k`, 24 in the corpus
+- `kmovw` `k,k`, 43 in the corpus
+- `kmovw` `k,m`, 96 in the corpus
+- `kmovw` `k,r32`, 67 in the corpus
+- `kmovw` `m,k`, 106 in the corpus
+- `kmovw` `r32,k`, 27 in the corpus
+- `knotd` `k,k`, 9 in the corpus
+- `knotq` `k,k`, 8 in the corpus
+- `knotw` `k,k`, 3 in the corpus
+- `kord` `k,k,k`, 1 in the corpus
+- `kortestb` `k,k`, 3 in the corpus
+- `kortestd` `k,k`, 47 in the corpus
+- `kortestq` `k,k`, 9 in the corpus
+- `kortestw` `k,k`, 6 in the corpus
+- `korw` `k,k,k`, 2 in the corpus
+- `kshiftlb` `i,k,k`, 26 in the corpus
+- `kshiftlw` `i,k,k`, 2 in the corpus
+- `kshiftrb` `i,k,k`, 5 in the corpus
+- `kshiftrd` `i,k,k`, 9 in the corpus
+- `kshiftrq` `i,k,k`, 2 in the corpus
+- `kshiftrw` `i,k,k`, 3 in the corpus
+- `ktestq` `k,k`, 2 in the corpus
+- `ktestw` `k,k`, 12 in the corpus
+- `kunpckbw` `k,k,k`, 2 in the corpus
+- `kunpckdq` `k,k,k`, 4 in the corpus
+- `kunpckwd` `k,k,k`, 5 in the corpus
+- `kxnorb` `k,k,k`, 37 in the corpus
+- `kxnord` `k,k,k`, 3 in the corpus
+- `kxnorw` `k,k,k`, 51 in the corpus
+- `movb` `i,m`, 38,982 in the corpus
+- `movl` `i,m`, 63,081 in the corpus
+- `movq` `i,m`, 25,441 in the corpus
+- `movw` `i,m`, 30,770 in the corpus

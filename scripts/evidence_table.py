@@ -49,7 +49,7 @@ def corpus_forms(data, tab):
     for mn, sh, _ad, cols in data["rows"]:
         out[mn, sh, False] += sum(cols.values())
     for cls, mn, sh, cols in data["referees"]:
-        evex = cls == "silicon-evex" and not mn.startswith("k") or cls == "bound" and any(e and not o for _t, e, o in tab.get(mn, ()))
+        evex = cls == "silicon-evex" and not mn.startswith("k") or cls == "bound" and any(r[1] for r in tab.get(mn, ()))
         out[mn, sh, evex] += sum(cols.values())
     bad = sorted(f[0] for f in out if not f[2] and re.search(r"(^|,)z|\{", f[1]))
     if bad:
@@ -57,27 +57,75 @@ def corpus_forms(data, tab):
     return out
 
 
+# What COVERAGE.md calls an operand, by the word that a line of this table has for it. A word that is not here is no operand, and the piece of text that begins with it names no form.
+_WORD = {**{w: [w] for w in ("x", "y", "z", "k", "mm", "m", "r", "i", "rel")}, "r8": ["r"], "rh": ["r"], "rh8": ["r"], "acc": ["r"], "r/m64": ["r", "m"], "imm": ["i"], "imm8": ["i"], "imm8/cl": ["i", "r"],
+         "rel8": ["rel"], "rel32": ["rel"], "m32": ["m"], "m8": ["m"], "vm32x": ["m"], "vm32y": ["m"], "vm64y": ["m"], "<xmm0>": ["x"]}
+_MODS = (r"\{%k", "{k"), (r"\{1to", "{1to"), (r"\{r[nduz]-sae\}", "{er}"), (r"\{sae\}", "{sae}")          # a modifier in a line's operands, and the letters by which a row would name it
+
+
+def forms_of(text):
+    """{operands, in the manual's order} that a row of COVERAGE.md names: `r,r · r,m(rmw) — all of b/w/l/q` is {r,r  r,m}. Every piece between dots and dashes is asked, for a row may name a form behind the
+    dash. The count of a shift stands behind it (`one/imm8/cl`); an accumulator stands first or last; an operand that the row calls implicit is printed by objdump (SHA256RNDS2's XMM0); and one direction of
+    MOVD and MOVQ is named in a sentence (`the x,r direction is proved`)."""
+    out, bare = set(), re.sub(r"\([^()]*\)", "", text)
+    for piece in re.split(r" · | — |·", bare):
+        words = re.match(r"\s*([^\s,]+(?:, ?[^\s,]+)*)", piece)
+        ops = [_WORD.get(w.strip()) for w in re.split(r",", words[1])] if words else [None]
+        if re.match(r"\s*(no operands\b|none\b|—\s*$)", piece):
+            out.add("")
+        elif piece.strip().startswith("one/imm8/cl"):
+            out |= {f + c for f in out for c in (",i", ",r")}
+        elif all(ops):
+            got = {()}
+            for o in ops:
+                got = {g + (x,) for g in got for x in o}
+            out |= {",".join(g) for g in got} | ({",".join(g[::-1]) for g in got} if "acc" in piece else set())
+    out |= set(re.findall(r"\bthe (\w+,\w+) direction is proved", text))
+    return out | ({f + ",x" for f in out} if re.search(r"XMM0\b.*\bimplicit operand", bare + text) else set())
+
+
 def tiers(text):
-    """{mnemonic: [(tier, is the row EVEX's, is it another's)]} from the tables of COVERAGE.md."""
-    out = collections.defaultdict(list)
+    """{mnemonic: [(tier, is the row EVEX's, is it another's, its forms, its text)]} from the tables of COVERAGE.md. The table of the VEX.128 twins says ABOVE its rows that each is modelled at VEX.256 too, so its
+    rows have that word added. A row is EVEX's where its text OPENS with an EVEX length behind its forms: the word alone
+    stands in a VEX row too, that says what is not modelled (VPBROADCASTD; row 515)."""
+    out, wide, twins = collections.defaultdict(list), "", False
     for ln in text.split("\n"):
+        if ln.startswith("## "):
+            twins, wide = "VEX.128 register twins" in ln, ""
+        elif "VEX.256" in ln and not ln.startswith("|") and wide == "" and twins:
+            wide = " VEX.256"
         m = re.match(r"\| `([^`]+)` \| (.*) \| (T-[a-z]+) \| ", ln)
         if m:
-            shapes = m.group(2).replace("EVEX", "\0")
-            out[m.group(1)].append((m.group(3), "\0" in shapes, "\0" not in shapes or "VEX" in shapes or "legacy" in shapes))
+            evex = bool(re.search(r" — EVEX\.(?:128|256|512|LIG)", m.group(2)))
+            out[m.group(1)].append((m.group(3), evex, not evex, forms_of(m.group(2)), m.group(2) + wide))
     return out
 
 
-def tier_of(tab, mn, evex, shape=""):
-    """The size of `cvtsi2ss %eax` is its register's, and objdump prints none; of `vcvtpd2psx (%rax)` it prints one that COVERAGE.md does not have."""
+def names_form(evex, forms, text, shape):
+    """Does a row of COVERAGE.md name this form? The operands must be among its own, in the other order (`shape` is AT&T's). A row that says VEX.256 lists its XMM forms and means the YMM ones too. A mask, a
+    broadcast, a rounding and a `{sae}` must each be named: the EVEX rows that have a tier say `unmasked`."""
+    if any(re.search(m, shape) and w not in text for m, w in _MODS):
+        return False
+    ops = [re.sub(r"^\*?(?:[rh]\d+|(m|rel))$", lambda x: x[1] or "r", o) for o in re.sub(r"\{[^}]*\}", "", shape).split(",") if o not in ("", "-")][::-1]
+    return ",".join(ops) in forms or not evex and "y" in ops and "VEX.256" in text and ",".join("x" if o == "y" else o for o in ops) in forms
+
+
+def tier_of(tab, mn, evex, shape="", stops=False):
+    """The tier of the rows that name this form, and none where no row does (row 515; until then a tier came by the name alone, and 338 EVEX lines had that of another form). The size of `cvtsi2ss %eax` is its
+    register's, and objdump prints none; of `vcvtpd2psx (%rax)` it prints one that COVERAGE.md does not have; and `movq` between two general registers is MOV, whose name is asked where MOVQ's rows have no
+    such form. A locked line that always stops is no form of the row without the lock."""
+    if stops and mn.startswith("lock "):
+        return ""
     last = mn.split()[-1]
     if last not in tab and "si2s" in last:
         last += {"r32": "l", "r64": "q"}.get(shape.split(",")[0], "")
     elif last not in tab and last[:-1] in tab and last[-1] in "xy":
         last = last[:-1]
-    nm = last if last in tab else D.to_roster(last, None, set(tab))
-    got = sorted({t for t, e, o in tab.get(nm, ()) if (e if evex else o)})
-    return "/".join(got)
+    for nm in dict.fromkeys((last, D.to_roster(last, None, set(tab)))):
+        got = sorted({r[0] for r in tab.get(nm, ()) if (r[1] if evex else r[2]) and names_form(evex, r[3], r[4], shape)})
+        if got:
+            return "/".join(got)
+    return ""
 
 
 _OP = re.compile(r'\s*\{"(\w+)", (?:(\w+), )?(\w+)_at, (?:\d+, ){1,2}\{(?:0x[0-9a-f]{2}(?:, )?)+\}\},?')        # it ends in its bytes; a row that names the label does not
@@ -271,7 +319,7 @@ def lines(corpus, vecs, probes, standing, tab, rows=None, cases=None, limits=Non
         short = lambda b: b[:-6] if b.endswith("_probe") else b
         did, was = [cases.get(v, (0, False, False)) for v in vecs.get(f, ())], {limits.get(b, "") for b in held}
         word = ([("cases" if any(r for _n, _w, r in did) else "stops") + "*" * (not all(w for _n, w, _r in did))] if any(n for n, _w, _r in did) else []) + (["rows" + "*" * ("" in was)] if "rows" in was else []) + ["mask" + "*" * ("" in was and "rows" not in was)] * ("mask" in was)
-        out.append((f[0], f[1], EVEX if f[2] else OTHER, corpus.get(f, 0), tier_of(tab, f[0], f[2], f[1]), len(vecs.get(f, ())),
+        out.append((f[0], f[1], EVEX if f[2] else OTHER, corpus.get(f, 0), tier_of(tab, f[0], f[2], f[1], "stops" in word), len(vecs.get(f, ())),
                     " ".join(sorted(map(short, held)) + [short(b) + "*" for b in some]), nrows, "+".join(who), sum(n for n, _w, _r in did), "+".join(word)))
     return out
 
@@ -316,7 +364,7 @@ def page(ls, nsets, nproc, refused=0):
          "its encoding. The model has one rule for a VEX instruction and another for the EVEX one of the same name, so they have a line each.", "",
          "| column | what it says | what it does not say |", "|---|---|---|",
          "| `instances` | how often compiled code of the census corpus holds the form; 0 is a form that only a test has | that a rare form is right |",
-         "| `tier` | how much of the result the theorem states (COVERAGE.md: T-exact, T-frame, T-bound); `-` where that table gives the form none | that the rule is the processor's |",
+         "| `tier` | how much of the result the MODEL computes (COVERAGE.md): `T-exact`, every bit of it and of the flags; `T-frame`, some bits are drawn, for the manual leaves them undefined; `T-bound`, the manual gives a bound and no value; `-`, no row of that table names this form | that a theorem states it (README.md counts the forms for which one does), or that the rule is the processor's. A masked form has `-` where its row says `unmasked`: `d612_masked_is_a_select` says that a masked step is a select of the unmasked one, where no flag is due and the step does not halt |",
          "| `vectors` | the test vectors of this form on which the model was run beside ACL2 x86isa | that the manual was read twice: x86isa is one more model |",
          "| `sets` | the sets of `hwprobe` that run this form, where a processor has read their rows as they stand today | every value: the rows are chosen |",
          "| | a set with a `*` read a part of the rule alone: %s | the result |" % "; ".join("`%s*`, %s%s" % (b[:-6], w, " (%s)" % why if why else "") for b, (w, _all, why) in sorted(PART.items())),
@@ -349,7 +397,8 @@ def page(ls, nsets, nproc, refused=0):
           "Their rows are written by hand in C, or by a file that has no function to move (LIMITS.tsv says which), or their vectors stand under \"Forms that x86isa was asked, and that were not computed a third time\", or nothing holds them."
           + (" %s of them say `mask`: how the result is merged was moved, and not how it is made. For %s of these the same form without the mask has a line that says `rows`, so what "
              "is merged is asked there; %s." % (f"{len(alone):,}", f"{len(alone) - len(lone):,}", "not so for " + ", ".join(map(name, lone)) if lone else "there is no other") if alone else ""), "",
-          "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), ""]
+          "## Forms with no tier in COVERAGE.md", "", "%s lines, %s of them EVEX: COVERAGE.md lists most EVEX instructions by name and gives them no tier, and of the others it says `unmasked` and seldom names a modifier." % (f"{len(bare):,}", f"{sum(x[2] == EVEX for x in bare):,}"), "",
+          "Not EVEX, and in the corpus: its row there does not list these operands, or it has none.", "", *(["- %s, %s in the corpus" % (name(x), f"{x[3]:,}") for x in bare if x[2] != EVEX and x[3]] or ["None."]), ""]
     return "\n".join(b)
 
 
@@ -443,13 +492,29 @@ def selftest():
         except SystemExit as e:
             return needle in str(e)
         return False
-    tab = tiers("| `add` | r,r | T-exact | hand | - | Vol |\n| `vrcp14pd` | z,z - EVEX.512 only | T-bound | hand | - | Vol |\n| `vpaddd` | x,x,x - VEX.128 | T-exact | hand | - | Vol |\n"
-                "| `vpaddd` | z,z,z - EVEX | T-frame | hand | - | Vol |\n| `vboth` | VEX.128 and EVEX | T-exact | hand | - | Vol |\n| not a row | T-exact |\n")
-    say([tier_of(tab, "vpaddd", e) for e in (False, True)] == ["T-exact", "T-frame"] and [tier_of(tab, "vboth", e) for e in (False, True)] == ["T-exact"] * 2 and [tier_of(tab, "vrcp14pd", e) for e in (False, True)] == ["", "T-bound"],
-        "a tier is its own encoding's, and a row that names both speaks for both")
-    say([tier_of(tab, m, False) for m in ("addq", "lock addq", "nosuch")] == ["T-exact", "T-exact", ""], "an AT&T name and a locked one are found by the census's own mapping, and an unknown name has no tier")
-    t2 = tiers("| `cvtsi2ssq` | x,r | T-frame | hand | - | Vol |\n| `cvtsi2ssl` | x,r | T-exact | hand | - | Vol |\n| `vcvtpd2ps` | x,m | T-exact | hand | - | Vol |\n")
+    row = lambda nm, txt, tr="T-exact": f"| `{nm}` | {txt} | {tr} | hand | - | Vol |\n"
+    tab = tiers(row("add", "r,r · r,imm · m,r — all of b/w/l/q") + row("vrcp14pd", "z,z — EVEX.512 only", "T-bound") + row("vpaddd", "x,x,x · x,x,m — VEX.128 and VEX.256") + "| `vpaddd` | z,z,z · z,z,m — EVEX.128/256/512, unmasked | T-frame | hand | - | Vol |\n| not a row | T-exact |\n"
+                + row("lea", "r, m") + row("mov", "r,r · m,r — all") + row("movq", "x,x · x,m · m,x — out of XMM; the x,r direction is proved, not vectored") + row("shl", "r · m(rmw) — one/imm8/cl, b/w/l/q", "T-frame"))
+    say([tier_of(tab, "vpaddd", e, s) for e, s in ((False, "x,x,x"), (True, "z,z,z"))] == ["T-exact", "T-frame"] and [tier_of(tab, "vrcp14pd", e, "z,z") for e in (False, True)] == ["", "T-bound"],
+        "a tier is its own encoding's")
+    say([tier_of(tab, m, False, "r64,r64") for m in ("addq", "lock addq", "nosuch")] == ["T-exact", "T-exact", ""], "an AT&T name and a locked one are found by the census's own mapping, and an unknown name has no tier")
+    t2 = tiers(row("cvtsi2ssq", "x,r", "T-frame") + row("cvtsi2ssl", "x,r") + row("vcvtpd2ps", "x,m"))
     say([tier_of(t2, "cvtsi2ss", False, s) for s in ("r32,x", "r64,x", "x,x")] == ["T-exact", "T-frame", ""] and tier_of(t2, "vcvtpd2psx", False, "m,x") == "T-exact", "a size that objdump leaves out is the register's, and one that it adds is taken off")
+    # Row 515: the tier is of the FORM. Each plant had the tier of another form while the name alone was asked.
+    say([tier_of(tab, "vpaddd", True, s) for s in ("m,z,z", "z,z,z{%k}", "z,z,z{%k}{z}", "m{1to16},z,z", "{rn-sae},z,z,z", "{sae},z,z,z")] == ["T-frame"] + [""] * 5, "plant: a mask, a broadcast, a rounding and a `{sae}` that the row does not name have none of its tier")
+    t3 = tiers(row("vany", "z,z,z · z,z,m — EVEX.512, under {k1}, at {1to16}, {er} and {sae}"))
+    say([tier_of(t3, "vany", True, s) for s in ("z,z,z{%k}", "m{1to16},z,z", "{rn-sae},z,z,z", "{sae},z,z,z")] == ["T-exact"] * 4, "and have it where the row names them")
+    t4 = tiers(row("vpbroadcastd", "x,x · x,m — VEX.128 and VEX.256 · the GPR source is EVEX-only and not modelled"))
+    say([tier_of(t4, "vpbroadcastd", e, s) for e, s in ((True, "x,x"), (True, "r32,x"), (False, "x,x"), (False, "m,y"))] == ["", "", "T-exact", "T-exact"], "plant: the word EVEX in a VEX row does not make it an EVEX row; and VEX.256 means the YMM forms too")
+    say([tier_of(tiers(h + row("vpxor", "x,x,x — VEX.128: the legacy function")), "vpxor", False, "y,y,y") for h in ("", "## VEX.128 register twins, tested\nEach is tested at VEX.256.\n", "## Another table\nVEX.256.\n")] == ["", "T-exact", ""],
+        "plant: a row of VEX.128 alone says nothing of YMM, but where the head of the twins' table does")
+    say([tier_of(tab, "lock " + m, False, s, stops) for m, s, stops in (("leaq", "m,r64", True), ("addq", "r64,m", True), ("addq", "r64,m", False))] == ["", "", "T-exact"] and [tier_of(tab, "leaq", False, "m,r64", s) for s in (False, True)] == ["T-exact"] * 2,
+        "plant: a locked line that always stops has no tier; one that runs has the row's, and so has a line without a lock that stops")
+    say([tier_of(tab, "movl", False, s) for s in ("r32,m", "i,m", "m,r32")] == ["T-exact", "", ""], "plant: a form that the row does not list has none, whatever its name (MOV of an immediate to memory)")
+    say([tier_of(tab, "movq", False, s) for s in ("r64,r64", "x,x", "r64,x", "x,r64")] == ["T-exact", "T-exact", "T-exact", ""] and tier_of(tiers(row("movq", "x,x") + row("mov", "r,r", "T-frame")), "movq", False, "r64,r64") == "T-frame",
+        "`movq` between general registers is MOV's row, and one direction of the vector one is named in a sentence")
+    say([forms_of(x) for x in ("no operands — #UD", "none — every tag", "— — AL := a byte", "r · m(rmw) — one/imm8/cl, b/w/l/q", "m,acc — b/w/l/q", "x,x — two rounds, from XMM0's low quadword (an implicit operand)", "call it a day", "x,foo — a word")]
+        == [{""}, {""}, {""}, {"r", "m", "r,i", "r,r", "m,i", "m,r"}, {"m,r", "r,m"}, {"x,x", "x,x,x"}, set(), set()], "the forms of a row are read from every piece that begins with operands, and a sentence is none")
     data = {"rows": [["addq", "r64,r64", "-", {"a": 3, "b": 1}], ["addq", "r64,r64", "m", {"a": 2}]], "referees": [["silicon-vex", "vpaddd", "m,x,x", {"a": 5}], ["silicon-evex", "vpaddd", "m,x,x", {"a": 7}],
                                                                                                                 ["silicon-evex", "kmovw", "r32,k", {"a": 1}], ["bound", "vrcp14pd", "z,z", {"a": 2}]]}
     c = corpus_forms(data, tab)

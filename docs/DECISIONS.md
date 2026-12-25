@@ -51473,7 +51473,7 @@ ASKED every rc 0 errors 0
 
 **The 20 rows are ten numbers, and each was opened:**
 
-| definition | line | rows | why nothing reads it |
+| definition | place, by D713's number (no line of today's files) | rows | why nothing reads it |
 |---|---|---:|---|
 | `EvexOp.mnemonic` | 3615 to 3621 | 8 | the displacement of an empty address, a placeholder in a call that gives a name; the name does not hold it |
 | `vshiftApply` | 943, 945 | 4 | the shift of 8-bit lanes; x86 has no such instruction |
@@ -51538,3 +51538,21 @@ So the rows held the first four all along, and nothing held the last.
 **What it still does not say.** The pairs are five and one bit is turned at a time, so a rule that is wrong only elsewhere is not seen: "equal if they differ in no bit or in two" passes A11, and all 1,381 rows of doublewords and quadwords. The gate prints that. The default NaN and the two zeros go into the next rows of set BX (row 510).
 
 **Row 500 (from D738), with this build:** a number of functions that stood without its rows. AnchorsEvexFma's 288 is compared since D740: its bracket is a product, and 287 there is red for the rows and for the functions. AnchorsCmp's 64 was not. Its bracket gives the split by form now, `64 functions and 416 rows of the legacy forms, 384 functions and 2,312 rows of the VEX forms`; 63 is red, and so is a row less. No code moved, and the count of numbers read stays 63.
+
+## D749 — Row 515 (O4, O114): the evidence page said that its tier is a theorem's, and it is the model's; and the tier is of the FORM now, not of the name (12-24, paris z161)
+**Where it comes from.** Two readings of docs/EVIDENCE.md at 561881e6, by reader-gemini and by gemini, each blind to the other: 338 of the 3,831 lines with a tier have it from a row of COVERAGE.md that is about another form. `tier_of` asked the mnemonic and the encoding and never the operands. 283 of them are masked, 27 more have a broadcast, 16 more a rounding or `{sae}`, 9 more are VPBROADCASTD, whose only row is a VEX one that has the word EVEX in it, and 3 are locked lines that always stop. Counted again here: the same 338.
+
+**What neither saw, for both took the page at its word: the sentence itself was wrong.** The page said "how much of the result the theorem states". `Tier` in X86/Coverage.lean says how much of it the MODEL computes: `exact` is "every architected bit of the result and of the flags is computed". README has it right, and counts apart the forms for which a theorem states the post-state. So 3,831 lines promised a theorem that the table never claimed. The page says the model now, and says what the tier does not say.
+
+**The join asks the form.** A row's forms are read from its text, and a line has the tier of a row that names its operands, in the row's own encoding; a mask, a broadcast, a rounding and a `{sae}` must each be named. What no row names has `-`. So a form that is new or strange loses a tier and never gets another's.
+- **344 lines lose theirs,** 82 of them in the corpus: the 338, and six that the two readings did not have.
+- **Four of the six are MOV of an immediate to memory, 158,274 instances.** The model runs it and vectors test it at each width, but its row in COVERAGE.md does not list it, and X86/Theorems.lean has no equation for it. The others are CVTPS2PD from memory and UD1 of two registers, which no row lists either. They go to the next change of a `.lean` file.
+- `movq` between general registers had the row of the vector MOVQ. It is MOV's, and has that one now; the tier is the same word.
+- The YMM forms of the 35 VEX.128 twins have their tier from the sentence above that table, which says that each is modelled at VEX.256.
+- **The page has a list more:** what is not EVEX, is in the corpus, and has no tier: 43 forms of the opmask instructions, whose table gives none, and the four of MOV.
+
+**Red first.** Each kind has a plant that the old rule gave a tier. 25 changes to the rule were made one at a time, and each turns the self-test red; at the first round five were green, four for a weak plant and one for a line that did nothing, which is gone.
+
+**Taken from the same readings:** the page points to TRUSTBASE.md for how the model is held to the processors' rows, and D747's column says that its numbers are D713's.
+
+**What it does not say.** That a row of COVERAGE.md is right about a form that it names: eight rows list a shape with memory and say "register forms only" behind it, and that is the next change of X86/Coverage.lean. The forms are read by a person's pattern.
