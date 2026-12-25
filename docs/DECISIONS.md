@@ -52680,7 +52680,7 @@ A list without the broadcast compares was refused before that.
 
 **What was done.** A line without that label is a function's own bytes too, if it is the name, the same name again, a number, and as many bytes as the number says. Nothing else is taken: rows of sets BW, BX and BY begin with one name twice as well, and they are rows.
 
-**What it changes.** 37 lines of EVIDENCE.tsv, each by one, all of set `probe`. No other line moves, and EVIDENCE.md is the same to the letter: none of the 37 forms has one or two rows, and the page counts the forms with few. Asked over the output of all 115 generators of the workflow, the new form takes these 37 lines and no other, and no line is lost that the old form took.
+**What it changes.** 37 lines of EVIDENCE.tsv, each by one, all of set `probe`. No other line moves, and EVIDENCE.md is the same to the letter: the page counts rows for the forms that stand on processors alone, and each of the 37 has a vector as well (reader-gemini's read; this sentence gave another reason, that none of them has few rows, and `cvtpd2ps x,x` goes from 21 rows to 20). Asked over the output of all 115 generators of the workflow, the new form takes these 37 lines and no other, and no line is lost that the old form took.
 
 **Arms.** Two: rows and bytes of the oldest generator's form together, and five lines that must stay rows (another number, another name, no number, a value for a byte, one more list). Six wrong versions of the rule were run against the self-test, and each is red: the rule as it was, any second name, the number not compared, the function's name not taken from the line, the number left out, and a value read as a byte.
 
