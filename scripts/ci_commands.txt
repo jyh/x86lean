@@ -94,6 +94,8 @@ python3 hwprobe/mk_evexkm_anchors.py --check
 python3 hwprobe/mk_evexkm_anchors.py --selftest
 python3 hwprobe/mk_evexkm_rows.py --selftest
 python3 hwprobe/mk_evexkr_rows.py --selftest
+python3 hwprobe/mk_evexks_rows.py --check
+python3 hwprobe/mk_evexks_rows.py --selftest
 python3 hwprobe/mk_evexkst_rows.py --check
 python3 hwprobe/mk_evexkst_rows.py --check-population
 python3 hwprobe/mk_evexkst_rows.py --selftest
