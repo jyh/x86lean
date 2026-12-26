@@ -93,6 +93,8 @@ python3 hwprobe/mk_evexkg_rows.py --selftest
 python3 hwprobe/mk_evexkm_anchors.py --check
 python3 hwprobe/mk_evexkm_anchors.py --selftest
 python3 hwprobe/mk_evexkm_rows.py --selftest
+python3 hwprobe/mk_evexkq_rows.py --check
+python3 hwprobe/mk_evexkq_rows.py --selftest
 python3 hwprobe/mk_evexkr_rows.py --selftest
 python3 hwprobe/mk_evexks_rows.py --check
 python3 hwprobe/mk_evexks_rows.py --selftest
@@ -270,6 +272,8 @@ python3 hwprobe/mk_vexsilbm_rows.py --selftest
 python3 hwprobe/mk_vexsilc_anchors.py --check
 python3 hwprobe/mk_vexsilc_anchors.py --selftest
 python3 hwprobe/mk_vexsilc_rows.py --selftest
+python3 hwprobe/mk_vexsilcz_rows.py --check
+python3 hwprobe/mk_vexsilcz_rows.py --selftest
 python3 hwprobe/mk_vexsild_anchors.py --check
 python3 hwprobe/mk_vexsild_anchors.py --selftest
 python3 hwprobe/mk_vexsild_rows.py --selftest

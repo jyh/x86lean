@@ -26,6 +26,7 @@ mk_evexkd_rows.py	D684 D686
 mk_evexkf_rows.py	D684 D686	
 mk_evexkg_rows.py	D771	
 mk_evexkm_rows.py	D684 D686	
+mk_evexkq_rows.py	D818	
 mk_evexkr_rows.py	D684 D686	
 mk_evexks_rows.py	D814	
 mk_evexkst_rows.py	D684 D686	
@@ -83,6 +84,7 @@ mk_vexsilac_rows.py	D686
 mk_vexsilb_rows.py	D686	
 mk_vexsilbm_rows.py	D686	
 mk_vexsilc_rows.py	D686	
+mk_vexsilcz_rows.py	D818	
 mk_vexsild_rows.py	D686	
 mk_vexsile_rows.py	D686	
 mk_vexsilf_rows.py	D686	

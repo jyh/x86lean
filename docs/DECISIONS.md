@@ -52785,3 +52785,31 @@ A form can stand in more than one line. The numbers are counted from the generat
 **The first whole probes were red for a reason that is not a reading** (12-25, runs 51860644059 and 51860715576, an AMD EPYC 9V74 and an Intel Xeon 8573C). Set CY's three programs said 0 disagreements on both. But the last step of the Linux leg asks that no output file is empty (D785), and the probe with the old base dies before it prints, as P2 wants, so its file is always empty. The ten machines above did not run that step. The harvester takes no run with a red leg, and that is right: nothing was taken from the two. That probe's output now goes nowhere; its exit code is tested and printed as before.
 
 **What it does not say.** That a gather's 32-bit index is asked anything new: set AL's other eight functions were not opened. That the 36 rows let no other wrong rule through. The two pins start with bits 511:256 of ZMM0 to ZMM2 at zero, so they do not tell "zeroed" from "left alone". And three wrong rules pass both rows, found by their reader: a displacement that is scaled with the index (one row has none, the other has scale 1), a one-byte displacement read without its sign (the one here is positive), and an address formed for the element that the mask leaves out (that index points into the buffer).
+
+## D818 — Row 603 (O4): 49 rows more for four packs and PMULHRSW, at the edges that the older rows did not ask; NOT SEALED YET, it waits for its read (12-25, paris)
+
+**What it is about.** D816's question, put to PACKSSWB, PACKUSWB, PACKSSDW, PACKUSDW and PMULHRSW in every encoding of the model but MMX: which wrong rule does every row of a form let through? No form is new and no model file changes. A second reader of the older rows found two of the gaps, and they were asked again here:
+- **PACKSSWB wrong at exactly +127 or at exactly -128** passed all 36 rows at legacy and all 51 at VEX.
+- **A rounding constant one too high in PMULHRSW** (4001H for 4000H) passed every row at legacy, VEX and EVEX, for no row has a product with 3FFFH in its low 15 bits.
+
+**One lane of operands for each instruction.** It is chosen so that the lane alone refuses every wrong rule of the list: 21 for a pack (each limit one off, one end alone, the wrong sign, a value at the limit or at zero that is wrong, the two sources exchanged, and others), 16 for PMULHRSW (each other way to round a tie, a constant one off, a source without its sign, and others). A wider form takes the lane turned by 0, 1, 2 and 3 places, so that lanes differ.
+
+| half | generator | rows | which forms |
+|---|---|---:|---|
+| first | `hwprobe/mk_evexkq_rows.py` | 30 | every unmasked EVEX form: 128, 256 and 512 bits, register and memory |
+| second | `hwprobe/mk_vexsilcz_rows.py` | 19 | the VEX and legacy forms with a gap: 9 at VEX, 10 at legacy |
+
+**Why 19 and not 28.** The model has 28 VEX and legacy forms of the five. For nine of them (VPACKUSWB and VPACKSSDW in their four forms each, VPACKUSDW at 256 bits) the older rows together refuse the whole list, so a new row would show nothing. The self-test asks this in both directions: a form of the nine with a gap is red, and so is a form with a row and no gap.
+
+**Held by** two derivations of each row, from the manual and by set AV's own textbook, which must agree. Each row refuses each wrong rule: 600 pairs in the first half, 397 in the second. The second half's pairs also ask what becomes of the upper half of YMM3 at 128 bits, and from which address the operand in memory is read. The older rows left 296 pairs of a form and a wrong rule open in the first half and 104 in the second, 42 of these in legacy PACKUSWB at xmm, which had no processor's row at all: x86isa's cases held it alone.
+
+**The limits, moved by a step (D684's question).** 58 moves in the rules of the two files, one at a time, over the 49 rows: 51 seen, 7 not. Those were read: 4 change a width before it is divided and give the same number, 2 turn a comparison at the limit itself, where both sides are the same value, and 1 stands in the branch of a planted fault. None is a gap.
+
+**The pins** are `Tests/AnchorsEvexKq.lean`, 49 theorems in two generated blocks. Lean was held on the development machine, so a hosted one built the module (run 51870767435, a throwaway branch): no error. In a copy with three planted faults (a wrong bit in an EVEX row, in a legacy row, and in the upper half of a VEX.128 row) it refused those three and no other.
+
+**Predictions:**
+- **P1:** each processor with AVX-512 that the forge draws, of both vendors, reads the 30 rows as wanted, and each with AVX2 reads the 19. WRONG IF a row differs: then the rule is wrong on that form, or the row is.
+- **P2:** no other set's rows move.
+- **P3:** when both vendors have read both halves in runs of the whole probe, 49 lines of EVIDENCE.tsv get one row more each. The forms with one row go from 389 to 381, and those of them in the corpus from 103 to 95: the four packs at EVEX, xmm and ymm, by register. Two lines, legacy PACKUSWB at xmm, go from x86isa alone to x86isa and processors (1,292 to 1,290 and 167 to 169), with 5,132 instructions of the corpus.
+
+**What it does not say.** That these are the last wrong rules a row lets through. Two results of a pack that are equal do not tell their order (20 of 120 pairs in the byte packs); the older rows hold the order. The masked forms and the MMX forms are not in it. The pins of the second half start with bits 511:256 of ZMM1 to ZMM3 at zero, so they do not tell "zeroed" from "left alone" there.
