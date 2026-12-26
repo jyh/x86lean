@@ -27,7 +27,7 @@ A processor's answer says that the rows are right, and not that the model gives 
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the nine user-space programs hold. 137 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the nine user-space programs hold. 138 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in user space |
 |---|---:|---:|---:|---:|
@@ -52,8 +52,8 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 | rows | lines | lines in user space |
 |---:|---:|---:|
-| 1 | 171 | 35 |
-| 2 to 5 | 2,372 | 610 |
+| 1 | 159 | 23 |
+| 2 to 5 | 2,384 | 622 |
 | 6 to 20 | 1,890 | 819 |
 | more | 255 | 154 |
 
