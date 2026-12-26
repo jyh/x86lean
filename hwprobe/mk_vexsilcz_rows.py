@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""hwprobe/mk_vexsilcz_rows.py — set CZ, second half (row 603): one sharper row for each VEX and legacy form of PACKSSWB, PACKUSWB,
+"""hwprobe/mk_vexsilcz_rows.py — set CZ, second half (row 603): sharper rows for each VEX and legacy form of PACKSSWB, PACKUSWB,
 PACKSSDW, PACKUSDW and PMULHRSW whose older rows let a wrong rule through, in D361's frame (`vexsile_probe.c`, YMM1 = SRC1, YMM2 or
 [RBX] = SRC2, YMM3 = DEST; at legacy the first source is DEST). No new form. The model has 28 such forms (VPACKUSDW has no VEX memory
-form in it); the older rows of the nine in `HELD` refuse every wrong rule of the list together, so those have no row here.
+form in it); the older rows of the four in `HELD` refuse every wrong rule of the list together, so those have no row here.
 
 WHY. The first half's reason (`mk_evexkq_rows.py`), asked here too: PACKSSWB wrong at exactly +127 passed all its rows at xmm and ymm,
 and so did a rounding constant one too high in PMULHRSW. The operands, the wrong rules and the first derivation are the first half's;
@@ -29,7 +29,7 @@ M64, M128 = (1 << 64) - 1, (1 << 128) - 1
 MX = 0x1f80
 OPC = {"packsswb": ("", "63"), "packuswb": ("", "67"), "packssdw": ("", "6b"), "packusdw": ("38", "2b"), "pmulhrsw": ("38", "0b")}   # (the map after 0F, the opcode)
 OFF = {"vex": 13, "legacy": 16}
-HELD = {(False, "packusdw", 256, "r")} | {(False, m, n, s) for m in ("packuswb", "packssdw") for n in (128, 256) for s in "rm"}
+HELD = {(False, m, 256, s) for m in ("packuswb", "packssdw") for s in "rm"}
 FRAME = {"vex": ("upper-half-kept",), "legacy": ("upper-half-zeroed",)}   # asked of the forms of 128 bits
 ROWS = []
 
@@ -62,8 +62,8 @@ def ops():
 
 
 OPS = ops()
-PLANT_ROW = "vpacksswb256_r_cz"       # --plant: bit 128 of its expectation
-PLANT_HI = "vpacksswb128_r_cz"        # --plant-hi: its expectation keeps YMM3's upper half
+PLANT_ROW = "vpacksswb256_r_cz0"      # --plant: bit 128 of its expectation
+PLANT_HI = "vpacksswb128_r_cz0"       # --plant-hi: its expectation keeps YMM3's upper half
 
 
 def num(b):
@@ -91,13 +91,14 @@ def textbook(leg, mn, ln, a, b, y3):
 def build():
     """(name, function, op, y1, y2, y3, flags, RAX, the buffer, the offset, YMM3 after, the first source's bytes, the second's)."""
     ROWS.clear()
-    for i, op in enumerate(OPS):
+    for op, k in ((op, k) for op in OPS for k in range(len(KQ.LANES["v" + op[2]]))):
         fn, leg, mn, ln, sh = op[:5]
-        rnd = random.Random("set CZ x_" + fn[3:])
+        name = "%s_cz%d" % (fn[3:], k)
+        rnd = random.Random("set CZ x_" + name)
         y1, y2, y3 = (rnd.getrandbits(256) | 1 | 1 << 128 for _ in range(3))
         rax, mem = rnd.getrandbits(64) | 1 << 63, rnd.getrandbits(512)
         nb = ln // 8
-        a, b = (s[:nb] for s in KQ.sources("v" + mn))
+        a, b = (s[:nb] for s in KQ.sources("v" + mn, k))
         if leg:
             y3 = (y3 >> 128 << 128) | num(a)
         else:
@@ -110,21 +111,24 @@ def build():
             y2 = num(b) | (y2 >> 8 * nb << 8 * nb)
         w3 = want(leg, mn, ln, a, b, y3)
         if w3 != textbook(leg, mn, ln, a, b, y3):
-            raise SystemExit("⛔ mk_vexsilcz_rows: the two derivations disagree on %s" % fn)
-        ROWS.append((fn[3:] + "_cz", fn, op, y1, y2, y3, 0x8d5 if i % 2 else 0, rax, mem, off, w3, a, b))
+            raise SystemExit("⛔ mk_vexsilcz_rows: the two derivations disagree on %s" % name)
+        ROWS.append((name, fn, op, y1, y2, y3, 0x8d5 if len(ROWS) % 2 else 0, rax, mem, off, w3, a, b))
 
 
-def refuse_wrong():
-    """(pairs of a row and a wrong rule asked, those not refused)."""
-    asked = []
-    for name, _fn, (_f, leg, mn, ln, sh, _b, _t), _y1, _y2, y3, _fl, _rax, mem, off, w3, a, b in ROWS:
-        fs = KQ.faults_of("v" + mn) + (FRAME["legacy" if leg else "vex"] if ln == 128 else ())
-        asked += [(name, f, want(leg, mn, ln, a, b, y3, f) != w3) for f in fs]
-        if sh == "m":                                             # the operand read from the start of its line of 16 or of 32 bytes
-            for f, o in (("line-of-16", off & ~15), ("line-of-32", off & ~31)):
-                if o != off:
-                    asked.append((name, f, want(leg, mn, ln, a, (mem >> 8 * o & (1 << ln) - 1).to_bytes(ln // 8, "little"), y3) != w3))
-    return len(asked), [x[:2] for x in asked if not x[2]]
+def refuse_wrong(without=None):
+    """(questions asked, those that no row of the form answers): the first half's list, in each lane of 16 bytes by itself, and the wrong rules
+    of the frame; `without` one row."""
+    n, bad = 0, []
+    for op in OPS:
+        fn, leg, mn, ln, sh = op[:5]
+        rows = [r for r in ROWS if r[2] is op and r[0] != without]
+        k, left = KQ.let_through("v" + mn, [r[11:13] for r in rows])
+        ask = [(f, [want(leg, mn, ln, r[11], r[12], r[5], f) for r in rows]) for f in (FRAME["legacy" if leg else "vex"] if ln == 128 else ())]
+        off = OFF["legacy" if leg else "vex"]
+        for o in sorted({off & ~15, off & ~31} - {off}) if sh == "m" else ():   # the operand read from the start of its line of 16 or of 32 bytes
+            ask.append(("read at %d" % o, [want(leg, mn, ln, r[11], (r[8] >> 8 * o & (1 << ln) - 1).to_bytes(ln // 8, "little"), r[5]) for r in rows]))
+        n, bad = n + k + len(ask), bad + [(fn,) + x for x in left] + [(fn, f) for f, got in ask if got == [r[10] for r in rows]]
+    return n, bad
 
 
 def older_rows():
@@ -166,13 +170,11 @@ def older_rows():
 
 def open_pairs():
     """{(legacy, mnemonic, length, shape): (its older rows, the wrong rules that none of them refuses)}."""
-    res = {k: (0, set(KQ.faults_of("v" + k[1]))) for k in FORMS}
+    by = {k: [] for k in FORMS}
     for key, a, b in older_rows():
-        if key in res:
-            n, left = res[key]
-            right = KQ.rule("v" + key[1], a, b)
-            res[key] = n + 1, {f for f in left if KQ.rule("v" + key[1], a, b, f) == right}
-    return res
+        if key in by:
+            by[key].append((a, b))
+    return {k: (len(v), [f for _i, f in KQ.let_through("v" + k[1], v, True)[1]]) for k, v in by.items()}
 
 
 def q(v, n):
@@ -238,7 +240,7 @@ def anchors_block():
         n, nb = len(op[5]) // 2, op[3] // 8
         span = range(off // 8, (off + nb - 1) // 8 + 1) if op[4] == "m" else ()   # the operand's qwords: all that the form reads
         qs = "[%s]" % ", ".join("(%d, 0x%016x)" % (j, mem >> 64 * j & M64) for j in span)
-        lines += ["", "set_option maxRecDepth 8000 in", "theorem %s_pin :" % fn, "  ([  -- %s · %s" % (name, op[6]),
+        lines += ["", "set_option maxRecDepth 8000 in", "theorem cz_%s_pin :" % name, "  ([  -- %s · %s" % (name, op[6]),
                   "    (0x%064x, 0x%064x, 0x%064x, 0x%03x, 0x%016x, %s, 0x%02x, 0x%064x)" % (y1, y2, y3, f, rax, qs, off, w3),
                   "  ] : List (%s)).all" % ty,
                   "    (fun (y1, y2, y3, f, rax, mem, off, w3) =>",
@@ -261,12 +263,15 @@ def selftest():
         ok = ok and bool(good)
 
     build()
-    say(len({op[0] for op in OPS}) == len(OPS) == len(ROWS), "%d functions, one row each, every name its own" % len(OPS))
+    say(len({op[0] for op in OPS}) == len(OPS) and len({r[0] for r in ROWS}) == len(ROWS) == sum(len(KQ.LANES["v" + op[2]]) for op in OPS),
+        "%d functions and %d rows, every name its own" % (len(OPS), len(ROWS)))
     n, bad = refuse_wrong()
-    say(not bad, "each row refuses each wrong rule of its instruction and of its frame (%d asked, not refused: %s)" % (n, bad or "none"))
+    say(not bad, "the rows of each form refuse each wrong rule of its instruction, in each lane by itself, and those of its frame (%d asked, not refused: %s)" % (n, bad or "none"))
+    idle = [r[0] for r in ROWS if not refuse_wrong(r[0])[1]]
+    say(not idle, "no row is idle: without any one of them a wrong rule passes (idle: %s)" % (idle or "none"))
     was = open_pairs()
     say({k for k, (_n, left) in was.items() if not left} == HELD and {op[1:5] for op in OPS} == set(FORMS) - HELD,
-        "of the model's %d forms, exactly the %d of HELD had no wrong rule that all their older rows let through, and each other has its row (%d pairs in all; forms with no older row: %s)" % (
+        "of the model's %d forms, exactly the %d of HELD had no wrong rule that all their older rows let through, and each other has its rows (%d pairs in all; forms with no older row: %s)" % (
         len(was), len(HELD), sum(len(left) for _n, left in was.values()), [("" if k[0] else "v") + "%s%d_%s" % k[1:] for k, (m, _l) in was.items() if not m] or "none"))
     say(all(r[10] != r[5] and r[10] & M128 for r in ROWS), "an instruction that does nothing passes in no row")
     say(all((r[10] >> 128 == r[5] >> 128) if r[2][1] else (r[2][3] == 256) == bool(r[10] >> 128) for r in ROWS),
@@ -312,7 +317,7 @@ def main(argv):
         return 0
     if "--refuse-wrong" in argv:
         n, bad = refuse_wrong()
-        print("refuse-wrong: %d pairs of a row and a wrong rule, not refused: %s" % (n, bad or "none"))
+        print("refuse-wrong: %d questions of a form and a wrong rule, not refused: %s" % (n, bad or "none"))
         return 1 if bad else 0
     sys.stdout.write(header("--plant" in argv, "--plant-op" in argv, "--plant-hi" in argv))
     return 0

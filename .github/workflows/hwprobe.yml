@@ -6000,8 +6000,8 @@ jobs:
           name: gatherhi-${{ matrix.os }}
           path: hwprobe/gatherhi*.out
 
-      # D818 (set CZ, row 603): FOUR PACKS AND PMULHRSW AT THE ENDS OF THEIR RANGES, at zero and at the rounding's own edge: one row for a form refuses every
-      # wrong rule of the generator's list. Set CE's probe with -DKF_ZOUT alone, as set CX.
+      # D818 (set CZ, row 603): FOUR PACKS AND PMULHRSW AT THE ENDS OF THEIR RANGES, at zero and at the rounding's own edge: the rows of a form refuse
+      # every wrong rule of the generator's list. Set CE's probe with -DKF_ZOUT alone, as set CX.
       - name: Packs and PMULHRSW at their edges, EVEX (set CZ, first half); build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -6056,7 +6056,7 @@ jobs:
           name: evexkq-${{ matrix.os }}
           path: hwprobe/evexkq*.out
 
-      # D818 (set CZ, row 603): THE SAME AT VEX AND LEGACY, for the 19 forms whose older rows let a wrong rule through. D361's probe; it needs AVX2 alone.
+      # D818 (set CZ, row 603): THE SAME AT VEX AND LEGACY, for the forms whose older rows let a wrong rule through. D361's probe; it needs AVX2 alone.
       - name: Packs and PMULHRSW at their edges, VEX and legacy (set CZ, second half); build the probe and its plants
         working-directory: hwprobe
         run: |

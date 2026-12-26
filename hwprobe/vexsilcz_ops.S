@@ -74,10 +74,40 @@ AT(cz_vpacksswb256_m_at)
         vpacksswb (%rbx), %ymm1, %ymm3      /* c5 f5 63 1b */
         POST
 
+FN(cz_vpackuswb128_r)
+        PRE
+AT(cz_vpackuswb128_r_at)
+        vpackuswb %xmm2, %xmm1, %xmm3       /* c5 f1 67 da */
+        POST
+
+FN(cz_vpackuswb128_m)
+        PRE
+AT(cz_vpackuswb128_m_at)
+        vpackuswb (%rbx), %xmm1, %xmm3      /* c5 f1 67 1b */
+        POST
+
+FN(cz_vpackssdw128_r)
+        PRE
+AT(cz_vpackssdw128_r_at)
+        vpackssdw %xmm2, %xmm1, %xmm3       /* c5 f1 6b da */
+        POST
+
+FN(cz_vpackssdw128_m)
+        PRE
+AT(cz_vpackssdw128_m_at)
+        vpackssdw (%rbx), %xmm1, %xmm3      /* c5 f1 6b 1b */
+        POST
+
 FN(cz_vpackusdw128_r)
         PRE
 AT(cz_vpackusdw128_r_at)
         vpackusdw %xmm2, %xmm1, %xmm3       /* c4 e2 71 2b da */
+        POST
+
+FN(cz_vpackusdw256_r)
+        PRE
+AT(cz_vpackusdw256_r_at)
+        vpackusdw %ymm2, %ymm1, %ymm3       /* c4 e2 75 2b da */
         POST
 
 FN(cz_vpmulhrsw128_r)
