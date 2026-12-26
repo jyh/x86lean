@@ -891,3 +891,9 @@ Tests.LeakParts 6315 @on runner-pool
 Tests.AnchorsEvexKg 10515 @on runner-pool
 # D809 (row 591), D811: the NEW unit's runner-pool ceiling, from CI run 51816358837 (a dispatch at ccd4effd), 3800.0 ms in its kernel-cost-selftest x 3; the median in its kernel-delta shard 4 is 2935.0
 Tests.OpmaskKept 11400 @on runner-pool
+# D814 and D816 (rows 510 and 598), D820: two NEW units' runner-pool ceilings, from CI run 51860646843 (a dispatch at c62600b2): 20700.0 and 4040.0 ms in its kernel-cost-selftest x 3. The later run 51874209023
+# (32413f1a, the same modules) read 15900.0 and 3050.0 there, and 16300.0 and 3465.0 as the medians of its kernel-delta shards 7 and 1
+Tests.AnchorsEvexKs 62100 @on runner-pool
+Tests.AnchorsEvexKy 12120 @on runner-pool
+# D818 (row 603), D820: the NEW unit's runner-pool ceiling, from CI run 51874209023 (a dispatch at 32413f1a), 4160.0 ms in its kernel-cost-selftest x 3; the median in its kernel-delta shard 3 is 3000.0
+Tests.AnchorsEvexKq 12480 @on runner-pool

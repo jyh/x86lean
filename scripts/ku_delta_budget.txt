@@ -382,3 +382,9 @@ Tests.LeakParts @ku 540800
 Tests.AnchorsEvexKg @ku 875753
 # D809 (row 591): the NEW module's ku, read on yukon with ku_delta's own measure; the count is exact, so a run that prints another is a finding
 Tests.OpmaskKept @ku 128571
+# D814, D816 and D818 (rows 566, 598 and 603), D820: three NEW modules' ku, the counts that the ku-delta verdict of CI run 51874209023 printed at 32413f1a
+Tests.AnchorsEvexKs @ku 6046689
+Tests.AnchorsEvexKy @ku 1223434
+Tests.AnchorsEvexKq @ku 1595976
+# D819 (row 604), D820: the NEW module's ku, read on yukon with ku_delta's own measure (AnchorsEvexKy, read beside it, gave CI's count); the count is exact, so a run that prints another is a finding
+Tests.AnchorsEvexKn @ku 1073284

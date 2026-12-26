@@ -52863,3 +52863,18 @@ The mend found one more by its own check: a row of PACKSSDW from memory gives th
 - **P3:** when both vendors have read both halves in runs of the whole probe, 381 lines of EVIDENCE.tsv move: 22 get the first half's rows (10 get one, 6 two, one 5, one 6 and 4 eight), 180 masked lines get one, and their 180 unmasked twins get the set's starred name and no row (one of these, VPALIGNR at zmm by register, is among the 22). The forms with one row go from 381 to 196, and those of them in the corpus from 95 to 46.
 
 **What it does not say.** A result bit that is stuck at 0 or at 1 is not on the list. With two elements the two masks can not refuse one of the rules (the bits turned and inverted), and a part of fewer than four elements is not asked by itself. No rule on the list reads a bit of the mask at or above the number of elements, and some such rules pass both masks: with 4 elements "each reads the bit 16 places on" (4 forms), with 2 several (2 forms), with 16 the same for elements 0 to 3 alone (63 forms). Nor does the second half ask whether another mask register was read: VEXTRACTF64X2 at xmm passes with K5 for K7. The zeroing forms of set BW-W have gaps of the same kind and are not in it. The second half says nothing of the unmasked results. Still open, with the same gap: 34 other byte compares and tests of sets BX, CQ and CW have a bit of the byte that no lane tells apart, and eight other masked blends of set BY have the mask 0FH alone.
+
+## D820 — Rows 598, 603 and 604 (O114): what four new modules cost, from the runs that read them (12-25, paris)
+
+**Four lines of `scripts/ku_delta_budget.txt` and three of `scripts/kernel_ceilings.txt`.** A new module is judged against a line of its own, and without one ku-delta, kernel-delta and kernel-cost-selftest are red. The count of unfoldings is exact. The ceiling in time is the larger reading, times 3, for the runner pool.
+
+| module | unfoldings | ceiling, ms | the reading | the others, ms |
+|---|---:|---:|---|---|
+| Tests.AnchorsEvexKs (set CX) | 6,046,689 | 62,100 | 20,700.0, kernel-cost-selftest of CI run 51860646843 | 15,900.0 (kernel-cost-selftest, 51874209023) · 16,300.0 (the median in kernel-delta's shard 7, the same run) |
+| Tests.AnchorsEvexKy (set CY) | 1,223,434 | 12,120 | 4,040.0, the same job of 51860646843 | 3,050.0 · 3,465.0 (shard 1) |
+| Tests.AnchorsEvexKq (set CZ) | 1,595,976 | 12,480 | 4,160.0, kernel-cost-selftest of 51874209023 | 3,000.0 (shard 3) |
+| Tests.AnchorsEvexKn (set DA) | 1,073,284 | none yet | no run has read it | |
+
+**Where the counts are from.** The first three are what the ku-delta verdict of 51874209023 printed. The fourth was read on the development machine with ku-delta's own measure, and AnchorsEvexKy beside it gave the count of CI, so a run that prints another is a finding. The verdict was then taken again here over that run's own records with the new lines: the three are `NEW, registered`, and what stays red are the seven older modules of row 443's rule and no other.
+
+**What it does not say.** The fourth module's ceiling waits for the first CI that holds it, so kernel-delta and kernel-cost-selftest are red there once more, for that line alone.
