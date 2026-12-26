@@ -8,8 +8,8 @@ ci-close.yml (beside the jobs) ec0208e19e23a87c
 ci-close.yml (its text) 7bfbb9251d3f2cea
 ci-close.yml close 3a7500b97230c9c9
 ci.yml (beside the jobs) 4f4a2acce726df0c
-ci.yml (its text) bedfe3d7d37d428b
-ci.yml build a572ae923a9b18c0
+ci.yml (its text) 02be47e2448017bb
+ci.yml build 86ad8e33c9c183be
 ci.yml build-diff 996fb1cd346acd2f
 ci.yml cost-gate-selftests 19158699a470708a
 ci.yml harness-pin-v4270 3b13039bf00d964c
@@ -23,9 +23,9 @@ ci.yml ku-delta-shard 2a55769f0c080f97
 ci.yml selftest 2bc34ff39fb3c3e0
 ci.yml selftest-gate 4ce93ac8c8e7acdc
 hwprobe.yml (beside the jobs) c82a1093efdbd967
-hwprobe.yml (its text) af22aa136f77a887
+hwprobe.yml (its text) 00e5f902c0adb0a1
 hwprobe.yml legs-ran 1d3e44f202c86c8b
-hwprobe.yml referee 7d39e9c3b1bfe6db
+hwprobe.yml referee b81a58965072be1b
 scrub.yml (beside the jobs) 74a58a6f61072aff
 scrub.yml (its text) 6b7f0be1e6599781
 scrub.yml infra-names 81ad469a703c2f44

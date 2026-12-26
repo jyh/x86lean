@@ -26,6 +26,8 @@ mk_evexkd_rows.py	D684 D686
 mk_evexkf_rows.py	D684 D686	
 mk_evexkg_rows.py	D771	
 mk_evexkm_rows.py	D684 D686	
+mk_evexkn_rows.py	D819	
+mk_evexkp_rows.py	mask D686	its rows compare a masked run with the same run unmasked, so the merge was moved and no instruction's own rule
 mk_evexkq_rows.py	D818	
 mk_evexkr_rows.py	D684 D686	
 mk_evexks_rows.py	D814	

@@ -1233,6 +1233,10 @@ jobs:
           python3 hwprobe/mk_evexkq_rows.py --check
           python3 hwprobe/mk_vexsilcz_rows.py --selftest
           python3 hwprobe/mk_vexsilcz_rows.py --check
+          # D819 (set DA): immediates, byte compares and a blend; and set BW-W's merging pairs under a mask without a pattern
+          python3 hwprobe/mk_evexkn_rows.py --selftest
+          python3 hwprobe/mk_evexkn_rows.py --check
+          python3 hwprobe/mk_evexkp_rows.py --selftest
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check
