@@ -6224,6 +6224,119 @@ jobs:
           name: evexkp-${{ matrix.os }}
           path: hwprobe/evexkp*.out
 
+      # D821 (set DB, row 605): COMPARISONS DECIDED AT ONE BIT, bit 0 with the smaller one in each source among them, and saturating sums one past
+      # a limit, at VEX and legacy, for the forms whose older rows let a wrong rule through. D361's probe; it needs AVX2 alone.
+      - name: PMIN, PMAX and saturating sums at their edges, VEX and legacy (set DB, first half); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_vexsildb_rows.py --selftest
+          python3 mk_vexsildb_rows.py --refuse-wrong
+          for v in "" plant plant-op plant-hi; do
+            python3 mk_vexsildb_rows.py ${v:+--$v} > vexsildb_rows${v:+_$v}.h
+            sed "s/\"vexsile_rows.h\"/\"vexsildb_rows${v:+_$v}.h\"/" vexsile_probe.c > vexsildb_build${v:+_$v}.c
+            gcc -O1 -Wall -o vexsildb_probe${v:+_$v} vexsildb_build${v:+_$v}.c vexsildb_ops.S
+          done
+
+      - name: PMIN, PMAX and saturating sums at their edges, VEX and legacy, controls (set DB, first half; each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_vexsildb_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          p0=$(name plant); p1=$(name plant-op); p2=$(name plant-hi)
+          test -n "$p0"; test -n "$p1"; test -n "$p2"
+          set +e
+          ./vexsildb_probe_plant > vexsildb_plant.out; rc0=$?
+          ./vexsildb_probe_plant-op > vexsildb_plant-op.out; rc1=$?
+          ./vexsildb_probe_plant-hi > vexsildb_plant-hi.out; rc2=$?
+          set -e
+          grep -E '^DIFF|^REFUSED' vexsildb_plant.out vexsildb_plant-op.out vexsildb_plant-hi.out || true
+          echo "vexsildb: plant ($p0) rc=$rc0 (want 1) · plant-op ($p1) rc=$rc1 (want 2) · plant-hi ($p2) rc=$rc2 (want 1)"
+          test "$rc0" = 1
+          test "$(grep -c '^DIFF' vexsildb_plant.out)" = 1
+          grep -q "^DIFF $p0 " vexsildb_plant.out
+          test "$rc1" = 2
+          grep -q "^REFUSED $p1:" vexsildb_plant-op.out
+          test "$rc2" = 1
+          test "$(grep -c '^DIFF' vexsildb_plant-hi.out)" = 1
+          grep -q "^DIFF $p2 " vexsildb_plant-hi.out
+
+      - name: PMIN, PMAX and saturating sums at their edges, VEX and legacy, referee (set DB, first half; the row count derived from the generator, never typed)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./vexsildb_probe > vexsildb.out; rc=$?
+          set -e
+          head -3 vexsildb.out
+          grep -E '^DIFF|^REFUSED|^     ' vexsildb.out || true
+          tail -1 vexsildb.out
+          n=$(python3 mk_vexsildb_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "vexsildb probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" vexsildb.out
+
+      - name: PMIN, PMAX and saturating sums at their edges, VEX and legacy (set DB, first half), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vexsildb-${{ matrix.os }}
+          path: hwprobe/vexsildb*.out
+
+      # D821 (set DB, row 605): THE SAME AT EVEX, with the carries of VPADD and VPSUB and VPAVG's exact half. Set CE's probe with -DKF_ZOUT alone, as set CZ.
+      - name: VPMIN, VPMAX, the sums and the averages at their edges, EVEX (set DB, second half); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexkt_rows.py --selftest
+          python3 mk_evexkt_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexkt_rows.py ${v:+--$v} > evexkt_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexkt_rows${v:+_$v}.h\"/" evexkf_probe.c > evexkt_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexkt_probe${v:+_$v} evexkt_build${v:+_$v}.c evexkt_ops.S
+          done
+
+      - name: VPMIN, VPMAX, the sums and the averages at their edges, EVEX, controls (set DB, second half; each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexkt_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          p0=$(name plant); p1=$(name plant-op)
+          test -n "$p0"; test -n "$p1"
+          set +e
+          ./evexkt_probe_plant > evexkt_plant.out; rc0=$?
+          ./evexkt_probe_plant-op > evexkt_plant-op.out; rc1=$?
+          set -e
+          grep -E '^DIFF|^REFUSED' evexkt_plant.out evexkt_plant-op.out || true
+          echo "evexkt: plant ($p0) rc=$rc0 (want 1) · plant-op ($p1) rc=$rc1 (want 2)"
+          test "$rc0" = 1
+          test "$(grep -c '^DIFF' evexkt_plant.out)" = 1
+          grep -q "^DIFF $p0 .*ZMM REGISTERS DIFFER" evexkt_plant.out
+          test "$rc1" = 2
+          grep -q "^REFUSED $p1:" evexkt_plant-op.out
+
+      - name: VPMIN, VPMAX, the sums and the averages at their edges, EVEX, referee (set DB, second half; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexkt_probe > evexkt.out; rc=$?
+          set -e
+          head -3 evexkt.out
+          grep -E '^DIFF|^REFUSED|^     ' evexkt.out || true
+          tail -1 evexkt.out
+          n=$(python3 mk_evexkt_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexkt probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" evexkt.out
+
+      - name: VPMIN, VPMAX, the sums and the averages at their edges, EVEX (set DB, second half), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexkt-${{ matrix.os }}
+          path: hwprobe/evexkt*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.

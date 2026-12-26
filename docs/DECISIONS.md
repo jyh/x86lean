@@ -52878,3 +52878,36 @@ The mend found one more by its own check: a row of PACKSSDW from memory gives th
 **Where the counts are from.** The first three are what the ku-delta verdict of 51874209023 printed. The fourth was read on the development machine with ku-delta's own measure, and AnchorsEvexKy beside it gave the count of CI, so a run that prints another is a finding. The verdict was then taken again here over that run's own records with the new lines: the three are `NEW, registered`, and what stays red are the seven older modules of row 443's rule and no other.
 
 **What it does not say.** The fourth module's ceiling waits for the first CI that holds it, so kernel-delta and kernel-cost-selftest are red there once more, for that line alone.
+
+## D821 — Row 605 (O4): set DB, 215 rows at the edge of a comparison, of a saturating sum and of a carry; NOT SEALED (12-25, paris)
+
+**What it is about.** D816's question again: which wrong rule does every row of a form let through? This time it was put to whole families, and not to the forms with one row alone: PMIN and PMAX, the saturating adds and subtracts, and at EVEX the plain adds and subtracts and the averages too. No form is new and no model file changes.
+
+| half | generator | forms asked | older rows | with a gap | rows |
+|---|---|---:|---:|---:|---:|
+| first: VEX and legacy | `hwprobe/mk_vexsildb_rows.py` | 108 | 1,566 | 54 | 78 |
+| second: EVEX, unmasked | `hwprobe/mk_evexkt_rows.py` | 168 | 396 | 118 | 137 |
+
+**The gaps.**
+- **A comparison of doublewords that ignores the low 15 bits** passed every row in all 24 forms at legacy and VEX (PMINSD, PMINUD, PMAXSD, PMAXUD). Their rows have two elements that differ in bit 0 alone, and in both the first source is the smaller, so an answer that always takes one and the same source at a tie is right by luck. The words at VEX from memory (8 forms) had the same gap for the low 7 bits.
+- **At EVEX a comparison that ignores the lowest bit** passed in 53 of the 60 forms. VPMAXUD's six, whose set was built with pairs one apart, and VPMAXUB at ymm by register refuse it.
+- **A saturating sum that wraps one past a limit** passed in 43 of the 48 EVEX forms, and each of the 48 let some rule of the list through. At VEX seven forms from memory let one or two through, at legacy none.
+- **A carry lost at some bit**, or two quadwords read as one number, passed in 12 forms of VPADDD, VPADDQ, VPSUBD and VPSUBQ; an average that rounds a half to even passed in VPAVGW at xmm by register.
+- In 19 forms more no wrong rule passed, but two places of the result had equal values in every row, so an exchange of the two would.
+
+In the corpus the 172 forms are 6,192 instructions. None of them has a case of x86isa: the processors' rows are what they stand on beside the model.
+
+**The rows.** Two elements are *decided* at a bit when they agree above it and differ in it; below it the smaller one has ones and the larger one zeros, so a comparison that does not read the bit answers the opposite. Each lane of 16 bytes holds bit 0 with the smaller element in the first source and in the second, the top bit, and two values whose difference overflows. The operands of a saturating sum are chosen by the exact result: each limit, one past it, the farthest past it, and values in range. Each lane refuses each wrong rule of its instruction's list by itself, and with the older rows no two places are alike. The self-tests ask 12,590 and 55,218 questions, and none is left; without any one row some question is.
+
+**Each row is derived twice**, from the SDM's Operation sections and by set AV's own textbook, which must agree; PMAXUD, which that has not, is the complement of PMINUD of the complements. The two derivations also agree on all 1,566 older rows of the first half. The older rows of the second are those of every `*_ops.S` file that has one of the forms, and the self-test refuses a file that is not read; the sets of pairs are left out by name, for they hold no result.
+
+**The limits, moved by a step (D684's question).** By a program that is not in this repository: each comparison, whole number, `min` and `max` of the functions that give the expected values, one at a time, over the 215 rows. 84 moves: 63 seen, 21 not. Those were read: 4 turn a comparison at a tie or at the limit itself, where both sides are the same value; 8 stand in the branch of a wrong rule; 4 change a width that no expected value uses; 3 give the same number; and 2 are the width of VPADDW and VPSUBW, which have no gap and no row here.
+
+**The pins** are `Tests/AnchorsEvexKt.lean`, 215 theorems in two generated blocks. The module elaborates with no error. In a copy with four planted faults (the lowest bit of a legacy PMAXUD row, the upper half of a VEX.128 VPSUBUSW row, the top bit of a VPMAXSD row at zmm from memory and bit 63 of a VPADDQ row) Lean refused those four and no other.
+
+**Predictions:**
+- **P1:** each processor that the forge draws, of both vendors, reads the 78 rows as wanted, and each with AVX-512 the 137. WRONG IF a row differs: then the rule is wrong on that form, or the row is.
+- **P2:** no other set's rows move.
+- **P3:** when both vendors have read both halves in runs of the whole probe, 172 lines of EVIDENCE.tsv get rows, 129 one and 43 two, and nothing else moves. Counted after set DA's harvest, the forms with one row go from 196 to 171, and those of them in the corpus from 46 to 35.
+
+**What it does not say.** One pair of elements tells one bit of a comparison, so "the comparison does not read bit q" is not on the list for each q. For bytes each bit is told now. Of the 16 bits of a word 4 to 9 are not in the first half's forms, and up to 9 in the second's; of the 32 of a doubleword 18 to 25 and 10 to 25. `--bits` prints them by form. The masked forms and those with {1toN} are not asked. Of MMX the eight forms of PMINUB, PMAXUB, PMINSW and PMAXSW were asked, and their older rows refuse the whole list. The wrong rules are those that somebody thought of.
