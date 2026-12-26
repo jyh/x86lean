@@ -901,3 +901,6 @@ Tests.AnchorsEvexKq 12480 @on runner-pool
 # shards 8 and 6, 2810.0 and 9500.0 ms, x 3; its kernel-cost-selftest read 1930.0 and 7110.0
 Tests.AnchorsEvexKn 8430 @on runner-pool
 Tests.AnchorsEvexKt 28500 @on runner-pool
+# D822 (row 606), D827: a NEW unit's runner-pool ceiling, from CI run 51910783958 (a dispatch at 49dc8661): its kernel-cost-selftest read 8360.0 ms, x 3; the median
+# of its kernel-delta was 6115.0
+Tests.AnchorsEvexKl 25080 @on runner-pool
