@@ -897,3 +897,7 @@ Tests.AnchorsEvexKs 62100 @on runner-pool
 Tests.AnchorsEvexKy 12120 @on runner-pool
 # D818 (row 603), D820: the NEW unit's runner-pool ceiling, from CI run 51874209023 (a dispatch at 32413f1a), 4160.0 ms in its kernel-cost-selftest x 3; the median in its kernel-delta shard 3 is 3000.0
 Tests.AnchorsEvexKq 12480 @on runner-pool
+# D819 and D821 (rows 604 and 605), D823: two NEW units' runner-pool ceilings, from CI run 51889398399 (a dispatch at 8e0da3c1): the medians of twelve passes in its kernel-delta
+# shards 8 and 6, 2810.0 and 9500.0 ms, x 3; its kernel-cost-selftest read 1930.0 and 7110.0
+Tests.AnchorsEvexKn 8430 @on runner-pool
+Tests.AnchorsEvexKt 28500 @on runner-pool

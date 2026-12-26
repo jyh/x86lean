@@ -52875,11 +52875,11 @@ The mend found one more by its own check: a row of PACKSSDW from memory gives th
 | Tests.AnchorsEvexKs (set CX) | 6,046,689 | 62,100 | 20,700.0, kernel-cost-selftest of CI run 51860646843 | 15,900.0 (kernel-cost-selftest, 51874209023) · 16,300.0 (the median in kernel-delta's shard 7, the same run) |
 | Tests.AnchorsEvexKy (set CY) | 1,223,434 | 12,120 | 4,040.0, the same job of 51860646843 | 3,050.0 · 3,465.0 (shard 1) |
 | Tests.AnchorsEvexKq (set CZ) | 1,595,976 | 12,480 | 4,160.0, kernel-cost-selftest of 51874209023 | 3,000.0 (shard 3) |
-| Tests.AnchorsEvexKn (set DA) | 1,073,284 | none yet | no run has read it | |
+| Tests.AnchorsEvexKn (set DA) | 1,073,284 | 8,430 (D823) | no run had read it when this was written | |
 
 **Where the counts are from.** The first three are what the ku-delta verdict of 51874209023 printed. The fourth was read on the development machine with ku-delta's own measure, and AnchorsEvexKy beside it gave the count of CI, so a run that prints another is a finding. The verdict was then taken again here over that run's own records with the new lines: the three are `NEW, registered`, and what stays red are the seven older modules of row 443's rule and no other.
 
-**What it does not say.** The fourth module's ceiling waits for the first CI that holds it, so kernel-delta and kernel-cost-selftest are red there once more, for that line alone.
+**What it does not say.** The fourth module's ceiling waited for the first CI that held it, where kernel-cost-selftest was red once more; it is in D823.
 
 ## D821 — Row 605 (O4): set DB, 227 rows at the edge of a comparison, of a saturating sum and of a carry; SEALED before the probe (12-25, paris)
 
@@ -52907,7 +52907,7 @@ In the corpus the 178 forms are 6,192 instructions (VPMAXUD's six EVEX forms hav
 
 **The limits, moved by a step (D684's question).** By a program that is not in this repository: each comparison, whole number, `min` and `max` of the functions that give the expected values, one at a time, over the 227 rows. 84 moves: 63 seen, 21 not. Those were read: 4 turn a comparison at a tie or at the limit itself, where both sides are the same value; 8 stand in the branch of a wrong rule; 4 change a width that no expected value uses; 3 give the same number; and 2 are the width of VPADDW and VPSUBW, which have no gap and no row here.
 
-**The pins** are `Tests/AnchorsEvexKt.lean`, 227 theorems in two generated blocks. The module elaborates with no error. In a copy with five planted faults (the lowest bit of a legacy PMAXUD row, the upper half of a VEX.128 VPSUBUSW row, the top bit of a VPMAXSD row at zmm from memory, bit 63 of a VPADDQ row and bit 15 of a VPMAXUD row at EVEX) Lean refused those five and no other. The module costs 3,654,352 unfoldings, by ku-delta's own measure on the development machine, where AnchorsEvexKn beside it gave D820's count; its ceiling in time waits for the first CI that holds it.
+**The pins** are `Tests/AnchorsEvexKt.lean`, 227 theorems in two generated blocks. The module elaborates with no error. In a copy with five planted faults (the lowest bit of a legacy PMAXUD row, the upper half of a VEX.128 VPSUBUSW row, the top bit of a VPMAXSD row at zmm from memory, bit 63 of a VPADDQ row and bit 15 of a VPMAXUD row at EVEX) Lean refused those five and no other. The module costs 3,654,352 unfoldings, by ku-delta's own measure on the development machine, where AnchorsEvexKn beside it gave D820's count; its ceiling in time is in D823.
 
 **The read.** A fresh reader derived the 215 results of the first draft again and found none wrong. It found that the saturating subtract with a negated source passed, that the self-test compared file names and not what was loaded, wrong rules that stood on the list under two names, and sentences here that said too much. All are mended above. The rows of VPSUBSB and VPSUBSW, the second rows of the doublewords and the 12 rows of VPMAXUD, 70 in all, are newer than its read; the two derivations and Lean's own answer are what they have.
 
@@ -52960,3 +52960,14 @@ A pair of elements is *decided* at a bit when a comparison that does not read th
 **READ (12-25), so far: P1 HELD.** Ten hosted machines ran the set alone (run 51899650628, a throwaway branch with the set's own steps copied from hwprobe.yml), 0 disagreements. All ten have AVX-512 and read the 124 rows: AMD EPYC 9V74 (three machines) and 9V45 (one), and Intel Xeon 6975P-C (three) and Platinum 8573C (three). The ten are not harvested; P2 and P3 wait for a whole probe by each vendor.
 
 **What it does not say.** `--bits` prints by form the bits that no row tells: one of 8 in 2 forms of bytes, 2 and 6 of 16 in 2 forms of words, 1 to 28 of 32 in 24 forms of doublewords, and 36, 38 and 46 of 64 in the 3 forms of quadwords. VPCMPEQD at xmm under a mask, by register and from memory, has the most of the doublewords, for its two masks leave one place and three; the first of these rows has no pair of equal elements under the mask. **The untold bits can be ignored together:** in 26 of the 27 forms that have more than one, a processor that compares none of them passes every row (VPTESTMD at xmm by register is the other). In 22 forms, 323 instructions, eight or more neighbouring bits can be ignored: 14 of them in VPTESTNMD at ymm, which has 103 of these. In 6 order forms such a run even holds a bit that is told when it is taken alone. For the write mask the list has only the rules of the places; the reader asked for every other mask register in all 27 masked forms, and each is refused. Two kinds of wrong processor that it named are not on the list and pass: VPCMPGTW at ymm from memory, unmasked, with the destination's old value as a write mask, and a comparison of floating-point numbers in four masked forms of doublewords (VPCMPNEQD at zmm and ymm by register, VPCMPEQD and VPCMPNEQD at ymm from memory). None of these forms has a case of x86isa, which refuses EVEX: the processors' rows are what they stand on beside the model. The wrong rules are those that somebody thought of.
+
+## D823 — Rows 604 and 605 (O114): the time ceilings of the two modules of sets DA and DB, from the run that read them (12-25, paris)
+
+| module | unfoldings | ceiling, ms | the reading | the other, ms |
+|---|---:|---:|---|---:|
+| Tests.AnchorsEvexKn (set DA) | 1,073,284 | 8,430 | 2,810.0, the median of twelve passes (2,660 to 2,910) in kernel-delta's shard 8 | 1,930.0 |
+| Tests.AnchorsEvexKt (set DB) | 3,654,352 | 28,500 | 9,500.0, the median of twelve passes (8,210 to 12,500) in shard 6 | 7,110.0 |
+
+Both readings are of CI run 51889398399, a dispatch at 8e0da3c1, and the last column is its kernel-cost-selftest. The rule is D820's: the larger reading, times 3, for the runner pool. The counts of unfoldings that D820 and D821 read on the development machine are what that run's ku-delta printed, so nothing moves in `scripts/ku_delta_budget.txt`.
+
+**What it does not say.** When this was written the run had not ended: four of the eight shards of kernel-delta still measured, and its verdict was not there. ku-delta was red for the seven older modules of row 443 and no other. The module of set DC, Tests.AnchorsEvexKl, is in no run yet; its ceiling waits for the first CI that holds it, and kernel-delta and kernel-cost-selftest are red there for that line alone.
