@@ -6114,7 +6114,7 @@ jobs:
           path: hwprobe/vexsilcz*.out
 
       # D819 (set DA, row 604): VPALIGNR's counts at each edge, the bits of VPCLMULQDQ's imm8 that count for nothing, each bit of a byte compared, and a blend.
-      # Set CE's probe with -DKF_ZOUT and -DKF_ECX7: the six VPCLMULQDQ rows are SKIPPED and counted where CPUID lacks it; the plant is no such row.
+      # Set CE's probe with -DKF_ZOUT and -DKF_ECX7: the VPCLMULQDQ rows are SKIPPED and counted where CPUID lacks it; the plant is no such row.
       - name: Immediates, byte compares and a blend (set DA, first half); build the probe and its plants
         working-directory: hwprobe
         run: |
@@ -6170,7 +6170,7 @@ jobs:
           name: evexkn-${{ matrix.os }}
           path: hwprobe/evexkn*.out
 
-      # D819 (set DA, row 604): SET BW-W'S 181 MERGING PAIRS UNDER A MASK WITHOUT A PATTERN: 5555...H repeats every two bits. Set BW-W's probe and its method.
+      # D819 (set DA, row 604): SET BW-W'S MERGING PAIRS AGAIN, each whose older masks let a wrong rule of the places through, UNDER A MASK WITHOUT A PATTERN. Set BW-W's probe and its method.
       - name: Masked pairs under a mask without a pattern (set DA, second half); build the probe and its plants
         working-directory: hwprobe
         run: |

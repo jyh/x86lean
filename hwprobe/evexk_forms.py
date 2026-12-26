@@ -2,6 +2,7 @@
 
 FROM `scripts/form_sweep.py --corpus` (row 318, on a branch of its own) at the Z2 stack's tip, f469e906: its table "Silicon, EVEX", 1,412 of 47,365 credited instances. A line is `instances mnemonic shape`; the shape is
 that tool's: the operand kinds in AT&T order, `{%k}` a write mask, `{z}` zeroing, `m` an address. The list is not kept in step by hand: after sets CP and CQ, the same tool reads 0 of them."""
+import os
 import re
 
 TEXT = """
@@ -133,6 +134,15 @@ def to_mask(shape):
     return shape.rsplit(",", 1)[1].split("{")[0] == "k"
 
 
+def general(t):
+    """r32 or r64 for a general register; nothing for an operand that is a decoration alone; a KeyError for anything else."""
+    if re.fullmatch(r"%e[a-ds][xpi]|%r\d+d", t):
+        return "r32"
+    if re.fullmatch(r"%r[a-ds][xpi]|%r\d+", t):
+        return "r64"
+    return {"": ""}[t]
+
+
 def shape_of(text):
     """(mnemonic, shape) of one instruction as written here: form_sweep's spelling, from the text and not from its bytes."""
     mn, ops = text.split(" ", 1)
@@ -141,12 +151,29 @@ def shape_of(text):
         deco = re.sub(r"%k\d", "%k", "".join(re.findall(r"\{[^}]*\}", t)))
         t = re.sub(r"\s*\{[^}]*\}", "", t).strip()
         m = re.fullmatch(r"%([xyz])mm\d+|%(k)[0-7]", t)
-        kinds.append(("i" if t.startswith("$") else "m" if t.startswith("(") else m.group(1) or m.group(2) if m else {"%esi": "r32", "%rsi": "r64", "": ""}[t]) + deco)
+        kinds.append(("i" if t.startswith("$") else "m" if re.match(r"-?\w*\(", t) else m.group(1) or m.group(2) if m else general(t)) + deco)
     return mn, ",".join(kinds)
 
 
+def holders(forms):
+    """{form: {the *_ops.S file: how many EVEX instructions of that form it has}} over EVERY such file here: the population that "no other row" speaks of.
+    A line of one of the mnemonics that cannot be read is a refusal, not a file without rows."""
+    here, res = os.path.dirname(os.path.abspath(__file__)), {f: {} for f in forms}
+    for name in sorted(n for n in os.listdir(here) if n.endswith("_ops.S")):
+        for line in open(os.path.join(here, name), encoding="utf-8"):
+            m = re.match(r"\s+(?:\{evex\}\s*)?(v\w+)\s+(.*?)\s*/\* 62 ", line)
+            if not m or m.group(1) not in {f[0] for f in forms}:
+                continue
+            try:
+                f = shape_of("%s %s" % m.groups())
+            except KeyError:
+                raise SystemExit("⛔ evexk_forms: %s has a line of %s that is not read: %s" % (name, m.group(1), line.strip()))
+            if f in res:
+                res[f][name] = res[f].get(name, 0) + 1
+    return res
+
+
 if __name__ == "__main__":
-    import os
     import sys
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
     from portable import strict_flags

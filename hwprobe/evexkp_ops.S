@@ -685,18 +685,6 @@ AT(kp_vpackuswb_z18_k5_m_m_at)
         vpackuswb %zmm19, %zmm17, %zmm18 {%k5}                  /* 62 a1 75 45 67 d3 */
         POST
 
-FN(kp_vpaddb_z18_k7_m_u)
-        PRE
-AT(kp_vpaddb_z18_k7_m_u_at)
-        vpaddb %zmm19, %zmm17, %zmm18                           /* 62 a1 75 40 fc d3 */
-        POST
-
-FN(kp_vpaddb_z18_k7_m_m)
-        PRE
-AT(kp_vpaddb_z18_k7_m_m_at)
-        vpaddb %zmm19, %zmm17, %zmm18 {%k7}                     /* 62 a1 75 47 fc d3 */
-        POST
-
 FN(kp_vpaddd_z18_k2_m_u)
         PRE
 AT(kp_vpaddd_z18_k2_m_u_at)

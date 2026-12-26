@@ -3,21 +3,24 @@
 Refereed by SILICON alone (x86isa refuses every EVEX encoding, D481 §1). The first half is mk_evexkn_rows.py.
 
 WHY. Set BW-W ran each of its 181 mnemonics merging under the mask 5555...H, whose bits repeat every two. A processor or a model that read
-bit j mod 2, j mod 4, j + 2 or the exchanged halves of the mask for element j passed there, and no other row of those forms refused it.
+bit j mod 2, j mod 4, j + 2 or the exchanged halves of the mask for element j passed there. The one other set with rows of those forms is
+BW-L (`mk_evexk_rows.py`: VPADDB, W, D and Q under a second mask). Its rows refuse every rule of the list for VPADDB, which has no row here,
+and leave some for the other three. "The one other set" is asked of every `*_ops.S` file here (`evexk_forms.holders`).
 
 THE METHOD AND THE PROBE are set BW-W's (`evexkw_probe.c`): each row is a PAIR, the form without its mask and the form, from the same seeds. The
 masked destination must be the select of the processor's OWN unmasked result, and nothing else may differ. So these rows say nothing of
 the unmasked result: other sets hold it, with values of their own.
 
-THE MASK (`mask`): below n = len/w its bit 0 is 0 and its top bit is 1, the other way round than in 5555...H, and no wrong rule of
-`mk_evexkn_rows.bit_faults` gives the same n bits. THE LIST IS ASKED: the selftest puts these rules to every mask that the older rows (sets
-BW-W and CP) have for a form. Each form must have a gap, and with the new mask none may be left. With two elements 5555...H and the new
-mask are 01 and 10, and what those two can not refuse is named in `TWO`.
+THE MASK (`mk_evexkn_rows.mask`, one for each number of elements). THE LIST IS ASKED: every wrong rule of `mk_evexkn_rows.bit_faults`, over
+all the elements and in each half and quarter of four elements or more, is put to every mask that the older rows have for a form. A form is
+here if and only if they leave it a gap, and with the new mask none may be left. With 8 elements or more the new mask refuses every rule by
+itself; with four it needs 5555...H beside it; with two those masks are 01 and 10, and the one rule that they can not refuse is `TWO`.
 NOT HERE: the zeroing forms of set BW-W, whose masks have gaps too. One select stands for both in the model (`d612_masked_is_a_select`).
 
 Usage: mk_evexkp_rows.py [--plant | --plant-op | --asm | --summary | --refuse-wrong | --selftest]"""
 import os
 import random
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,28 +29,44 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, HERE)
 import portable as P  # noqa: E402
 import mk_evexkw_rows as KW  # noqa: E402
-import mk_evexkv_rows as KV  # noqa: E402  set CP: the older masked pairs beside set BW-W's
-from evexk_forms import shape_of  # noqa: E402
-from mk_evexkn_rows import bit_faults  # noqa: E402
+import mk_evexk_rows as BWL  # noqa: E402
+from evexk_forms import holders, shape_of  # noqa: E402
+from mk_evexkn_rows import bit_faults, mask  # noqa: E402
 
-BIG, SMALL = 0x9CA6_93E1_8F78_D2A6, {2: 0b10, 4: 0b1000}
-TWO = {"bit-1-of-the-place-alone", "top-half-ones", "turned-and-inverted"}
-
-
-def mask(n):
-    return BIG >> n << n | SMALL.get(n, BIG & ((1 << n) - 1))
+TWO = {"turned-and-inverted"}
+READ = {"evexkw_ops.S", "evexk_ops.S"}      # the files whose masks `older_masks` reads
 
 
 def lanes(op):
     return op[8] // op[2]
 
 
+def older_masks():
+    """{form: the masks, as (value, elements), of every older row of set BW-W's merging forms}."""
+    res = {shape_of(op[10]): [] for op in KW.OPS if not op[3]}
+    for f, m, n in [(shape_of(op[10]), op[6], lanes(op)) for op in KW.OPS] + [(shape_of(op[10]), op[9], op[2] // BWL.WIDTH[op[1]]) for op in BWL.OPS]:
+        if f in res:
+            res[f].append((m, n))
+    return res
+
+
+def passing(m, n):
+    """the wrong rules of the mask's places that give the mask's own bits."""
+    bits = [m >> j & 1 for j in range(n)]
+    return {nm for nm, v in bit_faults(bits).items() if v == bits}
+
+
+def still_open(masks):
+    return set.intersection(*(passing(m, n) for m, n in masks))
+
+
 def ops():
-    """set BW-W's merging tuples, their texts and bytes its own, with a new name, tag and mask."""
+    """set BW-W's merging tuples of the forms with a gap, their texts and bytes its own, with a new name, tag and mask."""
     return [("kp" + op[0][1:],) + op[1:5] + ("plain", mask(lanes(op))) + op[7:] for op in OLD]
 
 
-OLD = [op for op in KW.OPS if not op[3]]
+WAS = {f: still_open(ms) for f, ms in older_masks().items()}
+OLD = [op for op in KW.OPS if not op[3] and WAS[shape_of(op[10])]]
 OPS = ops()
 MASKED = {op[0]: KW.BYTES[old[0]] for op, old in zip(OPS, OLD)}
 PLANT_ROW = OPS[0][0]           # the head of the list: its width doubled
@@ -66,19 +85,9 @@ def build():
         ROWS.append((op, seeds, kseed, 0x8d5 if rnd.getrandbits(1) else 0))
 
 
-def passing(op):
-    """the wrong rules of the mask's places that give this row's own bits."""
-    bits = [op[6] >> j & 1 for j in range(lanes(op))]
-    return {nm for nm, v in bit_faults(bits).items() if v == bits}
-
-
 def gaps():
     """{form: (the elements, the wrong rules that no older row refuses, those left with the new row)}."""
-    older = {}
-    for op in KW.OPS + KV.OPS:
-        f = shape_of(op[10])
-        older[f] = older.get(f, passing(op)) & passing(op)
-    return {shape_of(op[10]): (lanes(op), older[shape_of(op[10])], older[shape_of(op[10])] & passing(op)) for op in OPS}
+    return {f: (n, WAS[f], WAS[f] & passing(m, n)) for f, m, n in ((shape_of(op[10]), op[6], lanes(op)) for op in OPS)}
 
 
 def asm():
@@ -93,7 +102,13 @@ def header(plant=False, plant_op=False):
 
 def refuse_wrong():
     g = gaps()
-    return g, {f: sorted(left) for f, (n, _was, left) in g.items() if left - (TWO if n == 2 else set())}
+    return g, {f: sorted(left) for f, (n, _was, left) in g.items() if left != (TWO if n == 2 else set())}
+
+
+def seeded(line):
+    """the write mask that a line of the header gives to the k register that the masked instruction's own bytes name."""
+    m = re.match(r'  \{"(\w+)", .*?\}, \{([^}]*)\}, ', line)
+    return m.group(1), int(m.group(2).split(", ")[bytes.fromhex(MASKED[m.group(1)])[3] & 7][:-3], 16)
 
 
 def selftest():
@@ -106,12 +121,15 @@ def selftest():
 
     build()
     g, bad = refuse_wrong()
-    say(len(OPS) == len(ROWS) == len({op[0] for op in OPS}) == len({op[1] for op in OPS}) == len(g), "%d pairs, one for each mnemonic of set BW-W" % len(OPS))
-    say(all(was - left for _n, was, left in g.values()), "each form had a wrong rule of the mask's places that no older row refused and the new one does (%d pairs)" % (
+    say(len(OPS) == len(ROWS) == len({op[0] for op in OPS}) == len({op[1] for op in OPS}) and set(g) == {f for f, w in WAS.items() if w} and len(WAS) == sum(not op[3] for op in KW.OPS), "%d pairs, one for each merging form of set BW-W with a gap (without one: %s)" % (
+        len(OPS), ", ".join(" ".join(f) for f, w in WAS.items() if not w) or "none"))
+    say(all(was - left for _n, was, left in g.values()), "each form had a wrong rule of the mask's places that no older row refused and the new one does (%d of a form and a rule)" % (
         sum(len(was - left) for _n, was, left in g.values())))
-    say(not bad, "with the new mask none is left, but for two elements those in TWO (%s)" % (bad or "none"))
-    say(all(r[2][r[0][4]] == r[0][6] for r in ROWS), "each write mask is seeded with the row's")
-    say(all((op[9], op[10], op[11]) == (o[9], o[10], o[11]) for op, o in zip(OPS, OLD)) and all(MASKED.values()), "texts and bytes are set BW-W's own, which its selftest asks of clang")
+    say(not bad, "with the new mask none is left, and for two elements exactly TWO (%s)" % (bad or "as said"))
+    files = set().union(*holders(set(WAS)).values()) - {"evexkp_ops.S"}
+    say(files == READ, "the probe files with a masked row of these forms are those whose masks are read (%s)" % sorted(files))
+    got = [seeded(line) for line in header().split("\n") if line.startswith('  {"') and "_u_at, kp_" in line and "{0x" in line and line.count("{") > 2]
+    say(got == [(op[0], mask(lanes(op))) for op in OPS], "in the header, the k register that each masked instruction's bytes name holds the row's mask (%d)" % len(got))
     h0, hp, ho = (header(*x).split("\n")[1:] for x in ((), (True,), (False, True)))
     say([sum(a != b for a, b in zip(h0, x)) for x in (hp, ho)] == [1, 1] and '"%s"' % PLANT_ROW in next(b for a, b in zip(h0, hp) if a != b), "each plant changes one line: %s's width, %s's bytes" % (
         PLANT_ROW, PLANT_OP))
@@ -134,7 +152,7 @@ def main(argv):
         return 0
     if "--refuse-wrong" in argv:
         g, bad = refuse_wrong()
-        print("refuse-wrong: %d forms, %d pairs of a form and a wrong rule closed, left over: %s" % (len(g), sum(len(w - x) for _n, w, x in g.values()), bad or "none"))
+        print("refuse-wrong: %d forms, %d of a form and a wrong rule closed, left over beside TWO: %s" % (len(g), sum(len(w - x) for _n, w, x in g.values()), bad or "none"))
         return 1 if bad else 0
     sys.stdout.write(header("--plant" in argv, "--plant-op" in argv))
     return 0

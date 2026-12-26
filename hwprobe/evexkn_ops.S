@@ -70,6 +70,18 @@ AT(kn_h_vpalignr_x_r_17_18_19_i00_at)
         vpalignr $0x0, %xmm19, %xmm18, %xmm17                   /* 62 a3 6d 00 0f cb 00 */
         POST
 
+FN(kn_h_vpalignr_x_r_17_18_19_i05)
+        PRE
+AT(kn_h_vpalignr_x_r_17_18_19_i05_at)
+        vpalignr $0x5, %xmm19, %xmm18, %xmm17                   /* 62 a3 6d 00 0f cb 05 */
+        POST
+
+FN(kn_h_vpalignr_x_r_17_18_19_i1a)
+        PRE
+AT(kn_h_vpalignr_x_r_17_18_19_i1a_at)
+        vpalignr $0x1a, %xmm19, %xmm18, %xmm17                  /* 62 a3 6d 00 0f cb 1a */
+        POST
+
 FN(kn_h_vpalignr_x_r_17_18_19_i50)
         PRE
 AT(kn_h_vpalignr_x_r_17_18_19_i50_at)
@@ -80,6 +92,12 @@ FN(kn_h_vpalignr_x_r_17_18_19_i90)
         PRE
 AT(kn_h_vpalignr_x_r_17_18_19_i90_at)
         vpalignr $0x90, %xmm19, %xmm18, %xmm17                  /* 62 a3 6d 00 0f cb 90 */
+        POST
+
+FN(kn_h_vpalignr_x_r_17_18_19_if5)
+        PRE
+AT(kn_h_vpalignr_x_r_17_18_19_if5_at)
+        vpalignr $0xf5, %xmm19, %xmm18, %xmm17                  /* 62 a3 6d 00 0f cb f5 */
         POST
 
 FN(kn_h_vpalignr_z_r_17_18_19_i00)
@@ -104,6 +122,12 @@ FN(kn_h_vpalignr_z_r_17_18_19_i90)
         PRE
 AT(kn_h_vpalignr_z_r_17_18_19_i90_at)
         vpalignr $0x90, %zmm19, %zmm18, %zmm17                  /* 62 a3 6d 40 0f cb 90 */
+        POST
+
+FN(kn_h_vpalignr_z_r_17_18_19_if5)
+        PRE
+AT(kn_h_vpalignr_z_r_17_18_19_if5_at)
+        vpalignr $0xf5, %zmm19, %zmm18, %zmm17                  /* 62 a3 6d 40 0f cb f5 */
         POST
 
 FN(kn_h_vpalignr_x_m_17_18_i00)
@@ -148,6 +172,12 @@ AT(kn_h_vpalignr_x_m_17_18_i90_at)
         vpalignr $0x90, (%rbx), %xmm18, %xmm17                  /* 62 e3 6d 00 0f 0b 90 */
         POST
 
+FN(kn_h_vpalignr_x_m_17_18_if5)
+        PRE
+AT(kn_h_vpalignr_x_m_17_18_if5_at)
+        vpalignr $0xf5, (%rbx), %xmm18, %xmm17                  /* 62 e3 6d 00 0f 0b f5 */
+        POST
+
 FN(kn_h_vpalignr_y_r_17_18_19_i00)
         PRE
 AT(kn_h_vpalignr_y_r_17_18_19_i00_at)
@@ -188,6 +218,12 @@ FN(kn_h_vpalignr_y_r_17_18_19_i90)
         PRE
 AT(kn_h_vpalignr_y_r_17_18_19_i90_at)
         vpalignr $0x90, %ymm19, %ymm18, %ymm17                  /* 62 a3 6d 20 0f cb 90 */
+        POST
+
+FN(kn_h_vpalignr_y_r_17_18_19_if5)
+        PRE
+AT(kn_h_vpalignr_y_r_17_18_19_if5_at)
+        vpalignr $0xf5, %ymm19, %ymm18, %ymm17                  /* 62 a3 6d 20 0f cb f5 */
         POST
 
 FN(kn_h_vpalignr_y_m_17_18_i00)
@@ -232,6 +268,12 @@ AT(kn_h_vpalignr_y_m_17_18_i90_at)
         vpalignr $0x90, (%rbx), %ymm18, %ymm17                  /* 62 e3 6d 20 0f 0b 90 */
         POST
 
+FN(kn_h_vpalignr_y_m_17_18_if5)
+        PRE
+AT(kn_h_vpalignr_y_m_17_18_if5_at)
+        vpalignr $0xf5, (%rbx), %ymm18, %ymm17                  /* 62 e3 6d 20 0f 0b f5 */
+        POST
+
 FN(kn_h_vpalignr_z_m_17_18_i00)
         PRE
 AT(kn_h_vpalignr_z_m_17_18_i00_at)
@@ -274,10 +316,22 @@ AT(kn_h_vpalignr_z_m_17_18_i90_at)
         vpalignr $0x90, (%rbx), %zmm18, %zmm17                  /* 62 e3 6d 40 0f 0b 90 */
         POST
 
+FN(kn_h_vpalignr_z_m_17_18_if5)
+        PRE
+AT(kn_h_vpalignr_z_m_17_18_if5_at)
+        vpalignr $0xf5, (%rbx), %zmm18, %zmm17                  /* 62 e3 6d 40 0f 0b f5 */
+        POST
+
 FN(kn_h_vpclmulqdq_z_r_17_18_19_iee)
         PRE
 AT(kn_h_vpclmulqdq_z_r_17_18_19_iee_at)
         vpclmulqdq $0xee, %zmm19, %zmm18, %zmm17                /* 62 a3 6d 40 44 cb ee */
+        POST
+
+FN(kn_h_vpclmulqdq_z_r_17_18_19_iff)
+        PRE
+AT(kn_h_vpclmulqdq_z_r_17_18_19_iff_at)
+        vpclmulqdq $0xff, %zmm19, %zmm18, %zmm17                /* 62 a3 6d 40 44 cb ff */
         POST
 
 FN(kn_h_vpclmulqdq_z_m_17_18_iee)
@@ -286,10 +340,22 @@ AT(kn_h_vpclmulqdq_z_m_17_18_iee_at)
         vpclmulqdq $0xee, (%rbx), %zmm18, %zmm17                /* 62 e3 6d 40 44 0b ee */
         POST
 
+FN(kn_h_vpclmulqdq_z_m_17_18_iff)
+        PRE
+AT(kn_h_vpclmulqdq_z_m_17_18_iff_at)
+        vpclmulqdq $0xff, (%rbx), %zmm18, %zmm17                /* 62 e3 6d 40 44 0b ff */
+        POST
+
 FN(kn_h_vpclmulqdq_y_r_17_18_19_iee)
         PRE
 AT(kn_h_vpclmulqdq_y_r_17_18_19_iee_at)
         vpclmulqdq $0xee, %ymm19, %ymm18, %ymm17                /* 62 a3 6d 20 44 cb ee */
+        POST
+
+FN(kn_h_vpclmulqdq_y_r_17_18_19_iff)
+        PRE
+AT(kn_h_vpclmulqdq_y_r_17_18_19_iff_at)
+        vpclmulqdq $0xff, %ymm19, %ymm18, %ymm17                /* 62 a3 6d 20 44 cb ff */
         POST
 
 FN(kn_h_vpclmulqdq_y_m_17_18_iee)
@@ -298,16 +364,34 @@ AT(kn_h_vpclmulqdq_y_m_17_18_iee_at)
         vpclmulqdq $0xee, (%rbx), %ymm18, %ymm17                /* 62 e3 6d 20 44 0b ee */
         POST
 
+FN(kn_h_vpclmulqdq_y_m_17_18_iff)
+        PRE
+AT(kn_h_vpclmulqdq_y_m_17_18_iff_at)
+        vpclmulqdq $0xff, (%rbx), %ymm18, %ymm17                /* 62 e3 6d 20 44 0b ff */
+        POST
+
 FN(kn_h_vpclmulqdq_x_r_17_18_19_iee)
         PRE
 AT(kn_h_vpclmulqdq_x_r_17_18_19_iee_at)
         vpclmulqdq $0xee, %xmm19, %xmm18, %xmm17                /* 62 a3 6d 00 44 cb ee */
         POST
 
+FN(kn_h_vpclmulqdq_x_r_17_18_19_iff)
+        PRE
+AT(kn_h_vpclmulqdq_x_r_17_18_19_iff_at)
+        vpclmulqdq $0xff, %xmm19, %xmm18, %xmm17                /* 62 a3 6d 00 44 cb ff */
+        POST
+
 FN(kn_h_vpclmulqdq_x_m_17_18_iee)
         PRE
 AT(kn_h_vpclmulqdq_x_m_17_18_iee_at)
         vpclmulqdq $0xee, (%rbx), %xmm18, %xmm17                /* 62 e3 6d 00 44 0b ee */
+        POST
+
+FN(kn_h_vpclmulqdq_x_m_17_18_iff)
+        PRE
+AT(kn_h_vpclmulqdq_x_m_17_18_iff_at)
+        vpclmulqdq $0xff, (%rbx), %xmm18, %xmm17                /* 62 e3 6d 00 44 0b ff */
         POST
 
 FN(kn_c_n_vpcmpeqb_y_k6_18_3_k0)
@@ -350,6 +434,18 @@ FN(kn_c_n_vptestnmb_z_k2_1_2_k0)
         PRE
 AT(kn_c_n_vptestnmb_z_k2_1_2_k0_at)
         vptestnmb %zmm2, %zmm1, %k2                             /* 62 f2 76 48 26 d2 */
+        POST
+
+FN(kn_kd_vptestnmb_ry_3_17_n)
+        PRE
+AT(kn_kd_vptestnmb_ry_3_17_n_at)
+        vptestnmb %ymm19, %ymm17, %k3                           /* 62 b2 76 20 26 db */
+        POST
+
+FN(kn_kd_vptestmb_ry_2_18_n)
+        PRE
+AT(kn_kd_vptestmb_ry_2_18_n_at)
+        vptestmb %ymm3, %ymm18, %k2                             /* 62 f2 6d 20 26 d3 */
         POST
 
 FN(kn_s_vblendmpd_z_19_18_m_k1)

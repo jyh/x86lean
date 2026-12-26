@@ -33,12 +33,12 @@ READ = {"TRUSTBASE.md": 22, "Tests/Anchors*.lean": 65, "hwprobe/README.md": 15}
 BY = {"int": "check_int_cases.py", "sse": "check_sse_arith.py"}
 EVEX, OTHER = "EVEX", "VEX or legacy"
 # The sets that read a PART of a form's rule and not its result (D699; gemini): {set: (what they read, is that all of this form's rule?, which those are)}. They
-# stand in the table with a `*` and never count as the processors' half of the evidence. ⛔ Three compare a processor with ITSELF (D703): the masked run with the
+# stand in the table with a `*` and never count as the processors' half of the evidence. ⛔ Four compare a processor with ITSELF (D703, D819): the masked run with the
 # unmasked one, and a function with its own on other registers. There a masked form is read, and its unmasked twin is not.
 _OWN = "the masked run beside the processor's own unmasked one", lambda f: "{%k" in f[1], "a masked form is read, down to its twin's result"
 PART = {"align_probe": ("whether the instruction stops at an address that is not aligned", lambda f: False, ""),
         "mmx87_probe": ("the x87 tag word and TOP", lambda f: f[0] == "emms", "for EMMS that is all of it"),
-        "evexkw_probe": _OWN, "evexkv_probe": _OWN,
+        "evexkw_probe": _OWN, "evexkv_probe": _OWN, "evexkp_probe": _OWN,
         "evexlo_probe": ("the same function on registers 0 to 15 and on 16 to 31, one beside the other", lambda f: False, "")}
 
 
@@ -347,6 +347,12 @@ def moved(text, gens):
     return got
 
 
+def unlike(limits):
+    """The sets that LIMITS.tsv and `PART` read differently, `limits` as `lines` has it: a set whose limits are `mask` or `none` compares a processor with itself, so it
+    must be in PART, or its rows would count for a result that it never asked (D819); and a set of PART that has a generator is one of these."""
+    return sorted(b for b, k in limits.items() if (k in ("mask", "none")) != (b in PART))
+
+
 def lines(corpus, vecs, probes, standing, tab, rows=None, cases=None, limits=None):
     """`rows` is {probe: {function: rows}}; a set whose rows are written in C has none there, and a line that such a set holds says `+` behind the count of the others.
     `cases` is {vector: (cases with a third result, whether each has one, whether one runs)}; `limits` is {probe: what was moved}, as `moved` says it. A word of the last column has
@@ -506,7 +512,10 @@ def derive(said=None):
         raise SystemExit("⛔ evidence_table REFUSES: %s" % "; ".join(odd))
     done = third(open(THIRD, encoding="utf-8").read(), [n for n, _ in vecs], newest_record())
     notes = moved(open(LIMITS, encoding="utf-8").read(), {d["gen"].split()[0] for d in sets.values() if d["gen"]})
-    ls = lines(corpus_forms(data, tab), vs, at, st, tab, per, done, {b: notes[d["gen"].split()[0]] for b, d in sets.items() if d["gen"]})
+    limits = {b: notes[d["gen"].split()[0]] for b, d in sets.items() if d["gen"]}
+    if unlike(limits):
+        raise SystemExit("⛔ evidence_table REFUSES: %s: hwprobe/LIMITS.tsv and PART do not agree whether the set compares a processor with itself" % ", ".join(unlike(limits)))
+    ls = lines(corpus_forms(data, tab), vs, at, st, tab, per, done, limits)
     if len(ls) < 1000 or sum(x[5] for x in ls) != len(vecs):
         raise SystemExit("⛔ evidence_table REFUSES: %d lines, %d of %d vectors placed" % (len(ls), sum(x[5] for x in ls), len(vecs)))
     return tsv(ls), page(ls, sum(1 for p in st.values() if p), len({x for p in st.values() for x in p}), sum((b, fn) in none - have for b, d in per.items() for fn, n in d.items() if n), whence(sets, H.BY_HAND))
@@ -636,6 +645,8 @@ def selftest():
                                     {p: {amd: v} for p in ("evexkw_probe", "evexlo_probe", "b_probe")}, tab, {p: {"e": 1} for p in ("evexkw_probe", "evexlo_probe", "b_probe")}, {},
                                     {"evexkw_probe": "mask", "evexlo_probe": "none", "b_probe": "rows"})}
     say([own["vaddps", s][6:8] + own["vaddps", s][10:] for s in ("z,z,z", "z,z,z{%k}{z}")] == [("b evexkw* evexlo*", "1", "rows"), ("evexkw evexlo*", "1", "mask")], "a run beside the processor's own is a part of the unmasked form's rule, and the masked form's down to its twin")
+    say([unlike(x) for x in ({"evexkp_probe": "mask", "evexlo_probe": "none", "b_probe": "rows", "c_probe": ""}, {"b_probe": "mask"}, {"evexkp_probe": "rows"})] == [[], ["b_probe"], ["evexkp_probe"]],
+        "a set that compares a processor with itself is starred: LIMITS.tsv and PART agree, or the page is refused")
     twins = page(list(own.values()), 2, 2)
     say("For 1 of these the same form without the mask has a line that says `rows`" in twins and "there is no other" in twins and "not so for `vaddps` `z,z,z{%k}{z}`" in page([own["vaddps", "z,z,z{%k}{z}"]], 2, 2)
         and "not so for `vaddps`" in page([own["vaddps", "z,z,z{%k}{z}"], (*own["vaddps", "z,z,z"][:10], "")], 2, 2), "the page asks each line that says `mask` alone for its twin, and names those that have none")

@@ -52825,20 +52825,41 @@ The mend found one more by its own check: a row of PACKSSDW from memory gives th
 
 **What it does not say.** That these are the last wrong rules a form's rows let through. The masked forms, the MMX forms, and VPACKSSDW and VPACKUSDW with {1toN} are not in it. The frames look at the registers that they name and at no other: in the first half ZMM1 to ZMM3 and ZMM17 to ZMM19, RBX, the flags, MXCSR and the mask registers, in the second YMM1 to YMM3, RAX, RBX, the flags and MXCSR. The second half says nothing of bits 511:256: its pins start with those bits of ZMM1 to ZMM3 at zero, and its probe reads 256 bits.
 
-## D819 — Row 604 (O4): set DA, 49 rows for immediates, byte compares and a blend, and 181 masked pairs under a mask without a pattern; NOT SEALED (12-25, paris)
+## D819 — Row 604 (O4): set DA, 65 rows for immediates, byte compares and a blend, and 180 masked pairs under a mask without a pattern; SEALED before the probe (12-25, paris)
 
 **What it is about.** D816's question for the forms that sets CX to CZ left: which wrong rule does every row of a form let through? No form is new and no model file changes. The gaps were found in row 602's list and by a second reader of it, and each was asked again here before a row was written.
 
 | half | generator | forms | rows | the gap |
 |---|---|---:|---:|---|
-| first | `hwprobe/mk_evexkn_rows.py` | 6 | 35 | VPALIGNR: no row had a count of 0 or one over 33, and four of the six forms had none of 15, 16, 31 and 32 |
-| | | 6 | 6 | VPCLMULQDQ: imm8 bits 1 to 3 and 5 to 7 were 0 in every row |
-| | | 7 | 7 | byte compares and tests: some bit of the byte that no lane told apart; VPTESTNMB at zmm had no lane with both bytes zero |
+| first | `hwprobe/mk_evexkn_rows.py` | 6 | 43 | VPALIGNR: no row had a count of 0 or one over 33, and four of the six forms had none of 15, 16, 31 and 32 |
+| | | 6 | 12 | VPCLMULQDQ: imm8 bits 1 to 3 and 5 to 7 were 0 in every row |
+| | | 9 | 9 | byte compares and tests: some bit of the byte that no lane told apart; VPTESTNMB at zmm had no lane with both bytes zero |
 | | | 1 | 1 | VBLENDMPD from memory: its one mask was 0FH |
-| second | `hwprobe/mk_evexkp_rows.py` | 181 | 181 | set BW-W's merging pairs: their one mask, 5555...H, repeats every two bits |
+| second | `hwprobe/mk_evexkp_rows.py` | 180 | 180 | set BW-W's merging pairs: their one mask, 5555...H, repeats every two bits |
 
-**Held by.** In the first half each row is derived twice, from the SDM's Operation sections and by an older set's own textbook, which must agree. The older rows left 222 pairs of a form and a wrong rule open and the new ones leave none; without any one new row a wrong rule passes. The second half compares the processor with itself, as set BW-W does: the masked result must be the select of the unmasked one. Its new mask closes 2,048 pairs of a form and a wrong rule of the mask's places.
+**The list of wrong rules.** For a count of VPALIGNR 30 (a remainder, a count read as its neighbour, a bit ignored, a negative count, and others). For VPCLMULQDQ 29 readings of the imm8. For a compare 15 to 26 wrong rules of two bytes, each asked in every 16 lanes alone. For the bits of a mask, and for the order of a compare's results, the wrong rules of the places (the bit of a neighbour, of the other half, of the place modulo 2, 4 and so on), each over all the elements and in each half and quarter of four elements or more.
 
-**The pins** are `Tests/AnchorsEvexKn.lean`, 49 theorems in a generated block, for the first half alone. The module elaborates with no error. In a copy with four planted faults (a wrong bit in a VPALIGNR row with a count of 0, in a VPCLMULQDQ row, in VPTESTNMB's and in the blend's) Lean refused those four and no other.
+**Held by.** In the first half each row is derived twice, from the SDM's Operation sections and by an older set's own textbook, which must agree. The older rows left 480 pairs of a form and a wrong rule open and the new ones leave none; without any one new row a wrong rule passes. The second half compares the processor with itself, as set BW-W does: the masked result must be the select of the unmasked one. Its new masks close 11,722 pairs of a form and a wrong rule of the mask's places, 2,000 of them over all the elements. The older rows are those of every `*_ops.S` file that has the form, and the self-tests refuse a file whose rows are not read; the unmasked runs of the sets of pairs are left out by name, for they are held against nothing.
 
-**What it does not say.** A result bit that is stuck at 0 or at 1 is not on the list. With two elements a mask has too few bits to refuse three of the rules. The zeroing forms of set BW-W have gaps of the same kind and are not in it. The second half says nothing of the unmasked results.
+**The first state of this set was mended before any processor was asked.** It had 49 rows and 181 pairs. A first reader who had not built it derived the 49 results again, and all agreed; but it found a sentence that was false and gaps that were left. All were asked again here and hold.
+- **"No other row of those forms refused it" was false.** Set BW-L has VPADDB, VPADDW, VPADDD and VPADDQ under a second mask. The sentence was written from the two sets that were open on the desk. Asked over all the elements, BW-L refuses every rule for three of the four; asked by halves and quarters, for VPADDB alone, which has no pair here now.
+- **The new mask had a pattern of its own.** Its bits 4 to 7 were AH, so a rule by which elements 4 to 7 read the bits of 6, 7, 4 and 5 (the place with its bit 1 turned) passed in 175 forms, and in both VBLENDMPD rows. The masks are chosen by the list now, one for each number of elements.
+- **EEH for VPCLMULQDQ's imm8 has both selectors 0**, so a rule where another bit clears a selector passed. FFH stands beside it.
+- **A wrong byte rule in one 128-bit lane alone** passed in 45 cases over the six wider compares, by the list of that time. Each 16 lanes hold every pair now.
+- **Two tests that the corpus uses most, VPTESTNMB and VPTESTMB at 256 bits (116 and 78 times), had the same gap** and were not named. They have rows now.
+- **Four arms of the second half's self-test could not fail.** They are gone, and in their place stand two that can: the population of older rows, and the mask that the header gives to the k register which each instruction's own bytes name.
+
+**The limits, moved by a step (D684's question).** By a program that is not in this repository: each comparison, whole number and `min` of the functions that give the first half's expected values, one at a time, over the 65 rows. The first run found a gap: with 255 for 256 in the sign of a byte, −1 reads as 0, and both VPCMPGTB rows passed it, for no lane had 00H against FFH. The rule is on the list now and the pair in the lanes. After that, 100 moves: 72 seen, 28 not. Those were read: 21 stand in a planted fault or in a wrong rule's own text, 6 give the same number, and 1 exchanges VPCLMULQDQ's selectors, which are equal in both new values of the imm8; the older rows refuse it.
+
+**A second reader read the mend**, derived the 65 results and the numbers of pairs again with the same outcome, and found one sentence of the list above wrong (it named another rule than the one that passed) and the limits on the mask's upper bits and on the mask register, which stand below.
+
+**The evidence page would have said too much.** Set BW-W's unmasked runs are starred in EVIDENCE.tsv, for they are compared with nothing; this set was not on that list, and 180 unmasked forms would have got a row that says nothing of them. It is on the list, and the page is refused when LIMITS.tsv and the list do not agree.
+
+**The pins** are `Tests/AnchorsEvexKn.lean`, 65 theorems in a generated block, for the first half alone. The module elaborates with no error. In a copy with four planted faults (a wrong bit in a VPALIGNR row with a count of F5H, in a VPCLMULQDQ row with FFH, in VPCMPGTB's at ymm and in the blend's) Lean refused those four and no other.
+
+**Predictions:**
+- **P1:** each processor with AVX-512 that the forge draws, of both vendors, reads the 65 rows and the 180 pairs as wanted. WRONG IF a row differs: then the rule is wrong on that form, or the row is.
+- **P2:** no other set's rows move.
+- **P3:** when both vendors have read both halves in runs of the whole probe, 381 lines of EVIDENCE.tsv move: 22 get the first half's rows (10 get one, 6 two, one 5, one 6 and 4 eight), 180 masked lines get one, and their 180 unmasked twins get the set's starred name and no row (one of these, VPALIGNR at zmm by register, is among the 22). The forms with one row go from 381 to 196, and those of them in the corpus from 95 to 46.
+
+**What it does not say.** A result bit that is stuck at 0 or at 1 is not on the list. With two elements the two masks can not refuse one of the rules (the bits turned and inverted), and a part of fewer than four elements is not asked by itself. No rule on the list reads a bit of the mask at or above the number of elements, and some such rules pass both masks: with 4 elements "each reads the bit 16 places on" (4 forms), with 2 several (2 forms), with 16 the same for elements 0 to 3 alone (63 forms). Nor does the second half ask whether another mask register was read: VEXTRACTF64X2 at xmm passes with K5 for K7. The zeroing forms of set BW-W have gaps of the same kind and are not in it. The second half says nothing of the unmasked results. Still open, with the same gap: 34 other byte compares and tests of sets BX, CQ and CW have a bit of the byte that no lane tells apart, and eight other masked blends of set BY have the mask 0FH alone.
