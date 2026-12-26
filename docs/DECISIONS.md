@@ -53066,3 +53066,5 @@ multiplies the largest number read one short passes, in either source, set DE's 
 
 **PREDICTIONS.** P1: a processor of each vendor reads the 19 rows as wanted. P2: no other set moves. P3: `docs/EVIDENCE.tsv` after the harvest, with set DE harvested before it, is, byte for byte, the file
 computed before the probe (md5 8efb88d2b8bcf234f514c25a54f7085d): 16 lines move, 13 by one row and 3 by two; the forms with one row stay 159, and those of them in the corpus 23.
+
+**READ (12-26), so far: P1 HELD.** Ten hosted machines ran the set alone (run 51926915031, a throwaway branch with the set's own steps copied from hwprobe.yml), 19 rows each, 0 disagreements: AMD EPYC 9V45 (five machines) and 7763 (two), and Intel Xeon 6973P-C, 6975P-C and Xeon Platinum 8573C (one each). On each the three planted faults were refused. The ten are not harvested; P2 and P3 wait for a whole probe by each vendor.
