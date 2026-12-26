@@ -52998,3 +52998,5 @@ makes the wrong rules, 5 change no result (a tie, a limit met exactly, a length)
 
 **PREDICTIONS.** P1: a processor with AVX-512 of each vendor reads the 31 rows as wanted. P2: no other set moves. P3: `docs/EVIDENCE.tsv` after the harvest is, byte
 for byte, the file computed before the probe (md5 9fcc3c6ee118725fe8c47c414a4578b4): 26 lines move, 21 by one row and 5 by two; 16 of them say `rows+mask` in place of `mask`.
+
+**READ (12-25), so far: P1 HELD.** Ten hosted machines ran the set alone (run 51914246517, a throwaway branch with the set's own steps copied from hwprobe.yml), 0 disagreements. Seven of them have AVX-512 and read the 31 rows: AMD EPYC 9V45 (two machines) and 9V74 (two), and Intel Xeon Platinum 8573C (two) and 6975P-C (one). The other three refused by CPUID and read nothing: two EPYC 7763, which have no AVX-512, and one EPYC 9V74 whose virtual machine does not report it. The ten are not harvested; P2 and P3 wait for a whole probe by each vendor.
