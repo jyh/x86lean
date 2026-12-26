@@ -6502,6 +6502,63 @@ jobs:
           name: evexke-${{ matrix.os }}
           path: hwprobe/evexke*.out
 
+      # D826 (set DF, row 614): sharper rows for 16 VEX and legacy forms whose older rows let a wrong rule of set DE's list through. D361's probe; it needs AVX2 alone.
+      - name: VPSHUFB and the multiplies again, VEX and legacy (set DF); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_vexsildf_rows.py --selftest
+          python3 mk_vexsildf_rows.py --refuse-wrong
+          for v in "" plant plant-op plant-hi; do
+            python3 mk_vexsildf_rows.py ${v:+--$v} > vexsildf_rows${v:+_$v}.h
+            sed "s/\"vexsile_rows.h\"/\"vexsildf_rows${v:+_$v}.h\"/" vexsile_probe.c > vexsildf_build${v:+_$v}.c
+            gcc -O1 -Wall -o vexsildf_probe${v:+_$v} vexsildf_build${v:+_$v}.c vexsildf_ops.S
+          done
+
+      - name: VPSHUFB and the multiplies again, VEX and legacy, controls (set DF; each plant reds exactly its row; a wrong instruction refuses the run)
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_vexsildf_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          p0=$(name plant); p1=$(name plant-op); p2=$(name plant-hi)
+          test -n "$p0"; test -n "$p1"; test -n "$p2"
+          set +e
+          ./vexsildf_probe_plant > vexsildf_plant.out; rc0=$?
+          ./vexsildf_probe_plant-op > vexsildf_plant-op.out; rc1=$?
+          ./vexsildf_probe_plant-hi > vexsildf_plant-hi.out; rc2=$?
+          set -e
+          grep -E '^DIFF|^REFUSED' vexsildf_plant.out vexsildf_plant-op.out vexsildf_plant-hi.out || true
+          echo "vexsildf: plant ($p0) rc=$rc0 (want 1) · plant-op ($p1) rc=$rc1 (want 2) · plant-hi ($p2) rc=$rc2 (want 1)"
+          test "$rc0" = 1
+          test "$(grep -c '^DIFF' vexsildf_plant.out)" = 1
+          grep -q "^DIFF $p0 " vexsildf_plant.out
+          test "$rc1" = 2
+          grep -q "^REFUSED $p1:" vexsildf_plant-op.out
+          test "$rc2" = 1
+          test "$(grep -c '^DIFF' vexsildf_plant-hi.out)" = 1
+          grep -q "^DIFF $p2 " vexsildf_plant-hi.out
+
+      - name: VPSHUFB and the multiplies again, VEX and legacy, referee (set DF; the row count derived from the generator, never typed)
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./vexsildf_probe > vexsildf.out; rc=$?
+          set -e
+          head -3 vexsildf.out
+          grep -E '^DIFF|^REFUSED|^     ' vexsildf.out || true
+          tail -1 vexsildf.out
+          n=$(python3 mk_vexsildf_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "vexsildf probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" vexsildf.out
+
+      - name: VPSHUFB and the multiplies again, VEX and legacy (set DF), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vexsildf-${{ matrix.os }}
+          path: hwprobe/vexsildf*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.

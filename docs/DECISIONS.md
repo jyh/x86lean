@@ -53035,3 +53035,34 @@ for byte, the file computed before the probe (md5 478aa58b7f5cd98f8ff44d6cea5b06
 **READ (12-25): P1, P2 AND P3 HELD.** Ten hosted machines ran the set alone (run 51918211555, a throwaway branch with the set's own steps copied from hwprobe.yml), 0 disagreements. All ten have AVX-512 and read the 31 rows: AMD EPYC 9V74 (three machines) and 9V45 (one), and Intel Xeon 6975P-C (three), 6973P-C (one) and Xeon Platinum 8573C (two). On each the two planted faults were refused. The ten are not harvested. Then a whole probe by each vendor, every leg green: an AMD EPYC 9V74 (run 51918153169) and an Intel Xeon 6975P-C (run 51918090153), 0 disagreements in every set. EVIDENCE.tsv after the harvest is, byte for byte, the file that was computed before it: 19 lines moved, 12 by two rows and 7 by one, the forms with one row are 159 where they were 171, and those of them in the corpus 23 where they were 35.
 
 **ASKED SINCE THE SEAL: THE OLDER VEX AND LEGACY ROWS.** Those of VPMULHW and VPMULLW refuse the two rules that no older EVEX row did, and every other rule of the list, at each length (asked of the whole result; in the high lane alone, at VEX.256, the most negative number read one short passes). Those of VPMULLD do so together, 120 rows; each of its four VEX forms alone lets 30 of 135 rules through, because the first seven doublewords of both sources are the same in every row. So no wrong model was open. The VEX and legacy forms of VPSHUFB let one kind of rule through, a control byte that should zero and does not, at some of the places. Row 614 is the set for these.
+
+## D826 (row 614), SEALED before the probe: set DF, 16 VEX and legacy forms whose older rows let a wrong rule through
+
+**THE QUESTION.** Set DE (D825) asked the EVEX forms of VPSHUFB, VPSADBW, VPMULHW, VPMULLW and VPMULLD. Its list of wrong rules was then put to their 30 VEX and legacy forms, 507 older rows, each lane
+of 16 bytes by itself (VPSADBW: each sum). 16 forms let one through: VPSHUFB and VPMULLD at VEX.128, VEX.256 and legacy, by register and from memory, and VPMULHW and VPMULLW at VEX.256. The corpus
+uses these 16 forms in 6,805 instructions. More rules, ten for VPSHUFB and eight for each multiply (those that a reader of this set named, and their neighbours), pass in no form outside the 16; they are on the list now.
+
+**WHAT PASSED.** The first seven doublewords of VPMULLD's two sources are the same in every older VEX row, and at legacy the second source is. No VEX.128 or legacy form of VPSHUFB zeroes each of the 16
+places by bit 7 of the control, nor does either lane at VEX.256. The high lane of VPMULHW and VPMULLW never has the most negative number in the second source.
+
+**WHAT IT IS NOT.** No wrong model was open. The older VEX and legacy rows of each multiply refuse the whole list together. Those of VPSHUFB let two rules through (a control byte that should zero, and
+names place 1 or place 11, does not); set AV's EVEX rows refuse them, and the model has one shuffle for every length. Open was a processor, or an entry of the decoder, that is wrong for one of these forms alone.
+
+**THE SET.** `hwprobe/mk_vexsildf_rows.py`: 16 functions, 19 rows (13 forms one, 3 two), in D361's frame as set DB's first half; it needs AVX2 alone. No new form of the model and no new probe. 4,104
+questions over a form's old and new rows together, none left. The multiplies: half of each lane's elements at an edge (the most negative number, the largest, 0, 1, 2), the others drawn. VPSHUFB: each lane
+names each of the 16 places once and zeroes eight, bits 6 to 4 of the control taking each value once among those; a second row where more than eight places are open. Each row is derived twice: by set DE's
+rule from the SDM, and by set AV's textbook.
+
+**THE READ.** A fresh reader had the first version: 1 HIGH, 4 MEDIUM, 3 LOW. The HIGH: two pins of legacy PSHUFB named a term on which the model halts, and Lean refused exactly those two; they name PSHUFB's
+own constructor now. The reader's own programs found that version's 19 results and 16 encodings right. The rows here are newer than that read, drawn again for the added rules; the encodings are the
+same. Of 19 mutants of the generator 19 are red, two of them by the committed pins alone. Lean elaborates the 19 pins by `decide` with 0 errors; of five planted wrong bits it refuses those five and nothing else.
+
+**THE LIMITS OF THE RULE,** each comparison and whole number moved by a step (29 moves over the 19 rows): 24 seen. The other 5 change no result: a number that is cut to its width afterwards, or a
+division that comes out the same.
+
+**NOT TOLD.** A wrong rule that is not on the list, and one that is wrong in a single element of a lane. Some bits of a VPMULLD result are 1 in no row of the form, old or new: at VEX.128 three by register
+and ten from memory, in the low lane at VEX.256 six and four; a processor that always clears one of them passes in that form. The added rules, asked of the EVEX forms too: in every EVEX form of the three
+multiplies the largest number read one short passes, in either source, set DE's rows included; every such rule is refused by a VEX row of the same instruction. No set follows from it.
+
+**PREDICTIONS.** P1: a processor of each vendor reads the 19 rows as wanted. P2: no other set moves. P3: `docs/EVIDENCE.tsv` after the harvest, with set DE harvested before it, is, byte for byte, the file
+computed before the probe (md5 8efb88d2b8bcf234f514c25a54f7085d): 16 lines move, 13 by one row and 3 by two; the forms with one row stay 159, and those of them in the corpus 23.

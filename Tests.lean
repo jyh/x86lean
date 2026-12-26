@@ -101,6 +101,7 @@ import Tests.AnchorsEvexKt
 import Tests.AnchorsEvexKl
 import Tests.AnchorsEvexKx
 import Tests.AnchorsEvexKe
+import Tests.AnchorsVexSilDf
 import Tests.AnchorsEvexKc
 import Tests.AnchorsEvexKm
 import Tests.AnchorsEvexKb
