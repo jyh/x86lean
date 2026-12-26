@@ -12,8 +12,8 @@ THE OPERANDS, THE WRONG RULES AND THE FIRST DERIVATION of the comparisons and th
 here (`KINDS`): in each lane a carry or a borrow that runs through the element, a sum that leaves it, and for an average an exact half.
 
 EVERY ROW IS DERIVED TWICE and `build()` refuses a disagreement: by `rule`, from the SDM's Operation sections, and by set AV's own textbook.
-THE OLDER ROWS are those of every `*_ops.S` file that has the form (`evexk_forms.holders`); the selftest refuses a file that `older` does
-not read, but for the sets of pairs, which hold no result.
+THE OLDER ROWS are those of every `*_ops.S` file that has the form (`evexk_forms.holders`); the selftest refuses a function there of which
+`older` loaded no row, but for the sets of pairs, which hold no result.
 
 Usage: mk_evexkt_rows.py [--plant | --plant-op | --asm | --summary | --refuse-wrong | --open | --bits | --anchors | --check | --selftest]"""
 import functools
@@ -39,7 +39,6 @@ from evexk_forms import holders, shape_of  # noqa: E402
 PLAIN = {"v" + n + c: (n[1:], w) for n in ("padd", "psub") for c, w in (("b", 8), ("w", 16), ("d", 32), ("q", 64))}
 AVG = {"vpavgb": 8, "vpavgw": 16}
 MNS = ["v" + m for m in DB.OPC] + list(PLAIN) + list(AVG)
-READ = {"evexa_ops.S", "evexkg_ops.S", "evexks_ops.S", "evexky_ops.S", "evexmd_ops.S"}      # the files whose rows `older` reads
 PAIRS = {"evexkv_ops.S", "evexkw_ops.S", "evexkp_ops.S", "evexlo_ops.S"}   # sets of pairs: a run is held against another run, not a result
 ROWS = []
 
@@ -174,42 +173,44 @@ def sources(mn, k, name, nb, old):
 
 # ── THE FORMS, and what their older rows leave open ──────────────────────────────────────────────────────────────────
 OLDER = {}
+LOADED = {}                           # {(mnemonic, length, shape): {file: the functions of which `older` has a row}}
 
 
 def older():
-    """{(mnemonic, length, shape): [(first source, second source)]} over the files of READ, unmasked and without {1toN}."""
+    """{(mnemonic, length, shape): [(first source, second source)]} over the older sets that hold results, unmasked and without {1toN}."""
     if OLDER:
         return OLDER
     res = {(mn, ln, sh): [] for mn in MNS for ln, sh in CY.ALL}
 
-    def add(mn, ln, sh, a, b):
+    def add(file, fn, mn, ln, sh, a, b):
         if (mn, ln, sh) in res:
             res[mn, ln, sh].append((bytes(a[:ln // 8]), bytes(b[:ln // 8])))
+            LOADED.setdefault((mn, ln, sh), {}).setdefault(file, set()).add(fn)
     AV.build()
     for r in AV.ROWS:
-        _fn, mn, ln, sh, _d, a, b, _t = r[1]
-        add(mn, ln, sh, r[3][a], r[3][b] if sh == "r" else AV.REF[CY.MID + r[2]:])
+        fn, mn, ln, sh, _d, a, b, _t = r[1]
+        add("evexa_ops.S", fn, mn, ln, sh, r[3][a], r[3][b] if sh == "r" else AV.REF[CY.MID + r[2]:])
     CX.build()
     for r in CX.ROWS:
         op = r[1]
         if not op.k and not op.bc and op.mn in MNS:
-            add(op.mn, op.ln, "m" if op.b == CX.MEM else "r", r[3][op.a], r[6] if op.b == CX.MEM else r[3][op.b])
+            add("evexks_ops.S", op.fn, op.mn, op.ln, "m" if op.b == CX.MEM else "r", r[3][op.a], r[6] if op.b == CX.MEM else r[3][op.b])
     CY.build()
     for r in CY.ROWS:
         op = r[1]
-        add(op.mn, op.ln, op.sh, *(CY_operands(r) if op.mn in MNS else (b"", b"")))
+        add("evexky_ops.S", op.fn, op.mn, op.ln, op.sh, *(CY_operands(r) if op.mn in MNS else (b"", b"")))
     CS.build()
     for r in CS.ROWS:
         op = r[1]
         if op.mn in MNS and not op.k:
             if op.fam != "r":
                 raise SystemExit("⛔ mk_evexkt_rows: set CS has a row of %s that is not read: %s" % (op.mn, op.asm))
-            add(op.mn, op.ln, "r", r[3][op.a], r[3][op.b])
+            add("evexkg_ops.S", op.fn, op.mn, op.ln, "r", r[3][op.a], r[3][op.b])
     MD.build()
     for r in MD.ROWS:
         op = r[1]
         if not op.k and op.fam in ("r", "m"):
-            add(op.mn, op.ln, op.fam, r[3][op.a], MD.src2(op, r[3], r[6], r[2]))
+            add("evexmd_ops.S", op.fn, op.mn, op.ln, op.fam, r[3][op.a], MD.src2(op, r[3], r[6], r[2]))
     OLDER.update(res)
     return OLDER
 
@@ -345,7 +346,7 @@ def anchors_block():
                   "  ] : List (%s)).all" % ty,
                   "    (fun (z1, z2, z3, z17, z18, z19, f, k0, k1, k2, k3, k4, k5, k6, k7, mi, w) =>",
                   "      let s := kbPre z1 z2 z3 z17 z18 z19 f 0 { k0, k1, k2, k3, k4, k5, k6, k7 } mi",
-                  "      kbAgreesZ (step ⟨%s, %d⟩ s) s %d (%s) 0 w) = true := by decide" % (CY.lean_term(op, vk, {}), n, n, AA.ZREG[op.d])]
+                  "      kbAgreesZ (step ⟨%s, %d⟩ s) s %d (%s) 0 w) = true := by decide" % (CY.lean_term(op._replace(src="AV") if op.src == "MD" else op, vk, {}), n, n, AA.ZREG[op.d])]
     return lines + ["", END]
 
 
@@ -370,21 +371,24 @@ def selftest():
     say(all(older().values()) and {k for k, g in was.items() if any(g)} == {(op.mn, op.ln, op.sh) for op in OPS},
         "each of the %d forms has older rows (%d in all); the forms with rows here are those with a gap: %d let a wrong rule through (%d pairs), %d more have two places that no older row tells apart" % (
             len(was), sum(map(len, older().values())), sum(1 for g in was.values() if g[0]), sum(len(g[0]) for g in was.values()), sum(1 for g in was.values() if g[1] and not g[0])))
-    held = holders({(mn, ",".join((sh if sh == "m" else r, r, r))) for mn in MNS for ln, sh in CY.ALL for r in ({512: "z", 256: "y", 128: "x"}[ln],)})
-    files = set().union(*held.values()) - {"evexkt_ops.S"}
-    say(files == READ | PAIRS and all(set(v) & READ for v in held.values()), "every probe file with a function of these forms is read, but for the sets of pairs, which hold no result (%s)" % sorted(files))
+    shape = {(mn, ln, sh): (mn, ",".join((sh if sh == "m" else r, r, r))) for mn in MNS for ln, sh in CY.ALL for r in ({512: "z", 256: "y", 128: "x"}[ln],)}
+    held = holders(set(shape.values()))
+    there = {k: {f: n for f, n in held[s].items() if f not in PAIRS | {"evexkt_ops.S"}} for k, s in shape.items()}
+    lost = [(k, there[k], got) for k in shape for got in [{f: len(v) for f, v in LOADED.get(k, {}).items()}] if there[k] != got]
+    say(not lost, "of each function of these forms in a probe file a row was loaded, %d functions of %s, but for the sets of pairs, which hold no result (not loaded: %s)" % (
+        sum(sum(v.values()) for v in there.values()), sorted(set().union(*there.values())), lost[:3] or "none"))
     say(all(shape_of(re.sub(r"^\{evex\} ", "", op.asm))[0] == op.mn for op in OPS), "each function's text is its form's")
     n, bad = refuse_wrong()
     say(not bad, "the rows of each form refuse each wrong rule of its list, in each lane by itself (%d asked, not refused: %s)" % (n, bad[:8] or "none"))
     t = bits()
     alone = {r[0]: (r[1], operands_of(r)) for r in ROWS}
-    idle = [x for x, (op, _p) in alone.items() if (x.endswith("_0") or not two_for_bits(op.mn)) and not refuse_wrong(x, op)[1]]
+    idle = [x for x, (op, _p) in alone.items() if not refuse_wrong(x, op)[1]]
     for x, (op, pr) in alone.items():
         if x.endswith("_1") and two_for_bits(op.mn):
             rest = older()[op.mn, op.ln, op.sh] + [p for y, (o, p) in alone.items() if o is op and y != x]
             if not DB.bits_told(op.mn[1:], [pr]) - DB.bits_told(op.mn[1:], rest):
                 idle.append(x)
-    say(not idle, "no row is idle: without it a wrong rule passes or two places are alike, or, for a second row of doublewords, a bit is not told (idle: %s)" % (idle or "none"))
+    say(not idle, "no row is idle: without it a wrong rule passes in some lane or two places are alike, and a second row of doublewords tells a bit that no other row tells (idle: %s)" % (idle or "none"))
     say(all(0 in a | b for _w, a, b in t.values()), "bit 0 of each comparison is told; of all bits, by form, are not told: %s" % (
         ", ".join("%s %d of %d" % (fn[3:], w - len(a | b), w) for fn, (w, a, b) in t.items())))
     say(all(r[7][0][r[1].d] != r[3][r[1].d] and any(r[7][0][r[1].d]) for r in ROWS), "an instruction that does nothing passes in no row")

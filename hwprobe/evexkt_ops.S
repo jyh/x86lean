@@ -382,6 +382,42 @@ AT(kt_a_vpminud_x_m_18_17_at)
         vpminud (%rbx), %xmm17, %xmm18                          /* 62 e2 75 00 3b 13 */
         POST
 
+FN(kt_md_z_r_18_17_19_n)
+        PRE
+AT(kt_md_z_r_18_17_19_n_at)
+        vpmaxud %zmm19, %zmm17, %zmm18                          /* 62 a2 75 40 3f d3 */
+        POST
+
+FN(kt_md_z_m_18_17_n)
+        PRE
+AT(kt_md_z_m_18_17_n_at)
+        vpmaxud (%rbx), %zmm17, %zmm18                          /* 62 e2 75 40 3f 13 */
+        POST
+
+FN(kt_md_y_r_18_17_19_n)
+        PRE
+AT(kt_md_y_r_18_17_19_n_at)
+        vpmaxud %ymm19, %ymm17, %ymm18                          /* 62 a2 75 20 3f d3 */
+        POST
+
+FN(kt_md_y_m_18_17_n)
+        PRE
+AT(kt_md_y_m_18_17_n_at)
+        vpmaxud (%rbx), %ymm17, %ymm18                          /* 62 e2 75 20 3f 13 */
+        POST
+
+FN(kt_md_x_r_18_17_19_n)
+        PRE
+AT(kt_md_x_r_18_17_19_n_at)
+        vpmaxud %xmm19, %xmm17, %xmm18                          /* 62 a2 75 00 3f d3 */
+        POST
+
+FN(kt_md_x_m_18_17_n)
+        PRE
+AT(kt_md_x_m_18_17_n_at)
+        vpmaxud (%rbx), %xmm17, %xmm18                          /* 62 e2 75 00 3f 13 */
+        POST
+
 FN(kt_a_vpaddsb_z_r_18_17_19)
         PRE
 AT(kt_a_vpaddsb_z_r_18_17_19_at)

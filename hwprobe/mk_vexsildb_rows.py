@@ -4,16 +4,18 @@ legacy form of PMIN, PMAX (bytes, words, doublewords) and of the eight saturatin
 the list below through, in D361's frame (`vexsile_probe.c`, YMM1 = SRC1, YMM2 or [RBX] = SRC2, YMM3 = DEST; at legacy the first source is
 DEST). No new form. The second half, EVEX, is a generator of its own and takes the operands, the wrong rules and the first derivation from here.
 
-WHY. The older rows of a doubleword PMIN or PMAX hold two elements that differ in bit 0 alone, and in both the first source is the smaller:
-a comparison that ignores the low 15 bits and answers a tie with one fixed source passed every row, at legacy and at VEX.
+WHY. The older rows of a doubleword PMIN or PMAX, at legacy and at VEX, hold one pair of elements that differ in bit 0 alone, or two, and in each
+the first source is the smaller: a comparison that ignores the low 15 bits and answers a tie with one fixed source passed every row.
 
 THE OPERANDS of a PMIN or PMAX. A pair of elements is DECIDED at a bit when the two agree above it and differ in it; below it the smaller
-one has ones and the larger one zeros, so a comparison that does not read the bit answers the opposite. One pair tells one bit. Each lane of
-16 bytes holds bit 0 with the first source smaller and with it larger, the top bit, and two values whose difference overflows; then the bits
-of `WALK`, others in each lane. A lane of doublewords has room for four pairs, so such a form has two rows. THE OPERANDS of a saturating sum
-are chosen by the exact result (`SUMS`): each limit, one past it, the farthest past it, zero, and values in range.
+one has ones and the larger one zeros, so a comparison that does not read the bit answers the opposite, and at bit 0, where nothing is below, it
+sees a tie. One pair tells one bit. Each lane of 16 bytes of a FIRST row holds bit 0 with the first source smaller and with it larger, the top
+bit, and two values whose difference overflows; a lane of words or bytes has room for more, for words the bits of `WALK`, others in each lane. A
+lane of doublewords has not, so such a form has a SECOND row: in each lane bit 15, the top bit of the low half, and three bits of `WALK`. THE
+OPERANDS of a saturating sum are chosen by the exact result (`sum_lanes`): each limit, one past it, the farthest past it, zero, and values in
+range; for a signed subtract the upper limit is -1 less the least value, whose negation does not fit, and one element takes from the largest.
 
-THE WRONG RULES are `faults_of`; each lane must refuse each of them by itself. One is not on that list, because a form has too few elements
+THE WRONG RULES are `faults_of`; each lane must refuse each of them by itself, in the rows of its form together. One is not on that list, because a form has too few elements
 for it: "the comparison does not read bit q", for each q. `--bits` prints which q the rows of a form, the older ones too, tell.
 
 EVERY ROW IS DERIVED TWICE and `build()` refuses a disagreement: by `rule` below, from the SDM's Operation sections, and by set AV's own
@@ -41,7 +43,8 @@ OPC = {"pminub": ("", "da"), "pmaxub": ("", "de"), "pminsw": ("", "ea"), "pmaxsw
        "pminsd": ("38", "39"), "pmaxsd": ("38", "3d"), "pminud": ("38", "3b"), "pmaxud": ("38", "3f"),
        "paddsb": ("", "ec"), "paddsw": ("", "ed"), "paddusb": ("", "dc"), "paddusw": ("", "dd"),
        "psubsb": ("", "e8"), "psubsw": ("", "e9"), "psubusb": ("", "d8"), "psubusw": ("", "d9")}   # (the map after 0F, the opcode)
-WALK = {16: (8, 7, 4, 11, 2, 5, 3, 13, 6, 9, 10, 1), 32: (16, 8, 24, 12, 4, 20, 28, 2, 15, 7, 23, 10, 18, 26, 6, 14)}   # 3 a lane of words, 4 of doublewords
+WALK = {16: (8, 7, 4, 11, 2, 5, 3, 13, 6, 9, 10, 1), 32: (16, 8, 24, 12, 4, 20, 28, 2, 7, 23, 10, 18)}   # 3 a lane; a lane of doublewords has bit 15 too
+SECOND = ("low-16-signed",)           # the wrong rules that a form's second row answers, in each lane
 ROWS = []
 
 
@@ -90,10 +93,8 @@ def minmax_faults(op, sg, w):
         for k in range(1, w):
             res["low-%d-ignored/%s" % (k, nm)] = pick(lambda x, y, k=k: key(x >> k << k) < key(y >> k << k), tie)
         res["top-bit-ignored/%s" % nm] = pick(lambda x, y: x % (1 << w - 1) < y % (1 << w - 1), tie)
-    for c in range(1, w):                                          # x - y with the borrow out of bit c - 1 lost, the sign read from the top
-        def less(x, y, c=c):
-            return key(x) >> c < key(y) >> c
-        res["borrow-lost-at-%d" % c] = pick(less, 0)
+    if w == 32:                                                    # a comparison of two halves, the low one read with a sign too
+        res["low-16-signed"] = pick(lambda x, y: (key(x) >> 16, signed(x & 0xffff, 16)) < (key(y) >> 16, signed(y & 0xffff, 16)), 0)
     return res
 
 
@@ -133,6 +134,9 @@ def sum_faults(op, sg, w):
     res["first-source"], res["second-source"] = (lambda x, y: x), (lambda x, y: y)
     if op == "sub":
         res["sources-exchanged"] = lambda x, y: c(key(y) - key(x))
+        if sg:                                                     # a subtract done as an addition that saturates on the way
+            res["sat-of-the-negation"] = lambda x, y: c(key(x) + c(-key(y)))
+            res["sat-of-x-plus-one"] = lambda x, y: c(c(key(x) + 1) - key(y) - 1)
     return res
 
 
@@ -191,19 +195,19 @@ def minmax_lanes(mn, k, rnd):
         elif w == 16:
             core += [(decided(rnd, w, WALK[16][0], sg), lane & 1)] + [(decided(rnd, w, q, sg), i & 1) for i, q in enumerate((WALK[16][1:] * 2)[3 * lane:3 * lane + 3])]
         elif k:
-            core = [(decided(rnd, w, q, sg), (i + lane) & 1) for i, q in enumerate(WALK[32][4 * lane:4 * lane + 4])]
+            core = [(decided(rnd, w, q, sg), (i + lane) & 1) for i, q in enumerate((15,) + WALK[32][3 * lane:3 * lane + 3])]
         rnd.shuffle(core)
         res.append([(l, s) if t else (s, l) for (s, l), t in core])
     return res
 
 
 def sum_lanes(mn, _k, rnd):
-    """The same for a saturating sum: each element from its exact result."""
+    """The same for a saturating sum: each element from its exact result, or from (that, the first source)."""
     _k2, op, sg, w = kind(mn)
     lo, hi = (-(1 << w - 1), (1 << w - 1) - 1) if sg else (0, (1 << w) - 1)
     half = 1 << w - 1
     if sg:
-        want = [hi, hi + 1, lo, lo - 1, 2 * hi if op == "add" else hi - lo, 2 * lo if op == "add" else lo - hi, None, None]
+        want = [hi, hi + 1, lo, lo - 1, 2 * hi, 2 * lo, None, None] if op == "add" else [(hi, -1), hi + 1, lo, lo - 1, hi - lo, lo - hi, (None, hi), None]
     elif op == "add":
         want = [hi, hi + 1, 2 * hi, 0, half + half // 2 + 3, hi + half // 4, None, None]
     else:
@@ -213,10 +217,11 @@ def sum_lanes(mn, _k, rnd):
         vals = want + ([None, None, hi - 1, lo + 1, None, None, None, None] if w == 8 else [])   # no more limits than the list asks for: their results are alike
         pairs = []
         for i, v in enumerate(vals):
+            v, at = v if isinstance(v, tuple) else (v, None)
             if v is None:                                          # a value in range, away from the limits, of either sign
                 v = rnd.randint(lo + 3, -2) if sg and i & 1 else rnd.randint(2, hi - 3)
             x_lo, x_hi = (max(lo, v - hi), min(hi, v - lo)) if op == "add" else (max(lo, v + lo), min(hi, v + hi))
-            x = rnd.randint(x_lo, x_hi)
+            x = rnd.randint(x_lo, x_hi) if at is None else at
             y = v - x if op == "add" else x - v
             if not (x and y) and x_lo + 2 < x_hi:                  # a zero source only where the result leaves no other
                 x = rnd.randint(x_lo + 1, x_hi - 1)
@@ -254,8 +259,8 @@ def arrange(rnd, pairs, res, lane, alike):
 
 
 def sources(mn, k, name, nb, old, lanes_of=None, w=None, rule_of=None, open_of=None, places_of=None, strict=True):
-    """(first, second) of row k, `nb` bytes each: of the row's own draws the first that will do. A first row refuses the whole list in each lane
-    and, beside the older rows `old`, tells each two places apart; a second row (doublewords) is there for its bits. The second half's
+    """(first, second) of row k, `nb` bytes each: of the row's own draws the first that will do. A first row refuses the list in each lane, but
+    for `SECOND`, and, beside the older rows `old`, tells each two places apart; a second row (doublewords) refuses `SECOND`. The second half's
     generator gives its own operands and rules, and where it is not `strict` a first row may leave places alike: a further row is there for them."""
     w = w or kind(mn)[3]
     lanes_of = lanes_of or (minmax_lanes if kind(mn)[0] == "minmax" else sum_lanes)
@@ -270,7 +275,8 @@ def sources(mn, k, name, nb, old, lanes_of=None, w=None, rule_of=None, open_of=N
             if any(res[p] == res[q] for p, q in alike):
                 pairs = arrange(rnd, pairs, res, 128 // w, alike)
                 a, b = (CY.out([p[i] for p in pairs], w) for i in (0, 1))
-        if k or not (places_of(mn, old + [(a, b)]) and (strict or t < 8)) and not open_of(mn, [(a, b)])[1]:
+        left = [f for _i, f in open_of(mn, [(a, b)])[1] if (f in SECOND) == bool(k)]
+        if not left and (k or not (places_of(mn, old + [(a, b)]) and (strict or t < 8))):
             return a, b
     raise SystemExit("⛔ mk_vexsildb_rows: no draw of %s will do: it lets through %s, places alike %s" % (name, open_of(mn, [(a, b)])[1][:6], places_of(mn, old + [(a, b)])[:6]))
 
@@ -548,8 +554,8 @@ def selftest():
     say(not bad, "the rows of each form refuse each wrong rule of its list, in each lane by itself, and those of its frame (%d asked, not refused: %s)" % (n, bad[:8] or "none"))
     t = bits()
     idle = [r[0] for r in ROWS if r[0].endswith("_db1") and not bits_told(r[2][2], [r[11:13]]) - bits_told(r[2][2], older()[r[2][1:5]] + [x[11:13] for x in ROWS if x[2] is r[2] and x is not r])]
-    idle += [r[0] for r in ROWS if r[0].endswith("_db0") and not refuse_wrong(r[0], r[2])[1]]
-    say(not idle, "no row is idle: without a first row a wrong rule passes, and each second row tells a bit that no other row tells (idle: %s)" % (idle or "none"))
+    idle += [r[0] for r in ROWS if not refuse_wrong(r[0], r[2])[1]]
+    say(not idle, "no row is idle: without it a wrong rule passes in some lane, and each second row tells a bit that no other row tells (idle: %s)" % (idle or "none"))
     say(all(0 in was_ | new for _w, was_, new in t.values()), "bit 0 of each comparison is told; of all bits, by form, are not told: %s" % (
         ", ".join("%s %d of %d" % (fn[3:], w - len(a | b), w) for fn, (w, a, b) in t.items())))
     say(all(r[10] != r[5] and r[10] & M128 for r in ROWS), "an instruction that does nothing passes in no row")
