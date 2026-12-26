@@ -35,6 +35,7 @@ from mk_evexkn_rows import bit_faults, mask  # noqa: E402
 
 TWO = {"turned-and-inverted"}
 READ = {"evexkw_ops.S", "evexk_ops.S"}      # the files whose masks `older_masks` reads
+LATER = {"evexkx_ops.S"}        # set DD (D824), made after this set: four of these forms, under this set's own masks, so no older row
 
 
 def lanes(op):
@@ -127,7 +128,7 @@ def selftest():
         sum(len(was - left) for _n, was, left in g.values())))
     say(not bad, "with the new mask none is left, and for two elements exactly TWO (%s)" % (bad or "as said"))
     files = set().union(*holders(set(WAS)).values()) - {"evexkp_ops.S"}
-    say(files == READ, "the probe files with a masked row of these forms are those whose masks are read (%s)" % sorted(files))
+    say(files == READ | LATER, "the probe files with a masked row of these forms are those whose masks are read (%s), and the later %s" % (sorted(files - LATER), sorted(files & LATER)))
     got = [seeded(line) for line in header().split("\n") if line.startswith('  {"') and "_u_at, kp_" in line and "{0x" in line and line.count("{") > 2]
     say(got == [(op[0], mask(lanes(op))) for op in OPS], "in the header, the k register that each masked instruction's bytes name holds the row's mask (%d)" % len(got))
     h0, hp, ho = (header(*x).split("\n")[1:] for x in ((), (True,), (False, True)))

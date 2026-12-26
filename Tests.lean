@@ -99,6 +99,7 @@ import Tests.AnchorsEvexKq
 import Tests.AnchorsEvexKn
 import Tests.AnchorsEvexKt
 import Tests.AnchorsEvexKl
+import Tests.AnchorsEvexKx
 import Tests.AnchorsEvexKc
 import Tests.AnchorsEvexKm
 import Tests.AnchorsEvexKb

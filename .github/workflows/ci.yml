@@ -1245,6 +1245,9 @@ jobs:
           # D822 (set DC): the EVEX compares and tests into a mask register, with pairs decided at one bit
           python3 hwprobe/mk_evexkl_rows.py --selftest
           python3 hwprobe/mk_evexkl_rows.py --check
+          # D824 (set DD): the masked and {1toN} EVEX forms of VPMIN, VPMAX, the sums and the averages that the corpus uses
+          python3 hwprobe/mk_evexkx_rows.py --selftest
+          python3 hwprobe/mk_evexkx_rows.py --check
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check

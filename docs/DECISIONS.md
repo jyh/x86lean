@@ -52971,3 +52971,30 @@ A pair of elements is *decided* at a bit when a comparison that does not read th
 Both readings are of CI run 51889398399, a dispatch at 8e0da3c1, and the last column is its kernel-cost-selftest. The rule is D820's: the larger reading, times 3, for the runner pool. The counts of unfoldings that D820 and D821 read on the development machine are what that run's ku-delta printed, so nothing moves in `scripts/ku_delta_budget.txt`.
 
 **What it does not say.** When this was written the run had not ended: four of the eight shards of kernel-delta still measured, and its verdict was not there. ku-delta was red for the seven older modules of row 443 and no other. The module of set DC, Tests.AnchorsEvexKl, is in no run yet; its ceiling waits for the first CI that holds it, and kernel-delta and kernel-cost-selftest are red there for that line alone.
+
+## D824 (row 608), SEALED before the probe: set DD, the masked and {1toN} forms that set DB left out
+
+**THE QUESTION.** Set DB (D821) asked its wrong rules of the unmasked EVEX forms of VPMIN, VPMAX, the sums and the averages. The corpus also uses 37 masked
+or {1toN} forms of them, 342 instructions. Asked the same way, over the elements that the mask enables, 17 of the 37 let a wrong VALUE through in every row,
+and 13 masked ones let a wrong PLACE of the mask through: 26 forms in all, 190 instructions. The other 11 (152 instructions) have no gap and get no row.
+
+**WHAT IT IS NOT.** The model has one function and one select for all of these forms, and other forms' rows refuse each of these wrong rules there. So no wrong
+model was open. Open was a processor, or an entry of the decoder, that is wrong for one of these forms alone.
+
+**THE SET.** `hwprobe/mk_evexkx_rows.py`: 26 functions, 31 rows, each with a wanted result, in set CE's frame. No new form of the model and no new probe. The
+masks are set DA's. The operands are set DB's builders', drawn until the enabled elements of a form's own rows refuse its whole list: 4,354 questions, none
+left. VPMIN and VPMAX of doublewords have two rows, under a mask the second's inverted. With {1to16} the second source is one value, so one row decides bit 0 in one
+order alone; the second row's value has the other bit 0. Each row is derived twice: from the SDM's rule with a select, and by set AV's textbook with set BW-L's select.
+
+**ONE LINE OF AN OLDER SET.** Four of these forms (VPADDSB, VPSUBSB, VPSUBUSW and VPMAXUW, merging at zmm) are in set DA's second half too, whose self-test asks that
+no probe file but those that it read has one of its forms. Set DD came later and is named there as such (`LATER`), under set DA's own masks; a name that holds none of the forms is red.
+
+**NOT TOLD.** Under a mask few doublewords count, so single bits stay open where no row, old or new, has a pair that hangs on that bit alone: VPMINUD at zmm {k}{z} 20
+of 32 bits, at ymm {k}{z} 25 of 32, VPMAXUW at zmm {k} 7 of 16, VPMAXSW at zmm {k}{z} 4 of 16 (`--bits`). With {1to16} every bit is told by some row. Not asked: the 102
+forms of these instructions that the corpus does not use, and wrong rules of the broadcast itself (set BR's list).
+
+**THE LIMITS OF THE RULE,** each comparison and whole number moved by a step (44 moves over the 31 rows): 29 seen. Of the 15 others, 8 stand in the branch that
+makes the wrong rules, 5 change no result (a tie, a limit met exactly, a length), and 2 move the upper limit of an unsigned subtraction, which it can not reach.
+
+**PREDICTIONS.** P1: a processor with AVX-512 of each vendor reads the 31 rows as wanted. P2: no other set moves. P3: `docs/EVIDENCE.tsv` after the harvest is, byte
+for byte, the file computed before the probe (md5 9fcc3c6ee118725fe8c47c414a4578b4): 26 lines move, 21 by one row and 5 by two; 16 of them say `rows+mask` in place of `mask`.
