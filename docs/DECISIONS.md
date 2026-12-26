@@ -52824,3 +52824,21 @@ The mend found one more by its own check: a row of PACKSSDW from memory gives th
 **READ (12-25), so far: P1 HELD.** Ten hosted machines ran the set alone (run 51874146626, a throwaway branch with the set's own steps copied from hwprobe.yml). The six with AVX-512 read the 60 rows, 0 disagreements: AMD EPYC 9V74 and 9V45, and Intel Xeon 6973P-C, 8573C and 6975P-C (two machines). All ten read the 46 rows, 0 disagreements; the other four are AMD EPYC 7763. **P2 HELD** in the run of the whole probe at the sealed commit (51874106493, an AMD EPYC 9V45 and the Intel Core i7-8700B of the Mac): every other set as it was. **P3's numbers HELD:** with that run harvested, EVIDENCE.tsv is the predicted page to the line, 54 lines moved and no other. What it still waits for is an Intel processor with AVX-512 in a run of the whole probe: the first half stands in READINGS.tsv by AMD alone, for the ten machines ran the set by itself and are not harvested.
 
 **What it does not say.** That these are the last wrong rules a form's rows let through. The masked forms, the MMX forms, and VPACKSSDW and VPACKUSDW with {1toN} are not in it. The frames look at the registers that they name and at no other: in the first half ZMM1 to ZMM3 and ZMM17 to ZMM19, RBX, the flags, MXCSR and the mask registers, in the second YMM1 to YMM3, RAX, RBX, the flags and MXCSR. The second half says nothing of bits 511:256: its pins start with those bits of ZMM1 to ZMM3 at zero, and its probe reads 256 bits.
+
+## D819 — Row 604 (O4): set DA, 49 rows for immediates, byte compares and a blend, and 181 masked pairs under a mask without a pattern; NOT SEALED (12-25, paris)
+
+**What it is about.** D816's question for the forms that sets CX to CZ left: which wrong rule does every row of a form let through? No form is new and no model file changes. The gaps were found in row 602's list and by a second reader of it, and each was asked again here before a row was written.
+
+| half | generator | forms | rows | the gap |
+|---|---|---:|---:|---|
+| first | `hwprobe/mk_evexkn_rows.py` | 6 | 35 | VPALIGNR: no row had a count of 0 or one over 33, and four of the six forms had none of 15, 16, 31 and 32 |
+| | | 6 | 6 | VPCLMULQDQ: imm8 bits 1 to 3 and 5 to 7 were 0 in every row |
+| | | 7 | 7 | byte compares and tests: some bit of the byte that no lane told apart; VPTESTNMB at zmm had no lane with both bytes zero |
+| | | 1 | 1 | VBLENDMPD from memory: its one mask was 0FH |
+| second | `hwprobe/mk_evexkp_rows.py` | 181 | 181 | set BW-W's merging pairs: their one mask, 5555...H, repeats every two bits |
+
+**Held by.** In the first half each row is derived twice, from the SDM's Operation sections and by an older set's own textbook, which must agree. The older rows left 222 pairs of a form and a wrong rule open and the new ones leave none; without any one new row a wrong rule passes. The second half compares the processor with itself, as set BW-W does: the masked result must be the select of the unmasked one. Its new mask closes 2,048 pairs of a form and a wrong rule of the mask's places.
+
+**The pins** are `Tests/AnchorsEvexKn.lean`, 49 theorems in a generated block, for the first half alone. The module elaborates with no error. In a copy with four planted faults (a wrong bit in a VPALIGNR row with a count of 0, in a VPCLMULQDQ row, in VPTESTNMB's and in the blend's) Lean refused those four and no other.
+
+**What it does not say.** A result bit that is stuck at 0 or at 1 is not on the list. With two elements a mask has too few bits to refuse three of the rules. The zeroing forms of set BW-W have gaps of the same kind and are not in it. The second half says nothing of the unmasked results.
