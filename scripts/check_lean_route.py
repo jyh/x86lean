@@ -20,7 +20,8 @@ read-only — `check_flag_strictness.py` records the incident):
 EXEMPT, AND PRINTED AS EXEMPT (a tool with no concept of "not applicable" hides what it skipped):
   * `lake env lean --version`         — elaborates nothing
   * `lake env <path to a binary> …`   — compiled code, not an elaboration; peaks measured
-                                        2026-09-14 at 0.35 GB (axioms) and 1.19 GB (diff emit)
+                                        2026-09-14 at 0.35 GB (axioms) and 1.19 GB (diff emit;
+                                        6.1 GB on 2026-12-26, with 205,972 cases)
   * `scripts/lean_route.py`           — the door itself
   * `scripts/check_lean_route.py`     — this gate: its selftest fixtures ARE the offending shapes
   * `.github/workflows/*.yml`         — a CI runner has no wrapper and one job; not scanned

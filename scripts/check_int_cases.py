@@ -6,6 +6,8 @@ post-state is asked of both records: what the instruction writes, that nothing e
 fields the model calls undefined are the ones that the SDM does. x86isa's record must read the same, but where
 `check_declared_values.py` computes that it is wrong.
 
+One rule is x86isa's and not the SDM's: after the last iteration of a repeated string form RIP stays (60 cases of 24 vectors; D46).
+
     x86lean-diff emit-asm run/all.s all
     check_int_cases.py run/lean.txt run/oracle.txt run/all.s
     check_int_cases.py --selftest        (the judge's arms and the reader's, over made cases)

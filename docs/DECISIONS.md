@@ -1443,6 +1443,15 @@ does not file would be taking a quirk for a specification — and the comment
 saying so is load-bearing, because the next reader's default assumption will be
 that a table shaped like `bitcntEncodable` records what has no encoding.
 
+**CORRECTED 2026-12-26 (row 626): this entry has the manual wrong. The choice stands on x86isa alone, and departs from the manual at RCX = 1.**
+The entry says that a test at the top is "what a `while` loop actually says". The manual's operation of REP (Vol. 2B) has that test and a second one, behind the decrement: `IF CountReg = 0 THEN exit WHILE loop`.
+So in the manual the iteration that brings the count to 0 ends the instruction, and RIP moves on with it. x86isa keeps RIP there and moves on in the next step, and this model does as x86isa does.
+- The table above is what x86isa answered, and it stands.
+- For a program the difference is one step: the whole loop ends in the same state either way.
+- `scripts/check_int_cases.py` took this rule from x86isa too, so there the third computation is no third voice: 60 cases of 24 vectors (the note at D675).
+- No processor was asked which of the two a single step shows.
+- The comment at `.repstrop` in `X86/Semantics.lean` says what the manual's pseudocode does as it is, and was not changed.
+
 ## D47 — a disclaimer is not a gate, and it is worse than nothing
 
 P1 batch 16, found while sweeping for stale numbers after the coverage literal
@@ -16056,6 +16065,7 @@ names itself: a lock-wait abort after 90 minutes is never a verdict about a tree
 RSS **0.35 GB**, x86lean-diff `emit` **1.19 GB** (`/usr/bin/time -l`, 2026-09-14), against 6–9 GB for the
 elaborations the rule is about; `lake env lean --version`, which elaborates nothing. The wrapper has no mode
 for either, so routing them would have meant editing a fleet tool that is not this seat's.
+(2026-12-26: `emit` read **6.1 GB**, with 205,972 cases. It is still no elaboration and still exempt, but the figure above no longer says that it is small.)
 
 **⚠️ THE COST, DECLARED: THE ROUTE IS A MEASUREMENT CONDITION.** The wrapper exports `LEAN_NUM_THREADS=4`;
 D150 measured `--threads 1` at 0.76x the gated level under the machine default. A child's wall time now
@@ -49675,6 +49685,9 @@ paper planted one error at a time behind the sentences in which this repository 
 
 **What a green does not say:** one seat wrote this and the model from one manual. No processor has read these rows: x86isa was the referee of these forms, and the self-test holds the judge and the reader, not the rules.
 
+**CORRECTED 2026-12-26 (row 626): one rule here is not from the SDM.** After the iteration that brings the count of a repeated string form to 0, the script keeps RIP, as x86isa does; the SDM ends the instruction there (the note at D46).
+Item 3 counts the other reading among the script's own errors: by its words the script had the manual's rule first, and was changed to x86isa's. It decides 60 cases of 24 vectors, and there the script adds nothing to the agreement of the model with x86isa.
+
 ## D676 — Row 429 (O4): XADD and XCHG stored at the address that they had just loaded, when the register is the address's own (12-23, paris z108)
 **The defect.** `xadd %rbx, (%rbx)` loads the quadword at RBX, puts it into RBX, and stores the sum at the OLD RBX. The model wrote the register first, and `writeOperand` forms the address from the state that it is given, so the sum went to the address that the loaded value makes. `xchg` did the same when the AST names the register first and the memory operand second. Every vector of the two forms uses a register that is not in the address, or a register destination. `step_xchg_mem_reg` is stated for any address and any register, but for the memory operand named first, the order that was right; XADD at memory had no theorem. The defect is in every release up to this one.
 
@@ -53076,3 +53089,18 @@ The rule is D820's: the larger reading, times 3. Here the larger one is the kern
 
 **What it does not say.** The run ended red in three jobs. ku-delta: the seven older modules of row 443 and no other. kernel-delta: over budget in five of those seven, six modules it could not measure well
 enough to judge, and this module as new and unregistered. kernel-cost-selftest: this module alone. The modules of sets DD, DE and DF (Tests.AnchorsEvexKx, AnchorsEvexKe, AnchorsVexSilDf) are in no run yet; one more whole CI reads them.
+
+## D828 — Row 611 (O114): the time ceilings of the modules of sets DD, DE and DF, from the run that read them (12-26, paris)
+
+CI run 51927776113, a dispatch at b1b3cb00, read each module twice on the runner pool. The rule is D820's: the larger reading, times 3.
+
+| module | ceiling, ms | kernel-cost-selftest, ms | kernel-delta, the median of twelve passes, ms |
+|---|---|---|---|
+| Tests.AnchorsEvexKx (set DD) | 6,480 | 2,160.0 | 1,670.0 |
+| Tests.AnchorsEvexKe (set DE) | 5,280 | 1,760.0 | 1,740.0 |
+| Tests.AnchorsVexSilDf (set DF) | 1,605 | 535.0 | 426.0 |
+
+**What it does not say.** The run ended red in four jobs. kernel-cost-selftest: these three modules alone. ku-delta: the seven older modules of row 443 and no other.
+kernel-delta: these three as new and unregistered; over budget in three of those seven (Tests.AnchorsKcmp, Tests.AnchorsVexSilU, Tests.Nonvacuity); and five that it could not measure well enough to judge
+(Tests.AlignProbeTheorems, Tests.AnchorsEvexMov, Tests.AnchorsEvexMovA, Tests.AnchorsPcmp, X86.State). selftest (18): the download of Lean answered 503, so it read nothing; that one job was started again.
+No run has judged a tree with these three lines in it yet.

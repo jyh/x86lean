@@ -33,7 +33,8 @@ picks one of two paths reports the same green for both.
 
 ⚠️ WHAT IS NOT ROUTED, BECAUSE IT IS NOT AN ELABORATION (measured 2026-09-14, /usr/bin/time -l):
   `lake env .lake/build/bin/<binary> …` runs compiled code — x86lean-axioms peaked at 0.35 GB,
-  x86lean-diff `emit` at 1.19 GB, against 6-9 GB for the elaborations the rule exists for — and
+  x86lean-diff `emit` at 1.19 GB, against 6-9 GB for the elaborations the rule exists for (it read
+  6.1 GB on 2026-12-26, with 205,972 cases: cap it on a shared box, for it takes no lock) — and
   `lake env lean --version` elaborates nothing. `check_lean_route.py` prints both classes as
   EXEMPT rather than ignoring them, so the exemption is visible where the gate runs.
 

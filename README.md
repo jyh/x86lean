@@ -23,7 +23,7 @@ and [`docs/COVERAGE.md`](docs/COVERAGE.md) for the generated coverage table. <!-
 | SDM | Intel's manual of the instruction set, the *Intel 64 and IA-32 Architectures Software Developer's Manual* |
 | referee | what an answer of the model is compared with: ACL2 x86isa or, for what x86isa does not run, a processor |
 | differential | a run of the model and of x86isa over the same cases; a case is one test vector (an instruction with its operands) from one starting state |
-| computed a third time | the result of a case, worked out once more in Python by rules written from the SDM |
+| computed a third time | the result of a case, worked out once more in Python by rules written from the SDM, with one known exception: where a repeated string instruction ends, the rule is x86isa's (D46) |
 | row | in `hwprobe/`, one instruction, one starting state and the result that the SDM's rule gives; in a roster or a table, one instruction form |
 | anchor, pin | an example, or a row of `hwprobe/`, on which Lean's kernel runs `step` and compares the result (`Tests/Anchors*.lean`) |
 | roster | the list of the instruction forms that a phase looks at: [`p1/roster.tsv`](p1/roster.tsv), [`docs/P2-ROSTER.md`](docs/P2-ROSTER.md) |

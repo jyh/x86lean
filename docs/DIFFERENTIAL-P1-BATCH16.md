@@ -42,6 +42,9 @@ address**; the next step, finding the count already zero, falls through. The
 SDM writes REP as a `while` loop, and the natural single-step reading of one —
 body, decrement, notice zero, leave — is the wrong decomposition.
 
+**CORRECTED 2026-12-26:** it is wrong for x86isa and right for the manual, whose loop tests the count a second time
+behind the decrement and leaves there. The model follows x86isa at RCX = 1 and departs from the manual (the note at D46).
+
 ⇒ **A model that advanced on the decrement reaching zero is right at every value
 of RCX except 1.** One value of one register separates the two models across the
 whole eleven-row group. `adversarial` contains 1 — put there in P0 for the flag

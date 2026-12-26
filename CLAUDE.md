@@ -121,7 +121,8 @@ licensed. Precedence: fourth in the personal lane (saltworks · SaltBench · twi
   guess at, and exits **2** (REFUSED, never a verdict) when the wrapper never started Lean.
 - ⛔ **`scripts/check_lean_route.py` reds any tracked `.py`/`.sh` that calls `lake build` or `lake env lean`
   directly** (CI `build` job and `preflight.sh`). Exempt and PRINTED as exempt: `lake env <compiled binary>`
-  (x86lean-axioms peaked 0.35 GB, x86lean-diff `emit` 1.19 GB — measured 2026-09-14) and `lake env lean
+  (x86lean-axioms peaked 0.35 GB on 2026-09-14; x86lean-diff `emit` 1.19 GB that day and **6.1 GB on 2026-12-26**, with
+  205,972 cases: as much as an elaboration, and outside the lock, so give it a memory cap on a shared box) and `lake env lean
   --version`. Found by math's sibling sweep (bus 09/13 23:57); the red-first run counted **19 call sites in
   14 scripts**, not the three the desk row carried.
 - ⚠️ **The route is a measurement CONDITION.** The wrapper's 4-thread cap is not the machine default D150
