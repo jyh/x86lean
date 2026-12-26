@@ -390,3 +390,5 @@ Tests.AnchorsEvexKq @ku 1595976
 Tests.AnchorsEvexKn @ku 1073284
 # D821 (row 605): the NEW module's ku, read on yukon with ku_delta's own measure (AnchorsEvexKn, read beside it, gave its line above); the count is exact, so a run that prints another is a finding
 Tests.AnchorsEvexKt @ku 3654352
+# D822 (row 606): the NEW module's ku, read on yukon with ku_delta's own measure (AnchorsEvexKt, read beside its first draft, gave its line above); the count is exact, so a run that prints another is a finding.
+Tests.AnchorsEvexKl @ku 2467003
