@@ -53000,3 +53000,34 @@ makes the wrong rules, 5 change no result (a tie, a limit met exactly, a length)
 for byte, the file computed before the probe (md5 9fcc3c6ee118725fe8c47c414a4578b4): 26 lines move, 21 by one row and 5 by two; 16 of them say `rows+mask` in place of `mask`.
 
 **READ (12-25), so far: P1 HELD.** Ten hosted machines ran the set alone (run 51914246517, a throwaway branch with the set's own steps copied from hwprobe.yml), 0 disagreements. Seven of them have AVX-512 and read the 31 rows: AMD EPYC 9V45 (two machines) and 9V74 (two), and Intel Xeon Platinum 8573C (two) and 6975P-C (one). The other three refused by CPUID and read nothing: two EPYC 7763, which have no AVX-512, and one EPYC 9V74 whose virtual machine does not report it. The ten are not harvested; P2 and P3 wait for a whole probe by each vendor.
+
+## D825 (row 613), SEALED before the probe: set DE, 19 used EVEX forms whose older rows let a wrong rule through
+
+**THE QUESTION.** After set DD 35 EVEX forms that the corpus uses still rest on one processor row. Set DB (D821) had asked 7 of them for the wrong rule that passes
+and found none. Of the other 28, 12 let one through. The same rules were then put to the used forms of VPSHUFB, VPSADBW, VPMULHW, VPMULLW and VPMULLD that have more rows:
+7 more let one through. Together 19 forms, 900 instructions, 608 of them VPSHUFB at zmm by register.
+
+**WHAT PASSED.** VPSHUFB's older rows hold random controls, so some of the 16 places are never asked for in some lane. No sum of VPSADBW's reaches 1024, so a sum of 10 bits passes
+(the largest is 2040). In the multiplies a bit of one source, or the most negative number, changes nothing. The masks of the blends and of VPMOVM2D repeat within a quarter.
+
+**WHAT IT IS NOT.** The model has one function for each of these instructions, the one that its VEX forms use, and set DE adds no form to it. Open was first of all a processor, or an entry of
+the decoder, that is wrong for one of these forms alone. Asked over all six EVEX forms of an instruction in set AV together, every wrong rule of the value is refused by some row, but for two:
+in the three multiplies the most negative number read one short, in either source, and in VPMULHW the complement for a negative product (it is wrong only where the low half of the product is 0).
+Whether a VEX, legacy or MMX row refuses these two was not asked; set DE's rows do. In set BY all forms with one number of elements share one mask, so no other form's row there helps a blend.
+
+**THE SET.** `hwprobe/mk_evexke_rows.py`: 19 functions, 31 rows, each with a wanted result, in set CE's frame. No new form of the model and no new probe. A wrong rule is asked of each
+lane of 16 bytes by itself (VPSADBW: of each sum), over a form's old and new rows together: 5,069 questions, none left. VPSHUFB has two rows, which in each lane copy each of the
+16 places once and zero it once. VPSADBW has one, with the sums 2040 and 1024 and none below 1024. The multiplies have as many as the list needs, one or two, with the most negative number, 0 and
+small numbers among the operands. The blends and VPMOVM2D have two: set DA's mask and its inverse. Each row is derived twice: from the SDM's rule, and by the older set's own textbook (AV or BY).
+
+**THE READ.** A fresh reader had the first version, of 19 rows: 0 HIGH, 4 MEDIUM, all mended; its 19 results, encodings and pins were right by a program of its own. The 31 rows here are
+newer than that read. Six mutants of the mended generator are red. Lean elaborates the 31 pins by `decide` with 0 errors; of five planted wrong bits it refuses those five and nothing else.
+
+**THE LIMITS OF THE RULE,** each comparison and whole number moved by a step (55 moves over the 31 rows): 49 seen. The other 6 change no result: a number that is cut to its width
+afterwards, or a division that comes out the same.
+
+**NOT TOLD.** A wrong rule that is not on the list, and one that is wrong in a single element of a lane. Not asked: the forms of the first five instructions under a mask or with {1toN} that the corpus
+uses (VPMULLD with {1to16} at zmm 60 times, VPSHUFB under a mask at zmm 19 and at ymm 1), and VPBLENDMD with {1to4} at xmm (once).
+
+**PREDICTIONS.** P1: a processor with AVX-512 of each vendor reads the 31 rows as wanted. P2: no other set moves. P3: `docs/EVIDENCE.tsv` after the harvest, with set DD harvested before it, is, byte
+for byte, the file computed before the probe (md5 478aa58b7f5cd98f8ff44d6cea5b062a): 19 lines move, 12 by two rows and 7 by one; the forms with one row go from 171 to 159, and those of them in the corpus from 35 to 23.

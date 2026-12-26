@@ -1248,6 +1248,9 @@ jobs:
           # D824 (set DD): the masked and {1toN} EVEX forms of VPMIN, VPMAX, the sums and the averages that the corpus uses
           python3 hwprobe/mk_evexkx_rows.py --selftest
           python3 hwprobe/mk_evexkx_rows.py --check
+          # D825 (set DE): VPSHUFB, VPSADBW, the multiplies, the blends and VPMOVM2D at EVEX, where the older rows let a wrong rule through
+          python3 hwprobe/mk_evexke_rows.py --selftest
+          python3 hwprobe/mk_evexke_rows.py --check
           # D567: set BU (Z2-1), the opmask moves kmov{b,w,d,q}, derived twice; its asm and its pins, their own unit.
           python3 hwprobe/mk_kmask_rows.py --selftest
           python3 hwprobe/mk_kmask_rows.py --check

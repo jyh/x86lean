@@ -6447,6 +6447,61 @@ jobs:
           name: evexkx-${{ matrix.os }}
           path: hwprobe/evexkx*.out
 
+      # D825 (set DE, row 613): sharper rows for 19 used forms whose older rows let a wrong rule through. Set CE's probe with -DKF_ZOUT alone, as set DD.
+      - name: VPSHUFB, VPSADBW, the multiplies, the blends and VPMOVM2D again, EVEX (set DE); build the probe and its plants
+        working-directory: hwprobe
+        run: |
+          python3 mk_evexke_rows.py --selftest
+          python3 mk_evexke_rows.py --refuse-wrong
+          for v in "" plant plant-op; do
+            python3 mk_evexke_rows.py ${v:+--$v} > evexke_rows${v:+_$v}.h
+            sed "s/\"evexkf_rows.h\"/\"evexke_rows${v:+_$v}.h\"/" evexkf_probe.c > evexke_build${v:+_$v}.c
+            gcc -O1 -Wall -DKF_ZOUT -o evexke_probe${v:+_$v} evexke_build${v:+_$v}.c evexke_ops.S
+          done
+
+      - name: VPSHUFB, VPSADBW, the multiplies, the blends and VPMOVM2D again, EVEX, controls (set DE; each plant reds exactly its row; a wrong instruction refuses the run)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          s=$(python3 mk_evexke_rows.py --summary | head -1)
+          name() { echo "$s" | tr ' ' '\n' | grep -A1 -x -e "$1" | tail -1; }
+          p0=$(name plant); p1=$(name plant-op)
+          test -n "$p0"; test -n "$p1"
+          set +e
+          ./evexke_probe_plant > evexke_plant.out; rc0=$?
+          ./evexke_probe_plant-op > evexke_plant-op.out; rc1=$?
+          set -e
+          grep -E '^DIFF|^REFUSED' evexke_plant.out evexke_plant-op.out || true
+          echo "evexke: plant ($p0) rc=$rc0 (want 1) · plant-op ($p1) rc=$rc1 (want 2)"
+          test "$rc0" = 1
+          test "$(grep -c '^DIFF' evexke_plant.out)" = 1
+          grep -q "^DIFF $p0 .*ZMM REGISTERS DIFFER" evexke_plant.out
+          test "$rc1" = 2
+          grep -q "^REFUSED $p1:" evexke_plant-op.out
+
+      - name: VPSHUFB, VPSADBW, the multiplies, the blends and VPMOVM2D again, EVEX, referee (set DE; the row count derived from the generator, never typed)
+        if: env.EVEXMOV == 'present'
+        working-directory: hwprobe
+        run: |
+          set +e
+          ./evexke_probe > evexke.out; rc=$?
+          set -e
+          head -3 evexke.out
+          grep -E '^DIFF|^REFUSED|^     ' evexke.out || true
+          tail -1 evexke.out
+          n=$(python3 mk_evexke_rows.py --summary | sed -n 's/^rows \([0-9][0-9]*\) functions .*/\1/p')
+          echo "evexke probe rc=$rc (want 0) · rows the generator derives: ${n:-NONE}"
+          test "$rc" = 0
+          test -n "$n"
+          grep -qx "rows $n disagreements 0" evexke.out
+
+      - name: VPSHUFB, VPSADBW, the multiplies, the blends and VPMOVM2D again, EVEX (set DE), full listing (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evexke-${{ matrix.os }}
+          path: hwprobe/evexke*.out
+
       # D586 (set CF, row 295): VMINPS/PD, VMAXPS/PD and VGETMANTPS/PD at every EVEX length, plain and with `{sae}`. x86isa implements
       # no EVEX encoding. Set CD's harness (set BC's probe with set BS's two edits; the copy is `evexmm_probe*.c`): half the {sae}
       # rows run with every exception UNMASKED, so an #XM there is a FAULT row. No CPUID bit beyond set AT's four.
