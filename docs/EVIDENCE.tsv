@@ -989,8 +989,8 @@ pmaddwd	m,mm	VEX or legacy	190	T-exact	1	-	0	-	93	cases
 pmaddwd	m,x	VEX or legacy	5022	T-exact	0	simda	18	AMD+Intel	0	rows
 pmaddwd	mm,mm	VEX or legacy	264	T-exact	1	pmaddwd_mm	0+	AMD+Intel	93	cases
 pmaddwd	x,x	VEX or legacy	15763	T-exact	0	simda	18	AMD+Intel	0	rows
-pmaxsd	m,x	VEX or legacy	1	T-exact	0	simdd	18	AMD+Intel	0	rows
-pmaxsd	x,x	VEX or legacy	238	T-exact	0	simdd	18	AMD+Intel	0	rows
+pmaxsd	m,x	VEX or legacy	1	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
+pmaxsd	x,x	VEX or legacy	238	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
 pmaxsw	m,mm	VEX or legacy	39	T-exact	0	mmxsil	18	AMD+Intel	0	rows
 pmaxsw	m,x	VEX or legacy	216	T-exact	0	simda	18	AMD+Intel	0	rows
 pmaxsw	mm,mm	VEX or legacy	878	T-exact	0	mmxsil	18	AMD+Intel	0	rows
@@ -999,12 +999,12 @@ pmaxub	m,mm	VEX or legacy	0	T-exact	0	mmxsil_probe_e	18	AMD+Intel	0	rows
 pmaxub	m,x	VEX or legacy	10	T-exact	0	simdd	18	AMD+Intel	0	rows
 pmaxub	mm,mm	VEX or legacy	6	T-exact	0	mmxsil_probe_e	18	AMD+Intel	0	rows
 pmaxub	x,x	VEX or legacy	366	T-exact	0	simdd	18	AMD+Intel	0	rows
-pmaxud	m,x	VEX or legacy	0	T-exact	0	simdd	18	AMD+Intel	0	rows
-pmaxud	x,x	VEX or legacy	0	T-exact	0	simdd	18	AMD+Intel	0	rows
+pmaxud	m,x	VEX or legacy	0	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
+pmaxud	x,x	VEX or legacy	0	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
 pmaxuw	m,x	VEX or legacy	0	T-exact	0	simdd	18	AMD+Intel	0	rows
 pmaxuw	x,x	VEX or legacy	0	T-exact	0	simdd	18	AMD+Intel	0	rows
-pminsd	m,x	VEX or legacy	1	T-exact	0	simdd	18	AMD+Intel	0	rows
-pminsd	x,x	VEX or legacy	235	T-exact	0	simdd	18	AMD+Intel	0	rows
+pminsd	m,x	VEX or legacy	1	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
+pminsd	x,x	VEX or legacy	235	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
 pminsw	m,mm	VEX or legacy	9	T-exact	0	mmxsil_probe_b	18	AMD+Intel	0	rows
 pminsw	m,x	VEX or legacy	391	T-exact	0	simdb	18	AMD+Intel	0	rows
 pminsw	mm,mm	VEX or legacy	193	T-exact	0	mmxsil_probe_b	18	AMD+Intel	0	rows
@@ -1013,8 +1013,8 @@ pminub	m,mm	VEX or legacy	4	T-exact	0	mmxsil_probe_e	18	AMD+Intel	0	rows
 pminub	m,x	VEX or legacy	52	T-exact	0	simdd	18	AMD+Intel	0	rows
 pminub	mm,mm	VEX or legacy	22	T-exact	0	mmxsil_probe_e	18	AMD+Intel	0	rows
 pminub	x,x	VEX or legacy	311	T-exact	0	simdd	18	AMD+Intel	0	rows
-pminud	m,x	VEX or legacy	9	T-exact	0	simdd	18	AMD+Intel	0	rows
-pminud	x,x	VEX or legacy	24	T-exact	0	simdd	18	AMD+Intel	0	rows
+pminud	m,x	VEX or legacy	9	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
+pminud	x,x	VEX or legacy	24	T-exact	0	simdd vexsildb	20	AMD+Intel	0	rows
 pminuw	m,x	VEX or legacy	0	T-exact	0	simdd	18	AMD+Intel	0	rows
 pminuw	x,x	VEX or legacy	42	T-exact	0	simdd	18	AMD+Intel	0	rows
 pmovmskb	mm,r32	VEX or legacy	40	T-exact	0	mmxsil_probe_c mmx87*	18	AMD+Intel	0	rows
@@ -3669,18 +3669,18 @@ vpaddb	m,y,y	VEX or legacy	11	T-exact	2	-	0	-	186	cases
 vpaddb	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
 vpaddb	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
 vpaddb	x,x,x	VEX or legacy	155	T-exact	1	-	0	-	93	cases
-vpaddb	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpaddb	x,x,x	EVEX	0	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpaddb	x,x,x{%k}	EVEX	24	-	0	evexk	2	AMD+Intel	0	rows
 vpaddb	x,x,x{%k}{z}	EVEX	0	-	0	evexk evexkw	3	AMD+Intel	0	rows+mask
 vpaddb	y,y,y	VEX or legacy	376	T-exact	1	-	0	-	93	cases
-vpaddb	y,y,y	EVEX	2	-	0	evexa evexlo*	1	AMD+Intel	0	rows
+vpaddb	y,y,y	EVEX	2	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
 vpaddb	y,y,y{%k}	EVEX	68	-	0	evexk	2	AMD+Intel	0	rows
 vpaddb	y,y,y{%k}{z}	EVEX	2	-	0	evexk	2	AMD+Intel	0	rows
 vpaddb	z,z,z	EVEX	71	-	0	evexa evexkw*	3	AMD+Intel	0	rows
 vpaddb	z,z,z{%k}	EVEX	0	-	0	evexk evexkw	4	AMD+Intel	0	rows+mask
 vpaddb	z,z,z{%k}{z}	EVEX	0	-	0	evexk	2	AMD+Intel	0	rows
 vpaddd	m,x,x	VEX or legacy	1117	T-exact	2	-	0	-	186	cases
-vpaddd	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpaddd	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpaddd	m,y,y	VEX or legacy	1281	T-exact	2	-	0	-	186	cases
 vpaddd	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
 vpaddd	m,z,z	EVEX	182	-	0	evexa evexkv*	2	AMD+Intel	0	rows
@@ -3693,7 +3693,7 @@ vpaddd	m{1to4},x,x{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpaddd	m{1to8},y,y	EVEX	2	-	0	evexbcst	4	AMD+Intel	0	rows
 vpaddd	m{1to8},y,y{%k}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpaddd	x,x,x	VEX or legacy	2469	T-exact	1	-	0	-	93	cases
-vpaddd	x,x,x	EVEX	21	-	0	evexa evexkv* evexkw*	1	AMD+Intel	0	rows
+vpaddd	x,x,x	EVEX	21	-	0	evexa evexkt evexkv* evexkw*	2	AMD+Intel	0	rows
 vpaddd	x,x,x{%k}	EVEX	0	-	0	evexk	2	AMD+Intel	0	rows
 vpaddd	x,x,x{%k}{z}	EVEX	0	-	0	evexk evexkv evexkw	4	AMD+Intel	0	rows+mask
 vpaddd	y,y,y	VEX or legacy	4831	T-exact	1	-	0	-	93	cases
@@ -3704,9 +3704,9 @@ vpaddd	z,z,z	EVEX	1005	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
 vpaddd	z,z,z{%k}	EVEX	4	-	0	evexk evexkp evexkw	5	AMD+Intel	0	rows+mask
 vpaddd	z,z,z{%k}{z}	EVEX	0	-	0	evexk	2	AMD+Intel	0	rows
 vpaddq	m,x,x	VEX or legacy	0	T-exact	2	-	0	-	186	cases
-vpaddq	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpaddq	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpaddq	m,y,y	VEX or legacy	1	T-exact	2	-	0	-	186	cases
-vpaddq	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
+vpaddq	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
 vpaddq	m,z,z	EVEX	2	-	0	evexa	2	AMD+Intel	0	rows
 vpaddq	m{1to2},x,x	EVEX	0	-	0	evexbcst	4	AMD+Intel	0	rows
 vpaddq	m{1to2},x,x{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
@@ -3716,64 +3716,64 @@ vpaddq	m{1to8},z,z	EVEX	1	-	0	evexbcst	4	AMD+Intel	0	rows
 vpaddq	m{1to8},z,z{%k}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpaddq	m{1to8},z,z{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpaddq	x,x,x	VEX or legacy	32	T-exact	1	-	0	-	93	cases
-vpaddq	x,x,x	EVEX	0	-	0	evexa evexkv* evexkw*	1	AMD+Intel	0	rows
+vpaddq	x,x,x	EVEX	0	-	0	evexa evexkt evexkv* evexkw*	2	AMD+Intel	0	rows
 vpaddq	x,x,x{%k}	EVEX	0	-	0	evexk	2	AMD+Intel	0	rows
 vpaddq	x,x,x{%k}{z}	EVEX	0	-	0	evexk evexkv evexkw	4	AMD+Intel	0	rows+mask
 vpaddq	y,y,y	VEX or legacy	57	T-exact	1	-	0	-	93	cases
-vpaddq	y,y,y	EVEX	0	-	0	evexa evexlo*	1	AMD+Intel	0	rows
+vpaddq	y,y,y	EVEX	0	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
 vpaddq	y,y,y{%k}	EVEX	0	-	0	evexk	2	AMD+Intel	0	rows
 vpaddq	y,y,y{%k}{z}	EVEX	0	-	0	evexk	2	AMD+Intel	0	rows
 vpaddq	z,z,z	EVEX	34	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
 vpaddq	z,z,z{%k}	EVEX	0	-	0	evexk evexkp evexkw	5	AMD+Intel	0	rows+mask
 vpaddq	z,z,z{%k}{z}	EVEX	0	-	0	evexk	2	AMD+Intel	0	rows
-vpaddsb	m,x,x	VEX or legacy	40	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpaddsb	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
-vpaddsb	m,y,y	VEX or legacy	16	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpaddsb	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpaddsb	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpaddsb	m,x,x	VEX or legacy	40	T-exact	0	vexsildb vexsilt	13	AMD+Intel	0	rows
+vpaddsb	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
+vpaddsb	m,y,y	VEX or legacy	16	T-exact	0	vexsildb vexsilt	13	AMD+Intel	0	rows
+vpaddsb	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpaddsb	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpaddsb	x,x,x	VEX or legacy	65	T-exact	0	vexsilt	18	AMD+Intel	0	rows
-vpaddsb	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpaddsb	x,x,x	EVEX	0	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpaddsb	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
-vpaddsb	y,y,y	VEX or legacy	40	T-exact	0	vexsilt	9	AMD+Intel	0	rows
-vpaddsb	y,y,y	EVEX	0	-	0	evexa evexlo*	1	AMD+Intel	0	rows
-vpaddsb	z,z,z	EVEX	71	-	0	evexa evexkp* evexkv* evexkw*	3	AMD+Intel	0	rows
+vpaddsb	y,y,y	VEX or legacy	40	T-exact	0	vexsildb vexsilt	10	AMD+Intel	0	rows
+vpaddsb	y,y,y	EVEX	0	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
+vpaddsb	z,z,z	EVEX	71	-	0	evexa evexkt evexkp* evexkv* evexkw*	4	AMD+Intel	0	rows
 vpaddsb	z,z,z{%k}	EVEX	8	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpaddsb	z,z,z{%k}{z}	EVEX	8	-	0	evexkv	2	AMD+Intel	0	mask
 vpaddsw	m,x,x	VEX or legacy	12	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpaddsw	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpaddsw	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpaddsw	m,y,y	VEX or legacy	32	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpaddsw	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpaddsw	m,z,z	EVEX	14	-	0	evexa	2	AMD+Intel	0	rows
+vpaddsw	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpaddsw	m,z,z	EVEX	14	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpaddsw	x,x,x	VEX or legacy	151	T-exact	0	vexsilg	18	AMD+Intel	0	rows
-vpaddsw	x,x,x	EVEX	25	-	0	evexa evexkg evexks evexkw*	3	AMD+Intel	0	rows
+vpaddsw	x,x,x	EVEX	25	-	0	evexa evexkg evexks evexkt evexkw*	4	AMD+Intel	0	rows
 vpaddsw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpaddsw	y,y,y	VEX or legacy	700	T-exact	0	vexsilg	9	AMD+Intel	0	rows
-vpaddsw	y,y,y	EVEX	51	-	0	evexa evexlo*	1	AMD+Intel	0	rows
-vpaddsw	z,z,z	EVEX	615	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
+vpaddsw	y,y,y	EVEX	51	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
+vpaddsw	z,z,z	EVEX	615	-	0	evexa evexkt evexkp* evexkw*	4	AMD+Intel	0	rows
 vpaddsw	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpaddusb	m,x,x	VEX or legacy	2	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpaddusb	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
-vpaddusb	m,y,y	VEX or legacy	0	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpaddusb	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpaddusb	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpaddusb	m,x,x	VEX or legacy	2	T-exact	0	vexsildb vexsilt	13	AMD+Intel	0	rows
+vpaddusb	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
+vpaddusb	m,y,y	VEX or legacy	0	T-exact	0	vexsildb vexsilt	13	AMD+Intel	0	rows
+vpaddusb	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpaddusb	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpaddusb	x,x,x	VEX or legacy	127	T-exact	0	vexsilt	18	AMD+Intel	0	rows
-vpaddusb	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpaddusb	x,x,x	EVEX	0	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpaddusb	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
-vpaddusb	y,y,y	VEX or legacy	30	T-exact	0	vexsilt	9	AMD+Intel	0	rows
-vpaddusb	y,y,y	EVEX	1	-	0	evexa evexlo*	1	AMD+Intel	0	rows
-vpaddusb	z,z,z	EVEX	20	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
+vpaddusb	y,y,y	VEX or legacy	30	T-exact	0	vexsildb vexsilt	10	AMD+Intel	0	rows
+vpaddusb	y,y,y	EVEX	1	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
+vpaddusb	z,z,z	EVEX	20	-	0	evexa evexkt evexkp* evexkw*	4	AMD+Intel	0	rows
 vpaddusb	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpaddusw	m,x,x	VEX or legacy	21	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpaddusw	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
-vpaddusw	m,y,y	VEX or legacy	7	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpaddusw	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpaddusw	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpaddusw	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
+vpaddusw	m,y,y	VEX or legacy	7	T-exact	0	vexsildb vexsilt	13	AMD+Intel	0	rows
+vpaddusw	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpaddusw	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpaddusw	x,x,x	VEX or legacy	15	T-exact	0	vexsilt	18	AMD+Intel	0	rows
-vpaddusw	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpaddusw	x,x,x	EVEX	0	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpaddusw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpaddusw	y,y,y	VEX or legacy	9	T-exact	0	vexsilt	9	AMD+Intel	0	rows
-vpaddusw	y,y,y	EVEX	0	-	0	evexa evexlo*	1	AMD+Intel	0	rows
-vpaddusw	z,z,z	EVEX	26	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
+vpaddusw	y,y,y	EVEX	0	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
+vpaddusw	z,z,z	EVEX	26	-	0	evexa evexkt evexkp* evexkw*	4	AMD+Intel	0	rows
 vpaddusw	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpaddw	m,x,x	VEX or legacy	441	T-exact	2	-	0	-	186	cases
 vpaddw	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
@@ -3868,7 +3868,7 @@ vpavgb	x,x,x	VEX or legacy	257	T-exact	0	vexsilg	18	AMD+Intel	0	rows
 vpavgb	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
 vpavgb	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpavgb	y,y,y	VEX or legacy	45	T-exact	0	vexsilg	9	AMD+Intel	0	rows
-vpavgb	y,y,y	EVEX	1	-	0	evexa evexlo*	1	AMD+Intel	0	rows
+vpavgb	y,y,y	EVEX	1	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
 vpavgb	z,z,z	EVEX	16	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
 vpavgb	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpavgw	m,x,x	VEX or legacy	22	T-exact	0	vexsilk	12	AMD+Intel	0	rows
@@ -3877,7 +3877,7 @@ vpavgw	m,y,y	VEX or legacy	146	T-exact	0	vexsilk	12	AMD+Intel	0	rows
 vpavgw	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
 vpavgw	m,z,z	EVEX	4	-	0	evexa	2	AMD+Intel	0	rows
 vpavgw	x,x,x	VEX or legacy	227	T-exact	0	vexsilk	18	AMD+Intel	0	rows
-vpavgw	x,x,x	EVEX	2	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpavgw	x,x,x	EVEX	2	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpavgw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpavgw	y,y,y	VEX or legacy	168	T-exact	0	vexsilk	9	AMD+Intel	0	rows
 vpavgw	y,y,y	EVEX	2	-	0	evexa evexkv* evexlo*	1	AMD+Intel	0	rows
@@ -4573,53 +4573,53 @@ vpmaddwd	y,y,y	EVEX	4	-	0	evexa evexky evexlo*	2	AMD+Intel	0	rows
 vpmaddwd	z,z,z	EVEX	162	-	0	evexa evexky evexkp* evexkw*	4	AMD+Intel	0	rows
 vpmaddwd	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpmaxsb	y,y,y	VEX or legacy	3	T-exact	0	tail	25	AMD+Intel	0	rows
-vpmaxsd	m,x,x	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxsd	m,x,x	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpmaxsd	m,y,y	VEX or legacy	115	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxsd	m,y,y	EVEX	0	-	0	evexa evexks evexlo*	3	AMD+Intel	0	rows
-vpmaxsd	m,z,z	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpmaxsd	x,x,x	VEX or legacy	11	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpmaxsd	x,x,x	EVEX	0	-	0	evexa evexkg evexks evexkv* evexkw*	3	AMD+Intel	0	rows
+vpmaxsd	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpmaxsd	m,x,x	EVEX	0	-	0	evexa evexks evexkt	5	AMD+Intel	0	rows
+vpmaxsd	m,y,y	VEX or legacy	115	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpmaxsd	m,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	5	AMD+Intel	0	rows
+vpmaxsd	m,z,z	EVEX	0	-	0	evexa evexks evexkt	5	AMD+Intel	0	rows
+vpmaxsd	x,x,x	VEX or legacy	11	T-exact	0	vexsildb vexsiln	20	AMD+Intel	0	rows
+vpmaxsd	x,x,x	EVEX	0	-	0	evexa evexkg evexks evexkt evexkv* evexkw*	5	AMD+Intel	0	rows
 vpmaxsd	x,x,x{%k}{z}	EVEX	0	-	0	evexkv evexkw	2	AMD+Intel	0	mask
-vpmaxsd	y,y,y	VEX or legacy	467	T-exact	0	vexsiln	9	AMD+Intel	0	rows
-vpmaxsd	y,y,y	EVEX	0	-	0	evexa evexks evexlo*	2	AMD+Intel	0	rows
-vpmaxsd	z,z,z	EVEX	347	-	0	evexa evexks evexkp* evexkw*	4	AMD+Intel	0	rows
+vpmaxsd	y,y,y	VEX or legacy	467	T-exact	0	vexsildb vexsiln	11	AMD+Intel	0	rows
+vpmaxsd	y,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	4	AMD+Intel	0	rows
+vpmaxsd	z,z,z	EVEX	347	-	0	evexa evexks evexkt evexkp* evexkw*	6	AMD+Intel	0	rows
 vpmaxsd	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpmaxsw	m,x,x	VEX or legacy	24	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpmaxsw	m,x,x	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpmaxsw	m,y,y	VEX or legacy	19	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpmaxsw	m,y,y	EVEX	0	-	0	evexa evexks evexlo*	3	AMD+Intel	0	rows
-vpmaxsw	m,z,z	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
+vpmaxsw	m,x,x	VEX or legacy	24	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpmaxsw	m,x,x	EVEX	0	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
+vpmaxsw	m,y,y	VEX or legacy	19	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpmaxsw	m,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	4	AMD+Intel	0	rows
+vpmaxsw	m,z,z	EVEX	0	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
 vpmaxsw	x,x,x	VEX or legacy	492	T-exact	0	vexsilg	18	AMD+Intel	0	rows
-vpmaxsw	x,x,x	EVEX	2	-	0	evexa evexks evexkw*	2	AMD+Intel	0	rows
+vpmaxsw	x,x,x	EVEX	2	-	0	evexa evexks evexkt evexkw*	3	AMD+Intel	0	rows
 vpmaxsw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpmaxsw	y,y,y	VEX or legacy	706	T-exact	0	vexsilg	9	AMD+Intel	0	rows
-vpmaxsw	y,y,y	EVEX	4	-	0	evexa evexks evexlo*	2	AMD+Intel	0	rows
-vpmaxsw	z,z,z	EVEX	121	-	0	evexa evexks evexkp* evexkv* evexkw*	4	AMD+Intel	0	rows
+vpmaxsw	y,y,y	EVEX	4	-	0	evexa evexks evexkt evexlo*	3	AMD+Intel	0	rows
+vpmaxsw	z,z,z	EVEX	121	-	0	evexa evexks evexkt evexkp* evexkv* evexkw*	5	AMD+Intel	0	rows
 vpmaxsw	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpmaxsw	z,z,z{%k}{z}	EVEX	16	-	0	evexkv	2	AMD+Intel	0	mask
-vpmaxub	m,x,x	VEX or legacy	4	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxub	m,x,x	EVEX	0	-	0	evexa evexky	3	AMD+Intel	0	rows
-vpmaxub	m,y,y	VEX or legacy	10	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxub	m,y,y	EVEX	1	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpmaxub	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpmaxub	m,x,x	VEX or legacy	4	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpmaxub	m,x,x	EVEX	0	-	0	evexa evexkt evexky	4	AMD+Intel	0	rows
+vpmaxub	m,y,y	VEX or legacy	10	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpmaxub	m,y,y	EVEX	1	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpmaxub	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpmaxub	x,x,x	VEX or legacy	41	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpmaxub	x,x,x	EVEX	0	-	0	evexa evexky evexkw*	2	AMD+Intel	0	rows
+vpmaxub	x,x,x	EVEX	0	-	0	evexa evexkt evexky evexkw*	3	AMD+Intel	0	rows
 vpmaxub	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
-vpmaxub	y,y,y	VEX or legacy	126	T-exact	0	vexsiln	9	AMD+Intel	0	rows
+vpmaxub	y,y,y	VEX or legacy	126	T-exact	0	vexsildb vexsiln	10	AMD+Intel	0	rows
 vpmaxub	y,y,y	EVEX	1	-	0	evexa evexky evexkv* evexlo*	2	AMD+Intel	0	rows
 vpmaxub	y,y,y{%k}	EVEX	2	-	0	evexkv	2	AMD+Intel	0	mask
-vpmaxub	z,z,z	EVEX	106	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
+vpmaxub	z,z,z	EVEX	106	-	0	evexa evexkt evexkp* evexkw*	4	AMD+Intel	0	rows
 vpmaxub	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpmaxud	m,x,x	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxud	m,x,x	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
+vpmaxud	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpmaxud	m,x,x	EVEX	0	-	0	evexkt evexmd	8	AMD+Intel	0	rows
 vpmaxud	m,x,x{%k}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	m,x,x{%k}{z}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
-vpmaxud	m,y,y	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxud	m,y,y	EVEX	0	-	0	evexmd	3	AMD+Intel	0	rows
+vpmaxud	m,y,y	VEX or legacy	0	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpmaxud	m,y,y	EVEX	0	-	0	evexkt evexmd	5	AMD+Intel	0	rows
 vpmaxud	m,y,y{%k}	EVEX	0	-	0	evexmd	3	AMD+Intel	0	rows
 vpmaxud	m,y,y{%k}{z}	EVEX	0	-	0	evexmd	3	AMD+Intel	0	rows
-vpmaxud	m,z,z	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
+vpmaxud	m,z,z	EVEX	0	-	0	evexkt evexmd	8	AMD+Intel	0	rows
 vpmaxud	m,z,z{%k}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	m,z,z{%k}{z}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	m{1to16},z,z	EVEX	2	-	0	evexmd	9	AMD+Intel	0	rows
@@ -4631,34 +4631,34 @@ vpmaxud	m{1to4},x,x{%k}{z}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	m{1to8},y,y	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	m{1to8},y,y{%k}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	m{1to8},y,y{%k}{z}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
-vpmaxud	x,x,x	VEX or legacy	0	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpmaxud	x,x,x	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
+vpmaxud	x,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	20	AMD+Intel	0	rows
+vpmaxud	x,x,x	EVEX	0	-	0	evexkt evexmd	8	AMD+Intel	0	rows
 vpmaxud	x,x,x{%k}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	x,x,x{%k}{z}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
-vpmaxud	y,y,y	VEX or legacy	24	T-exact	0	vexsiln	9	AMD+Intel	0	rows
-vpmaxud	y,y,y	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
+vpmaxud	y,y,y	VEX or legacy	24	T-exact	0	vexsildb vexsiln	11	AMD+Intel	0	rows
+vpmaxud	y,y,y	EVEX	0	-	0	evexkt evexmd	8	AMD+Intel	0	rows
 vpmaxud	y,y,y{%k}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
 vpmaxud	y,y,y{%k}{z}	EVEX	0	-	0	evexmd	6	AMD+Intel	0	rows
-vpmaxud	z,z,z	EVEX	0	-	0	evexmd	18	AMD+Intel	0	rows
+vpmaxud	z,z,z	EVEX	0	-	0	evexkt evexmd	20	AMD+Intel	0	rows
 vpmaxud	z,z,z{%k}	EVEX	0	-	0	evexmd	18	AMD+Intel	0	rows
 vpmaxud	z,z,z{%k}{z}	EVEX	0	-	0	evexmd	18	AMD+Intel	0	rows
-vpmaxuw	m,x,x	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxuw	m,x,x	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpmaxuw	m,y,y	VEX or legacy	8	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpmaxuw	m,y,y	EVEX	0	-	0	evexa evexks evexlo*	3	AMD+Intel	0	rows
-vpmaxuw	m,z,z	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
+vpmaxuw	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpmaxuw	m,x,x	EVEX	0	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
+vpmaxuw	m,y,y	VEX or legacy	8	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpmaxuw	m,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	4	AMD+Intel	0	rows
+vpmaxuw	m,z,z	EVEX	0	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
 vpmaxuw	x,x,x	VEX or legacy	0	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpmaxuw	x,x,x	EVEX	0	-	0	evexa evexks evexkw*	2	AMD+Intel	0	rows
+vpmaxuw	x,x,x	EVEX	0	-	0	evexa evexks evexkt evexkw*	3	AMD+Intel	0	rows
 vpmaxuw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpmaxuw	y,y,y	VEX or legacy	69	T-exact	0	vexsiln	9	AMD+Intel	0	rows
-vpmaxuw	y,y,y	EVEX	0	-	0	evexa evexks evexlo*	2	AMD+Intel	0	rows
-vpmaxuw	z,z,z	EVEX	62	-	0	evexa evexks evexkp* evexkw*	4	AMD+Intel	0	rows
+vpmaxuw	y,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	3	AMD+Intel	0	rows
+vpmaxuw	z,z,z	EVEX	62	-	0	evexa evexks evexkt evexkp* evexkw*	5	AMD+Intel	0	rows
 vpmaxuw	z,z,z{%k}	EVEX	8	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpminsd	m,x,x	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminsd	m,x,x	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpminsd	m,y,y	VEX or legacy	21	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminsd	m,y,y	EVEX	0	-	0	evexa evexks evexlo*	3	AMD+Intel	0	rows
-vpminsd	m,z,z	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
+vpminsd	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpminsd	m,x,x	EVEX	0	-	0	evexa evexks evexkt	5	AMD+Intel	0	rows
+vpminsd	m,y,y	VEX or legacy	21	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpminsd	m,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	5	AMD+Intel	0	rows
+vpminsd	m,z,z	EVEX	0	-	0	evexa evexks evexkt	5	AMD+Intel	0	rows
 vpminsd	m{1to16},z,z	EVEX	1	-	0	evexbcst evexks	5	AMD+Intel	0	rows
 vpminsd	m{1to16},z,z{%k}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpminsd	m{1to16},z,z{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
@@ -4666,44 +4666,44 @@ vpminsd	m{1to4},x,x	EVEX	0	-	0	evexbcst evexks	5	AMD+Intel	0	rows
 vpminsd	m{1to4},x,x{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpminsd	m{1to8},y,y	EVEX	0	-	0	evexbcst evexks	5	AMD+Intel	0	rows
 vpminsd	m{1to8},y,y{%k}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
-vpminsd	x,x,x	VEX or legacy	8	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpminsd	x,x,x	EVEX	0	-	0	evexa evexks evexkv* evexkw*	2	AMD+Intel	0	rows
+vpminsd	x,x,x	VEX or legacy	8	T-exact	0	vexsildb vexsiln	20	AMD+Intel	0	rows
+vpminsd	x,x,x	EVEX	0	-	0	evexa evexks evexkt evexkv* evexkw*	4	AMD+Intel	0	rows
 vpminsd	x,x,x{%k}{z}	EVEX	0	-	0	evexkv evexkw	2	AMD+Intel	0	mask
-vpminsd	y,y,y	VEX or legacy	565	T-exact	0	vexsiln	9	AMD+Intel	0	rows
-vpminsd	y,y,y	EVEX	0	-	0	evexa evexks evexlo*	2	AMD+Intel	0	rows
-vpminsd	z,z,z	EVEX	360	-	0	evexa evexks evexkp* evexkw*	4	AMD+Intel	0	rows
+vpminsd	y,y,y	VEX or legacy	565	T-exact	0	vexsildb vexsiln	11	AMD+Intel	0	rows
+vpminsd	y,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	4	AMD+Intel	0	rows
+vpminsd	z,z,z	EVEX	360	-	0	evexa evexks evexkt evexkp* evexkw*	6	AMD+Intel	0	rows
 vpminsd	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpminsw	m,x,x	VEX or legacy	102	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpminsw	m,x,x	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpminsw	m,y,y	VEX or legacy	45	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpminsw	m,y,y	EVEX	0	-	0	evexa evexks evexlo*	3	AMD+Intel	0	rows
-vpminsw	m,z,z	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
+vpminsw	m,x,x	VEX or legacy	102	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpminsw	m,x,x	EVEX	0	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
+vpminsw	m,y,y	VEX or legacy	45	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpminsw	m,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	4	AMD+Intel	0	rows
+vpminsw	m,z,z	EVEX	0	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
 vpminsw	x,x,x	VEX or legacy	328	T-exact	0	vexsilg	18	AMD+Intel	0	rows
-vpminsw	x,x,x	EVEX	12	-	0	evexa evexks evexkw*	2	AMD+Intel	0	rows
+vpminsw	x,x,x	EVEX	12	-	0	evexa evexks evexkt evexkw*	3	AMD+Intel	0	rows
 vpminsw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpminsw	y,y,y	VEX or legacy	737	T-exact	0	vexsilg	9	AMD+Intel	0	rows
-vpminsw	y,y,y	EVEX	9	-	0	evexa evexks evexlo*	2	AMD+Intel	0	rows
-vpminsw	z,z,z	EVEX	138	-	0	evexa evexks evexkp* evexkw*	4	AMD+Intel	0	rows
+vpminsw	y,y,y	EVEX	9	-	0	evexa evexks evexkt evexlo*	3	AMD+Intel	0	rows
+vpminsw	z,z,z	EVEX	138	-	0	evexa evexks evexkt evexkp* evexkw*	5	AMD+Intel	0	rows
 vpminsw	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpminub	m,x,x	VEX or legacy	5	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminub	m,x,x	EVEX	5	-	0	evexa evexky	3	AMD+Intel	0	rows
-vpminub	m,y,y	VEX or legacy	21	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminub	m,y,y	EVEX	9	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpminub	m,z,z	EVEX	15	-	0	evexa	2	AMD+Intel	0	rows
+vpminub	m,x,x	VEX or legacy	5	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpminub	m,x,x	EVEX	5	-	0	evexa evexkt evexky	4	AMD+Intel	0	rows
+vpminub	m,y,y	VEX or legacy	21	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpminub	m,y,y	EVEX	9	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpminub	m,z,z	EVEX	15	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpminub	x,x,x	VEX or legacy	38	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpminub	x,x,x	EVEX	1	-	0	evexa evexky evexkw*	2	AMD+Intel	0	rows
+vpminub	x,x,x	EVEX	1	-	0	evexa evexkt evexky evexkw*	3	AMD+Intel	0	rows
 vpminub	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
-vpminub	y,y,y	VEX or legacy	287	T-exact	0	vexsiln	9	AMD+Intel	0	rows
-vpminub	y,y,y	EVEX	60	-	0	evexa evexkv* evexlo*	1	AMD+Intel	0	rows
+vpminub	y,y,y	VEX or legacy	287	T-exact	0	vexsildb vexsiln	10	AMD+Intel	0	rows
+vpminub	y,y,y	EVEX	60	-	0	evexa evexkt evexkv* evexlo*	2	AMD+Intel	0	rows
 vpminub	y,y,y{%k}{z}	EVEX	3	-	0	evexkv	2	AMD+Intel	0	mask
-vpminub	z,z,z	EVEX	90	-	0	evexa evexkp* evexkv* evexkw*	3	AMD+Intel	0	rows
+vpminub	z,z,z	EVEX	90	-	0	evexa evexkt evexkp* evexkv* evexkw*	4	AMD+Intel	0	rows
 vpminub	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpminub	z,z,z{%k}{z}	EVEX	4	-	0	evexkv	2	AMD+Intel	0	mask
-vpminud	m,x,x	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminud	m,x,x	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpminud	m,y,y	VEX or legacy	12	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminud	m,y,y	EVEX	8	-	0	evexa evexks evexlo*	3	AMD+Intel	0	rows
-vpminud	m,z,z	EVEX	4	-	0	evexa evexks	3	AMD+Intel	0	rows
+vpminud	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpminud	m,x,x	EVEX	0	-	0	evexa evexks evexkt	5	AMD+Intel	0	rows
+vpminud	m,y,y	VEX or legacy	12	T-exact	0	vexsildb vexsiln	14	AMD+Intel	0	rows
+vpminud	m,y,y	EVEX	8	-	0	evexa evexks evexkt evexlo*	5	AMD+Intel	0	rows
+vpminud	m,z,z	EVEX	4	-	0	evexa evexks evexkt	5	AMD+Intel	0	rows
 vpminud	m{1to16},z,z	EVEX	5	-	0	evexbcst evexks	5	AMD+Intel	0	rows
 vpminud	m{1to16},z,z{%k}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpminud	m{1to16},z,z{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
@@ -4711,26 +4711,26 @@ vpminud	m{1to4},x,x	EVEX	0	-	0	evexbcst evexks	5	AMD+Intel	0	rows
 vpminud	m{1to4},x,x{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpminud	m{1to8},y,y	EVEX	0	-	0	evexbcst evexks	5	AMD+Intel	0	rows
 vpminud	m{1to8},y,y{%k}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
-vpminud	x,x,x	VEX or legacy	0	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpminud	x,x,x	EVEX	0	-	0	evexa evexkg evexks evexkv* evexkw*	3	AMD+Intel	0	rows
+vpminud	x,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	20	AMD+Intel	0	rows
+vpminud	x,x,x	EVEX	0	-	0	evexa evexkg evexks evexkt evexkv* evexkw*	5	AMD+Intel	0	rows
 vpminud	x,x,x{%k}{z}	EVEX	0	-	0	evexkv evexkw	2	AMD+Intel	0	mask
-vpminud	y,y,y	VEX or legacy	76	T-exact	0	vexsiln	9	AMD+Intel	0	rows
-vpminud	y,y,y	EVEX	42	-	0	evexa evexks evexkv* evexlo*	2	AMD+Intel	0	rows
+vpminud	y,y,y	VEX or legacy	76	T-exact	0	vexsildb vexsiln	11	AMD+Intel	0	rows
+vpminud	y,y,y	EVEX	42	-	0	evexa evexks evexkt evexkv* evexlo*	4	AMD+Intel	0	rows
 vpminud	y,y,y{%k}{z}	EVEX	1	-	0	evexkv	2	AMD+Intel	0	mask
-vpminud	z,z,z	EVEX	4	-	0	evexa evexks evexkp* evexkv* evexkw*	4	AMD+Intel	0	rows
+vpminud	z,z,z	EVEX	4	-	0	evexa evexks evexkt evexkp* evexkv* evexkw*	6	AMD+Intel	0	rows
 vpminud	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpminud	z,z,z{%k}{z}	EVEX	2	-	0	evexkv	2	AMD+Intel	0	mask
-vpminuw	m,x,x	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminuw	m,x,x	EVEX	0	-	0	evexa evexks	3	AMD+Intel	0	rows
-vpminuw	m,y,y	VEX or legacy	0	T-exact	0	vexsiln	12	AMD+Intel	0	rows
-vpminuw	m,y,y	EVEX	0	-	0	evexa evexks evexlo*	3	AMD+Intel	0	rows
-vpminuw	m,z,z	EVEX	6	-	0	evexa evexks	3	AMD+Intel	0	rows
+vpminuw	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpminuw	m,x,x	EVEX	0	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
+vpminuw	m,y,y	VEX or legacy	0	T-exact	0	vexsildb vexsiln	13	AMD+Intel	0	rows
+vpminuw	m,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	4	AMD+Intel	0	rows
+vpminuw	m,z,z	EVEX	6	-	0	evexa evexks evexkt	4	AMD+Intel	0	rows
 vpminuw	x,x,x	VEX or legacy	5	T-exact	0	vexsiln	18	AMD+Intel	0	rows
-vpminuw	x,x,x	EVEX	1	-	0	evexa evexkg evexky evexkw*	3	AMD+Intel	0	rows
+vpminuw	x,x,x	EVEX	1	-	0	evexa evexkg evexkt evexky evexkw*	4	AMD+Intel	0	rows
 vpminuw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpminuw	y,y,y	VEX or legacy	118	T-exact	0	vexsiln	9	AMD+Intel	0	rows
-vpminuw	y,y,y	EVEX	2	-	0	evexa evexks evexlo*	2	AMD+Intel	0	rows
-vpminuw	z,z,z	EVEX	47	-	0	evexa evexks evexkp* evexkw*	4	AMD+Intel	0	rows
+vpminuw	y,y,y	EVEX	2	-	0	evexa evexks evexkt evexlo*	3	AMD+Intel	0	rows
+vpminuw	z,z,z	EVEX	47	-	0	evexa evexks evexkt evexkp* evexkw*	5	AMD+Intel	0	rows
 vpminuw	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpmovb2m	x,k	EVEX	0	-	0	evexkg kcmp	2	AMD+Intel	0	rows
 vpmovb2m	y,k	EVEX	0	-	0	evexkg kcmp	2	AMD+Intel	0	rows
@@ -5534,11 +5534,11 @@ vpsubb	x,x,x	VEX or legacy	154	T-exact	1	-	0	-	93	cases
 vpsubb	x,x,x	EVEX	25	-	0	evexa evexkw*	1	AMD+Intel	0	rows
 vpsubb	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpsubb	y,y,y	VEX or legacy	70	T-exact	1	-	0	-	93	cases
-vpsubb	y,y,y	EVEX	78	-	0	evexa evexlo*	1	AMD+Intel	0	rows
+vpsubb	y,y,y	EVEX	78	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
 vpsubb	z,z,z	EVEX	72	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
 vpsubb	z,z,z{%k}	EVEX	56	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpsubd	m,x,x	VEX or legacy	5	T-exact	2	-	0	-	186	cases
-vpsubd	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpsubd	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpsubd	m,y,y	VEX or legacy	25	T-exact	2	-	0	-	186	cases
 vpsubd	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
 vpsubd	m,z,z	EVEX	3	-	0	evexa evexkv*	2	AMD+Intel	0	rows
@@ -5551,72 +5551,72 @@ vpsubd	m{1to4},x,x{%k}{z}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpsubd	m{1to8},y,y	EVEX	0	-	0	evexbcst	4	AMD+Intel	0	rows
 vpsubd	m{1to8},y,y{%k}	EVEX	0	-	0	evexkm	4	AMD+Intel	0	rows
 vpsubd	x,x,x	VEX or legacy	832	T-exact	2	-	0	-	186	cases
-vpsubd	x,x,x	EVEX	0	-	0	evexa evexkv* evexkw*	1	AMD+Intel	0	rows
+vpsubd	x,x,x	EVEX	0	-	0	evexa evexkt evexkv* evexkw*	2	AMD+Intel	0	rows
 vpsubd	x,x,x{%k}{z}	EVEX	0	-	0	evexkv evexkw	2	AMD+Intel	0	mask
 vpsubd	y,y,y	VEX or legacy	821	T-exact	2	-	0	-	186	cases
 vpsubd	y,y,y	EVEX	0	-	0	evexa evexlo*	1	AMD+Intel	0	rows
 vpsubd	z,z,z	EVEX	533	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
 vpsubd	z,z,z{%k}	EVEX	8	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpsubq	m,x,x	VEX or legacy	0	T-exact	2	-	0	-	186	cases
-vpsubq	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpsubq	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpsubq	m,y,y	VEX or legacy	0	T-exact	2	-	0	-	186	cases
-vpsubq	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
+vpsubq	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
 vpsubq	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
 vpsubq	x,x,x	VEX or legacy	0	T-exact	1	-	0	-	93	cases
-vpsubq	x,x,x	EVEX	0	-	0	evexa evexkv* evexkw*	1	AMD+Intel	0	rows
+vpsubq	x,x,x	EVEX	0	-	0	evexa evexkt evexkv* evexkw*	2	AMD+Intel	0	rows
 vpsubq	x,x,x{%k}{z}	EVEX	0	-	0	evexkv evexkw	2	AMD+Intel	0	mask
 vpsubq	y,y,y	VEX or legacy	7	T-exact	1	-	0	-	93	cases
-vpsubq	y,y,y	EVEX	0	-	0	evexa evexlo*	1	AMD+Intel	0	rows
+vpsubq	y,y,y	EVEX	0	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
 vpsubq	z,z,z	EVEX	2	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
 vpsubq	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpsubsb	m,x,x	VEX or legacy	0	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpsubsb	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
-vpsubsb	m,y,y	VEX or legacy	0	T-exact	0	vexsilt	12	AMD+Intel	0	rows
-vpsubsb	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpsubsb	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpsubsb	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsilt	13	AMD+Intel	0	rows
+vpsubsb	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
+vpsubsb	m,y,y	VEX or legacy	0	T-exact	0	vexsildb vexsilt	13	AMD+Intel	0	rows
+vpsubsb	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpsubsb	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpsubsb	x,x,x	VEX or legacy	26	T-exact	0	vexsilt	18	AMD+Intel	0	rows
-vpsubsb	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpsubsb	x,x,x	EVEX	0	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpsubsb	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
-vpsubsb	y,y,y	VEX or legacy	32	T-exact	0	vexsilt	9	AMD+Intel	0	rows
-vpsubsb	y,y,y	EVEX	0	-	0	evexa evexks evexlo*	2	AMD+Intel	0	rows
-vpsubsb	z,z,z	EVEX	16	-	0	evexa evexkp* evexkv* evexkw*	3	AMD+Intel	0	rows
+vpsubsb	y,y,y	VEX or legacy	32	T-exact	0	vexsildb vexsilt	10	AMD+Intel	0	rows
+vpsubsb	y,y,y	EVEX	0	-	0	evexa evexks evexkt evexlo*	3	AMD+Intel	0	rows
+vpsubsb	z,z,z	EVEX	16	-	0	evexa evexkt evexkp* evexkv* evexkw*	4	AMD+Intel	0	rows
 vpsubsb	z,z,z{%k}	EVEX	8	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpsubsb	z,z,z{%k}{z}	EVEX	8	-	0	evexkv	2	AMD+Intel	0	mask
-vpsubsw	m,x,x	VEX or legacy	0	T-exact	0	vexsilk	12	AMD+Intel	0	rows
-vpsubsw	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpsubsw	m,x,x	VEX or legacy	0	T-exact	0	vexsildb vexsilk	13	AMD+Intel	0	rows
+vpsubsw	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpsubsw	m,y,y	VEX or legacy	0	T-exact	0	vexsilk	12	AMD+Intel	0	rows
-vpsubsw	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpsubsw	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpsubsw	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpsubsw	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpsubsw	x,x,x	VEX or legacy	32	T-exact	0	vexsilk	18	AMD+Intel	0	rows
-vpsubsw	x,x,x	EVEX	25	-	0	evexa evexks evexkw*	2	AMD+Intel	0	rows
+vpsubsw	x,x,x	EVEX	25	-	0	evexa evexks evexkt evexkw*	3	AMD+Intel	0	rows
 vpsubsw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpsubsw	y,y,y	VEX or legacy	306	T-exact	0	vexsilk	9	AMD+Intel	0	rows
-vpsubsw	y,y,y	EVEX	48	-	0	evexa evexlo*	1	AMD+Intel	0	rows
-vpsubsw	z,z,z	EVEX	442	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
+vpsubsw	y,y,y	EVEX	48	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
+vpsubsw	z,z,z	EVEX	442	-	0	evexa evexkt evexkp* evexkw*	4	AMD+Intel	0	rows
 vpsubsw	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpsubusb	m,x,x	VEX or legacy	9	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpsubusb	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
-vpsubusb	m,y,y	VEX or legacy	0	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpsubusb	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpsubusb	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpsubusb	m,x,x	VEX or legacy	9	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpsubusb	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
+vpsubusb	m,y,y	VEX or legacy	0	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpsubusb	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpsubusb	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpsubusb	x,x,x	VEX or legacy	749	T-exact	0	vexsilg	18	AMD+Intel	0	rows
-vpsubusb	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpsubusb	x,x,x	EVEX	0	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpsubusb	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
-vpsubusb	y,y,y	VEX or legacy	329	T-exact	0	vexsilg	9	AMD+Intel	0	rows
-vpsubusb	y,y,y	EVEX	6	-	0	evexa evexlo*	1	AMD+Intel	0	rows
-vpsubusb	z,z,z	EVEX	222	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
+vpsubusb	y,y,y	VEX or legacy	329	T-exact	0	vexsildb vexsilg	10	AMD+Intel	0	rows
+vpsubusb	y,y,y	EVEX	6	-	0	evexa evexkt evexlo*	2	AMD+Intel	0	rows
+vpsubusb	z,z,z	EVEX	222	-	0	evexa evexkt evexkp* evexkw*	4	AMD+Intel	0	rows
 vpsubusb	z,z,z{%k}	EVEX	0	-	0	evexkp evexkw	2	AMD+Intel	0	mask
-vpsubusw	m,x,x	VEX or legacy	2	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpsubusw	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
-vpsubusw	m,y,y	VEX or legacy	1	T-exact	0	vexsilg	12	AMD+Intel	0	rows
-vpsubusw	m,y,y	EVEX	0	-	0	evexa evexlo*	2	AMD+Intel	0	rows
-vpsubusw	m,z,z	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
+vpsubusw	m,x,x	VEX or legacy	2	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpsubusw	m,x,x	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
+vpsubusw	m,y,y	VEX or legacy	1	T-exact	0	vexsildb vexsilg	13	AMD+Intel	0	rows
+vpsubusw	m,y,y	EVEX	0	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpsubusw	m,z,z	EVEX	0	-	0	evexa evexkt	3	AMD+Intel	0	rows
 vpsubusw	x,x,x	VEX or legacy	149	T-exact	0	vexsilg	18	AMD+Intel	0	rows
-vpsubusw	x,x,x	EVEX	0	-	0	evexa evexkw*	1	AMD+Intel	0	rows
+vpsubusw	x,x,x	EVEX	0	-	0	evexa evexkt evexkw*	2	AMD+Intel	0	rows
 vpsubusw	x,x,x{%k}{z}	EVEX	0	-	0	evexkw	1	AMD+Intel	0	mask
 vpsubusw	y,y,y	VEX or legacy	149	T-exact	0	vexsilg	9	AMD+Intel	0	rows
-vpsubusw	y,y,y	EVEX	13	-	0	evexa evexlo*	1	AMD+Intel	0	rows
-vpsubusw	z,z,z	EVEX	71	-	0	evexa evexkp* evexkw*	3	AMD+Intel	0	rows
+vpsubusw	y,y,y	EVEX	13	-	0	evexa evexkt evexlo*	3	AMD+Intel	0	rows
+vpsubusw	z,z,z	EVEX	71	-	0	evexa evexkt evexkp* evexkw*	4	AMD+Intel	0	rows
 vpsubusw	z,z,z{%k}	EVEX	4	-	0	evexkp evexkw	2	AMD+Intel	0	mask
 vpsubw	m,x,x	VEX or legacy	388	T-exact	2	-	0	-	186	cases
 vpsubw	m,x,x	EVEX	0	-	0	evexa	2	AMD+Intel	0	rows
