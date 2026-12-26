@@ -27,16 +27,16 @@ A processor's answer says that the rows are right, and not that the model gives 
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the nine user-space programs hold. 129 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the nine user-space programs hold. 131 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in user space |
 |---|---:|---:|---:|---:|
-| x86isa and processors | 167 | 167 | 0 | 79,422 |
-| x86isa alone | 1,292 | 1,292 | 0 | 11,292,462 |
+| x86isa and processors | 169 | 169 | 0 | 84,554 |
+| x86isa alone | 1,290 | 1,290 | 0 | 11,287,330 |
 | processors alone | 4,698 | 1,519 | 3,179 | 258,043 |
 | **nothing of these** | 0 | 0 | 0 | 0 |
 
-**One of the two alone** holds 5,990 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
+**One of the two alone** holds 5,988 of 6,157 lines. For the processors' share that is no choice: x86isa refuses those instructions.
 
 ## Forms that nothing here holds
 
@@ -52,10 +52,10 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 
 | rows | lines | lines in user space |
 |---:|---:|---:|
-| 1 | 389 | 103 |
-| 2 to 5 | 2,180 | 561 |
-| 6 to 20 | 1,867 | 803 |
-| more | 252 | 151 |
+| 1 | 381 | 95 |
+| 2 to 5 | 2,183 | 565 |
+| 6 to 20 | 1,870 | 805 |
+| more | 254 | 153 |
 
 10 lines more are held by a set whose rows are written in C.
 A row asks one state. A form with few rows shares its rule with others in most cases (another length, another register): the table can not show that, and the count does not say it.
