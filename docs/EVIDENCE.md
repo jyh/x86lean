@@ -27,7 +27,7 @@ A processor's answer says that the rows are right, and not that the model gives 
 
 ## The counts
 
-6,157 lines, 2,673 of them forms that the nine user-space programs hold. 136 sets, read by 8 different processors.
+6,157 lines, 2,673 of them forms that the nine user-space programs hold. 137 sets, read by 8 different processors.
 
 | the form stands on | lines | VEX or legacy | EVEX | instances in user space |
 |---|---:|---:|---:|---:|
@@ -53,8 +53,8 @@ None: each form that a processor has read was read by an Intel and by an AMD one
 | rows | lines | lines in user space |
 |---:|---:|---:|
 | 1 | 171 | 35 |
-| 2 to 5 | 2,374 | 612 |
-| 6 to 20 | 1,888 | 817 |
+| 2 to 5 | 2,372 | 610 |
+| 6 to 20 | 1,890 | 819 |
 | more | 255 | 154 |
 
 10 lines more are held by a set whose rows are written in C.
@@ -107,8 +107,8 @@ That it stops was computed a third time. For INT3, UD2 and a LOCK that the instr
 
 ## Forms whose limits nobody moved
 
-442 lines: 10 that stand on both, 432 that stand on processors alone.
-Their rows are written by hand in C, or by a file whose rows want no value (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 416 of them say `mask`: how the result is merged was moved, and not how it is made. For 416 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
+426 lines: 10 that stand on both, 416 that stand on processors alone.
+Their rows are written by hand in C, or by a file whose rows want no value (LIMITS.tsv says which), or their vectors stand under "Forms that x86isa was asked, and that were not computed a third time", or nothing holds them. 400 of them say `mask`: how the result is merged was moved, and not how it is made. For 400 of these the same form without the mask has a line that says `rows`, so what is merged is asked there; there is no other.
 
 ## Forms with no tier in COVERAGE.md
 
