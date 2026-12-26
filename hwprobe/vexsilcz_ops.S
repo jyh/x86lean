@@ -50,116 +50,116 @@
 #define FN(name) .globl SYM(name); SYM(name):
 #define AT(name) .globl SYM(name); SYM(name):
 
-FN(x_vpacksswb128_r)
+FN(cz_vpacksswb128_r)
         PRE
-AT(x_vpacksswb128_r_at)
+AT(cz_vpacksswb128_r_at)
         vpacksswb %xmm2, %xmm1, %xmm3       /* c5 f1 63 da */
         POST
 
-FN(x_vpacksswb128_m)
+FN(cz_vpacksswb128_m)
         PRE
-AT(x_vpacksswb128_m_at)
+AT(cz_vpacksswb128_m_at)
         vpacksswb (%rbx), %xmm1, %xmm3      /* c5 f1 63 1b */
         POST
 
-FN(x_vpacksswb256_r)
+FN(cz_vpacksswb256_r)
         PRE
-AT(x_vpacksswb256_r_at)
+AT(cz_vpacksswb256_r_at)
         vpacksswb %ymm2, %ymm1, %ymm3       /* c5 f5 63 da */
         POST
 
-FN(x_vpacksswb256_m)
+FN(cz_vpacksswb256_m)
         PRE
-AT(x_vpacksswb256_m_at)
+AT(cz_vpacksswb256_m_at)
         vpacksswb (%rbx), %ymm1, %ymm3      /* c5 f5 63 1b */
         POST
 
-FN(x_vpackusdw128_r)
+FN(cz_vpackusdw128_r)
         PRE
-AT(x_vpackusdw128_r_at)
+AT(cz_vpackusdw128_r_at)
         vpackusdw %xmm2, %xmm1, %xmm3       /* c4 e2 71 2b da */
         POST
 
-FN(x_vpmulhrsw128_r)
+FN(cz_vpmulhrsw128_r)
         PRE
-AT(x_vpmulhrsw128_r_at)
+AT(cz_vpmulhrsw128_r_at)
         vpmulhrsw %xmm2, %xmm1, %xmm3       /* c4 e2 71 0b da */
         POST
 
-FN(x_vpmulhrsw128_m)
+FN(cz_vpmulhrsw128_m)
         PRE
-AT(x_vpmulhrsw128_m_at)
+AT(cz_vpmulhrsw128_m_at)
         vpmulhrsw (%rbx), %xmm1, %xmm3      /* c4 e2 71 0b 1b */
         POST
 
-FN(x_vpmulhrsw256_r)
+FN(cz_vpmulhrsw256_r)
         PRE
-AT(x_vpmulhrsw256_r_at)
+AT(cz_vpmulhrsw256_r_at)
         vpmulhrsw %ymm2, %ymm1, %ymm3       /* c4 e2 75 0b da */
         POST
 
-FN(x_vpmulhrsw256_m)
+FN(cz_vpmulhrsw256_m)
         PRE
-AT(x_vpmulhrsw256_m_at)
+AT(cz_vpmulhrsw256_m_at)
         vpmulhrsw (%rbx), %ymm1, %ymm3      /* c4 e2 75 0b 1b */
         POST
 
-FN(x_packsswb128_r)
+FN(cz_packsswb128_r)
         PRE
-AT(x_packsswb128_r_at)
+AT(cz_packsswb128_r_at)
         packsswb %xmm2, %xmm3               /* 66 0f 63 da */
         POST
 
-FN(x_packsswb128_m)
+FN(cz_packsswb128_m)
         PRE
-AT(x_packsswb128_m_at)
+AT(cz_packsswb128_m_at)
         packsswb (%rbx), %xmm3              /* 66 0f 63 1b */
         POST
 
-FN(x_packuswb128_r)
+FN(cz_packuswb128_r)
         PRE
-AT(x_packuswb128_r_at)
+AT(cz_packuswb128_r_at)
         packuswb %xmm2, %xmm3               /* 66 0f 67 da */
         POST
 
-FN(x_packuswb128_m)
+FN(cz_packuswb128_m)
         PRE
-AT(x_packuswb128_m_at)
+AT(cz_packuswb128_m_at)
         packuswb (%rbx), %xmm3              /* 66 0f 67 1b */
         POST
 
-FN(x_packssdw128_r)
+FN(cz_packssdw128_r)
         PRE
-AT(x_packssdw128_r_at)
+AT(cz_packssdw128_r_at)
         packssdw %xmm2, %xmm3               /* 66 0f 6b da */
         POST
 
-FN(x_packssdw128_m)
+FN(cz_packssdw128_m)
         PRE
-AT(x_packssdw128_m_at)
+AT(cz_packssdw128_m_at)
         packssdw (%rbx), %xmm3              /* 66 0f 6b 1b */
         POST
 
-FN(x_packusdw128_r)
+FN(cz_packusdw128_r)
         PRE
-AT(x_packusdw128_r_at)
+AT(cz_packusdw128_r_at)
         packusdw %xmm2, %xmm3               /* 66 0f 38 2b da */
         POST
 
-FN(x_packusdw128_m)
+FN(cz_packusdw128_m)
         PRE
-AT(x_packusdw128_m_at)
+AT(cz_packusdw128_m_at)
         packusdw (%rbx), %xmm3              /* 66 0f 38 2b 1b */
         POST
 
-FN(x_pmulhrsw128_r)
+FN(cz_pmulhrsw128_r)
         PRE
-AT(x_pmulhrsw128_r_at)
+AT(cz_pmulhrsw128_r_at)
         pmulhrsw %xmm2, %xmm3               /* 66 0f 38 0b da */
         POST
 
-FN(x_pmulhrsw128_m)
+FN(cz_pmulhrsw128_m)
         PRE
-AT(x_pmulhrsw128_m_at)
+AT(cz_pmulhrsw128_m_at)
         pmulhrsw (%rbx), %xmm3              /* 66 0f 38 0b 1b */
         POST

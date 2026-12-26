@@ -57,7 +57,7 @@ def ops():
             v, r = "" if leg else "v", "%xmm" if ln == 128 else "%ymm"
             b = "(%rbx)" if sh == "m" else r + "2"
             asm = "%s %s, %%xmm3" % (mn, b) if leg else "v%s %s, %s1, %s3" % (mn, b, r, r)
-            res.append(("x_%s%s%d_%s" % (v, mn, ln, sh), leg, mn, ln, sh, enc(leg, mn, ln, sh), asm))
+            res.append(("cz_%s%s%d_%s" % (v, mn, ln, sh), leg, mn, ln, sh, enc(leg, mn, ln, sh), asm))
     return res
 
 
@@ -93,7 +93,7 @@ def build():
     ROWS.clear()
     for i, op in enumerate(OPS):
         fn, leg, mn, ln, sh = op[:5]
-        rnd = random.Random("set CZ " + fn)
+        rnd = random.Random("set CZ x_" + fn[3:])
         y1, y2, y3 = (rnd.getrandbits(256) | 1 | 1 << 128 for _ in range(3))
         rax, mem = rnd.getrandbits(64) | 1 << 63, rnd.getrandbits(512)
         nb = ln // 8
@@ -111,7 +111,7 @@ def build():
         w3 = want(leg, mn, ln, a, b, y3)
         if w3 != textbook(leg, mn, ln, a, b, y3):
             raise SystemExit("⛔ mk_vexsilcz_rows: the two derivations disagree on %s" % fn)
-        ROWS.append((fn[2:] + "_cz", fn, op, y1, y2, y3, 0x8d5 if i % 2 else 0, rax, mem, off, w3, a, b))
+        ROWS.append((fn[3:] + "_cz", fn, op, y1, y2, y3, 0x8d5 if i % 2 else 0, rax, mem, off, w3, a, b))
 
 
 def refuse_wrong():
@@ -238,7 +238,7 @@ def anchors_block():
         n, nb = len(op[5]) // 2, op[3] // 8
         span = range(off // 8, (off + nb - 1) // 8 + 1) if op[4] == "m" else ()   # the operand's qwords: all that the form reads
         qs = "[%s]" % ", ".join("(%d, 0x%016x)" % (j, mem >> 64 * j & M64) for j in span)
-        lines += ["", "set_option maxRecDepth 8000 in", "theorem cz_%s_pin :" % fn[2:], "  ([  -- %s · %s" % (name, op[6]),
+        lines += ["", "set_option maxRecDepth 8000 in", "theorem %s_pin :" % fn, "  ([  -- %s · %s" % (name, op[6]),
                   "    (0x%064x, 0x%064x, 0x%064x, 0x%03x, 0x%016x, %s, 0x%02x, 0x%064x)" % (y1, y2, y3, f, rax, qs, off, w3),
                   "  ] : List (%s)).all" % ty,
                   "    (fun (y1, y2, y3, f, rax, mem, off, w3) =>",
